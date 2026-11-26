@@ -534,6 +534,8 @@ export function loadCatalog(root, channelId) {
     marks: core.marks,
     markKinds: core.markKinds,
     ambience: core.ambience,
+    papers: core.papers,
+    paperShade: core.paperShade,
   };
 }
 
@@ -907,6 +909,8 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 const colourDistance = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+/** `top` multiplied over `base`, as mix-blend-mode: multiply does. */
+const multiply = (base, top) => `#${rgb(base).map((v, i) => Math.round((v * rgb(top)[i]) / 255).toString(16).padStart(2, "0")).join("")}`;
 /** `top` painted over `base` at the given opacity. */
 const mix = (base, top, alpha) => `#${rgb(base).map((v, i) => Math.round(v * (1 - alpha) + rgb(top)[i] * alpha).toString(16).padStart(2, "0")).join("")}`;
 
@@ -967,6 +971,16 @@ export function checkDirection(d, catalog, ledger, script) {
   if (d.motion.camera !== "auto" && !(d.motion.camera in catalog.motions)) problems.push(`motion.camera "${d.motion.camera}" is not "auto" or one of ${Object.keys(catalog.motions).join(", ")}`);
   if (d.motion.grain < 0 || d.motion.grain > 0.15) problems.push("motion.grain must be between 0 and 0.15");
   if (d.motion.markRoughness !== undefined && (d.motion.markRoughness < 0 || d.motion.markRoughness > 3)) problems.push("motion.markRoughness must be between 0 and 3");
+  // The paper texture is multiplied over everything, text included, and is darkest where it shows its shade.
+  // Captions must stay readable there too (laws L-004, L-009).
+  if (d.motion.paper && d.motion.paper.kind !== "none") {
+    const { kind, amount } = d.motion.paper;
+    if (!(kind in catalog.papers)) problems.push(`motion.paper.kind "${kind}" is not one of ${Object.keys(catalog.papers).join(", ")}`);
+    if (amount < 0 || amount > 0.4) problems.push("motion.paper.amount must be between 0 and 0.4");
+    const shade = mix("#ffffff", catalog.paperShade, Math.min(Math.max(amount, 0), 0.4));
+    const [ink, ground] = [multiply(p.ink, shade), multiply(p.paper, shade)];
+    if (contrast(ink, ground) < 7) problems.push(`motion.paper: under the paper texture at ${amount}, ink on paper falls to contrast ${contrast(ink, ground).toFixed(1)}, needs 7; lower the amount`);
+  }
   // A highlight mark is the accent at 35% over a card; label text (ink) must stay readable on it (law L-004).
   const highlight = mix(p.card, p.red, 0x59 / 255);
   if (contrast(p.ink, highlight) < 4.5) problems.push(`palette: ink on a highlight mark (red at 35% over card, ${highlight}) has contrast ${contrast(p.ink, highlight).toFixed(1)}, needs 4.5`);
@@ -1026,8 +1040,9 @@ Fill in:
 - motion: sceneTransition and chapterTransition from ${JSON.stringify(Object.keys(catalog.transitions))}; camera
   from ${JSON.stringify(["auto", ...Object.keys(catalog.motions)])} ("auto" alternates moving in and out); grain
   between 0 (clean) and 0.15 (rough paper); markRoughness between 0 (ruler-straight) and 3 (scribbled), how the
-  hand-drawn rings, underlines and marker strokes on texts should look in this drawing manner. Choose for the
-  mood: calm topics cut and move less.
+  hand-drawn rings, underlines and marker strokes on texts should look in this drawing manner; paper, a texture
+  laid over the whole frame, kind from ${JSON.stringify(catalog.papers)} and amount between 0 and 0.4 (how strongly it
+  shows; 0.2 to 0.3 reads as paper without dulling the colours). Choose for the mood: calm topics cut and move less.
 - acceptance: you are also the one who will accept or return each specialist's work, so say now what you will
   look for, beyond the obvious. For each of storyboard, art, music, sound and video give two to four concrete,
   checkable points that follow from your concept (for example "every illustration has one warm light source").

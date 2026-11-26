@@ -289,7 +289,13 @@ phase can use them:
   which is a box already). `vedee check` (check `marks`) enforces that, a cue spoken after the text appears,
   and at most 2 marks a scene and 6 a video. The direction sets how rough the strokes are
   (`motion.markRoughness`) and checks that ink stays readable on a highlight.
-- **Finish**: still paper grain over everything (`vfx.grain`, 0 to turn off).
+- **Finish**: still paper grain over everything (`vfx.grain`, 0 to turn off), and optionally a paper texture
+  drawn by a WebGL shader (`@remotion/effects` `paper`), multiplied over the whole frame: the direction's
+  `motion.paper` gives its kind (`paper`: fine fibres and a few folds; `crumpled`: creases and folds) and amount
+  (0 to 0.4), and the pattern is seeded from the project id. The direction check makes sure captions keep a
+  contrast of 7 where the texture is darkest. Rendering it needs WebGL: `vedee render` passes
+  `--gl=${VEDEE_GL:-swangle}`. `swangle` runs on the CPU and works on any machine, but renders about 58% slower;
+  on a machine whose GPU Chrome can use, set `VEDEE_GL=angle`.
 
 Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
 stay identical.

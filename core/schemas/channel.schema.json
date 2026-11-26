@@ -233,6 +233,29 @@
         },
         "markRoughness": {
           "type": "number"
+        },
+        "paper": {
+          "type": "object",
+          "required": [
+            "kind",
+            "amount",
+            "seed"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "none",
+                "paper",
+                "crumpled"
+              ]
+            },
+            "amount": {
+              "type": "number"
+            },
+            "seed": {
+              "type": "number"
+            }
+          }
         }
       }
     }

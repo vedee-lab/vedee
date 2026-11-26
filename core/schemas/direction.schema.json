@@ -92,7 +92,8 @@
         "chapterTransition",
         "camera",
         "grain",
-        "markRoughness"
+        "markRoughness",
+        "paper"
       ],
       "properties": {
         "sceneTransition": {
@@ -109,6 +110,26 @@
         },
         "markRoughness": {
           "type": "number"
+        },
+        "paper": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "none",
+                "paper",
+                "crumpled"
+              ]
+            },
+            "amount": {
+              "type": "number"
+            }
+          }
         }
       }
     },
