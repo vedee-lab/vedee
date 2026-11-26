@@ -148,29 +148,55 @@ phases it applies to, the incident it came from, and the name of its machine che
 ### Raster images
 
 Vedee does not generate images itself. For illustrations the scene designer marks `"medium": "raster"`, the
-`art` phase uses the first image-capable command line tool it detects from `vedee.tools.json`, and falls back
-to a vector drawing when none is installed or the tool fails:
+`art` phase uses the first image tool in `vedee.tools.json` that is installed, one image at a time, and falls
+back to a vector drawing when no tool is installed or a call fails. A painted picture has a flat background
+(no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
+as drawn ones.
 
-```json
-{ "image": [ { "name": "my-tool", "detect": ["my-tool", "--version"],
-               "run": ["my-tool", "generate", "--prompt", "{prompt}", "--output", "{out}"] } ] }
+```bash
+npm run vedee -- tools        # which image tool is detected
+npm run vedee -- tools test   # ask it for one picture and report what came back
 ```
 
-`vedee tools` shows what this machine has. The commands above are placeholders: fill in the real ones for the
-tools you use.
+#### Antigravity CLI (`agy`)
 
-Phases 1–5 need Claude. Two backends (`core/pipeline/llm.mjs`):
+Configured in `vedee.tools.json`. Vedee runs, per image:
 
-| Backend | Uses | When |
-|---|---|---|
-| `cli` (default) | the Claude Code CLI in headless mode (`claude -p`), on your Claude subscription | a machine where `claude` is installed and logged in |
-| `api` | the Claude API via the Anthropic SDK, `ANTHROPIC_API_KEY` | servers without a logged-in CLI |
+```
+agy -p "<instruction with the absolute output path>" --add-dir <project art folder> --print-timeout 8m
+```
 
-The CLI is used whenever it is installed; `VEDEE_LLM=cli|api` forces one. `VEDEE_MODEL` sets the model
-(CLI: your CLI default if unset; API: `claude-opus-5-5`).
-Machine checks stop the pipeline before a gate when: a claim has no source, a source URL did not come from the
-search results, a beat cites a low-confidence or unknown claim, or the script's estimated length is outside the
-channel's range. Each gate is `manual` or `auto` in `channel.json`.
+Set-up on the machine that runs Vedee:
+
+1. Install the Antigravity CLI and check `agy --version`.
+2. Sign in once by running `agy` interactively (or set `"modelProvider": "gemini"` in
+   `~/.gemini/antigravity-cli/settings.json` and export `GEMINI_API_KEY`; the variable alone has no effect).
+   An unauthenticated headless run exits with "authentication required".
+3. Run `npm run vedee -- tools test`.
+
+What is known and what is not:
+
+- Headless mode (`-p`), `--print-timeout` and the JSON output are from Google's documentation. Image
+  generation through the agent's `generate_image` tool is **not** in the official documentation; it is how a
+  community wrapper uses the CLI, and this integration has only been exercised here against a stand-in for
+  `agy`, never the real tool.
+- `agy` ignores the shell's working directory, hence the absolute path and `--add-dir`.
+- It writes JPEG whatever the file name says (about 1024×1024); Vedee renames the file to match.
+- In headless mode an action that needs approval is refused quietly and the run still exits 0, so Vedee
+  treats "no file written" as the failure. If `tools test` reports that, the image tool was probably refused.
+  Two ways to allow it, in order of preference:
+  1. add narrow rules to `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` for the image tool
+     and for writing under this repository's `projects/` folder;
+  2. add `"--dangerously-skip-permissions"` to the `run` list in `vedee.tools.json`. This lets the Antigravity
+     agent run any command and write any file as you. The prompt it receives contains illustration
+     descriptions written by another agent from web research, so do this only on a machine or in a sandbox
+     where that is acceptable. It is deliberately not the default.
+- Check Antigravity's terms before running it unattended on a schedule.
+- Law L-002 forbids asking for maps, and the prompt repeats it, but nothing can verify the content of a
+  painted picture except the director's review.
+
+To add another tool, append an entry with `detect` (exits 0 when usable) and `run` (must write an image to
+`{out}`; `{prompt}` and `{outDir}` are also replaced). The first detected entry is used.
 
 ## Commands
 

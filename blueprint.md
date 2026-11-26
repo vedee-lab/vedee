@@ -123,5 +123,6 @@ màu quá gần một dự án đã có.
 - Bố cục cảnh vẫn chọn từ 8 mẫu; đây là chỗ các video còn giống nhau nhất.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chưa hỗ trợ khổ hình khác 9:16.
-- Ảnh raster cần công cụ tạo hình bên ngoài, khai báo trong `vedee.tools.json`; chưa thử với công cụ thật.
+- Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
+  `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.
 - Chưa đóng gói để chạy theo lịch trên máy chủ.

@@ -1,5 +1,6 @@
 import React from "react";
 import { continueRender, delayRender } from "remotion";
+import { C } from "./theme";
 import type { ArtComponent, Extension } from "./types";
 
 // Illustrations made for this project (files in its art/ folder), for the review sheet.
@@ -57,7 +58,9 @@ export const registerRasterArt = (images: Record<string, string>) => {
     img.src = url;
     art[name] = ({ x, y, scale = 1 }) => (
       <g transform={`translate(${x} ${y}) scale(${scale})`}>
-        <image href={url} x={-200} y={-200} width={400} height={400} preserveAspectRatio="xMidYMid meet" />
+        {/* A painted picture has its own flat background, so it is shown as a card, not a bare square. */}
+        <image href={url} x={-190} y={-190} width={380} height={380} preserveAspectRatio="xMidYMid slice" style={{ clipPath: "inset(0 round 28px) fill-box" }} />
+        <rect x={-190} y={-190} width={380} height={380} rx={28} fill="none" stroke={C.ink} strokeWidth={4} />
       </g>
     );
   }

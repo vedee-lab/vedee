@@ -977,20 +977,17 @@ export async function art({ root, dir, channel, artHashes = {}, notes = {} }) {
   const painted = [];
   const paintProblems = [];
   if (tool) {
-    await Promise.all(
-      wanted
-        .filter((a) => a.medium === "raster" && !isCurrent(a))
-        .map(async (a) => {
-          const prompt = `${a.description}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${d ? d.palette.paper : channel.theme.colors.paper}. No text, no lettering, no watermark, no real person's face.`;
-          const error = await generateImage(tool, prompt, path.join(artDir, `${a.name}.png`));
-          if (error) paintProblems.push(`${a.name}: ${error} (falling back to a vector drawing)`);
-          else {
-            fs.rmSync(path.join(artDir, `${a.name}.svg`), { force: true });
-            artHashes[a.name] = fingerprint(a);
-            painted.push(a.name);
-          }
-        }),
-    );
+    // One at a time: an image tool is an agent with its own rate limits, and each call takes about a minute.
+    for (const a of wanted.filter((x) => x.medium === "raster" && !isCurrent(x))) {
+      const prompt = `${a.description}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${d ? d.palette.paper : channel.theme.colors.paper}. No text, no lettering, no watermark, no real person's face. No map and no outline of a country.`;
+      const { error } = await generateImage(tool, prompt, path.join(artDir, a.name));
+      if (error) paintProblems.push(`${a.name}: ${error} (falling back to a vector drawing)`);
+      else {
+        fs.rmSync(path.join(artDir, `${a.name}.svg`), { force: true });
+        artHashes[a.name] = fingerprint(a);
+        painted.push(a.name);
+      }
+    }
   }
 
   const drawBatch = async (batch) => {

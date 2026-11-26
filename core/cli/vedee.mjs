@@ -9,7 +9,7 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { detectImageTool, loadImageTools } from "../pipeline/imagegen.mjs";
+import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import {
   artifactPath,
@@ -428,8 +428,8 @@ const commands = {
     fail('usage: vedee law list [channel] | vedee law add "<rule>" --why "<reason>"');
   },
 
-  /** Show which outside tools Vedee can use on this machine. */
-  tools() {
+  /** Show which outside tools Vedee can use on this machine. `vedee tools test` asks the image tool for one picture. */
+  async tools(sub) {
     let llm = "none";
     try {
       llm = backend();
@@ -441,6 +441,17 @@ const commands = {
     console.log(`Claude backend:  ${llm}`);
     console.log(`Image tool:      ${image ? image.name : "none detected"}  (configured in vedee.tools.json: ${configured.map((t) => t.name).join(", ") || "none"})`);
     if (!image) console.log('                 Illustrations marked "raster" are drawn as vector until one is available.');
+    if (sub !== "test") return;
+    if (!image) fail("no image tool to test: install one and list it in vedee.tools.json");
+    // One harmless picture, written to a scratch folder, to prove the tool really produces a file here.
+    const dir = path.join(ROOT, ".vedee", "tool-test");
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    console.log(`\nAsking ${image.name} for one test picture (this can take a minute)…`);
+    const started = Date.now();
+    const { file, error } = await generateImage(image, "A single red apple on a wooden table, flat illustration, plain cream background.", path.join(dir, "test"));
+    if (error) fail(`image tool test failed: ${error}`);
+    console.log(`OK: ${path.relative(ROOT, file)}  (${Math.round(fs.statSync(file).size / 1024)} KB, ${path.extname(file).slice(1)}, ${Math.round((Date.now() - started) / 1000)}s)`);
   },
 
   /** Record the project's current files as the baseline, e.g. after migrating or hand-writing them. */
@@ -955,7 +966,7 @@ if (!cmd || !commands[cmd] || cmd === "entry") {
   vedee render <project>                    check, then render the video and write the post text
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
-  vedee tools                               which Claude backend and image tool this machine has
+  vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);
   process.exit(cmd ? 1 : 0);
