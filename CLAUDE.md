@@ -42,4 +42,4 @@ outline, and do not let an illustrator agent draw a map (L-002).
 - After a change, `npx tsc && npx eslint core channels projects`, then `vedee check <project>` for each project.
 - GSAP lives only in `core/renderer/gsap/` (eslint enforces it). After changing anything there, or upgrading
   `remotion`, `@remotion/gsap` or `gsap`, run `npm run test:render`: Remotion does not officially support GSAP
-  plugins, and that test proves the titles and journeys still render identically and still move.
+  plugins, and that test proves the titles, journeys and feels still render identically and still move.
