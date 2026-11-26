@@ -576,12 +576,8 @@
     "push-left": "slides in from the right over the old scene; the default at a chapter change",
     "push-up": "slides up from below; for a step forward in time",
     "wipe": "revealed left to right; for a before/after",
-    "iris": "a circle opens from the middle onto the new scene; closing one thought, opening the next",
-    "clock": "the new scene is swept in like a clock hand; time passing",
-    "blinds": "the new scene shows through slats that open; a quick change of beat or a list",
-    "whip": "a fast blurred pan onto the new scene; a jump to somewhere else",
-    "paper-tear": "the old scene is torn away left to right; a sharp turn in the story",
-    "page-turn": "the new scene turns in like a page; a new period or a new chapter of the story"
+    "iris": "a circle opens from the middle onto the new scene. A special transition: at most one scene per video, set on that scene only, for a real turn in the story",
+    "paper-tear": "the old scene is torn away left to right. A special transition: at most one scene per video, set on that scene only, for a sharp turn in the story"
   },
   "transitionFrames": {
     "cut": 10,
@@ -591,12 +587,12 @@
     "push-up": 10,
     "wipe": 10,
     "iris": 18,
-    "clock": 18,
-    "blinds": 14,
-    "whip": 12,
-    "paper-tear": 18,
-    "page-turn": 24
+    "paper-tear": 18
   },
+  "specialTransitions": [
+    "iris",
+    "paper-tear"
+  ],
   "motions": {
     "none": "locked off",
     "push-in": "slow move closer; builds attention",
@@ -676,14 +672,11 @@
   "paperShade": "#d6ccb6",
   "titleStyles": {
     "pop": "the title springs in whole; quick and plain",
-    "rise-words": "the words rise into place one after another; calm, clear, for most topics",
-    "type-chars": "the letters appear one by one as if typed; for documents, records, news, the past written down",
-    "wave": "the letters bounce in one after another with a slight turn; playful, for light or festive topics"
+    "rise-words": "the words rise into place one after another; calm, clear, for most topics"
   },
   "feels": {
     "smooth": "a quick spring with a slight overshoot; neutral, suits most topics",
     "bouncy": "things land and bounce twice, as if dropped onto the page; playful, for food, children, festivals",
-    "wobbly": "things overshoot, swing back and settle with a hand-drawn wobble; whimsical, for folk tales and crafts",
     "snappy": "things arrive at once, exact, no overshoot; brisk, for figures, news, technology",
     "soft": "things ease in slowly with no overshoot; calm, for history, memory, serious topics"
   }

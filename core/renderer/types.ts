@@ -83,9 +83,9 @@ export type ChannelConfig = {
     /** Roughness of hand-drawn marks, 0 to 3; 1.5 when the direction does not say. */
     markRoughness?: number;
     /** How things pop in (gsap/feel.ts); "smooth" when the direction does not say. */
-    feel?: "smooth" | "bouncy" | "wobbly" | "snappy" | "soft";
+    feel?: "smooth" | "bouncy" | "snappy" | "soft";
     /** How titles come in (gsap/titles.tsx); "pop" when the direction does not say. */
-    titleStyle?: "pop" | "rise-words" | "type-chars" | "wave";
+    titleStyle?: "pop" | "rise-words";
     /** Illustrations are drawn on, stroke by stroke, as they appear; off when the direction does not say. */
     drawOn?: boolean;
     /** WebGL paper texture over the whole frame; none when the direction does not say. */

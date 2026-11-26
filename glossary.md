@@ -152,14 +152,14 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Compositing layer** | lớp hình | Một lớp trong chồng hình của video. |
 | **Karaoke captions** | phụ đề tô từng từ | Từ đang đọc được tô màu. Kiểu khác: `phrase` (hiện cả cụm), `off`. |
 | **Chip** | nhãn | Ô chữ nhỏ bật ra cạnh minh hoạ. |
-| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`, `iris` (mở tròn), `clock` (quét kim đồng hồ), `blinds` (mành), `whip` (lia nhanh), `paper-tear` (xé giấy), `page-turn` (lật trang). |
+| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`; và hai kiểu nổi bật `iris` (mở tròn), `paper-tear` (xé giấy), chỉ một cảnh mỗi video (luật L-011). |
 | **Camera move** | chuyển động máy quay | Dịch chuyển chậm suốt một cảnh: `push-in`, `pull-out`, `drift-left`, `drift-right`, `none`. |
 | **Camera shake** | rung | Rung ngắn khi có va chạm, ví dụ con dấu đóng xuống. |
 | **Overlay effect** | hiệu ứng phủ | Hiệu ứng đặt lên trên cảnh theo cue: `steam`, `sparkle`, `burst`, `spotlight`, `shake`. |
 | **Target** | điểm đặt | Vị trí của hiệu ứng phủ: `center`, `left`, `right`, `top`. |
 | **Mark** | nhấn chữ | Nét vẽ tay lên một chữ trong cảnh, vẽ ra khi lời đọc tới mốc: `circle` (khoanh tròn), `underline` (gạch dưới), `highlight` (tô bút dạ), `strike` (gạch bỏ), `box` (đóng khung). Trường `marks` của cảnh. |
-| **Feel** | chất chuyển động | Cách nhãn, con dấu, minh hoạ bật ra: `smooth` (bật nhanh, vượt nhẹ), `bouncy` (rơi và nảy), `wobbly` (lắc rồi đứng yên), `snappy` (tới ngay), `soft` (chậm rãi). Trường `motion.feel`; đường cong làm bằng GSAP CustomEase, CustomBounce. |
-| **Title style** | kiểu hiện tiêu đề | Cách tiêu đề và chữ lớn hiện ra: `pop` (bật ra nguyên khối), `rise-words` (từng từ nổi lên), `type-chars` (gõ từng chữ), `wave` (chữ nảy vào). Trường `motion.titleStyle`; dựng bằng GSAP SplitText. |
+| **Feel** | chất chuyển động | Cách nhãn, con dấu, minh hoạ bật ra: `smooth` (bật nhanh, vượt nhẹ), `bouncy` (rơi và nảy), `snappy` (tới ngay), `soft` (chậm rãi). Trường `motion.feel`; đường cong làm bằng GSAP CustomEase, CustomBounce. |
+| **Title style** | kiểu hiện tiêu đề | Cách tiêu đề và chữ lớn hiện ra: `pop` (bật ra nguyên khối) hoặc `rise-words` (từng từ nổi lên). Trường `motion.titleStyle`; dựng bằng GSAP SplitText. |
 | **Draw-on** | nét vẽ hiện dần | Minh hoạ SVG được vẽ ra từng nét khi xuất hiện, màu tô hiện sau (`evolvePath`). Trường `motion.drawOn` trong định hướng. Không áp dụng cho bản đồ của kênh (L-001). |
 | **VFX** | hiệu ứng hình | Gọi chung transition, camera move, overlay effect, mark và draw-on. |
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |
