@@ -1,8 +1,10 @@
-// Test composition for `npm run test:render`: every split title style, in composed and decomposed Vietnamese.
+// Test compositions for `npm run test:render`: every split title style, in composed and decomposed Vietnamese,
+// and a journey scene (journey.tsx).
 import React from "react";
 import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
+import { JourneyTest } from "./journey";
 
 const TEXT = "Phở gánh Hà Nội, đầu thế kỷ 20";
 
@@ -21,4 +23,9 @@ const TitleStyles: React.FC = () => (
   </AbsoluteFill>
 );
 
-registerRoot(() => <Composition id="TitleStyles" component={TitleStyles} durationInFrames={60} fps={30} width={1080} height={1920} />);
+registerRoot(() => (
+  <>
+    <Composition id="TitleStyles" component={TitleStyles} durationInFrames={60} fps={30} width={1080} height={1920} />
+    <Composition id="Journey" component={JourneyTest} durationInFrames={120} fps={30} width={1080} height={1920} />
+  </>
+));

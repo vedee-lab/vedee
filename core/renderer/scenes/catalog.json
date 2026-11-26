@@ -493,6 +493,79 @@
       "figures": {
         "bars[].value": "bars[].claim"
       }
+    },
+    "journey": {
+      "use": "One illustration travels along a drawn path from a start to an end, the path tracing itself behind it. For a change of state told as a road: from street cart to shop, from the village to the city, from one era to the next. Not for real places in Vietnam: those go on the map scene. path: arc rises and comes back down: a trip out and over; wave an S-curve: a road with turns; climb rises from bottom left to top right: growth, success; descend falls from top left to bottom right: decline. Set at to the words where it sets off and until to where it arrives.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "art",
+          "path",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "art": {
+            "type": "string"
+          },
+          "path": {
+            "enum": [
+              "arc",
+              "wave",
+              "climb",
+              "descend"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "at": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "from": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 14
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          },
+          "to": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 14
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "marks": {
+        "title": "title",
+        "from.label": "label@from.at",
+        "to.label": "label@to.at"
+      }
     }
   },
   "art": {},
