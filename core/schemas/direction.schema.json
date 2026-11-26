@@ -140,7 +140,8 @@
         "titleStyle": {
           "enum": [
             "pop",
-            "rise-words"
+            "rise-words",
+            "rise-lines"
           ]
         },
         "feel": {

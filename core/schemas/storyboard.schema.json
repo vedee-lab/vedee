@@ -106,6 +106,25 @@
                 }
               }
             }
+          },
+          "focus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "target",
+              "zoom"
+            ],
+            "properties": {
+              "target": {
+                "type": "string"
+              },
+              "zoom": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              }
+            }
           }
         }
       }

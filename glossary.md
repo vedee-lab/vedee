@@ -124,8 +124,11 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Highlights** | từ nhấn | Từ trong `text` được tô nổi trên phụ đề. |
 | **Breath** | quãng nghỉ | Khoảng nghỉ sau beat: `none`, `short`, `long`. |
 | **Scene** | cảnh | Một khung hình giữ qua một hoặc vài beat liên tiếp của cùng chương. |
-| **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`, hai cảnh số liệu `stat`, `compare`, và cảnh hành trình `journey`. |
+| **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`, các cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh biến hình `morph`. |
 | **Journey** | cảnh hành trình | Một minh hoạ đi theo đường vẽ tay từ điểm đầu tới điểm cuối, vết đường hiện theo sau (GSAP MotionPath). Đường tượng trưng, không phải bản đồ (L-002). |
+| **Unit chart** | biểu đồ đơn vị | Cảnh `units`: mỗi đơn vị một dấu (chấm, ô, hình người), hiện từ tâm ra, rồi phần được đếm đổi màu nhấn, kèm số "13/40". Hai con số theo luật L-010. |
+| **Morph** | cảnh biến hình | Cảnh `morph`: một hình bóng biến thành hình bóng khác (GSAP MorphSVG). Hai minh hoạ phải là hình bóng một nét `<path>`; tối đa một cảnh mỗi video. |
+| **Focus** | máy quay tiến vào | Trường `focus` của cảnh: máy quay tiến vào một điểm (1,2–2 lần) khi lời đọc tới mốc. Tối đa hai lần mỗi video. |
 | **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-010). |
 | **Props** | tham số | Dữ liệu điền vào một kiểu cảnh. |
 | **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. `catalog.json`. |
@@ -159,7 +162,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Target** | điểm đặt | Vị trí của hiệu ứng phủ: `center`, `left`, `right`, `top`. |
 | **Mark** | nhấn chữ | Nét vẽ tay lên một chữ trong cảnh, vẽ ra khi lời đọc tới mốc: `circle` (khoanh tròn), `underline` (gạch dưới), `highlight` (tô bút dạ), `strike` (gạch bỏ), `box` (đóng khung). Trường `marks` của cảnh. |
 | **Feel** | chất chuyển động | Cách nhãn, con dấu, minh hoạ bật ra: `smooth` (bật nhanh, vượt nhẹ), `bouncy` (rơi và nảy), `snappy` (tới ngay), `soft` (chậm rãi). Trường `motion.feel`; đường cong làm bằng GSAP CustomEase, CustomBounce. |
-| **Title style** | kiểu hiện tiêu đề | Cách tiêu đề và chữ lớn hiện ra: `pop` (bật ra nguyên khối) hoặc `rise-words` (từng từ nổi lên). Trường `motion.titleStyle`; dựng bằng GSAP SplitText. |
+| **Title style** | kiểu hiện tiêu đề | Cách tiêu đề và chữ lớn hiện ra: `pop` (bật ra nguyên khối), `rise-words` (từng từ nổi lên) hoặc `rise-lines` (từng dòng trồi lên từ sau mặt nạ). Trường `motion.titleStyle`. |
 | **Draw-on** | nét vẽ hiện dần | Minh hoạ SVG được vẽ ra từng nét khi xuất hiện, màu tô hiện sau (`evolvePath`). Trường `motion.drawOn` trong định hướng. Không áp dụng cho bản đồ của kênh (L-001). |
 | **VFX** | hiệu ứng hình | Gọi chung transition, camera move, overlay effect, mark và draw-on. |
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |

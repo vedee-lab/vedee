@@ -21,7 +21,8 @@
           "transition",
           "motion",
           "effects",
-          "marks"
+          "marks",
+          "focus"
         ],
         "properties": {
           "id": {
@@ -109,6 +110,30 @@
                     "strike",
                     "box"
                   ]
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "focus": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target",
+                "zoom",
+                "at"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string"
+                },
+                "zoom": {
+                  "type": "number"
                 },
                 "at": {
                   "type": "string"

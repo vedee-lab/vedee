@@ -41,6 +41,8 @@ export type SceneSpec = {
   marks?: { target: string; style: "circle" | "underline" | "highlight" | "strike" | "box"; at?: string }[];
   /** Overlay effects for special moments (steam, sparkle, burst, spotlight, shake). */
   effects?: { type: string; target?: string; at?: string }[];
+  /** A focus move: the camera closes in on a point of the scene (an effect target) as the cue is spoken. */
+  focus?: { target: string; zoom: number; at?: string };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   props: any;
 };
@@ -85,7 +87,7 @@ export type ChannelConfig = {
     /** How things pop in (gsap/feel.ts); "smooth" when the direction does not say. */
     feel?: "smooth" | "bouncy" | "snappy" | "soft";
     /** How titles come in (gsap/titles.tsx); "pop" when the direction does not say. */
-    titleStyle?: "pop" | "rise-words";
+    titleStyle?: "pop" | "rise-words" | "rise-lines";
     /** Illustrations are drawn on, stroke by stroke, as they appear; off when the direction does not say. */
     drawOn?: boolean;
     /** WebGL paper texture over the whole frame; none when the direction does not say. */

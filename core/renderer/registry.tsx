@@ -72,6 +72,11 @@ export const registerRasterArt = (images: Record<string, string>) => {
 
 export type SvgArt = Record<string, { viewBox: string; inner: string }>;
 
+// The markup of each SVG illustration, for scenes that work on the drawing itself (a morph).
+const svgSources: SvgArt = {};
+/** An SVG illustration's markup, or null for raster and code-drawn art. */
+export const getSvgArt = (name: string) => svgSources[name] ?? null;
+
 // A project's own background pattern, when its art director asked for one.
 let backgroundTile: { viewBox: string; inner: string } | null = null;
 export const getBackgroundTile = () => backgroundTile;
@@ -95,6 +100,7 @@ export const registerSvgArt = (svgs: SvgArt) => {
       continue;
     }
     projectArt.add(name);
+    svgSources[name] = { viewBox, inner };
     art[name] = ({ x, y, scale = 1, draw }) => <SvgArtView name={name} viewBox={viewBox} inner={inner} x={x} y={y} scale={scale} draw={draw} />;
   }
 };

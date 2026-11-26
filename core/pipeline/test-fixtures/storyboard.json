@@ -17,7 +17,8 @@
           "at": "giả lập"
         }
       ],
-      "marks": []
+      "marks": [],
+      "focus": []
     },
     {
       "id": "c01-s1",
@@ -37,7 +38,8 @@
           "style": "circle",
           "at": "năm 1911"
         }
-      ]
+      ],
+      "focus": []
     },
     {
       "id": "c02-s1",
@@ -51,7 +53,8 @@
       "transition": "",
       "motion": "",
       "effects": [],
-      "marks": []
+      "marks": [],
+      "focus": []
     },
     {
       "id": "c03-s1",
@@ -65,7 +68,8 @@
       "transition": "",
       "motion": "",
       "effects": [],
-      "marks": []
+      "marks": [],
+      "focus": []
     },
     {
       "id": "c04-s1",
@@ -79,7 +83,8 @@
       "transition": "",
       "motion": "",
       "effects": [],
-      "marks": []
+      "marks": [],
+      "focus": []
     },
     {
       "id": "c05-s1",
@@ -93,7 +98,8 @@
       "transition": "",
       "motion": "",
       "effects": [],
-      "marks": []
+      "marks": [],
+      "focus": []
     },
     {
       "id": "c06-s1",
@@ -107,7 +113,8 @@
       "transition": "",
       "motion": "",
       "effects": [],
-      "marks": []
+      "marks": [],
+      "focus": []
     },
     {
       "id": "outro-s1",
@@ -125,7 +132,8 @@
       "transition": "",
       "motion": "",
       "effects": [],
-      "marks": []
+      "marks": [],
+      "focus": []
     }
   ],
   "newArt": [

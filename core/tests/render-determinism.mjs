@@ -1,7 +1,7 @@
 /* global console, process */
 // `npm run test:render`: what GSAP animates (titles, journeys) must render the same frame identically every time,
 // whether a frame is rendered on its own or inside a parallel render, and must actually move. Remotion does not
-// officially support GSAP plugins (SplitText, MotionPath), so run this after every upgrade of remotion,
+// officially support GSAP plugins (SplitText, MotionPath, MorphSVG...), so run this after every upgrade of remotion,
 // @remotion/gsap or gsap.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -26,6 +26,9 @@ const CASES = [
   { id: "TitleStyles", frames: [5, 9, 14, 20, 45], moving: [5, 14, 45], what: "the titles (GSAP SplitText)" },
   { id: "Journey", frames: [5, 30, 57, 80, 110], moving: [5, 57, 110], what: "the journey (GSAP MotionPath)" },
   { id: "Feels", frames: [3, 8, 12, 18, 30], moving: [3, 8, 18], what: "the feels (GSAP CustomEase, CustomBounce)" },
+  { id: "Units", frames: [4, 14, 24, 45, 80], moving: [4, 24, 80], what: "the unit chart (GSAP utils.distribute)" },
+  { id: "Morph", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph (GSAP MorphSVG)" },
+  { id: "Focus", frames: [5, 18, 30, 46, 58], moving: [5, 30, 58], what: "the focus move (GSAP ExpoScaleEase)" },
 ];
 
 for (const c of CASES) {

@@ -3,15 +3,16 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { DrawContext, getScene, getSceneVfx } from "./registry";
+import { focusScale } from "./gsap/focus";
 import { TitleStyleContext } from "./gsap/titles";
 import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { buildSchedule, ease, SceneContext, type SceneSlot } from "./timing";
+import { buildSchedule, ease, findCue, SceneContext, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
-import { Effects, Grain, motionStyle, MOTIONS, resolveEffects, shakeOffset, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
+import { Effects, Grain, motionStyle, MOTIONS, TARGETS, resolveEffects, shakeOffset, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
 const oneOf = <T extends string>(names: readonly T[], value: string, what: string, sceneId: string): T => {
   if (!names.includes(value as T)) throw new Error(`Scene "${sceneId}": unknown ${what} "${value}". Known: ${names.join(", ")}`);
@@ -45,12 +46,18 @@ const SceneVisual: React.FC<{
   const hits = effects.filter((e) => e.type === "shake").map((e) => e.frame);
   const { style, covers } = transitionStyle(transition, frame);
   const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration, leave.frames);
+  // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
+  const focus = slot.spec.focus;
+  const [fx, fy] = focus ? TARGETS[focus.target as keyof typeof TARGETS] ?? TARGETS.center : [540, 806];
+  const camera: React.CSSProperties = focus
+    ? { scale: focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom), transformOrigin: `${(fx / 1080) * 100}% ${(fy / 1920) * 100}%` }
+    : { ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" };
   return (
     <SceneContext.Provider value={slot}>
       <AbsoluteFill style={{ ...style, opacity: (typeof style.opacity === "number" ? style.opacity : 1) * leaving }}>
         {/* A scene that slides in brings the whole stage with it, so what it covers and what it shows match. */}
         {covers ? <Stage spec={stage} chapterId={chapterId} absFrame={slot.from + frame} /> : null}
-        <AbsoluteFill style={{ ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" }}>
+        <AbsoluteFill style={camera}>
           <AbsoluteFill style={{ translate: shakeOffset(frame, hits) }}>
             <Scene {...slot.spec.props} />
             <Effects slot={slot} effects={effects} />

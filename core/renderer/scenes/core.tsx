@@ -7,6 +7,8 @@ import { Art, DrawContext } from "../registry";
 import { C } from "../theme";
 import { drawIn, ease, pop, useScene } from "../timing";
 import { Journey } from "../gsap/journey";
+import { Morph } from "../gsap/morph";
+import { Units } from "../gsap/units";
 import { Compare, Stat } from "./data";
 import { Stamp, Svg, Title } from "./parts";
 
@@ -321,4 +323,6 @@ export const coreScenes = {
   stat: Stat,
   compare: Compare,
   journey: Journey,
+  units: Units,
+  morph: Morph,
 };

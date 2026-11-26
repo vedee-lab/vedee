@@ -529,6 +529,7 @@ export function loadCatalog(root, channelId) {
     transitions: core.transitions,
     transitionFrames: core.transitionFrames,
     specialTransitions: core.specialTransitions ?? [],
+    focus: core.focus,
     motions: core.motions,
     effects: core.effects,
     effectTargets: core.effectTargets,
@@ -709,6 +710,17 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (e.at && !hasCue(texts, e.at)) problems.push(`scene ${sc.id}: effect cue "${e.at}" is not a phrase in the text of its beats`);
     }
     problems.push(...checkMarks(sc, texts, catalog));
+    if (sc.focus) {
+      if (!(sc.focus.target in catalog.effectTargets)) problems.push(`scene ${sc.id}: focus target "${sc.focus.target}" is not one of ${Object.keys(catalog.effectTargets).join(", ")}`);
+      if (!(sc.focus.zoom >= 1.2 && sc.focus.zoom <= 2)) problems.push(`scene ${sc.id}: focus zoom ${sc.focus.zoom} must be between 1.2 and 2`);
+      if (sc.focus.at && !hasCue(texts, sc.focus.at)) problems.push(`scene ${sc.id}: focus cue "${sc.focus.at}" is not a phrase in the text of its beats`);
+    }
+    if (sc.type === "units" && sc.props?.value > sc.props?.total) problems.push(`scene ${sc.id}: units value ${sc.props.value} is more than its total ${sc.props.total}`);
+    if (sc.type === "morph") {
+      // A morph changes one drawn silhouette into another, so both are this video's own new art, never shared art.
+      for (const side of ["from", "to"]) if (sc.props?.[side]?.art in catalog.art) problems.push(`scene ${sc.id}: morph ${side}.art "${sc.props[side].art}" is shared art; a morph needs this video's own silhouettes (ask for them in newArt)`);
+      if (sc.props?.from?.art && sc.props.from.art === sc.props?.to?.art) problems.push(`scene ${sc.id}: a morph needs two different silhouettes`);
+    }
     // Something that starts on "at" and ends on "until" (a journey, a map route) must end after it starts.
     const spans = [];
     const findSpans = (node) => {
@@ -738,6 +750,10 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   // Law L-011 (check "calm-motion"): a special transition marks one real turn in the story, so at most one scene.
   const special = sb.scenes.filter((sc) => catalog.specialTransitions.includes(sc.transition));
   if (special.length > 1) problems.push(`scenes ${special.map((sc) => sc.id).join(", ")} use special transitions (${catalog.specialTransitions.join(", ")}); at most one scene in the video may [law L-011]`);
+  const focused = sb.scenes.filter((sc) => sc.focus);
+  if (focused.length > 2) problems.push(`scenes ${focused.map((sc) => sc.id).join(", ")} have focus moves; at most two in a video [law L-011]`);
+  const morphs = sb.scenes.filter((sc) => sc.type === "morph");
+  if (morphs.length > 1) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most one in a video [law L-011]`);
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
   if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
   const all = [...beat.keys()];
@@ -755,6 +771,15 @@ export const checkArtBrief = (items) =>
   items
     .filter((a) => asksForMap(`${a.name} ${a.description}`))
     .map((a) => `illustration "${a.name}" asks for a map or outline of the country [law L-002]; use the map scene or the shared "vietnam" art instead`);
+
+// What an illustrator is told about art that a morph scene changes into another shape.
+const MORPH_SILHOUETTE = "morph silhouette: exactly ONE <path> element and nothing else (no circle, rect, g or second path), one solid fill colour from the palette, a bold recognisable outline; it changes shape into the other silhouette of its scene";
+
+/** Check "morph-silhouette": art a morph scene changes shape must be a single <path>, nothing else. */
+export const checkSilhouette = (name, svg) => {
+  const shapes = svg.match(/<(path|circle|ellipse|rect|line|polyline|polygon)\b/gi) ?? [];
+  return shapes.length === 1 && /^<path/i.test(shapes[0]) ? [] : [`art "${name}" is used in a morph scene and must be a silhouette: exactly one <path> and no other shape (it has ${shapes.length || "no"} shapes)`];
+};
 
 /** Generated SVG must be self-contained drawing markup and nothing else. */
 export function checkSvg(name, svg, viewBox = "0 0 400 400") {
@@ -844,6 +869,8 @@ How to build it:
 - Effects are for the few moments that earn them, at most four or five in the video; an effect on every scene is
   noise. Each has a type, a target and an "at" cue. Types: ${JSON.stringify(catalog.effects)}.
   Targets: ${JSON.stringify(catalog.effectTargets)}. Leave "effects" empty otherwise.
+- Focus: ${catalog.focus}. Give a scene "focus" as one item (target from ${JSON.stringify(Object.keys(catalog.effectTargets))},
+  zoom, and an "at" cue spoken in that scene), or leave it empty; most scenes have none.
 - Marks are hand-drawn strokes on an on-screen text, drawn as a phrase is spoken: for the few words the viewer
   must take away, at most ${MARKS_PER_VIDEO} in the video and ${MARKS_PER_SCENE} in a scene; most scenes have none. The style
   carries meaning: ${JSON.stringify(catalog.marks)}. Each scene type lists, under "marks", the texts it can mark
@@ -880,6 +907,7 @@ How to build it:
           ...(sc.motion ? { motion: sc.motion } : {}),
           ...(sc.effects.length ? { effects: sc.effects.map((e) => ({ type: e.type, ...(e.target ? { target: e.target } : {}), ...(e.at ? { at: e.at } : {}) })) } : {}),
           ...(sc.marks.length ? { marks: sc.marks } : {}),
+          ...(sc.focus?.length ? { focus: sc.focus[0] } : {}),
         };
       }),
     };
@@ -1112,7 +1140,7 @@ const ART_BATCH = 4;
  * Batches are drawn by separate calls in parallel; the direction's style brief is what keeps them one set.
  */
 // Roughly how large an illustration appears in each place it can be used, in screen pixels of 1080.
-const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220 };
+const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640 };
 
 /** Where each illustration is used, so an illustrator knows the size and the company it keeps. */
 const artUsage = (dir) => {
@@ -1127,6 +1155,7 @@ const artUsage = (dir) => {
         if (isArtKey(k) && typeof v === "string") {
           const said = node.label ?? node.note ?? node.tag ?? node.name ?? "";
           (usage[v] ??= []).push(`${sc.type} scene, about ${USED_SIZE[sc.type] ?? 400}px wide${said ? `, labelled "${said}"` : ""}`);
+          if (sc.type === "morph") usage[v].push(MORPH_SILHOUETTE);
         } else visit(v);
       }
     };
@@ -1214,7 +1243,7 @@ For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/sv
       for (const a of res.data.art) {
         const want = todo.find((t) => t.name === a.name);
         if (!want) continue;
-        const bad = checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400");
+        const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
         if (bad.length) problems.push(...bad);
         else {
           fs.writeFileSync(path.join(artDir, `${a.name}.svg`), a.svg.trim() + "\n");

@@ -1,11 +1,13 @@
 // Test compositions for `npm run test:render`: every split title style, in composed and decomposed Vietnamese,
-// a journey scene (journey.tsx), and a chip arriving on each feel's curve (feels.tsx).
+// a journey scene (journey.tsx), a chip arriving on each feel's curve (feels.tsx), and a unit chart, a morph and a
+// focus move (scenes.tsx).
 import React from "react";
 import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
 import { FeelsTest } from "./feels";
 import { JourneyTest } from "./journey";
+import { FocusTest, MorphTest, UnitsTest } from "./scenes";
 
 const TEXT = "Phở gánh Hà Nội, đầu thế kỷ 20";
 
@@ -13,11 +15,14 @@ const TitleStyles: React.FC = () => (
   <AbsoluteFill style={{ background: "#FBF6E9" }}>
     {TITLE_STYLES.filter((s) => s !== "pop").map((style, i) => (
       <TitleStyleContext.Provider key={style} value={style}>
-        <Title y={120 + i * 560} size={84} p={1} at={4}>
+        <Title y={110 + i * 560} size={84} p={1} at={4}>
           {TEXT}
         </Title>
         <Title y={360 + i * 560} size={60} p={1} at={8} weight={600}>
           {TEXT.normalize("NFD")}
+        </Title>
+        <Title y={470 + i * 560} size={56} p={1} at={10} weight={800}>
+          Ở ĐÂU RA PHỞ? NGỖ ẤY
         </Title>
       </TitleStyleContext.Provider>
     ))}
@@ -29,5 +34,8 @@ registerRoot(() => (
     <Composition id="TitleStyles" component={TitleStyles} durationInFrames={60} fps={30} width={1080} height={1920} />
     <Composition id="Journey" component={JourneyTest} durationInFrames={120} fps={30} width={1080} height={1920} />
     <Composition id="Feels" component={FeelsTest} durationInFrames={40} fps={30} width={1080} height={1920} />
+    <Composition id="Units" component={UnitsTest} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="Morph" component={MorphTest} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="Focus" component={FocusTest} durationInFrames={60} fps={30} width={1080} height={1920} />
   </>
 ));

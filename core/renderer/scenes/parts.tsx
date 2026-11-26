@@ -1,6 +1,6 @@
 import React from "react";
-import { useCurrentFrame } from "remotion";
-import { fitLongestWord, fitOneLine } from "../fit";
+import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
@@ -26,6 +26,7 @@ export const Title: React.FC<{
 }> = ({ y, size: wanted, p, at, color = C.red, weight = 800, children, mark }) => {
   // The project's title style. A marked title keeps popping in whole: the mark is drawn around the whole text.
   const style = useTitleStyle();
+  const frame = useCurrentFrame();
   const split = style !== "pop" && at !== undefined && !mark && typeof children === "string";
   // A title may wrap, but no single word may be wider than the 960-wide line. A marked title is one line (the
   // mark is drawn around one box), so all of it has to fit, with room left for the mark.
@@ -46,8 +47,10 @@ export const Title: React.FC<{
         ...(split ? {} : { opacity: Math.min(1, p * 1.5), scale: 0.8 + 0.2 * p }),
       }}
     >
-      {split ? (
-        <SplitTitle text={children} at={at} style={style} />
+      {split && style === "rise-lines" ? (
+        <RiseLines lines={breakLines(children.normalize("NFC"), size, 960, weight)} at={at} frame={frame} />
+      ) : split ? (
+        <SplitTitle text={children} at={at} />
       ) : (
         <Marked mark={mark} size={size} stroke={C.red}>
           {children}
@@ -56,6 +59,23 @@ export const Title: React.FC<{
     </div>
   );
 };
+
+/**
+ * A title revealed line by line: each line rises into place from behind its own mask, one after another. The mask
+ * reaches 0.25em above and below the line, so stacked Vietnamese diacritics (Ở, Ỗ) and descenders are never cut.
+ */
+const RiseLines: React.FC<{ lines: string[]; at: number; frame: number }> = ({ lines, at, frame }) => (
+  <>
+    {lines.map((line, i) => {
+      const t = interpolate(frame, [at + i * 5, at + i * 5 + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+      return (
+        <div key={i} style={{ overflow: "hidden", padding: "0.25em 0", margin: "-0.25em 0" }}>
+          <div style={{ translate: `0 ${(1 - t) * 140}%` }}>{line}</div>
+        </div>
+      );
+    })}
+  </>
+);
 
 /** Red rubber-stamp word that slams in. */
 export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number; mark?: Mark }> = ({ x, y, word, at, size: wanted = 150, mark }) => {
