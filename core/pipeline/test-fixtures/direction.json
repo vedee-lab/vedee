@@ -1,0 +1,50 @@
+{
+  "concept": "(giả lập) Ý tưởng thử.",
+  "differs": "(giả lập)",
+  "palette": {
+    "paper": "#E8F1EE",
+    "paperDark": "#D3E2DD",
+    "card": "#FFFFFF",
+    "ink": "#12303A",
+    "red": "#C2185B",
+    "green": "#1E7D5A",
+    "blue": "#1F5FA8",
+    "tan": "#B9CEC6"
+  },
+  "background": {
+    "texture": "chấm nhỏ thưa",
+    "ambience": "dust",
+    "ambienceAmount": 0.6
+  },
+  "artStyle": "(giả lập) nét mảnh",
+  "motion": {
+    "sceneTransition": "zoom",
+    "chapterTransition": "wipe",
+    "camera": "drift-left",
+    "grain": 0.03
+  },
+  "music": "(giả lập) chậm",
+  "sound": "(giả lập) thuỷ tinh",
+  "backdrops": [
+    {
+      "name": "test-pho",
+      "chapters": [
+        "hook",
+        "c01",
+        "c02"
+      ],
+      "description": "(giả lập) dãy mái nhà ở mép dưới"
+    }
+  ],
+  "acceptance": {
+    "storyboard": [
+      "(giả lập) tiêu chí"
+    ],
+    "art": [
+      "(giả lập) tiêu chí"
+    ],
+    "music": [],
+    "sound": [],
+    "video": []
+  }
+}

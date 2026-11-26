@@ -1,0 +1,29 @@
+{
+  "$id": "art",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "art"
+  ],
+  "properties": {
+    "art": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "svg"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "svg": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

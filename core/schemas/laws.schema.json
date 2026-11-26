@@ -1,0 +1,61 @@
+{
+  "$id": "laws",
+  "type": "object",
+  "required": [
+    "laws"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "laws": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "rule",
+          "why",
+          "applies",
+          "check",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^L-\\d{3}$"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "applies": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "brief",
+                "angle",
+                "research",
+                "script",
+                "direction",
+                "storyboard",
+                "art",
+                "sound"
+              ]
+            }
+          },
+          "check": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origin": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

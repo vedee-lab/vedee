@@ -1,0 +1,43 @@
+{
+  "$id": "verification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "claims"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "verdict",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "partly",
+              "unsupported",
+              "unverified"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

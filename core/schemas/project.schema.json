@@ -1,0 +1,84 @@
+{
+  "$id": "project",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "keyword",
+    "channel",
+    "core",
+    "created",
+    "phases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "keyword": {
+      "type": "string",
+      "minLength": 1
+    },
+    "channel": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "core": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "created": {
+      "type": "string"
+    },
+    "phases": {
+      "type": "object",
+      "required": [
+        "brief",
+        "angle",
+        "research",
+        "verify",
+        "script",
+        "direction",
+        "storyboard",
+        "art",
+        "sound",
+        "voice",
+        "render",
+        "review"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "awaiting_approval",
+              "done",
+              "skipped",
+              "failed"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "usage": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "decisions": {
+      "type": "object"
+    }
+  }
+}

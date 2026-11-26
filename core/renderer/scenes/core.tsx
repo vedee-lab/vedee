@@ -1,0 +1,305 @@
+import React from "react";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { Chip } from "../chrome";
+import { Art } from "../registry";
+import { C } from "../theme";
+import { ease, pop, useScene } from "../timing";
+import { Stamp, Svg, Title } from "./parts";
+
+// Scenes every channel gets. They know nothing about any topic: illustrations come in by name.
+
+
+type SideSpec = { tag?: string; art: string; note?: string; label?: string; at?: string };
+
+export const Versus: React.FC<{ title: string; subtitle: string; tagline: string; left: SideSpec; right: SideSpec }> = (p) => {
+  const frame = useCurrentFrame();
+  const { cue } = useScene();
+  const sides = [
+    { ...p.left, x: 290, from: 14 },
+    { ...p.right, x: 790, from: 20 },
+  ];
+  return (
+    <AbsoluteFill>
+      {/* One line always: a longer title shrinks to fit instead of wrapping into the subtitle. */}
+      <Title y={210 + (170 - Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))) / 2} size={Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))} p={pop(frame, 0, 12)}>
+        {p.title}
+      </Title>
+      <Title y={410} size={72} p={ease(frame, 6)} color={C.ink} weight={700}>
+        {p.subtitle}
+      </Title>
+      <Title y={506} size={50} p={ease(frame, 10)} color={C.ink} weight={500}>
+        {p.tagline}
+      </Title>
+      <Svg>
+        {sides.map((s) => (
+          <g key={s.x} opacity={ease(frame, s.from, 10)}>
+            <Art name={s.art} x={s.x} y={860 + (1 - ease(frame, s.from, 14)) * 60} scale={1.12} />
+          </g>
+        ))}
+      </Svg>
+      {sides.map((s, i) => (
+        <React.Fragment key={s.x}>
+          <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2}>
+            {s.tag}
+          </Chip>
+          <Chip x={s.x} y={1130} p={pop(frame, cue(s.at))} tone={i ? "red" : "green"} size={42}>
+            {s.note}
+          </Chip>
+        </React.Fragment>
+      ))}
+      <Chip x={540} y={770} p={pop(frame, 26)} tone="red" rotate={-8} size={56}>
+        VS
+      </Chip>
+    </AbsoluteFill>
+  );
+};
+
+
+export const StampScene: React.FC<{ word: string; at?: string; chips: { text: string; at?: string }[] }> = (p) => {
+  const frame = useCurrentFrame();
+  const { cue } = useScene();
+  const card = ease(frame, 0, 12);
+  return (
+    <AbsoluteFill>
+      <div
+        style={{
+          position: "absolute",
+          left: 150,
+          top: 290,
+          width: 780,
+          height: 760,
+          background: C.card,
+          border: `4px solid ${C.ink}`,
+          borderRadius: 10,
+          boxShadow: `8px 10px 0 rgba(59,42,29,0.2)`,
+          opacity: card,
+          translate: `0 ${(1 - card) * 50}px`,
+          rotate: "-1deg",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: 310,
+            top: -24,
+            width: 160,
+            height: 44,
+            background: "rgba(226,201,130,0.9)",
+            rotate: "2deg",
+          }}
+        />
+      </div>
+      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} />
+      {p.chips.map((c, i) => (
+        <Chip key={i} x={540 + (i % 2 ? 60 : -60) * (i < 2 ? 1 : 0)} y={760 + i * 120} p={pop(frame, cue(c.at))} rotate={i % 2 ? 1.5 : -1.5} size={44}>
+          {c.text}
+        </Chip>
+      ))}
+    </AbsoluteFill>
+  );
+};
+
+
+export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) => {
+  const frame = useCurrentFrame();
+  const { cue } = useScene();
+  return (
+    <AbsoluteFill>
+      <Title y={330} size={130} p={pop(frame, cue(p.at))}>
+        {p.word}
+      </Title>
+      <Svg>
+        <g opacity={ease(frame, 0, 10)}>
+          <ellipse cx={540} cy={1110} rx={300} ry={22} fill="rgba(59,42,29,0.12)" />
+          <Art name={p.art} x={540} y={800} scale={1.5} />
+        </g>
+      </Svg>
+    </AbsoluteFill>
+  );
+};
+
+
+export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec; right: SideSpec }> = (p) => {
+  const frame = useCurrentFrame();
+  const { cue } = useScene();
+  // The beam rocks, then settles level: neither side "wins".
+  const tilt = 7 * Math.sin(frame / 9) * Math.exp(-frame / 28);
+  const rad = (tilt * Math.PI) / 180;
+  const pans = [-1, 1].map((d) => ({ x: 540 + d * 330 * Math.cos(rad), y: 640 + d * 330 * Math.sin(rad) }));
+  const enter = ease(frame, 0, 12);
+  return (
+    <AbsoluteFill>
+      <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))}>
+        {p.title}
+      </Title>
+      <Svg>
+        <g opacity={enter}>
+          <path d="M505,640 L575,640 L610,1130 L470,1130 Z" fill={C.tan} stroke={C.ink} strokeWidth={5} strokeLinejoin="round" />
+          <rect x={400} y={1120} width={280} height={30} rx={10} fill={C.tan} stroke={C.ink} strokeWidth={5} />
+          <g transform={`rotate(${tilt} 540 640)`}>
+            <rect x={190} y={628} width={700} height={24} rx={12} fill={C.tan} stroke={C.ink} strokeWidth={5} />
+          </g>
+          <circle cx={540} cy={640} r={24} fill={C.card} stroke={C.ink} strokeWidth={5} />
+          {pans.map((pan, i) => (
+            <g key={i}>
+              <path d={`M${pan.x},${pan.y} L${pan.x - 120},${pan.y + 230} M${pan.x},${pan.y} L${pan.x + 120},${pan.y + 230}`} stroke={C.ink} strokeWidth={4} />
+              <ellipse cx={pan.x} cy={pan.y + 232} rx={150} ry={20} fill={C.card} stroke={C.ink} strokeWidth={5} />
+              <Art name={i ? p.right.art : p.left.art} x={pan.x} y={pan.y + 130} scale={0.6} />
+            </g>
+          ))}
+        </g>
+      </Svg>
+      <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={44} rotate={-2}>
+        {p.left.note}
+      </Chip>
+      <Chip x={830} y={1020} p={pop(frame, cue(p.right.at))} tone="red" size={44} rotate={2}>
+        {p.right.note}
+      </Chip>
+    </AbsoluteFill>
+  );
+};
+
+
+export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; right: SideSpec }> = (p) => {
+  const frame = useCurrentFrame();
+  const { cue } = useScene();
+  // With an emblem, the two choices sit lower and the emblem gets its own band under the title, so that
+  // nothing overlaps it. (The usual emblem is the map of Vietnam, which may never be partly covered: law L-001.)
+  const y = p.emblem ? 915 : 800;
+  const scale = p.emblem ? 1.02 : 1.15;
+  const sides = [
+    { ...p.left, x: 290, tone: "green" as const },
+    { ...p.right, x: 790, tone: "red" as const },
+  ];
+  return (
+    <AbsoluteFill>
+      <Title y={270} size={84} p={pop(frame, 2)}>
+        {p.title}
+      </Title>
+      <Svg>
+        {p.emblem ? (
+          <g opacity={ease(frame, 0, 14)}>
+            <Art name={p.emblem} x={540} y={545} scale={0.42} />
+          </g>
+        ) : null}
+        {sides.map((s, i) => (
+          <g key={i} opacity={ease(frame, 6 + i * 5, 10)}>
+            <Art name={s.art} x={s.x} y={y + (1 - ease(frame, 6 + i * 5, 14)) * 60} scale={scale} />
+          </g>
+        ))}
+      </Svg>
+      {sides.map((s, i) => {
+        const a = cue(s.at);
+        const pulse = 1 + 0.07 * Math.sin(Math.max(0, frame - a) / 4) * (frame >= a ? 1 : 0);
+        return (
+          <Chip key={i} x={s.x} y={y + 200 * scale + 52} p={pop(frame, 14 + i * 4) * pulse} tone={s.tone} size={46}>
+            {s.label}
+          </Chip>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------- callouts (one illustration, labels on cue)
+
+const CALLOUT_SLOTS: [number, number][] = [
+  [210, 500],
+  [870, 500],
+  [190, 1060],
+  [890, 1060],
+  [540, 1150],
+  [540, 400],
+];
+
+export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: string }[] }> = (p) => {
+  const frame = useCurrentFrame();
+  const { cue } = useScene();
+  const enter = ease(frame, 0, 12);
+  return (
+    <AbsoluteFill>
+      <Svg>
+        <g opacity={enter}>
+          <Art name={p.art} x={540} y={780 + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={1.5} />
+        </g>
+      </Svg>
+      {p.callouts.map((c, i) => {
+        const [x, y] = CALLOUT_SLOTS[i % CALLOUT_SLOTS.length];
+        return (
+          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={42}>
+            {c.text}
+          </Chip>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------- lineup (2–4 illustrations side by side)
+
+const LINEUP: Record<number, { scale: number; at: [number, number][] }> = {
+  2: { scale: 1.0, at: [[290, 780], [790, 780]] },
+  3: { scale: 0.74, at: [[200, 780], [540, 780], [880, 780]] },
+  4: { scale: 0.8, at: [[290, 600], [790, 600], [290, 1010], [790, 1010]] },
+};
+
+export const Lineup: React.FC<{
+  title?: string;
+  arrows?: boolean;
+  items: { art: string; label: string; at?: string }[];
+}> = (p) => {
+  const frame = useCurrentFrame();
+  const { cue } = useScene();
+  const layout = LINEUP[Math.min(4, Math.max(2, p.items.length))];
+  const half = 200 * layout.scale;
+  return (
+    <AbsoluteFill>
+      {p.title ? (
+        <Title y={270} size={84} p={pop(frame, 2)}>
+          {p.title}
+        </Title>
+      ) : null}
+      <Svg>
+        {p.items.slice(0, 4).map((it, i) => {
+          const [x, y] = layout.at[i];
+          const s = pop(frame, cue(it.at, 8 + i * 8));
+          const next = layout.at[i + 1];
+          return (
+            <g key={i}>
+              {s > 0 ? <Art name={it.art} x={x} y={y} scale={layout.scale * s} /> : null}
+              {p.arrows && next && next[1] === y && pop(frame, cue(p.items[i + 1].at, 16 + i * 8)) > 0 ? (
+                <path
+                  d={`M${x + half * 0.8},${y} L${next[0] - half * 0.8},${y} m-22,-18 l22,18 l-22,18`}
+                  fill="none"
+                  stroke={C.ink}
+                  strokeWidth={7}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={Math.min(1, pop(frame, cue(p.items[i + 1].at, 16 + i * 8)))}
+                />
+              ) : null}
+            </g>
+          );
+        })}
+      </Svg>
+      {p.items.slice(0, 4).map((it, i) => {
+        const [x, y] = layout.at[i];
+        return (
+          <Chip key={i} x={x} y={y + half + 46} p={pop(frame, cue(it.at, 8 + i * 8) + 3)} size={p.items.length === 3 ? 34 : 40}>
+            {it.label}
+          </Chip>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+export const coreScenes = {
+  versus: Versus,
+  stamp: StampScene,
+  spot: Spot,
+  balance: Balance,
+  poll: Poll,
+  callouts: Callouts,
+  lineup: Lineup,
+};

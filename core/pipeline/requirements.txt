@@ -1,0 +1,4 @@
+vieneu==3.8.5
+faster-whisper
+soundfile
+numpy

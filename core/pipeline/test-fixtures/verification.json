@@ -1,0 +1,40 @@
+{
+  "summary": "(giả lập) đủ vững",
+  "claims": [
+    {
+      "id": "c1",
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    },
+    {
+      "id": "c2",
+      "verdict": "partly",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    },
+    {
+      "id": "c3",
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    },
+    {
+      "id": "c4",
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    },
+    {
+      "id": "c5",
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    },
+    {
+      "id": "c6",
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    },
+    {
+      "id": "c7",
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  ]
+}

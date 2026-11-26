@@ -1,54 +1,285 @@
-# Remotion video
+# Vedee
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+Storyboard-driven explainer videos: Remotion (visuals) + VieNeu TTS (voice).
 
-Welcome to your Remotion project!
+Project vocabulary (Vietnamese): [glossary.md](glossary.md).
+
+## Three layers
+
+| Layer | Folder | Holds | Changes |
+|---|---|---|---|
+| **Core** | `core/` | pipeline phases, renderer, captions, voice-driven timing, generic scenes, schemas, the `vedee` command | rarely, versioned in `core/VERSION` |
+| **Channel** | `channels/<id>/` | brand kit: colours, font, voice, format, pacing, shared art and scenes | when the channel's identity changes |
+| **Project** | `projects/<id>/` | one video: its data files, its own art and scenes, generated media, output | one folder per video |
+
+Rules:
+
+1. Dependencies point one way: project → channel → core. Core never names a topic.
+2. Channels and projects import only from `@vedee/core` (`core/renderer/kit.ts`).
+3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
+4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
+5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.
+
+```
+core/
+  cli/vedee.mjs         the command
+  pipeline/phases.mjs   phases 1–4 (prompts + machine checks); llm.mjs talks to Claude (CLI or API)
+  pipeline/voice.py     VieNeu TTS + word timings
+  renderer/             Remotion: Video shell, timing, chrome, registry, scenes/core.tsx
+  schemas/              JSON Schemas for every data file
+channels/vedee/
+  channel.json          voice, format, pacing, theme, editorial profile, gates
+  index.ts              registers the channel's scenes (map) and art
+projects/2026-11-bun-rieu/
+  project.json          channel, core version, status of every phase
+  project.lock.json     fingerprints: what each phase was built from, what was approved
+  6-storyboard.json     what to say and show
+  timeline.json         measured voice durations + word timestamps (generated)
+  index.tsx, art/, scenes/   what only this video needs
+  media/  out/          generated, not in git
+plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
+```
+
+## The pipeline
+
+| # | Phase | Writes | Who does it |
+|---|---|---|---|
+| 1 | `brief` | `1-brief.json` | **Strategist**: keyword → intent, audience, goal; open questions with assumed answers |
+| 2 | `angle` | `2-angles.json` | **Strategist**: web scouting → 3–5 storytelling angles. **Gate: you pick one** |
+| 3 | `research` | `3-research.json` | **Researcher**: questions → sources → claims → gaps → insights |
+| 4 | `verify` | `3-verification.json` | **Editor**: opens every source and gives each claim a verdict (supported, partly, unsupported, unverified) |
+| 5 | `script` | `4-script.json` | **Writer**, then the editor reads the draft against the confirmed claims and returns beats (at most twice). **Gate: you approve** |
+| 6 | `direction` | `5-direction.json` | **Director**: this video's own concept, palette, stage, drawing style, motion, music and sound briefs, and the criteria it will accept work on |
+| 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | **Scene designer**: which scene shows each beat; lists illustrations to make |
+| 8 | `art` | `art/*.svg`, `art/*.png` | **Illustrators**, in parallel batches; then the director looks at a sheet of the results and returns what is not right (at most twice) |
+| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | **Sound**: one agent writes the music bed's notes and the effects' settings; a synthesiser plays them |
+| 10 | `voice` | `timeline.json`, `media/audio/` | VieNeu TTS, one take per chapter, + caption word timings |
+| 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt` | Video plus post text |
+| 12 | `review` | `review.json` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more. **Gate: you approve the video** |
+
+The one-page structural summary is [blueprint.md](blueprint.md).
+
+After `direction`, three lines of work run at the same time: `storyboard → art`, `sound`, and `voice`.
+
+### Two leads, one loop
+
+Eight agent roles, in two halves that mirror each other. Each half has one lead that hands out the work and
+accepts it, so whoever writes the criteria also judges by them:
+
+| Half | Lead (assigns and accepts) | Makers |
+|---|---|---|
+| Words | **Editor**: checks claims against their sources, accepts the script | strategist, researcher, writer |
+| Picture and sound | **Director**: sets the direction and criteria, accepts illustrations and the video | scene designer, illustrators, sound |
+
+An agent never accepts its own work. A claim the editor finds unsupported cannot be used in a script
+(`vedee check` rejects it); "partly" and "unverified" verdicts travel to the writer with the claim.
+
+Every creative item goes through the same loop:
+
+1. **Assign**: a work order with the role, the deliverable, why it is needed, and what it will be judged on
+   (standing criteria per role plus the director's own for this video, `acceptance` in `5-direction.json`).
+2. **Make**: one specialist, one job, with only the context that job needs.
+3. **Machine check**: schemas, laws, contrast, cues.
+4. **The lead's review**: the editor opens the sources and reads the script; the director looks at a rendered
+   sheet of the illustrations after `art` and at one frame per scene of the finished video in `review`. Only
+   defects are returned, with a note the maker can act on; taste is not.
+
+Work is returned at most twice; after that the lead accepts what stands and the open notes are kept
+(`work/*.json`, `review.json`). **Nothing in this loop waits for a person.** You approve three gates: the
+angle, the script, the video. At the video gate, `vedee show <project> review` prints the director's notes.
+
+Sound is the exception: no agent can listen, so music and effects are judged only by measurements, and your ear
+at the video gate.
+
+## Same structure, different video
+
+A channel fixes the **brand**: voice, language and tone, format, the hook → chapters → closing-question
+structure, caption legibility, the chapter label and question pill, sourcing rules, and its laws
+(`laws.json`). Everything else is decided **per project** by the art director from the topic itself:
+
+| Fixed by the channel | Decided per project (`5-direction.json`) |
+|---|---|
+| voice, pacing, captions | palette (8 colours by role) |
+| format and safe areas | background texture, backdrops, ambience |
+| structure and gates | illustration style |
+| laws, loudness | transitions, camera, grain |
+| scene library | music (the composer writes the actual notes) and the material of the sound effects |
+
+- Each specialist gets only the laws that apply to it, the direction and its own slice of work. No agent reads another
+  project's output.
+- The art director is the one exception, and in reverse: it is shown the directions already used on the channel
+  as a list of what **not** to repeat, and a machine check rejects a palette too close to an earlier one.
+- Brand limits are checked by machine, not left to taste: contrast of text on every surface it sits on, valid
+  transition and motion names, grain range.
+- The channel's own theme, sound kit and `vfx` settings are now only the fallback for a project without a
+  direction (the hand-made bún riêu project).
+
+### The stage: background and backdrops
+
+What sits behind the scenes has four tiers (`core/renderer/stage.tsx`), all decided by the art director:
+
+| Tier | Term | What | Scope | Made by |
+|---|---|---|---|---|
+| 1 | **background** base | palette `paper` deepening to `paperDark` | whole video | art director (palette) |
+| 2 | **background** texture | a faint repeating tile, still | whole video | illustrator (`art/background-tile.svg`) |
+| 3 | **backdrop** | scenery that says where we are; up to three, each tied to chapters; drifts slowly for depth | per chapter | illustrator (`art/backdrop-<name>.svg`, 1080×1920) |
+| 4 | **ambience** | slow movement in the air: `stars`, `fireflies`, `dust`, `embers`, `snow`, `rain`, `mist`, `sunbeams` | whole video | chosen from the catalog, with an amount |
+
+"Background" is the video-wide base; "backdrop" is a setting behind the subject. Backdrops cross-fade at chapter
+changes; a chapter without one shows the bare background, which is itself a choice (the lean years of a story).
+Tiers 3 and 4 are masked out over the band where captions and the question pill sit (law L-009), so legibility
+does not depend on how carefully a backdrop was drawn. The small illustration in the poll scene is an `emblem`,
+not a backdrop.
+
+### Laws
+
+`channels/<id>/laws.json` is the channel's memory of serious mistakes. Each law has the rule, the reason, the
+phases it applies to, the incident it came from, and the name of its machine check if it has one.
+
+- Every agent a law applies to is told it, with the reason, on every run.
+- Where a check exists it is the guarantee: `vedee check` and the storyboard phase reject a violation
+  (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
+- L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
+  drawn in exactly one component, which always includes them.
+- `vedee law list`, and `vedee law add "<rule>" --why "<reason>"` to record a new one in a line.
+- A law without a machine check is told to the agents and looked for by the director in the final review, which
+  sees every scene. That is a second line of defence, not a guarantee.
+
+### Raster images
+
+Vedee does not generate images itself. For illustrations the scene designer marks `"medium": "raster"`, the
+`art` phase uses the first image-capable command line tool it detects from `vedee.tools.json`, and falls back
+to a vector drawing when none is installed or the tool fails:
+
+```json
+{ "image": [ { "name": "my-tool", "detect": ["my-tool", "--version"],
+               "run": ["my-tool", "generate", "--prompt", "{prompt}", "--output", "{out}"] } ] }
+```
+
+`vedee tools` shows what this machine has. The commands above are placeholders: fill in the real ones for the
+tools you use.
+
+Phases 1–5 need Claude. Two backends (`core/pipeline/llm.mjs`):
+
+| Backend | Uses | When |
+|---|---|---|
+| `cli` (default) | the Claude Code CLI in headless mode (`claude -p`), on your Claude subscription | a machine where `claude` is installed and logged in |
+| `api` | the Claude API via the Anthropic SDK, `ANTHROPIC_API_KEY` | servers without a logged-in CLI |
+
+The CLI is used whenever it is installed; `VEDEE_LLM=cli|api` forces one. `VEDEE_MODEL` sets the model
+(CLI: your CLI default if unset; API: `claude-opus-5-5`).
+Machine checks stop the pipeline before a gate when: a claim has no source, a source URL did not come from the
+search results, a beat cites a low-confidence or unknown claim, or the script's estimated length is outside the
+channel's range. Each gate is `manual` or `auto` in `channel.json`.
 
 ## Commands
 
-**Install Dependencies**
+```bash
+npm install
+python3 -m venv .venv && .venv/bin/pip install -r core/pipeline/requirements.txt
+claude            # log in once (subscription); or: export ANTHROPIC_API_KEY=... on a server
 
-```console
-npm i --loglevel=error
+npm run vedee -- new "phở"                       # create a project folder
+npm run vedee -- run <project>                   # advance until done, a failed check, or a gate
+npm run vedee -- show <project> angle            # what gate 1 asks
+npm run vedee -- approve <project> angle --pick a2
+npm run vedee -- show <project> script           # what gate 2 asks
+npm run vedee -- editor <project>                # the editor's reading of the current script
+npm run vedee -- show <project> direction        # this video's concept, palette, music
+npm run vedee -- show <project> art              # HTML sheet of the generated illustrations
+npm run vedee -- tools                           # Claude backend and image tool on this machine
+npm run vedee -- approve <project> script
+npm run vedee -- show <project> review           # the director's notes on the finished video
+npm run vedee -- approve <project> video
+npm run vedee -- redo <project> <phase>          # reset a phase and everything after it
+npm run vedee -- status
+npm run vedee -- plan tick                       # scheduler entry point: create due projects, advance all
 ```
 
-**Start Preview**
+Single phases: `brief [--ask]`, `angle`, `research`, `verify`, `script`, `direction`, `storyboard`, `art`, `sound`, `review`, `voice [--force]`, `check`, `render`, `studio`.
 
-```console
-npm run dev
-```
+Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
 
-**Render video**
+## Four data layers, one spine
 
-```console
-npx remotion render
-```
+| Layer | File | Owns | Written by |
+|---|---|---|---|
+| Constants | `channels/<id>/channel.json` | format, voice, pauses, caption mode, pronunciations, theme, gates | you |
+| Editorial | `4-script.json` | chapters → beats: `text` (caption), `say` (voice, when different), `highlights`, `breath`, `claimIds`; `publish`; `pronunciations` | script phase, approved by you |
+| Presentation | `6-storyboard.json` | scenes: which beat ids each covers, scene `type` + `props`, cues | storyboard phase |
+| Measured | `timeline.json` | one narration take per chapter; caption word times per beat | voice step, never by hand |
 
-**Upgrade Remotion**
+The **beat id** is the spine: claims, captions, scenes, cues and timings all point at beats, and nothing is
+linked by copying text.
 
-```console
-npx remotion upgrade
-```
+- Chapters, their order, labels and questions come from the script. A storyboard scene covers consecutive beats
+  of one chapter; every beat is covered exactly once.
+- Anything in a scene's `props` with `"at": "some words"` appears when those words of the caption text are
+  spoken (`"tô#2"` = second occurrence). A cue that is not in the scene's beats fails the check.
+- The voice reads `say` (or `text` with the pronunciation dictionary applied); the caption shows `text`. So
+  "năm 1913" is on screen while "năm một chín một ba" is spoken, and "1913" stays lit for that whole span.
+- The video length is whatever the narration takes add up to; nothing is timed by hand.
 
-## Docs
+## Sound
 
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
+A channel owns a sound kit in `channels/<id>/audio/`: `music/bed.wav` (a loopable bed) and `sfx/*.wav`.
+`python core/pipeline/soundkit.py <channel>` synthesises a starter kit from code (plucked pentatonic melody over
+a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names are what matters.
 
-## Help
+- **Music** runs under the whole video at `audio.music.volume`, rises to `openVolume` where the voice is
+  silent, and fades at both ends.
+- **Routine effects are automatic**: every element that appears on a cue plays `audio.sfx.onCue`, every chapter
+  change plays `onChapter`, and a scene type can name its own sound for a prop (the stamp thuds, a map route
+  whooshes). Sounds closer than 5 frames are thinned out.
+- **Special moments** are the storyboard's: a scene may carry `"sfx": [{ "sound": "ding", "at": "năm 1913" }]`.
+- `vedee render` prints the final mix's loudness and peak, and warns when it is close to clipping.
 
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
+## Picture effects
 
-## Issues
+Three layers, all in `core/renderer/vfx.tsx` and listed in the scene catalog so the storyboard phase can use them:
 
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
+- **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. The outgoing scene stays
+  under the incoming one for 10 frames. Defaults in `channel.json` (`vfx.transition.scene` / `.chapter`); a
+  scene can set its own `"transition"`. The voice is never touched: captions and sounds are a separate layer.
+- **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
+  `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set `"motion"`.
+- **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with
+  types `steam`, `sparkle`, `burst`, `spotlight`, `shake` and targets `center`, `left`, `right`, `top`.
+  A scene type can have an automatic one (a stamp landing shakes the frame).
+- **Finish**: still paper grain over everything (`vfx.grain`, 0 to turn off).
 
-## License
+Anything random (sparkle positions, confetti) is seeded from the scene id, so renders stay identical.
 
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
+## Reproducibility
+
+Claude, web search and the TTS voice are not deterministic, so the rule is: **generate once, freeze, then
+everything downstream is computed**. `project.lock.json` records, per phase, a fingerprint of every input it
+read and of the file it wrote, and per approval the fingerprint of what was approved.
+
+- `vedee run` compares fingerprints. A phase whose inputs changed is redone, with everything after it.
+- If the out-of-date thing was **approved**, nothing is regenerated: you are told what changed and choose
+  `redo` or `approve` (keep).
+- An approval covers exact content. Edit an approved file and it needs approving again.
+- `vedee status` shows `~` for a phase that is done but out of date.
+- Rendering is deterministic: the same script, storyboard, timeline, audio, art, channel and core version give
+  the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
+  video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
+
+Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`; channel `vedee` adds `map`;
+the bún riêu project adds `bowl` and `steps`.
+
+`core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
+the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates
+props against it. A new scene is not usable by the pipeline until it is in a catalog.
+
+Illustrations are either code (registered in a project's or channel's `index`) or `.svg` files in a project's
+`art/` folder (viewBox `0 0 400 400`, no ids/text/links; registered by file name). Core scenes place every
+illustration by the centre of a 400×400 box.
+
+## Not built yet
+
+- The `api` backend has not been run live yet (the `cli` backend has).
+
+## Credits
+
+Map outline: Natural Earth (public domain). Font: Lexend (OFL).

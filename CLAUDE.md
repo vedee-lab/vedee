@@ -1,0 +1,42 @@
+# Working on Vedee
+
+Read `blueprint.md` for the structure on one page, `README.md` for how it runs, and `glossary.md` for the
+project's vocabulary (Vietnamese). Keep `blueprint.md` true: when a phase, role or layer changes, update it in
+the same change.
+
+## Laws come first
+
+`channels/<id>/laws.json` holds the channel's laws: rules written down after something went seriously wrong
+in a published or reviewed video. They outrank creative freedom and any brief.
+
+- Before changing prompts, scenes, shared art or checks, read the laws (`npm run vedee -- law list`).
+- **When the owner reports a serious problem** (sovereignty, a factual or legal risk, something offensive, a
+  defect that makes a video look broken), fixing that one video is not enough. In the same change:
+  1. add a law (`vedee law add "<rule>" --why "<reason>" --applies <phases>`), with the incident in `origin`;
+  2. make it impossible or machine-checked where you can: a structural guarantee in code, or a check in
+     `core/pipeline/phases.mjs` (`checkStoryboard`, `checkArtBrief`, `checkDirection`, `checkScript`), and
+     record the check's name in the law's `check` field;
+  3. run `vedee check` on every existing project, because the new check often finds the same fault elsewhere.
+- A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.
+- Never weaken or delete a law without the owner asking for exactly that.
+
+### Standing example: L-001
+
+Any picture of the whole of Vietnam includes the Hoàng Sa and Trường Sa archipelagos. The country's shape is
+drawn only through `VietnamShape` in `channels/vedee/art/VietnamMap.tsx`; do not export or draw the bare land
+outline, and do not let an illustrator agent draw a map (L-002).
+
+## Who checks what
+
+- The owner approves three gates only: angle, script, video. Never add a step that waits for the owner elsewhere.
+- Two leads assign and accept: the editor for words (sources, script), the director for picture and sound.
+  A maker never accepts its own work. Do not add a role unless it has its own deliverable and its own context.
+- Every creative item follows the same loop: work order → make → machine check → director's review by eye.
+
+## Conventions
+
+- Dependencies point one way: project → channel → core. Core never names a topic.
+- The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
+- Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
+- User-facing text and field values are Vietnamese; code, comments and prompts are English.
+- After a change, `npx tsc && npx eslint core channels projects`, then `vedee check <project>` for each project.

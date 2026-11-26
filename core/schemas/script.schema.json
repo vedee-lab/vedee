@@ -1,0 +1,141 @@
+{
+  "$id": "script",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "publish",
+    "pronunciations",
+    "chapters"
+  ],
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "description",
+        "hashtags"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "hashtags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "pronunciations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "write",
+          "say"
+        ],
+        "properties": {
+          "write": {
+            "type": "string"
+          },
+          "say": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "question",
+          "beats"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "beats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "role",
+                "text",
+                "say",
+                "highlights",
+                "breath",
+                "claimIds",
+                "visual"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "hook",
+                    "body",
+                    "cta"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "say": {
+                  "type": "string"
+                },
+                "highlights": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "breath": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "long"
+                  ]
+                },
+                "claimIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "visual": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

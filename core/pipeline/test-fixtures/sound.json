@@ -1,0 +1,118 @@
+{
+  "music": {
+    "reason": "test",
+    "tempo": 76,
+    "rootMidi": 50,
+    "scale": "dorian",
+    "lead": "marimba",
+    "pad": "glass",
+    "percussion": "brush",
+    "chords": [
+      {
+        "degree": 0,
+        "quality": "triad"
+      },
+      {
+        "degree": 3,
+        "quality": "sus"
+      },
+      {
+        "degree": 5,
+        "quality": "seventh"
+      },
+      {
+        "degree": 4,
+        "quality": "triad"
+      }
+    ],
+    "melody": [
+      [
+        0,
+        -1,
+        2,
+        -1,
+        4,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        4,
+        -1,
+        3,
+        -1,
+        2,
+        -1,
+        0,
+        -1
+      ],
+      [
+        0,
+        -1,
+        2,
+        -1,
+        4,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        4,
+        -1,
+        3,
+        -1,
+        2,
+        -1,
+        0,
+        -1
+      ],
+      [
+        0,
+        -1,
+        2,
+        -1,
+        4,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        4,
+        -1,
+        3,
+        -1,
+        2,
+        -1,
+        0,
+        -1
+      ],
+      [
+        0,
+        -1,
+        2,
+        -1,
+        4,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        4,
+        -1,
+        3,
+        -1,
+        2,
+        -1,
+        0,
+        -1
+      ]
+    ]
+  },
+  "sfx": {
+    "reason": "test",
+    "material": "glass",
+    "pitch": 1.3,
+    "brightness": 0.8,
+    "decay": 1.2
+  }
+}

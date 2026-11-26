@@ -1,7 +1,11 @@
 node_modules
-dist
 .DS_Store
 .env
+.venv
 
-# Ignore the output video from Git but not videos you import into src/.
-out
+# Generated and rebuildable: entry files, rendered videos, review sheets
+.vedee
+projects/*/out
+
+# projects/*/media (voice takes, sound kit) is kept on purpose: the voice cannot be
+# re-synthesised identically, so an old video can only be rebuilt exactly from these files.

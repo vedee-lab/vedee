@@ -1,0 +1,120 @@
+{
+  "$id": "storyboard-draft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenes",
+    "newArt"
+  ],
+  "properties": {
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "beats",
+          "propsJson",
+          "sfx",
+          "transition",
+          "motion",
+          "effects"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "beats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "propsJson": {
+            "type": "string"
+          },
+          "sfx": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sound",
+                "at"
+              ],
+              "properties": {
+                "sound": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "transition": {
+            "type": "string"
+          },
+          "motion": {
+            "type": "string"
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "target",
+                "at"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "newArt": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "medium"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "medium": {
+            "type": "string",
+            "enum": [
+              "vector",
+              "raster"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

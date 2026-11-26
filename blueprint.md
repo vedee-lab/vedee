@@ -1,0 +1,127 @@
+# Bản tổng hợp Vedee
+
+Vedee là một pipeline 12 pha với 3 cổng duyệt, nơi 8 vai tác nhân làm việc dưới 2 người giao và duyệt,
+dựng ra video 10 lớp có cấu trúc chung của kênh và diện mạo riêng của từng đề tài.
+
+Tài liệu này là bản chuẩn về cấu trúc. Chi tiết vận hành ở `README.md`, từ vựng ở `glossary.md`,
+quy tắc làm việc cho các phiên sau ở `CLAUDE.md`.
+
+## Các con số
+
+| Hạng mục | Số | Nội dung |
+|---|---|---|
+| Tầng mã nguồn | 3 | Core, kênh, dự án; phụ thuộc một chiều |
+| Lớp dữ liệu | 4 | Hằng số kênh, kịch bản, storyboard, số đo; nối bằng mã beat |
+| Pha | 12 | Xem mục "Luồng" |
+| Cổng duyệt của người | 3 | Góc kể, kịch bản, video |
+| Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
+| Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
+| Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 3 phép xử lý |
+| Luật ghi nhớ | 9 | `channels/vedee/laws.json` |
+
+## Luồng
+
+```
+từ khoá
+  → 1 brief → 2 góc kể → ◆ CỔNG 1 (bạn chọn góc kể)
+  → 3 nghiên cứu → 4 đối chiếu nguồn → 5 kịch bản → ◆ CỔNG 2 (bạn duyệt kịch bản)
+  → 6 định hướng
+  → ┌ 7 dựng cảnh → 8 vẽ ┐
+    ├ 9 âm thanh          ├ ba nhánh chạy song song
+    └ 10 giọng đọc        ┘
+  → 11 dựng video → 12 nghiệm thu → ◆ CỔNG 3 (bạn duyệt video)
+  → video + bài đăng
+```
+
+| # | Pha | File ghi ra | Ai làm | Ai nghiệm thu |
+|---|---|---|---|---|
+| 1 | `brief` | `1-brief.json` | Chiến lược | máy |
+| 2 | `angle` | `2-angles.json` | Chiến lược | bạn (cổng 1) |
+| 3 | `research` | `3-research.json` | Nghiên cứu | Biên tập trưởng, ở pha 4 |
+| 4 | `verify` | `3-verification.json` | Biên tập trưởng | máy |
+| 5 | `script` | `4-script.json` | Biên kịch | Biên tập trưởng, rồi bạn (cổng 2) |
+| 6 | `direction` | `5-direction.json` | Đạo diễn | máy |
+| 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | Dựng cảnh | Đạo diễn, ở pha 12 |
+| 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
+| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng 3 |
+| 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
+| 11 | `render` | `out/<id>.mp4` | mã (Remotion) | máy (âm lượng, đỉnh) |
+| 12 | `review` | `review.json` | Đạo diễn | bạn (cổng 3) |
+
+## Tám vai tác nhân
+
+Một vai chỉ tồn tại khi nó có sản phẩm riêng và cần ngữ cảnh riêng. Người làm không bao giờ tự duyệt
+việc của mình; người đặt tiêu chí cũng là người chấm theo tiêu chí đó.
+
+| Nửa | Vai | Loại | Sản phẩm |
+|---|---|---|---|
+| Chữ | **Biên tập trưởng** | giao và duyệt | Đối chiếu từng dữ kiện với nguồn; nghiệm thu kịch bản |
+| | Chiến lược | làm | Brief, các góc kể |
+| | Nghiên cứu | làm | Câu hỏi, nguồn, dữ kiện, khoảng trống, insight |
+| | Biên kịch | làm | Kịch bản |
+| Hình và tiếng | **Đạo diễn** | giao và duyệt | Định hướng và tiêu chí; nghiệm thu minh hoạ và video |
+| | Dựng cảnh | làm | Storyboard, danh sách hình cần vẽ |
+| | Hoạ sĩ (nhiều bản song song) | làm | Minh hoạ, chất liệu nền, phông cảnh |
+| | Âm thanh | làm | Bản nhạc nền và chất liệu tiếng động |
+
+Việc cố ý không giao cho tác nhân, vì cần chính xác và lặp lại được: điều phối, giọng đọc, căn chỉnh,
+tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
+
+## Một vòng lặp cho mọi hạng mục
+
+1. **Giao.** Phiếu giao việc: vai, sản phẩm, vì sao cần, sẽ bị chấm theo điểm nào.
+2. **Làm.** Một vai, một việc, chỉ với ngữ cảnh việc đó cần. Không tác nhân nào đọc dự án khác.
+3. **Máy kiểm.** Khuôn dữ liệu, luật, độ tương phản, mốc theo lời.
+4. **Người giao nghiệm thu.** Biên tập trưởng mở nguồn và đọc kịch bản; Đạo diễn nhìn bảng minh hoạ và
+   nhìn mỗi cảnh một khung hình. Chỉ trả lại lỗi thật, kèm ghi chú làm được ngay.
+
+Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
+`work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
+
+Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → định hướng → lựa chọn của người làm.
+
+## Mười lớp kỹ thuật của một video
+
+| # | Lớp | Phạm vi | Ai quyết | Ai làm |
+|---|---|---|---|---|
+| 1 | Nền: màu và chất liệu | cả video | Đạo diễn | Hoạ sĩ |
+| 2 | Phông cảnh | theo chương | Đạo diễn | Hoạ sĩ |
+| 3 | Không khí | cả video | Đạo diễn | mã |
+| 4 | Cảnh: minh hoạ, nhãn, tiêu đề | theo cảnh | Dựng cảnh | Hoạ sĩ |
+| 5 | Khung chương | theo chương | kênh | mã |
+| 6 | Phụ đề | theo câu | kênh | mã |
+| 7 | Vân hoàn thiện | cả video | Đạo diễn | mã |
+| 8 | Giọng đọc | theo chương | kênh | mã |
+| 9 | Nhạc nền | cả video | Đạo diễn | Âm thanh |
+| 10 | Tiếng động | theo mốc | Đạo diễn | Âm thanh |
+
+Ba phép xử lý áp lên lớp 4, không phải lớp riêng: chuyển cảnh, chuyển động máy quay, hiệu ứng phủ.
+
+## Cấu trúc chung, sáng tạo riêng
+
+| Khoá ở kênh | Mỗi dự án tự quyết (`5-direction.json`) |
+|---|---|
+| Giọng đọc, ngôn ngữ, giọng văn | Bảng màu |
+| Khổ hình, vùng an toàn | Chất liệu nền, phông cảnh, không khí |
+| Cấu trúc hook → các chương → CTA | Nét vẽ |
+| Phụ đề, khung chương | Chuyển cảnh, máy quay, vân |
+| Luật, quy tắc dẫn nguồn, mức âm lượng | Nhạc nền, chất tiếng động |
+
+Chống lặp: Đạo diễn được xem định hướng của các dự án trước như danh sách cấm lặp, và máy từ chối bảng
+màu quá gần một dự án đã có.
+
+## Luật và tái lập
+
+- **Luật** là trí nhớ về các lỗi nghiêm trọng. Mỗi lỗi nghiêm trọng được báo phải dẫn tới ba việc cùng
+  lúc: sửa video, thêm luật, và viết kiểm tra máy hoặc bảo đảm bằng cấu trúc.
+- **Tái lập:** Claude, tìm kiếm web và giọng đọc không tất định, nên quy tắc là sinh một lần rồi đóng
+  băng. `project.lock.json` giữ dấu vân tay của đầu vào từng pha và của nội dung đã duyệt. Dựng lại từ
+  cùng dữ liệu cho cùng hình và tiếng.
+
+## Chưa có
+
+- Bố cục cảnh vẫn chọn từ 8 mẫu; đây là chỗ các video còn giống nhau nhất.
+- Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
+- Chưa hỗ trợ khổ hình khác 9:16.
+- Ảnh raster cần công cụ tạo hình bên ngoài, khai báo trong `vedee.tools.json`; chưa thử với công cụ thật.
+- Chưa đóng gói để chạy theo lịch trên máy chủ.

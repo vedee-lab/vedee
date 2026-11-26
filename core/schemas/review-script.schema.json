@@ -1,0 +1,46 @@
+{
+  "$id": "review-script",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "beats"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ok",
+          "severity",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "minor",
+              "none"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "art": [
+    {
+      "name": "test-box",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect x=\"60\" y=\"60\" width=\"280\" height=\"280\" rx=\"24\" fill=\"#D9BC83\" stroke=\"#3B2A1D\" stroke-width=\"5\"/><circle cx=\"200\" cy=\"200\" r=\"70\" fill=\"#D6412A\" stroke=\"#3B2A1D\" stroke-width=\"5\"/></svg>"
+    },
+    {
+      "name": "background-tile",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><circle cx=\"100\" cy=\"100\" r=\"6\" fill=\"#C3D6D0\"/><circle cx=\"300\" cy=\"300\" r=\"6\" fill=\"#C3D6D0\"/><circle cx=\"300\" cy=\"100\" r=\"3\" fill=\"#C3D6D0\"/><circle cx=\"100\" cy=\"300\" r=\"3\" fill=\"#C3D6D0\"/></svg>"
+    },
+    {
+      "name": "backdrop-test-pho",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1080 1920\"><path d=\"M0,1920 L0,1760 L120,1760 L120,1700 L260,1700 L260,1780 L420,1780 L420,1720 L600,1720 L600,1790 L800,1790 L800,1730 L1080,1730 L1080,1920 Z\" fill=\"#C3D6D0\"/><circle cx=\"880\" cy=\"260\" r=\"90\" fill=\"#B9CEC6\"/></svg>"
+    }
+  ]
+}

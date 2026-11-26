@@ -1,0 +1,389 @@
+{
+  "conventions": "Frame is 1080×1920. Chapter label, question pill and karaoke caption are drawn automatically; scenes only fill the area above the caption. Any property named \"at\" (or ending in \"At\", or \"until\") is a cue: a short phrase copied word-for-word from this scene's lines; the element appears when that phrase is spoken. Omit a cue to show the element at the start. \"art\" values are illustration names. On-screen texts are short labels, not sentences.",
+  "scenes": {
+    "versus": {
+      "use": "Opening comparison of two things side by side with a big title. Best as the hook.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "subtitle",
+          "tagline",
+          "left",
+          "right"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 14
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 26
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "left": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "tag",
+              "note"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "tag": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 16
+              }
+            }
+          },
+          "right": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "tag",
+              "note"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "tag": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 16
+              }
+            }
+          }
+        }
+      }
+    },
+    "stamp": {
+      "use": "A paper card with one key word or year stamped in red, then up to 3 short chips that define or qualify it. For a term, a date, a name.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "word",
+          "chips"
+        ],
+        "properties": {
+          "word": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "at": {
+            "type": "string"
+          },
+          "chips": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 24
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "spot": {
+      "use": "One illustration in the middle and one big red word above it. For a single image that carries one idea.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "art",
+          "word"
+        ],
+        "properties": {
+          "art": {
+            "type": "string"
+          },
+          "word": {
+            "type": "string",
+            "maxLength": 14
+          },
+          "at": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "callouts": {
+      "use": "One large illustration with up to 6 short labels popping up around it as they are spoken. For listing parts, ingredients, features of one thing.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "art",
+          "callouts"
+        ],
+        "properties": {
+          "art": {
+            "type": "string"
+          },
+          "callouts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lineup": {
+      "use": "2 to 4 illustrations side by side, each with a label, appearing in order. For steps of a process (set arrows true), variants, a before/after, a short timeline.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "arrows": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "art",
+                "label"
+              ],
+              "properties": {
+                "art": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "balance": {
+      "use": "A scale weighing two things that turn out equal, with a title. For 'neither is better, they are different'.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "left",
+          "right"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 18
+          },
+          "titleAt": {
+            "type": "string"
+          },
+          "left": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "note"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 16
+              }
+            }
+          },
+          "right": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "note"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 16
+              }
+            }
+          }
+        }
+      }
+    },
+    "poll": {
+      "use": "Closing question with two choices as buttons. Best as the outro. An optional emblem (a small illustration) is shown in its own band under the title, never behind the choices.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "left",
+          "right"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "left": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "label"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 14
+              }
+            }
+          },
+          "right": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "label"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 14
+              }
+            }
+          },
+          "emblem": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "art": {},
+  "transitions": {
+    "cut": "instant",
+    "fade": "cross-fade; the default inside a chapter",
+    "zoom": "fades in while settling from slightly larger; for a reveal",
+    "push-left": "slides in from the right over the old scene; the default at a chapter change",
+    "push-up": "slides up from below; for a step forward in time",
+    "wipe": "revealed left to right; for a before/after"
+  },
+  "motions": {
+    "none": "locked off",
+    "push-in": "slow move closer; builds attention",
+    "pull-out": "slow move back; gives context",
+    "drift-left": "slow sideways drift",
+    "drift-right": "slow sideways drift"
+  },
+  "effects": {
+    "steam": "steam rising above the target, for hot food or drink. Not in spot scenes: their big word sits where the steam goes",
+    "sparkle": "a few stars twinkling around the target, for a reveal or something prized",
+    "burst": "confetti bursting from the target, for a celebration or a big moment",
+    "spotlight": "the frame darkens around the target for a few seconds, to isolate one thing",
+    "shake": "a short camera shake for an impact (automatic when a stamp lands)"
+  },
+  "effectTargets": {
+    "center": "the main illustration of spot, callouts and stamp scenes",
+    "left": "the left illustration of versus, balance, poll and two-item lineups",
+    "right": "the right one",
+    "top": "the title area"
+  },
+  "ambience": {
+    "none": "still air",
+    "stars": "stars twinkling in the upper part of the frame; night",
+    "fireflies": "a few warm lights wandering slowly; dusk, countryside",
+    "dust": "fine motes floating up; old rooms, archives, sunlit air",
+    "embers": "sparks rising from below; fire, kitchens, forges",
+    "snow": "snow falling",
+    "rain": "thin rain",
+    "mist": "slow bands of mist drifting sideways; mornings, mountains, steam",
+    "sunbeams": "soft shafts of light from the upper left; daytime, optimism"
+  }
+}

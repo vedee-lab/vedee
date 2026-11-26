@@ -1,7 +1,7 @@
 {
   "name": "vedee",
   "version": "1.0.0",
-  "description": "My Remotion video",
+  "description": "Vedee: storyboard-driven explainer videos (Remotion + VieNeu TTS)",
   "repository": {},
   "license": "UNLICENSED",
   "engines": {
@@ -9,7 +9,10 @@
   },
   "private": true,
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@remotion/cli": "4.0.547",
+    "@remotion/fonts": "4.0.547",
+    "@remotion/media": "4.0.547",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.547"
@@ -18,17 +21,20 @@
     "@remotion/eslint-config-flat": "4.0.547",
     "@types/react": "19.3.0",
     "@types/web": "0.0.166",
+    "ajv": "^8.20.0",
     "eslint": "10.15.0",
     "prettier": "3.8.1",
     "typescript": "5.9.3"
   },
   "scripts": {
-    "dev": "remotion studio",
-    "build": "remotion bundle",
-    "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "vedee": "node core/cli/vedee.mjs",
+    "lint": "eslint core channels projects && tsc",
+    "upgrade": "remotion upgrade"
   },
   "allowScripts": {
     "esbuild": false
+  },
+  "bin": {
+    "vedee": "core/cli/vedee.mjs"
   }
 }

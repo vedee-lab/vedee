@@ -1,0 +1,99 @@
+{
+  "$id": "music",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reason",
+    "tempo",
+    "rootMidi",
+    "scale",
+    "lead",
+    "pad",
+    "percussion",
+    "chords",
+    "melody"
+  ],
+  "properties": {
+    "reason": {
+      "type": "string"
+    },
+    "tempo": {
+      "type": "integer"
+    },
+    "rootMidi": {
+      "type": "integer"
+    },
+    "scale": {
+      "type": "string",
+      "enum": [
+        "major-pentatonic",
+        "minor-pentatonic",
+        "major",
+        "minor",
+        "dorian",
+        "mixolydian"
+      ]
+    },
+    "lead": {
+      "type": "string",
+      "enum": [
+        "pluck",
+        "bell",
+        "marimba",
+        "flute",
+        "musicbox"
+      ]
+    },
+    "pad": {
+      "type": "string",
+      "enum": [
+        "warm",
+        "glass",
+        "none"
+      ]
+    },
+    "percussion": {
+      "type": "string",
+      "enum": [
+        "none",
+        "woodblock",
+        "brush",
+        "shaker",
+        "clap"
+      ]
+    },
+    "chords": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "degree",
+          "quality"
+        ],
+        "properties": {
+          "degree": {
+            "type": "integer"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "triad",
+              "sus",
+              "seventh"
+            ]
+          }
+        }
+      }
+    },
+    "melody": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

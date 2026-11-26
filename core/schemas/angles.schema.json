@@ -1,0 +1,98 @@
+{
+  "$id": "angles",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scout",
+    "angles",
+    "recommended"
+  ],
+  "properties": {
+    "scout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "who",
+        "what",
+        "when",
+        "where",
+        "why",
+        "how",
+        "entities"
+      ],
+      "properties": {
+        "who": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        },
+        "where": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "how": {
+          "type": "string"
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "angles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "hook",
+          "coreQuestion",
+          "whyItWorks",
+          "evidence",
+          "risk"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "hook": {
+            "type": "string"
+          },
+          "coreQuestion": {
+            "type": "string"
+          },
+          "whyItWorks": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "medium",
+              "weak"
+            ]
+          },
+          "risk": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "recommended": {
+      "type": "string"
+    }
+  }
+}

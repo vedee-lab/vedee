@@ -1,0 +1,55 @@
+{
+  "$id": "review-video",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "scenes"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ok",
+          "severity",
+          "fix",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "minor",
+              "none"
+            ]
+          },
+          "fix": {
+            "type": "string",
+            "enum": [
+              "storyboard",
+              "art",
+              "none"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

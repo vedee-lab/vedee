@@ -1,0 +1,75 @@
+{
+  "$id": "brief",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keyword",
+    "intent",
+    "audience",
+    "goal",
+    "tone",
+    "targetSeconds",
+    "mustInclude",
+    "avoid",
+    "questions"
+  ],
+  "properties": {
+    "keyword": {
+      "type": "string"
+    },
+    "intent": {
+      "type": "string"
+    },
+    "audience": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "tone": {
+      "type": "string"
+    },
+    "targetSeconds": {
+      "type": "integer"
+    },
+    "mustInclude": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "avoid": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "question",
+          "assumed",
+          "answer"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "assumed": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,215 @@
+# Thuật ngữ dự án Vedee
+
+Mỗi mục gồm: thuật ngữ chuẩn, cách gọi tiếng Việt trong dự án, và nó nằm ở đâu trong mã hoặc dữ liệu.
+Khi hai cách gọi cùng tồn tại, cột đầu là cách nên dùng.
+
+## 1. Sản phẩm
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Motion graphics** | đồ hoạ chuyển động | Thể loại video Vedee làm ra: hình vẽ và chữ chuyển động theo lời đọc, không quay phim. |
+| **Explainer** | video giải thích | Video ngắn trả lời một câu hỏi lõi, 45–90 giây, khổ dọc 1080×1920. |
+| **Keyword** | từ khoá | Đầu vào duy nhất của một video, ví dụ "phở". |
+| **Hook** | câu mở | Chương đầu: nêu điều gây tò mò và câu hỏi lõi. Beat có `role: "hook"`. |
+| **CTA** (call to action) | lời mời | Câu cuối mời người xem bình luận. Beat có `role: "cta"`. |
+
+## 2. Kiến trúc (architecture tiers)
+
+Phụ thuộc một chiều: dự án → kênh → core.
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Core** | lõi, corebase | Mã ít thay đổi: pipeline, bộ dựng, kiểu cảnh chung, schema, lệnh `vedee`. Thư mục `core/`, có số phiên bản trong `core/VERSION`. |
+| **Channel** | kênh | Bộ nhận diện dùng chung cho mọi video của một kênh (brand kit): giọng, màu, phông, nhịp, bộ âm thanh, hiệu ứng mặc định. Thư mục `channels/<id>/`. |
+| **Project** | dự án | Một video: dữ liệu, minh hoạ riêng, file sinh ra. Thư mục `projects/<id>/`. |
+| **Extension** | phần mở rộng | Thứ kênh hoặc dự án cắm vào bộ dựng (cảnh, minh hoạ, âm thanh) qua file `index`. |
+| **Promotion rule** | quy tắc thăng cấp | Dùng ở hai dự án thì chuyển lên kênh; dùng ở hai kênh thì chuyển lên core. |
+
+## 3. Pipeline
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Pipeline** | luồng | Chuỗi 12 stage biến từ khoá thành video. |
+| **Stage** | pha | Một bước của pipeline; đọc artifact của stage trước, ghi artifact của mình. |
+| **Artifact** | file kết quả | File một stage ghi ra, ví dụ `4-script.json`. |
+| **Approval gate** | cổng duyệt | Chỗ pipeline dừng chờ người duyệt. Có ba: `angle`, `script`, `video`. Người duyệt chỉ duyệt ba cổng này; việc AI tự làm do đạo diễn nghiệm thu. Mỗi cổng đặt `manual` hoặc `auto` trong `channel.json`. |
+| **Human-in-the-loop** | có người duyệt | Cách vận hành mà máy làm, người quyết ở các cổng. |
+| **Machine check** | kiểm tra máy | Các điều kiện tự động phải qua trước cổng hoặc trước khi render. Lệnh `vedee check`. |
+| **Backend** | — | Cách gọi Claude: `cli` (Claude CLI, gói subscription) hoặc `api` (khoá API). |
+
+Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh rồi vẽ, âm thanh, giọng đọc.
+
+| # | Stage | Artifact | Việc làm |
+|---|---|---|---|
+| 1 | **Brief** | `1-brief.json` | Từ khoá → intent, khán giả, mục tiêu. |
+| 2 | **Angle** | `2-angles.json` | Khảo sát sơ bộ → 3–5 góc kể. Cổng 1. |
+| 3 | **Research** | `3-research.json` | Câu hỏi → nguồn → dữ kiện → khoảng trống → insight. |
+| 4 | **Verify** | `3-verification.json` | Biên tập trưởng mở từng nguồn, cho mỗi dữ kiện một phán quyết. |
+| 5 | **Script** | `4-script.json` | Biên kịch viết, biên tập trưởng nghiệm thu. Cổng 2. |
+| 6 | **Direction** | `5-direction.json` | Định hướng sáng tạo riêng của video. |
+| 7 | **Storyboard** | `6-storyboard.json`, `6-art-brief.json` | Chọn cảnh cho từng beat, liệt kê hình cần vẽ. |
+| 8 | **Art** | `art/` | Vẽ minh hoạ, chất liệu nền, phông cảnh; đạo diễn nghiệm thu. |
+| 9 | **Sound** | `music.json`, `sfx.json`, `media/kit/` | Viết nhạc nền và chọn chất tiếng động. |
+| 10 | **Voice** | `timeline.json`, `media/audio/` | Đọc lời và đo mốc thời gian. |
+| 11 | **Render** | `out/<id>.mp4` | Dựng video và ghi bài đăng. |
+| 12 | **Review** | `review.json` | Đạo diễn xem từng cảnh, trả lại lỗi chặn, dựng lại và xem lần nữa. Cổng 3. |
+
+## 3b. Sáng tạo theo dự án
+
+Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá thương hiệu; mỗi dự án tự quyết phần còn lại.
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Brand lock** | khoá thương hiệu | Những thứ mọi video của kênh phải giữ: giọng đọc, khổ hình, cấu trúc, phụ đề đọc được, khung chương, và các điều luật trong `laws.json`. |
+| **Law** | luật ghi nhớ | Quy tắc ghi lại sau một lỗi nghiêm trọng để nó không tái diễn. Mỗi luật có nội dung, lý do, pha áp dụng, sự cố gốc và tên kiểm tra máy nếu có. `channels/<id>/laws.json`; lệnh `vedee law list`, `vedee law add`. |
+| **Structural guarantee** | bảo đảm bằng cấu trúc | Cách chặn lỗi mạnh nhất: mã được viết sao cho không thể làm sai. Ví dụ L-001: hình Việt Nam chỉ được vẽ qua một component luôn có Hoàng Sa và Trường Sa. |
+| **Creative direction** | định hướng sáng tạo | Quyết định riêng cho một video: ý tưởng, bảng màu, nền, nét vẽ, chuyển động, đề bài nhạc và tiếng động. `5-direction.json`. |
+| **Lead** | người giao và duyệt | Vai vừa giao việc vừa nghiệm thu cho một nửa của video. Có hai: biên tập trưởng (chữ) và đạo diễn (hình và tiếng). |
+| **Editor** | biên tập trưởng | Người giao và duyệt của nửa chữ: mở từng nguồn để đối chiếu dữ kiện, rồi nghiệm thu kịch bản trước cổng 2. |
+| **Verdict** | phán quyết | Kết quả đối chiếu một dữ kiện với nguồn: `supported` (nguồn nói đúng vậy), `partly` (chỉ đúng một phần), `unsupported` (nguồn không nói vậy, bị loại khỏi kịch bản), `unverified` (không mở được nguồn). `3-verification.json`. |
+| **Director** | đạo diễn | Người giao và duyệt của nửa hình và tiếng, kiêm ba việc: đặt định hướng sáng tạo, giao việc, và nghiệm thu. Người làm không bao giờ tự duyệt việc của mình. |
+| **Work order** | phiếu giao việc | Phần mở đầu mọi yêu cầu gửi tác nhân làm: vai, sản phẩm phải nộp, vì sao cần, và sẽ bị chấm theo những điểm nào. |
+| **Acceptance criteria** | tiêu chí nghiệm thu | Điểm chấm của từng vai: phần cố định theo vai cộng phần đạo diễn thêm cho riêng video (`acceptance` trong `5-direction.json`). |
+| **Review** | nghiệm thu | Đạo diễn nhìn sản phẩm và chấm: bảng minh hoạ sau khi vẽ, mỗi cảnh một khung hình sau khi dựng. Chỉ trả lại lỗi thật, tối đa hai lần. `review.json`, `work/`. |
+| **Blocker / minor** | lỗi chặn / lỗi nhỏ | Lỗi chặn là thứ người xem thấy là sai hoặc phạm luật, phải sửa. Lỗi nhỏ chỉ được ghi lại. |
+| **Art sheet** | bảng minh hoạ | Một ảnh gom mọi hình của dự án trên đúng nền và màu của video, để đạo diễn nghiệm thu. `out/art-sheet.png`. |
+| **Ledger** | sổ định hướng đã dùng | Tóm tắt định hướng của các dự án trước, đưa cho đạo diễn như danh sách những gì không được lặp lại. |
+| **Specialist agent** | tác nhân chuyên biệt | Một lần gọi Claude với một nhiệm vụ. Sáu vai làm: chiến lược, nghiên cứu, biên kịch, dựng cảnh, hoạ sĩ, âm thanh. Chỉ nhận khoá thương hiệu, định hướng và phần việc của mình. |
+| **Palette role** | vai màu | Tám vai trong bảng màu: `paper`, `paperDark`, `card`, `ink`, `red` (màu nhấn), `green`, `blue`, `tan`. |
+| **Contrast ratio** | độ tương phản | Tỉ lệ sáng tối giữa chữ và nền; kiểm tra máy bắt buộc đạt ngưỡng để chữ luôn đọc được. |
+| **Stage** | sân khấu | Toàn bộ những gì nằm sau các cảnh, gồm bốn tầng: màu nền, chất liệu, phông cảnh, không khí. `core/renderer/stage.tsx`. |
+| **Background** | nền | Lớp dưới cùng của cả video: màu nền (base) và chất liệu (texture). Không đổi suốt video. |
+| **Background tile** | ô hoạ tiết nền | Hình lặp làm chất liệu nền, vẽ riêng cho từng video. `art/background-tile.svg`. |
+| **Backdrop** | phông cảnh | Bối cảnh đứng sau chủ thể, cho biết đang ở đâu: dãy phố, bầu trời, hàng cây. Tối đa ba cái, mỗi cái gắn với vài chương, trôi chậm để tạo chiều sâu. `art/backdrop-<tên>.svg`. |
+| **Ambience** | không khí | Chuyển động chậm làm nền sống: `stars`, `fireflies`, `dust`, `embers`, `snow`, `rain`, `mist`, `sunbeams`. |
+| **Parallax** | trôi lệch lớp | Phông cảnh di chuyển chậm hơn chủ thể, tạo cảm giác xa gần. |
+| **Caption zone** | vùng phụ đề | Dải ngang chứa phụ đề và ô câu hỏi; phông cảnh và không khí tự mờ đi ở đây (luật L-009). |
+| **Emblem** | hình biểu trưng | Hình nhỏ đặt ở dải riêng dưới tiêu đề của cảnh bình chọn, ví dụ bản đồ Việt Nam. Khác với phông cảnh. |
+| **Score** | bản nhạc | Nốt nhạc do tác nhân nhạc sĩ viết (nhịp, thang âm, hợp âm, giai điệu). `music.json`. |
+| **Vector / raster** | hình vector / hình điểm ảnh | Vector do Claude vẽ bằng SVG; raster do công cụ tạo hình bên ngoài vẽ, nếu máy có. |
+| **Image tool** | công cụ tạo hình | Công cụ dòng lệnh bên ngoài sinh ảnh raster, khai báo trong `vedee.tools.json`; Vedee tự dò cái nào có thì dùng. |
+| **Fallback** | phương án dự phòng | Cách làm thay thế khi cách chính không có: không có công cụ tạo hình thì vẽ vector; dự án không có định hướng thì dùng mặc định của kênh. |
+
+## 4. Nghiên cứu
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Intent** | ý định tìm kiếm | Điều người xem muốn biết khi gặp từ khoá. |
+| **5W1H** | — | Ai, cái gì, khi nào, ở đâu, vì sao, thế nào. Phần `scout` của stage Angle. |
+| **Entity** | thực thể | Người, nơi chốn, món ăn, sự kiện lặp lại trong đề tài. |
+| **Angle** | góc kể | Một cách đi vào đề tài, gồm hook, câu hỏi lõi, mức bằng chứng, rủi ro. |
+| **Source** | nguồn | Trang web được dẫn; có URL, nơi xuất bản, loại nguồn. |
+| **Claim** | dữ kiện | Một câu khẳng định kiểm chứng được, gắn với nguồn và có mức `confidence` (high, medium, low). |
+| **Evidence** | bằng chứng | Tập các claim trả lời một câu hỏi. |
+| **Gap** | khoảng trống | Câu hỏi chưa trả lời được hoặc các nguồn mâu thuẫn. |
+| **Insight** | — | Ý không hiển nhiên nối các dữ kiện lại. |
+
+## 5. Dữ liệu (data model)
+
+Bốn lớp dữ liệu, nối với nhau bằng mã beat.
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Constants layer** | lớp hằng số | `channel.json`. |
+| **Editorial layer** | lớp biên tập | `4-script.json`: nói gì, dựa trên dữ kiện nào. |
+| **Presentation layer** | lớp trình bày | `6-storyboard.json`: trên màn hình có gì khi từng beat được đọc. |
+| **Measured layer** | lớp số đo | `timeline.json`: máy ghi, không sửa tay. |
+| **Chapter** (segment) | chương | Một chặng của câu chuyện; có nhãn và câu hỏi hiện trên màn hình. |
+| **Beat** | beat, câu thoại | Một câu đọc trong một hơi. Đơn vị nhỏ nhất của kịch bản. |
+| **Beat id** | mã beat | Khoá chính (primary key) của toàn hệ thống: dữ kiện, phụ đề, cảnh, hiệu ứng, mốc thời gian đều trỏ về nó. |
+| **`text` / `say`** | phụ đề / lời đọc | `text` hiện trên phụ đề ("năm 1913"); `say` là cách giọng đọc ("năm một chín một ba"), chỉ điền khi khác `text`. |
+| **Pronunciations** | từ điển phát âm | Cặp viết và đọc áp dụng cho mọi beat. |
+| **Highlights** | từ nhấn | Từ trong `text` được tô nổi trên phụ đề. |
+| **Breath** | quãng nghỉ | Khoảng nghỉ sau beat: `none`, `short`, `long`. |
+| **Scene** | cảnh | Một khung hình giữ qua một hoặc vài beat liên tiếp của cùng chương. |
+| **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`. |
+| **Props** | tham số | Dữ liệu điền vào một kiểu cảnh. |
+| **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. `catalog.json`. |
+| **Cue** | mốc theo lời | Cụm từ trong `text`; chi tiết gắn cue sẽ xuất hiện đúng lúc cụm từ đó được đọc. Thuộc tính `at`. |
+| **Art** | minh hoạ | Hình vẽ gọi theo tên: file `.svg` trong `art/` hoặc component đăng ký bằng mã. Luôn vừa khung 400×400, đặt theo tâm. |
+| **Art brief** | đề bài minh hoạ | Danh sách hình cần vẽ kèm mô tả. `6-art-brief.json`. |
+| **Publish** | bài đăng | Tiêu đề, mô tả, hashtag, danh sách nguồn. Ghi ra `out/<id>.publish.txt`. |
+| **Schema** | — | Khuôn bắt buộc của một file dữ liệu. Thư mục `core/schemas/`. |
+
+## 6. Hình ảnh
+
+Một video có 5 compositing layer, từ dưới lên:
+
+| # | Thuật ngữ | Tiếng Việt | Nội dung |
+|---|---|---|---|
+| 1 | **Stage** | sân khấu | Nền, chất liệu, phông cảnh, không khí. |
+| 2 | **Scene layer** | lớp cảnh | Minh hoạ, nhãn, tiêu đề, bản đồ. |
+| 3 | **Overlay graphics** | khung chương | Nhãn chương (chapter chip) và ô câu hỏi (question pill). |
+| 4 | **Open captions** | phụ đề | In cứng vào hình. |
+| 5 | **Grain overlay** | vân giấy | Lớp hạt phủ toàn khung. |
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Compositing layer** | lớp hình | Một lớp trong chồng hình của video. |
+| **Karaoke captions** | phụ đề tô từng từ | Từ đang đọc được tô màu. Kiểu khác: `phrase` (hiện cả cụm), `off`. |
+| **Chip** | nhãn | Ô chữ nhỏ bật ra cạnh minh hoạ. |
+| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. |
+| **Camera move** | chuyển động máy quay | Dịch chuyển chậm suốt một cảnh: `push-in`, `pull-out`, `drift-left`, `drift-right`, `none`. |
+| **Camera shake** | rung | Rung ngắn khi có va chạm, ví dụ con dấu đóng xuống. |
+| **Overlay effect** | hiệu ứng phủ | Hiệu ứng đặt lên trên cảnh theo cue: `steam`, `sparkle`, `burst`, `spotlight`, `shake`. |
+| **Target** | điểm đặt | Vị trí của hiệu ứng phủ: `center`, `left`, `right`, `top`. |
+| **VFX** | hiệu ứng hình | Gọi chung transition, camera move và overlay effect. |
+| **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung, hiện là vân giấy. |
+| **Safe area** | vùng an toàn | Vùng không bị giao diện của nền tảng che; nội dung chính phải nằm trong đó. |
+
+Lưu ý về chữ SFX: trong nghề phim, SFX có thể chỉ **practical effects** (hiệu ứng thật lúc quay) hoặc **sound effects**. Vedee không quay phim nên không có practical effects; trong dự án, `sfx` luôn nghĩa là sound effects.
+
+## 7. Âm thanh
+
+Một video có 3 audio track:
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **VO** (voice-over), narration | giọng đọc | Sinh bằng VieNeu TTS, giọng lấy từ kênh. |
+| **Music bed**, BGM | nhạc nền | Vòng lặp chạy suốt video. `channels/<id>/audio/music/bed.wav`. |
+| **Sound effects** (`sfx`) | tiếng động | `pop`, `tick`, `whoosh`, `stamp`, `ding`. Phần lớn tự động theo cue và đổi chương. |
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Audio track**, stem | track tiếng | Một đường âm thanh riêng trong bản phối. |
+| **TTS** (text-to-speech) | chuyển chữ thành giọng | Công cụ đọc lời. |
+| **Take** | đoạn đọc | Một lần đọc liền. Mỗi chương là một take, để câu nối câu tự nhiên. |
+| **Forced alignment** | căn chỉnh | Tìm thời điểm từng từ được đọc trong take. Vedee dùng Whisper nghe lại rồi khớp với lời. |
+| **Match score** | điểm khớp chữ | Tỉ lệ lời đọc khớp với kịch bản; dưới 90% thì take bị đọc lại. |
+| **Word timing** | mốc thời gian từng từ | Thời điểm bắt đầu và kết thúc của mỗi từ phụ đề. |
+| **Pacing** | nhịp | Khoảng lặng quanh các take: `lead`, `gap`, `tail` (tính bằng khung hình). |
+| **Ducking** | hạ nhạc | Nhạc nền tự nhỏ lại khi có giọng đọc. |
+| **Sound kit** | bộ âm thanh | Nhạc nền và tiếng động của một kênh. Bản khởi đầu được tổng hợp bằng `soundkit.py`. |
+| **Sound design** | thiết kế âm thanh | Việc chọn và đặt tiếng động. |
+| **Mix** | bản phối | Tổng của ba track. |
+| **Loudness (LUFS)** | âm lượng | Độ lớn cảm nhận của bản phối; `vedee render` in ra sau mỗi lần dựng. |
+| **Peak (dBFS)** | đỉnh | Mức cao nhất của tín hiệu; gần 0 là sắp vỡ tiếng (clipping). |
+
+## 8. Tái lập (reproducibility)
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Deterministic** | tất định | Cùng đầu vào luôn cho cùng đầu ra. Đúng với stage Render; không đúng với Claude, tìm kiếm web và TTS. |
+| **Reproducible** | tái lập được | Dựng lại được đúng video cũ nhờ đóng băng những gì đã sinh. Mục tiêu của Vedee. |
+| **Freeze** | đóng băng | Sinh một lần rồi giữ nguyên file, không sinh lại nếu đầu vào không đổi. |
+| **Content hash** | dấu vân tay | Mã rút gọn từ nội dung một file; nội dung đổi thì mã đổi. |
+| **Lock file** | file khoá | `project.lock.json`: ghi dấu vân tay của đầu vào từng stage và của nội dung đã duyệt. |
+| **Stale** | đã cũ | Một artifact có đầu vào đã thay đổi sau khi nó được sinh. Hiện dấu `~` trong `vedee status`. |
+| **Cache** | bộ nhớ đệm | Kết quả giữ lại để khỏi làm lại, ví dụ take của chương chưa đổi lời. |
+| **Idempotent** | chạy lại an toàn | Chạy một lệnh nhiều lần không sinh trùng hay làm hỏng. |
+| **Seed** | hạt giống | Số cố định để thứ "ngẫu nhiên" (vị trí sao, giấy màu) lần nào cũng giống nhau. |
+| **Fixture** | dữ liệu giả lập | Câu trả lời soạn sẵn để thử pipeline mà không gọi Claude. `core/pipeline/test-fixtures/`. |
+
+## 9. Kỹ thuật dựng
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Remotion** | — | Thư viện dựng video bằng React; mỗi khung hình là một lần vẽ trang web. |
+| **Composition** | — | Một video trong Remotion, có kích thước, số khung hình mỗi giây và độ dài. |
+| **Frame**, **fps** | khung hình | Vedee dựng ở 30 khung hình mỗi giây. |
+| **Sequence** | — | Một đoạn trên dòng thời gian, có điểm bắt đầu và độ dài. |
+| **Render** | dựng, xuất | Tính từng khung hình rồi mã hoá thành mp4. |
+| **Schedule** | lịch khung hình | Bảng tính ra từ kịch bản, storyboard và timeline: cảnh nào, từ nào, ở khung hình nào. |
+| **Entry file** | file vào | File do `vedee` sinh, nối một dự án và kênh của nó vào bộ dựng. Thư mục `.vedee/`. |
+| **SVG** | — | Định dạng hình vẽ vector dùng cho minh hoạ. |
+| **Structured output** | đầu ra có cấu trúc | Bắt câu trả lời của Claude theo đúng một schema. |

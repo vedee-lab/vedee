@@ -1,0 +1,143 @@
+{
+  "angleId": "a1",
+  "questions": [
+    {
+      "id": "r1",
+      "question": "(giả lập) Câu hỏi 1?"
+    },
+    {
+      "id": "r2",
+      "question": "(giả lập) Câu hỏi 2?"
+    },
+    {
+      "id": "r3",
+      "question": "(giả lập) Câu hỏi 3?"
+    },
+    {
+      "id": "r4",
+      "question": "(giả lập) Câu hỏi 4?"
+    },
+    {
+      "id": "r5",
+      "question": "(giả lập) Câu hỏi 5?"
+    },
+    {
+      "id": "r6",
+      "question": "(giả lập) Câu hỏi 6?"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://example.com/test-source-1",
+      "title": "Nguồn giả lập 1",
+      "publisher": "example.com",
+      "kind": "reference"
+    },
+    {
+      "id": "s2",
+      "url": "https://example.com/test-source-2",
+      "title": "Nguồn giả lập 2",
+      "publisher": "example.com",
+      "kind": "reference"
+    },
+    {
+      "id": "s3",
+      "url": "https://example.com/test-source-3",
+      "title": "Nguồn giả lập 3",
+      "publisher": "example.com",
+      "kind": "reference"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "questionId": "r1",
+      "text": "(giả lập) Dữ kiện số 1.",
+      "sourceIds": [
+        "s2"
+      ],
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "id": "c2",
+      "questionId": "r2",
+      "text": "(giả lập) Dữ kiện số 2.",
+      "sourceIds": [
+        "s3"
+      ],
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "id": "c3",
+      "questionId": "r3",
+      "text": "(giả lập) Dữ kiện số 3.",
+      "sourceIds": [
+        "s1"
+      ],
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "id": "c4",
+      "questionId": "r4",
+      "text": "(giả lập) Dữ kiện số 4.",
+      "sourceIds": [
+        "s2"
+      ],
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "id": "c5",
+      "questionId": "r5",
+      "text": "(giả lập) Dữ kiện số 5.",
+      "sourceIds": [
+        "s3"
+      ],
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "id": "c6",
+      "questionId": "r6",
+      "text": "(giả lập) Dữ kiện số 6.",
+      "sourceIds": [
+        "s1"
+      ],
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "id": "c7",
+      "questionId": "r6",
+      "text": "(giả lập) Dữ kiện số 7.",
+      "sourceIds": [
+        "s2"
+      ],
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "id": "c8",
+      "questionId": "r6",
+      "text": "(giả lập) Dữ kiện số 8.",
+      "sourceIds": [
+        "s3"
+      ],
+      "confidence": "low",
+      "note": ""
+    }
+  ],
+  "gaps": [
+    {
+      "questionId": "r6",
+      "note": "(giả lập) chưa tìm được nguồn tốt"
+    }
+  ],
+  "insights": [
+    "(giả lập) Ý xuyên suốt."
+  ]
+}

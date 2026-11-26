@@ -1,0 +1,237 @@
+{
+  "$id": "channel",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "voice",
+    "format",
+    "pacing",
+    "theme",
+    "editorial",
+    "gates",
+    "speech",
+    "captions",
+    "pronunciations",
+    "audio",
+    "vfx"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "voice": {
+      "type": "string"
+    },
+    "format": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "durationSec"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "integer"
+        },
+        "durationSec": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "pacing": {
+      "type": "object",
+      "required": [
+        "lead",
+        "gap",
+        "tail"
+      ],
+      "properties": {
+        "lead": {
+          "type": "integer"
+        },
+        "gap": {
+          "type": "integer"
+        },
+        "tail": {
+          "type": "integer"
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "required": [
+        "font",
+        "colors"
+      ],
+      "properties": {
+        "font": {
+          "type": "object",
+          "required": [
+            "family"
+          ]
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "editorial": {
+      "type": "object",
+      "required": [
+        "language",
+        "audience",
+        "tone",
+        "format"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "gates": {
+      "type": "object",
+      "required": [
+        "angle",
+        "script",
+        "video"
+      ],
+      "additionalProperties": {
+        "enum": [
+          "manual",
+          "auto"
+        ]
+      }
+    },
+    "speech": {
+      "type": "object",
+      "required": [
+        "wordsPerSec",
+        "pauses"
+      ],
+      "properties": {
+        "wordsPerSec": {
+          "type": "number"
+        },
+        "pauses": {
+          "type": "object",
+          "required": [
+            "comma",
+            "other",
+            "breath"
+          ],
+          "properties": {
+            "comma": {
+              "type": "number"
+            },
+            "other": {
+              "type": "number"
+            },
+            "breath": {
+              "type": "object",
+              "required": [
+                "none",
+                "short",
+                "long"
+              ],
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "captions": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "karaoke",
+            "phrase",
+            "off"
+          ]
+        }
+      }
+    },
+    "pronunciations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "write",
+          "say"
+        ]
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": [
+        "music",
+        "sfx"
+      ],
+      "properties": {
+        "music": {
+          "type": "object",
+          "required": [
+            "volume",
+            "openVolume"
+          ]
+        },
+        "sfx": {
+          "type": "object",
+          "required": [
+            "volume",
+            "onCue",
+            "onChapter"
+          ]
+        }
+      }
+    },
+    "vfx": {
+      "type": "object",
+      "required": [
+        "transition",
+        "motion",
+        "grain"
+      ],
+      "properties": {
+        "transition": {
+          "type": "object",
+          "required": [
+            "scene",
+            "chapter"
+          ]
+        },
+        "motion": {
+          "type": "string"
+        },
+        "grain": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

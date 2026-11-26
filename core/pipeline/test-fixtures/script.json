@@ -1,0 +1,259 @@
+{
+  "title": "(giả lập) Video kiểm thử",
+  "publish": {
+    "title": "(giả lập) Video kiểm thử",
+    "description": "Mô tả giả lập.",
+    "hashtags": [
+      "test"
+    ]
+  },
+  "pronunciations": [],
+  "chapters": [
+    {
+      "id": "hook",
+      "label": "",
+      "question": "Câu hỏi mở đầu?",
+      "beats": [
+        {
+          "id": "hook-b1",
+          "role": "hook",
+          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "say": "",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "hình giả lập"
+        }
+      ]
+    },
+    {
+      "id": "c01",
+      "label": "01 · CHƯƠNG 1",
+      "question": "Câu hỏi 1?",
+      "beats": [
+        {
+          "id": "c01-b1",
+          "role": "body",
+          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "say": "",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c1"
+          ],
+          "visual": "hình giả lập"
+        },
+        {
+          "id": "c01-b2",
+          "role": "body",
+          "text": "Chuyện xảy ra vào năm 1911, theo dữ liệu giả lập.",
+          "say": "Chuyện xảy ra vào năm một chín mười một, theo dữ liệu giả lập.",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c1"
+          ],
+          "visual": "hình giả lập"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "label": "02 · CHƯƠNG 2",
+      "question": "Câu hỏi 2?",
+      "beats": [
+        {
+          "id": "c02-b1",
+          "role": "body",
+          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "say": "",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c2"
+          ],
+          "visual": "hình giả lập"
+        },
+        {
+          "id": "c02-b2",
+          "role": "body",
+          "text": "Chuyện xảy ra vào năm 1912, theo dữ liệu giả lập.",
+          "say": "Chuyện xảy ra vào năm một chín mười hai, theo dữ liệu giả lập.",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c2"
+          ],
+          "visual": "hình giả lập"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "label": "03 · CHƯƠNG 3",
+      "question": "Câu hỏi 3?",
+      "beats": [
+        {
+          "id": "c03-b1",
+          "role": "body",
+          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "say": "",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c3"
+          ],
+          "visual": "hình giả lập"
+        },
+        {
+          "id": "c03-b2",
+          "role": "body",
+          "text": "Chuyện xảy ra vào năm 1913, theo dữ liệu giả lập.",
+          "say": "Chuyện xảy ra vào năm một chín mười ba, theo dữ liệu giả lập.",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c3"
+          ],
+          "visual": "hình giả lập"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "label": "04 · CHƯƠNG 4",
+      "question": "Câu hỏi 4?",
+      "beats": [
+        {
+          "id": "c04-b1",
+          "role": "body",
+          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "say": "",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c4"
+          ],
+          "visual": "hình giả lập"
+        },
+        {
+          "id": "c04-b2",
+          "role": "body",
+          "text": "Chuyện xảy ra vào năm 1914, theo dữ liệu giả lập.",
+          "say": "Chuyện xảy ra vào năm một chín mười bốn, theo dữ liệu giả lập.",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c4"
+          ],
+          "visual": "hình giả lập"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "label": "05 · CHƯƠNG 5",
+      "question": "Câu hỏi 5?",
+      "beats": [
+        {
+          "id": "c05-b1",
+          "role": "body",
+          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "say": "",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c5"
+          ],
+          "visual": "hình giả lập"
+        },
+        {
+          "id": "c05-b2",
+          "role": "body",
+          "text": "Chuyện xảy ra vào năm 1915, theo dữ liệu giả lập.",
+          "say": "Chuyện xảy ra vào năm một chín mười lăm, theo dữ liệu giả lập.",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c5"
+          ],
+          "visual": "hình giả lập"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "label": "06 · CHƯƠNG 6",
+      "question": "Câu hỏi 6?",
+      "beats": [
+        {
+          "id": "c06-b1",
+          "role": "body",
+          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "say": "",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c6"
+          ],
+          "visual": "hình giả lập"
+        },
+        {
+          "id": "c06-b2",
+          "role": "body",
+          "text": "Chuyện xảy ra vào năm 1916, theo dữ liệu giả lập.",
+          "say": "Chuyện xảy ra vào năm một chín mười sáu, theo dữ liệu giả lập.",
+          "highlights": [
+            "giả lập"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c6"
+          ],
+          "visual": "hình giả lập"
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "label": "",
+      "question": "Bạn nghĩ sao?",
+      "beats": [
+        {
+          "id": "outro-b1",
+          "role": "cta",
+          "text": "Còn bạn, bạn nghĩ sao?",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "hình giả lập"
+        }
+      ]
+    }
+  ]
+}

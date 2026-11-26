@@ -1,0 +1,963 @@
+#!/usr/bin/env node
+/* global console, process */
+/* eslint-disable @remotion/non-pure-animation -- text here mentions transitions; nothing in this file animates */
+// Vedee command line. Every command works on one project folder and is safe to re-run.
+import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import readline from "node:readline/promises";
+import { fileURLToPath } from "node:url";
+import Ajv from "ajv";
+import { detectImageTool, loadImageTools } from "../pipeline/imagegen.mjs";
+import { backend, LlmError } from "../pipeline/llm.mjs";
+import {
+  artifactPath,
+  checkArtBrief,
+  checkResearch,
+  checkScript,
+  checkStoryboard,
+  hasArtifact,
+  loadCatalog,
+  loadLaws,
+  PHASE_FN,
+  rasterArt,
+  readDirection,
+  readVerification,
+  reviewArt,
+  reviewScript,
+  reviewVideo,
+  usableClaimsOf,
+  scriptAsText,
+  svgArtNames,
+} from "../pipeline/phases.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const CORE_VERSION = fs.readFileSync(path.join(ROOT, "core/VERSION"), "utf8").trim();
+const PHASES = ["brief", "angle", "research", "verify", "script", "direction", "storyboard", "art", "sound", "voice", "render", "review"];
+// After the creative direction is set, three lines of work need nothing from each other and run at once:
+// staging then drawing, composing the sound, and recording the voice.
+const PARALLEL = [["storyboard", "art"], ["sound"], ["voice"]];
+// A gate is a human approval that follows a phase. channel.json sets each to "manual" or "auto".
+// The video gate comes after the director's own review: you see the video once it has passed, or with its open notes.
+const GATE_AFTER = { angle: "angle", script: "script", review: "video" };
+const PHASE_OF_GATE = { angle: "angle", script: "script", video: "review" };
+const SCHEMA_OF = { brief: "brief", angle: "angles", research: "research", verify: "verification", script: "script", direction: "direction", storyboard: "storyboard" };
+
+const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+const write = (p, data) => fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+const fail = (msg) => {
+  console.error(`vedee: ${msg}`);
+  process.exit(1);
+};
+const today = () => new Date().toISOString().slice(0, 10);
+const sha = (data) => crypto.createHash("sha1").update(data).digest("hex").slice(0, 12);
+const shaOf = (value) => sha(JSON.stringify(value));
+const shaFile = (p) => (fs.existsSync(p) ? sha(fs.readFileSync(p)) : "missing");
+
+const slugify = (s) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const projectDir = (id) => {
+  if (!id) fail("which project? See: vedee status");
+  const dir = path.join(ROOT, "projects", id);
+  if (!fs.existsSync(path.join(dir, "project.json"))) fail(`no project "${id}" in projects/`);
+  return dir;
+};
+
+const load = (id) => {
+  const dir = projectDir(id);
+  const project = read(path.join(dir, "project.json"));
+  const channelDir = path.join(ROOT, "channels", project.channel);
+  if (!fs.existsSync(path.join(channelDir, "channel.json"))) fail(`project "${id}" names unknown channel "${project.channel}"`);
+  return { dir, project, channelDir, channel: read(path.join(channelDir, "channel.json")) };
+};
+
+const setPhase = (dir, phase, status, note, usage) => {
+  const p = path.join(dir, "project.json");
+  const project = read(p);
+  project.phases[phase] = { status, at: new Date().toISOString(), ...(note ? { note } : {}), ...(usage ? { usage } : {}) };
+  write(p, project);
+};
+
+const setDecision = (dir, key, value) => {
+  const p = path.join(dir, "project.json");
+  const project = read(p);
+  project.decisions = { ...project.decisions, [key]: value };
+  write(p, project);
+};
+
+const validateFile = (name, data) => {
+  const ajv = new Ajv({ allErrors: true });
+  return ajv.validate(read(path.join(ROOT, "core/schemas", `${name}.schema.json`)), data)
+    ? []
+    : ajv.errors.map((e) => `${name}${e.instancePath}: ${e.message}`);
+};
+
+/** Validates one scene's props against its catalog schema; returns messages like "/left/note: must be …". */
+const validateProps = (schema, props) => {
+  const ajv = new Ajv({ allErrors: true });
+  return ajv.validate(schema, props) ? [] : ajv.errors.map((e) => `${e.instancePath}: ${e.message}`);
+};
+
+const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit" }).status === 0;
+const runAsync = (cmd, args) => new Promise((resolve) => spawn(cmd, args, { cwd: ROOT, stdio: "inherit" }).on("close", (code) => resolve(code === 0)));
+
+const python = () => {
+  const candidates = [process.env.VEDEE_PYTHON, path.join(ROOT, ".venv/bin/python"), path.join(ROOT, "../.venv-vieneu/bin/python")];
+  const found = candidates.find((c) => c && fs.existsSync(c));
+  if (!found) fail("no Python with VieNeu found. Create .venv from core/pipeline/requirements.txt or set VEDEE_PYTHON.");
+  return found;
+};
+
+// ------------------------------------------------------------------ lock: what each phase was built from
+//
+// project.lock.json records, for every phase, a fingerprint of each input it read and of the file it wrote,
+// and for every approval the fingerprint of what was approved. From it we can tell that a file is out of
+// date (an input changed) and that an approval no longer covers the file (it was edited afterwards).
+
+const outputOf = (dir, id, phase) =>
+  ({
+    brief: "1-brief.json",
+    angle: "2-angles.json",
+    research: "3-research.json",
+    verify: "3-verification.json",
+    script: "4-script.json",
+    direction: "5-direction.json",
+    storyboard: "6-storyboard.json",
+    art: path.join("art", "manifest.json"),
+    sound: "music.json",
+    voice: "timeline.json",
+    render: path.join("out", `${id}.mp4`),
+    review: "review.json",
+  })[phase];
+
+const dirHash = (dir, exts) =>
+  fs.existsSync(dir)
+    ? shaOf(
+        fs
+          .readdirSync(dir)
+          .filter((f) => exts.some((e) => f.endsWith(e)))
+          .sort()
+          .map((f) => [f, shaFile(path.join(dir, f))]),
+      )
+    : "missing";
+
+/** Fingerprints of everything a phase reads, as of now. */
+const inputsOf = (id, phase) => {
+  const { dir, project, channel } = load(id);
+  const f = (name) => ({ [name]: shaFile(path.join(dir, name)) });
+  const angle = { "decision.angle": project.decisions?.angle ?? "none" };
+  switch (phase) {
+    case "brief":
+      return { keyword: sha(project.keyword), "channel.editorial": shaOf(channel.editorial), "channel.duration": shaOf(channel.format.durationSec) };
+    case "angle":
+      return { ...f("1-brief.json") };
+    case "research":
+      return { ...f("1-brief.json"), ...f("2-angles.json"), ...angle };
+    case "verify":
+      return { ...f("3-research.json") };
+    case "script":
+      return {
+        ...f("1-brief.json"),
+        ...f("2-angles.json"),
+        ...f("3-research.json"),
+        ...f("3-verification.json"),
+        ...angle,
+        "channel.editorial": shaOf(channel.editorial),
+        "channel.speech": shaOf([channel.speech, channel.pacing, channel.format.durationSec]),
+      };
+    case "direction":
+      return { ...f("4-script.json"), "channel.laws": shaOf([loadLaws(ROOT, project.channel), channel.editorial]) };
+    case "storyboard":
+      return { ...f("4-script.json"), ...f("5-direction.json"), "scene catalog": shaOf(loadCatalog(ROOT, project.channel)) };
+    case "art":
+      return { ...f("6-art-brief.json"), ...f("5-direction.json") };
+    case "sound":
+      return { ...f("5-direction.json") };
+    case "voice":
+      return { ...f("4-script.json"), "channel.voice": shaOf([channel.voice, channel.speech.pauses, channel.pronunciations]) };
+    case "render":
+      return {
+        ...f("4-script.json"),
+        ...f("6-storyboard.json"),
+        ...f("timeline.json"),
+        ...f("5-direction.json"),
+        "media/kit": shaOf(["music", "sfx"].map((d) => dirHash(path.join(dir, "media/kit", d), [".wav"]))),
+        "media/audio": dirHash(path.join(dir, "media/audio"), [".wav"]),
+        "art": dirHash(path.join(dir, "art"), [".svg", ".png", ".jpg", ".jpeg", ".webp"]),
+        "project code": shaOf([shaFile(path.join(dir, "index.tsx")), dirHash(path.join(dir, "art"), [".tsx", ".ts"]), dirHash(path.join(dir, "scenes"), [".tsx", ".ts"])]),
+        "channel.json": shaOf(channel),
+        "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(path.join(ROOT, "channels", project.channel, "audio", d), [".wav", ".mp3"]))),
+        core: CORE_VERSION,
+      };
+    case "review":
+      return { video: shaFile(path.join(dir, "out", `${id}.mp4`)) };
+    default:
+      return {};
+  }
+};
+
+const lockPath = (dir) => path.join(dir, "project.lock.json");
+const readLock = (dir) => (fs.existsSync(lockPath(dir)) ? read(lockPath(dir)) : { phases: {}, approvals: {}, art: {} });
+const saveLock = (dir, lock) => write(lockPath(dir), { ...lock, core: CORE_VERSION });
+
+const record = (id, phase) => {
+  const dir = projectDir(id);
+  const lock = readLock(dir);
+  lock.phases[phase] = { inputs: inputsOf(id, phase), output: shaFile(path.join(dir, outputOf(dir, id, phase))), at: new Date().toISOString() };
+  saveLock(dir, lock);
+};
+
+/** Names of the inputs that changed since the phase last ran. Empty when up to date or never recorded. */
+const staleInputs = (id, phase) => {
+  const rec = readLock(projectDir(id)).phases[phase];
+  if (!rec) return [];
+  const now = inputsOf(id, phase);
+  return Object.keys({ ...rec.inputs, ...now }).filter((k) => rec.inputs[k] !== now[k]);
+};
+
+const approvalOf = (id, gate) => readLock(projectDir(id)).approvals[gate];
+const outputHash = (id, phase) => shaFile(path.join(projectDir(id), outputOf(projectDir(id), id, phase)));
+
+const recordApproval = (id, gate, extra = {}) => {
+  const dir = projectDir(id);
+  const phase = PHASE_OF_GATE[gate];
+  // Approving also accepts the current inputs: "I have seen this, built from that".
+  record(id, phase);
+  const lock = readLock(dir);
+  lock.approvals[gate] = { output: outputHash(id, phase), at: new Date().toISOString(), ...extra };
+  saveLock(dir, lock);
+};
+
+const resetFrom = (id, phase) => {
+  const dir = projectDir(id);
+  const lock = readLock(dir);
+  for (const p of PHASES.slice(PHASES.indexOf(phase))) {
+    if (read(path.join(dir, "project.json")).phases[p].status !== "skipped") setPhase(dir, p, "pending");
+    delete lock.phases[p];
+    if (GATE_AFTER[p]) delete lock.approvals[GATE_AFTER[p]];
+  }
+  saveLock(dir, lock);
+};
+
+// ------------------------------------------------------------------ checks
+
+/** Machine checks that must pass before a render. Returns a list of problems. */
+const check = (id) => {
+  const { dir, project, channel } = load(id);
+  const problems = [...validateFile("project", project), ...validateFile("channel", channel)];
+  const [pMaj, pMin] = project.core.split(".");
+  const [cMaj, cMin] = CORE_VERSION.split(".");
+  if (pMaj !== cMaj || pMin !== cMin) problems.push(`project was made for core ${project.core}, this is core ${CORE_VERSION}`);
+
+  for (const [file, hint] of [["4-script.json", "script"], ["6-storyboard.json", "storyboard"]]) {
+    if (!fs.existsSync(path.join(dir, file))) return [...problems, `${file} is missing: vedee ${hint} ${id}`];
+  }
+  const script = read(path.join(dir, "4-script.json"));
+  const sb = read(path.join(dir, "6-storyboard.json"));
+  problems.push(...validateFile("script", script), ...validateFile("storyboard", sb));
+  if (problems.length) return problems;
+
+  const research = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
+  problems.push(...checkScript(script, research, channel, readVerification(dir)));
+  problems.push(...checkStoryboard(sb, script, loadCatalog(ROOT, project.channel), validateProps));
+  if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
+  const lawsFile = path.join(ROOT, "channels", project.channel, "laws.json");
+  if (fs.existsSync(lawsFile)) problems.push(...validateFile("laws", read(lawsFile)));
+
+  const tlPath = path.join(dir, "timeline.json");
+  if (!fs.existsSync(tlPath)) return [...problems, "no voice yet (timeline.json missing): run vedee voice"];
+  const tl = read(tlPath);
+  if (tl.voice !== channel.voice) problems.push(`voice is "${tl.voice}" but channel wants "${channel.voice}": run vedee voice`);
+  let speech = 0;
+  for (const ch of script.chapters) {
+    const clip = tl.clips?.[ch.id];
+    if (!clip) {
+      problems.push(`chapter ${ch.id} has no voice: run vedee voice`);
+      continue;
+    }
+    if (!fs.existsSync(path.join(dir, "media", clip.file))) problems.push(`chapter ${ch.id}: audio file missing: run vedee voice`);
+    if (clip.match < 0.9) problems.push(`chapter ${ch.id}: voice matches the script only ${Math.round(clip.match * 100)}% (needs 90%)`);
+    speech += clip.duration;
+    for (const b of ch.beats) if (!tl.beats?.[b.id]) problems.push(`beat ${b.id} has no voice: run vedee voice`);
+  }
+  const { fps, durationSec } = channel.format;
+  const { lead, gap } = channel.pacing;
+  const total = speech + (script.chapters.length * (lead + gap)) / fps;
+  if (total < durationSec[0] || total > durationSec[1])
+    problems.push(`video would be ${total.toFixed(1)}s, channel allows ${durationSec[0]}–${durationSec[1]}s`);
+  return problems;
+};
+
+/** Run one of the Claude-backed phases and record the outcome. Returns true when the pipeline may continue. */
+const runPhase = async (id, phase, extra = {}, { holdGate = false } = {}) => {
+  const { dir, project, channel } = load(id);
+  console.log(`\n▸ ${id}: ${phase}`);
+  const lock = readLock(dir);
+  const artHashes = { ...lock.art };
+  let result;
+  try {
+    result = await PHASE_FN[phase]({ root: ROOT, dir, project, channel, validateProps, artHashes, ...extra });
+  } catch (e) {
+    setPhase(dir, phase, "failed", e.message);
+    if (e instanceof LlmError) fail(e.message);
+    fail(`${phase} failed: ${e.message}`);
+  }
+  if (phase === "art") saveLock(dir, { ...readLock(dir), art: artHashes });
+  const file = path.join(dir, outputOf(dir, id, phase));
+  const problems = [...(SCHEMA_OF[phase] ? validateFile(SCHEMA_OF[phase], read(file)) : []), ...result.problems];
+  // The composer and sound designer write settings; the synthesiser turns them into the project's kit.
+  if (phase === "sound" && !problems.length && !(await runAsync(python(), ["core/pipeline/soundkit.py", "--project", id]))) problems.push("synthesising the sound kit failed");
+  console.log(result.summary);
+  if (problems.length) {
+    setPhase(dir, phase, "failed", problems[0], result.usage);
+    console.error(`\n${phase}: ${problems.length} problem(s). The file was kept for inspection: ${path.relative(ROOT, file)}`);
+    for (const p of problems) console.error(`  - ${p}`);
+    console.error(GATE_AFTER[phase] ? `Fix the file and run "vedee approve ${id} ${GATE_AFTER[phase]}", or re-run "vedee ${phase} ${id}".` : `Re-run "vedee ${phase} ${id}", or fix the file and run "vedee check ${id}".`);
+    return false;
+  }
+  record(id, phase);
+  // A lead's review comes between the work and the owner's gate; the caller closes the gate after it.
+  if (holdGate) return true;
+  return closePhase(id, phase, result.usage);
+};
+
+/** Ends a phase that passed: stops at its gate when the owner approves it by hand, otherwise marks it done. */
+const closePhase = (id, phase, usage) => {
+  const { dir, channel } = load(id);
+  const gate = GATE_AFTER[phase];
+  if (gate && channel.gates[gate] === "manual") {
+    setPhase(dir, phase, "awaiting_approval", undefined, usage);
+    console.log(`\nWaiting for you: ${gate === "angle" ? `vedee approve ${id} angle --pick <id>   (* = recommended)` : `vedee show ${id} script, then vedee approve ${id} script`}`);
+    return false;
+  }
+  if (gate === "angle") setDecision(dir, "angle", read(artifactPath(dir, "angle")).recommended);
+  setPhase(dir, phase, "done", undefined, usage);
+  return true;
+};
+
+// ------------------------------------------------------------------ commands
+
+const commands = {
+  new(keyword, ...flags) {
+    if (!keyword) fail('usage: vedee new "<keyword>" [--channel <id>]');
+    const ci = flags.indexOf("--channel");
+    const channels = fs.readdirSync(path.join(ROOT, "channels"));
+    const channel = ci >= 0 ? flags[ci + 1] : channels[0];
+    if (!channels.includes(channel)) fail(`unknown channel "${channel}". Have: ${channels.join(", ")}`);
+    const id = `${today().slice(0, 7)}-${slugify(keyword)}`;
+    const dir = path.join(ROOT, "projects", id);
+    if (fs.existsSync(dir)) fail(`project "${id}" already exists`);
+    for (const d of ["art", "scenes", "media", "out"]) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    write(path.join(dir, "project.json"), {
+      id,
+      title: keyword,
+      keyword,
+      channel,
+      core: CORE_VERSION,
+      created: today(),
+      phases: Object.fromEntries(PHASES.map((p) => [p, { status: "pending" }])),
+    });
+    fs.writeFileSync(
+      path.join(dir, "index.tsx"),
+      `// Project "${keyword}": illustrations and scenes only this video needs.\nimport type { Extension } from "@vedee/core";\n\nconst project: Extension = { scenes: {}, art: {} };\n\nexport default project;\n`,
+    );
+    console.log(`created projects/${id}`);
+    return id;
+  },
+
+  status() {
+    const ids = fs.readdirSync(path.join(ROOT, "projects")).filter((id) => fs.existsSync(path.join(ROOT, "projects", id, "project.json")));
+    const mark = { done: "✓", skipped: "–", pending: "·", awaiting_approval: "?", failed: "✗" };
+    console.log(`${"project".padEnd(28)} ${"channel".padEnd(10)} ${PHASES.map((p) => p.slice(0, 6).padEnd(7)).join("")}`);
+    for (const id of ids) {
+      const p = read(path.join(ROOT, "projects", id, "project.json"));
+      const cell = (ph) => (p.phases[ph]?.status === "done" && staleInputs(id, ph).length ? "~" : (mark[p.phases[ph]?.status] ?? " "));
+      console.log(`${p.id.padEnd(28)} ${p.channel.padEnd(10)} ${PHASES.map((ph) => cell(ph).padEnd(7)).join("")}`);
+    }
+    console.log("\n✓ done   ~ done but out of date   – skipped   · pending   ? awaiting approval   ✗ failed");
+  },
+
+  check(id) {
+    const problems = check(id);
+    if (problems.length) {
+      console.error(`${id}: ${problems.length} problem(s)`);
+      for (const p of problems) console.error(`  - ${p}`);
+      process.exit(1);
+    }
+    console.log(`${id}: all checks passed`);
+  },
+
+  /**
+   * The channel's laws: `vedee law list [channel]`, or
+   * `vedee law add "<rule>" --why "<reason>" [--applies storyboard,art] [--channel <id>]`.
+   * A law added here is told to every agent it applies to from the next run on. Making a machine check for it
+   * is a code change in core/pipeline/phases.mjs.
+   */
+  law(sub, ...rest) {
+    const flag = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
+    const channels = fs.readdirSync(path.join(ROOT, "channels"));
+    const channel = flag("--channel") ?? (sub === "list" && rest[0] ? rest[0] : channels[0]);
+    const file = path.join(ROOT, "channels", channel, "laws.json");
+    const data = fs.existsSync(file) ? read(file) : { laws: [] };
+    if (sub === "list") {
+      for (const l of data.laws) console.log(`${l.id}  ${l.rule}\n       vì: ${l.why}\n       áp dụng: ${l.applies.join(", ")}   kiểm tra máy: ${l.check ?? "chưa có (chỉ nhắc trong lời dặn)"}\n`);
+      return;
+    }
+    if (sub === "add") {
+      const rule = rest[0];
+      const why = flag("--why");
+      if (!rule || rule.startsWith("--") || !why) fail('usage: vedee law add "<rule>" --why "<reason>" [--applies storyboard,art] [--channel <id>]');
+      const applies = (flag("--applies") ?? "direction,storyboard,art,sound").split(",");
+      const next = Math.max(0, ...data.laws.map((l) => Number(l.id.slice(2)))) + 1;
+      data.laws.push({ id: `L-${String(next).padStart(3, "0")}`, rule, why, applies, check: null, origin: `${today()}, thêm bằng lệnh vedee law add.` });
+      const problems = validateFile("laws", data);
+      if (problems.length) fail(problems.join("; "));
+      write(file, data);
+      console.log(`added L-${String(next).padStart(3, "0")} to channels/${channel}/laws.json (no machine check yet: agents are told, nothing verifies it)`);
+      return;
+    }
+    fail('usage: vedee law list [channel] | vedee law add "<rule>" --why "<reason>"');
+  },
+
+  /** Show which outside tools Vedee can use on this machine. */
+  tools() {
+    let llm = "none";
+    try {
+      llm = backend();
+    } catch {
+      // none
+    }
+    const configured = loadImageTools(ROOT);
+    const image = detectImageTool(ROOT);
+    console.log(`Claude backend:  ${llm}`);
+    console.log(`Image tool:      ${image ? image.name : "none detected"}  (configured in vedee.tools.json: ${configured.map((t) => t.name).join(", ") || "none"})`);
+    if (!image) console.log('                 Illustrations marked "raster" are drawn as vector until one is available.');
+  },
+
+  /** Record the project's current files as the baseline, e.g. after migrating or hand-writing them. */
+  lock(id) {
+    const { dir, project } = load(id);
+    for (const phase of PHASES) if (project.phases[phase].status === "done") record(id, phase);
+    console.log(`${id}: recorded ${Object.keys(readLock(dir).phases).length} phases in project.lock.json`);
+  },
+
+  async voice(id, ...flags) {
+    const { dir } = load(id);
+    const ok = await runAsync(python(), ["core/pipeline/voice.py", id, ...flags]);
+    setPhase(dir, "voice", ok ? "done" : "failed");
+    if (!ok) fail("voice failed");
+    record(id, "voice");
+  },
+
+  /** Writes the entry file that wires one project + its channel into the core renderer. */
+  entry(id) {
+    const { project, channel, dir: projDir } = load(id);
+    const dir = path.join(ROOT, ".vedee");
+    // The illustration sheet is rendered before the voice exists; an empty timeline stands in until then.
+    const hasTimeline = fs.existsSync(path.join(projDir, "timeline.json"));
+    fs.mkdirSync(dir, { recursive: true });
+    if (!hasTimeline) write(path.join(dir, `${id}.timeline.json`), { voice: "", clips: {}, beats: {} });
+    fs.mkdirSync(dir, { recursive: true });
+    // The channel as this project sees it: brand as is, look and motion from the project's creative direction.
+    const d = readDirection(projDir);
+    const effective = d
+      ? {
+          ...channel,
+          theme: { ...channel.theme, colors: { ...channel.theme.colors, ...d.palette } },
+          vfx: { transition: { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition }, motion: d.motion.camera, grain: d.motion.grain },
+        }
+      : channel;
+    write(path.join(dir, `${id}.channel.json`), effective);
+    // The project's own sound kit, when its composer and sound designer made one.
+    const kitDir = path.join(projDir, "media", "kit");
+    const kit = {};
+    if (fs.existsSync(path.join(kitDir, "music", "bed.wav"))) kit.music = "kit/music/bed.wav";
+    if (fs.existsSync(path.join(kitDir, "sfx")))
+      kit.sfx = Object.fromEntries(fs.readdirSync(path.join(kitDir, "sfx")).filter((n) => n.endsWith(".wav")).map((n) => [n.slice(0, -4), `kit/sfx/${n}`]));
+    write(path.join(dir, `${id}.kit.json`), kit);
+    const raster = Object.entries(rasterArt(projDir));
+    // The stage: which backdrop each chapter stands in front of, and the ambience.
+    const drawn = new Set(svgArtNames(projDir));
+    const stage = d
+      ? {
+          ambience: d.background.ambience,
+          amount: d.background.ambienceAmount,
+          backdrops: Object.fromEntries(d.backdrops.filter((b) => drawn.has(`backdrop-${b.name}`)).flatMap((b) => b.chapters.map((c) => [c, `backdrop-${b.name}`]))),
+        }
+      : null;
+    write(path.join(dir, `${id}.stage.json`), stage);
+    // Illustrations stored as SVG files are inlined, so rendering never waits on a network or file load.
+    const svgArt = {};
+    for (const name of svgArtNames(path.join(ROOT, "projects", id))) {
+      const svg = fs.readFileSync(path.join(ROOT, "projects", id, "art", `${name}.svg`), "utf8");
+      const m = svg.match(/<svg[^>]*\bviewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>/);
+      if (!m) fail(`projects/${id}/art/${name}.svg is not an <svg> with a viewBox`);
+      svgArt[name] = { viewBox: m[1], inner: m[2] };
+    }
+    write(path.join(dir, `${id}.art.json`), svgArt);
+    const file = path.join(dir, `${id}.tsx`);
+    fs.writeFileSync(
+      file,
+      `// Generated by vedee. Do not edit.
+import { registerRoot } from "remotion";
+import { createRoot } from "../core/renderer/register";
+import channelExt from "../channels/${project.channel}";
+import channel from "./${id}.channel.json";
+import kit from "./${id}.kit.json";
+import projectExt from "../projects/${id}";
+import script from "../projects/${id}/4-script.json";
+import storyboard from "../projects/${id}/6-storyboard.json";
+import timeline from "${hasTimeline ? `../projects/${id}/timeline.json` : `./${id}.timeline.json`}";
+import svgArt from "./${id}.art.json";
+import stage from "./${id}.stage.json";
+${raster.map(([, f], i) => `import raster${i} from "../projects/${id}/art/${f}";`).join("\n")}
+
+const rasterArt = { ${raster.map(([name], i) => `${JSON.stringify(name)}: raster${i}`).join(", ")} };
+registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, timeline, svgArt, rasterArt, kit, stage: stage ?? undefined }));
+`,
+    );
+    return file;
+  },
+
+  render(id, ...flags) {
+    const { dir } = load(id);
+    const problems = check(id);
+    if (problems.length) {
+      setPhase(dir, "render", "failed", problems[0]);
+      fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
+    }
+    const out = path.join(dir, "out", `${id}.mp4`);
+    const ok = run("npx", ["remotion", "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...flags]);
+    setPhase(dir, "render", ok ? "done" : "failed");
+    if (!ok) fail("render failed");
+    record(id, "render");
+    commands.publish(id);
+    console.log(`rendered ${path.relative(ROOT, out)}`);
+    // Measure the final mix: integrated loudness and peak. Sums of voice, music and effects must not clip.
+    const m = spawnSync("ffmpeg", ["-i", out, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr ?? "";
+    const loud = m.match(/I:\s+(-?[\d.]+) LUFS(?![\s\S]*I:)/)?.[1];
+    const peak = m.match(/Peak:\s+(-?[\d.]+) dBFS(?![\s\S]*Peak:)/)?.[1];
+    if (loud) console.log(`sound: ${loud} LUFS, peak ${peak} dBFS${Number(peak) > -1 ? "  ← too close to clipping: lower audio volumes in channel.json" : ""}`);
+  },
+
+  /**
+   * The editor checks the research against its sources. If too little survives, the researcher is sent back
+   * once with what could not be confirmed, and the editor checks again.
+   */
+  async verifyChecked(id) {
+    const { dir } = load(id);
+    console.log(`\n▸ ${id}: verify`);
+    const once = async () => {
+      try {
+        const r = await PHASE_FN.verify({ root: ROOT, dir, channel: load(id).channel });
+        console.log(`  editor on the research: ${r.summary}`);
+        return r;
+      } catch (e) {
+        setPhase(dir, "verify", "failed", e.message);
+        fail(e instanceof LlmError ? e.message : `verify failed: ${e.message}`);
+      }
+    };
+    let r = await once();
+    if (r.problems.length) {
+      const refused = readVerification(dir).claims.filter((c) => c.verdict === "unsupported" || c.verdict === "unverified").map((c) => `${c.id}: ${c.note}`);
+      console.log(`  ${r.problems[0]}; returning ${refused.length} claim(s) to the researcher`);
+      if (!(await runPhase(id, "research", { editorNotes: refused }))) return false;
+      r = await once();
+    }
+    if (r.problems.length) {
+      setPhase(dir, "verify", "failed", r.problems[0], r.usage);
+      console.error(`verify: ${r.problems.join("; ")}. The topic does not have enough confirmed facts for a script yet.`);
+      return false;
+    }
+    record(id, "verify");
+    setPhase(dir, "verify", "done", undefined, r.usage);
+    return true;
+  },
+
+  /** The writer drafts; the editor reads the draft against the confirmed claims and returns beats (at most twice). */
+  async scriptReviewed(id) {
+    if (!(await runPhase(id, "script", {}, { holdGate: true }))) return false;
+    for (let round = 1; round <= 2; round++) {
+      const { dir, channel } = load(id);
+      const review = await reviewScript({ root: ROOT, dir, channel });
+      const returned = review.beats.filter((b) => !b.ok && b.severity === "blocker");
+      console.log(`  editor on the script (round ${round}): ${review.summary}`);
+      if (!returned.length) break;
+      for (const b of returned) console.log(`    ↩ ${b.id}: ${b.note}`);
+      if (!(await runPhase(id, "script", { notes: returned.map((b) => `${b.id}: ${b.note}`) }, { holdGate: true }))) return false;
+    }
+    return closePhase(id, "script");
+  },
+
+  /** Render the sheet of this project's illustrations on its real background: what the director reviews. */
+  sheet(id) {
+    const { dir } = load(id);
+    const out = path.join(dir, "out", "art-sheet.png");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const ok = run("npx", ["remotion", "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
+    if (!ok) fail("could not render the illustration sheet");
+    return out;
+  },
+
+  /** Draw the illustrations, then let the director look at them and return what is not right (at most twice). */
+  async artReviewed(id, notes = {}) {
+    if (!(await runPhase(id, "art", { notes }))) return false;
+    for (let round = 1; round <= 2; round++) {
+      const { dir, channel } = load(id);
+      const review = await reviewArt({ root: ROOT, dir, channel, sheet: commands.sheet(id) });
+      const returned = review.items.filter((i) => !i.ok && i.note);
+      console.log(`  director on the illustrations (round ${round}): ${review.summary}`);
+      if (!returned.length) return true;
+      for (const i of returned) console.log(`    ↩ ${i.name}: ${i.note}`);
+      if (!(await runPhase(id, "art", { notes: Object.fromEntries(returned.map((i) => [i.name, i.note])) }))) return false;
+    }
+    // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
+    return true;
+  },
+
+  /** One frame per scene, taken when everything in it has appeared, tiled into sheets with the scene id on each. */
+  frames(id) {
+    const { dir, channel } = load(id);
+    const script = read(path.join(dir, "4-script.json"));
+    const sb = read(path.join(dir, "6-storyboard.json"));
+    const tl = read(path.join(dir, "timeline.json"));
+    const { fps } = channel.format;
+    const { lead, gap, tail } = channel.pacing;
+    const start = {};
+    let t = 0;
+    script.chapters.forEach((ch, i) => {
+      start[ch.id] = t;
+      t += lead + Math.ceil(tl.clips[ch.id].duration * fps) + (i === script.chapters.length - 1 ? tail : gap);
+    });
+    const text = new Map(script.chapters.flatMap((c) => c.beats.map((b) => [b.id, b.text])));
+    const tmp = path.join(ROOT, ".vedee", `${id}-frames`);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.mkdirSync(tmp, { recursive: true });
+    const video = path.join(dir, "out", `${id}.mp4`);
+    const scenes = sb.scenes.map((sc, i) => {
+      const last = tl.beats[sc.beats[sc.beats.length - 1]];
+      // Just before the scene's last word ends: every cue has fired, and the cut to the next scene (which can
+      // come right at that word's end) has not happened yet.
+      const frame = Math.max(0, Math.min(t - 2, start[last.chapter] + lead + Math.round(last.end * fps) - 3));
+      const label = sc.id.replace(/[^a-z0-9-]/g, "");
+      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", (frame / fps).toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, path.join(tmp, `f_${String(i + 1).padStart(3, "0")}.png`)]);
+      return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), illustrations: [...new Set(JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? [])] };
+    });
+    spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
+    const sheets = fs.readdirSync(tmp).filter((f) => f.startsWith("sheet_")).sort().map((f) => path.join(tmp, f));
+    if (!sheets.length) fail("could not extract frames from the video");
+    return { sheets, scenes };
+  },
+
+  /**
+   * The director watches the finished video, frame by scene. Blockers go back to whoever has to fix them, the
+   * video is rendered again and watched once more. Nothing here waits for a person: the gate comes after.
+   */
+  async review(id) {
+    const { dir, project, channel } = load(id);
+    console.log(`\n▸ ${id}: review`);
+    const rounds = [];
+    const watch = async () => {
+      const { sheets, scenes } = commands.frames(id);
+      const r = await reviewVideo({ root: ROOT, dir, channel, sheets, scenes });
+      rounds.push({ summary: r.summary, scenes: r.scenes });
+      const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
+      console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
+      for (const x of flagged) console.log(`    ${x.severity === "blocker" ? "✗" : "·"} ${x.id} [${x.fix}]: ${x.note}`);
+      return { blockers: r.scenes.filter((x) => !x.ok && x.severity === "blocker" && x.fix !== "none"), scenes };
+    };
+    try {
+      let { blockers, scenes } = await watch();
+      // Only a project the pipeline staged itself can be re-staged; a hand-made storyboard is never overwritten.
+      const canFix = readDirection(dir) && project.phases.storyboard.status === "done" && fs.existsSync(path.join(dir, "6-art-brief.json"));
+      if (blockers.length && canFix) {
+        const names = read(path.join(dir, "6-art-brief.json")).art.map((a) => a.name);
+        const stageNotes = blockers.filter((b) => b.fix === "storyboard").map((b) => `${b.id}: ${b.note}`);
+        const artNotes = {};
+        for (const b of blockers.filter((x) => x.fix === "art")) {
+          const inScene = scenes.find((x) => x.id === b.id)?.illustrations ?? [];
+          const named = names.filter((n) => b.note.includes(n));
+          for (const n of named.length ? named : inScene) artNotes[n] = b.note;
+        }
+        console.log(`  returning ${stageNotes.length} scene(s) to the scene designer and ${Object.keys(artNotes).length} illustration(s) to the illustrators`);
+        if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
+        if (!(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
+        commands.render(id);
+        ({ blockers } = await watch());
+      }
+      write(path.join(dir, "review.json"), { rounds, open: rounds[rounds.length - 1].scenes.filter((x) => !x.ok && x.severity !== "none") });
+      record(id, "review");
+      const open = blockers.length;
+      console.log(open ? `  ${open} blocker(s) remain after the director's fixes; they are listed in review.json` : "  the director accepts the video");
+      if (channel.gates.video === "manual") {
+        setPhase(dir, "review", "awaiting_approval", open ? `${open} blocker(s) still open` : undefined);
+        console.log(`${id}: watch projects/${id}/out/${id}.mp4 (the director's notes: vedee show ${id} review), then: vedee approve ${id} video`);
+        return false;
+      }
+      setPhase(dir, "review", "done", open ? `${open} blocker(s) still open` : undefined);
+      return true;
+    } catch (e) {
+      setPhase(dir, "review", "failed", e.message);
+      fail(e instanceof LlmError ? e.message : `review failed: ${e.message}`);
+    }
+  },
+
+  /** Write the post text (title, description, hashtags, sources) next to the video. */
+  publish(id) {
+    const { dir } = load(id);
+    const s = read(path.join(dir, "4-script.json"));
+    const lines = [s.publish.title, "", s.publish.description, "", s.publish.hashtags.map((h) => `#${h.replace(/^#/, "")}`).join(" ")];
+    if (hasArtifact(dir, "research")) {
+      const r = read(artifactPath(dir, "research"));
+      const used = new Set(s.chapters.flatMap((c) => c.beats.flatMap((b) => b.claimIds)));
+      const sourceIds = new Set(r.claims.filter((c) => used.has(c.id)).flatMap((c) => c.sourceIds));
+      const sources = r.sources.filter((x) => sourceIds.has(x.id));
+      if (sources.length) lines.push("", "Nguồn:", ...sources.map((x) => `- ${x.title} (${x.publisher}) ${x.url}`));
+    }
+    fs.mkdirSync(path.join(dir, "out"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "out", `${id}.publish.txt`), lines.join("\n") + "\n");
+  },
+
+  studio(id) {
+    const { dir } = load(id);
+    run("npx", ["remotion", "studio", commands.entry(id), `--public-dir=${path.join(dir, "media")}`]);
+  },
+
+  /** Phase 1. `--ask` puts the model's open questions to you in the terminal. */
+  async brief(id, ...flags) {
+    const ok = await runPhase(id, "brief");
+    if (!ok || !flags.includes("--ask")) return ok;
+    const { dir } = load(id);
+    const questions = read(artifactPath(dir, "brief")).questions;
+    if (questions.length === 0) return ok;
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const answers = [];
+    console.log("\nPress Enter to accept the assumption in brackets.");
+    for (const q of questions) {
+      const a = (await rl.question(`\n${q.question}\n  [${q.assumed}]\n> `)).trim();
+      answers.push({ id: q.id, question: q.question, answer: a || q.assumed });
+    }
+    rl.close();
+    return runPhase(id, "brief", { answers });
+  },
+  angle: (id) => runPhase(id, "angle"),
+  research: (id) => runPhase(id, "research"),
+  verify: (id) => commands.verifyChecked(id),
+  script: (id) => commands.scriptReviewed(id),
+  /** The editor's reading of the script as it stands, without rewriting anything. */
+  async editor(id) {
+    const { dir, channel } = load(id);
+    const review = await reviewScript({ root: ROOT, dir, channel });
+    console.log(review.summary);
+    for (const b of review.beats.filter((x) => !x.ok)) console.log(`  ${b.severity === "blocker" ? "✗" : "·"} ${b.id}: ${b.note}`);
+    console.log(`\n${usableClaimsOf(dir).length} claims are usable after the editor's source check.`);
+  },
+  direction: (id) => runPhase(id, "direction"),
+  storyboard: (id) => runPhase(id, "storyboard"),
+  art: (id) => runPhase(id, "art"),
+  sound: (id) => runPhase(id, "sound"),
+
+  /** Print what a gate is asking you to approve. */
+  show(id, what) {
+    const { dir, channel } = load(id);
+    if (what === "script") return console.log(scriptAsText(dir));
+    if (what === "direction") {
+      const d = readDirection(dir);
+      if (!d) fail("no creative direction yet: vedee direction " + id);
+      console.log(`Ý tưởng:   ${d.concept}\nKhác biệt: ${d.differs}\n\nBảng màu:  ${Object.entries(d.palette).map(([k, v]) => `${k} ${v}`).join("  ")}\nNền:       ${d.background.texture}\nKhông khí: ${d.background.ambience} (${d.background.ambienceAmount})\nPhông cảnh: ${d.backdrops.map((b) => `[${b.chapters.join(", ")}] ${b.description}`).join("\n            ") || "không có"}\nNét vẽ:    ${d.artStyle}\nChuyển động: cảnh ${d.motion.sceneTransition}, chương ${d.motion.chapterTransition}, máy quay ${d.motion.camera}, vân ${d.motion.grain}\nNhạc:      ${d.music}\nTiếng động: ${d.sound}`);
+      for (const f of ["music.json", "sfx.json"]) if (fs.existsSync(path.join(dir, f))) console.log(`\n${f}: ${JSON.stringify(read(path.join(dir, f)))}`);
+      return;
+    }
+    if (what === "art") {
+      // One HTML page with every generated illustration, to judge them at a glance.
+      const names = svgArtNames(dir);
+      const cells = names.map((n) => `<figure>${fs.readFileSync(path.join(dir, "art", `${n}.svg`), "utf8")}<figcaption>${n}</figcaption></figure>`);
+      const out = path.join(dir, "out", "art-sheet.html");
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, `<!doctype html><meta charset="utf-8"><title>${id} art</title><style>body{margin:24px;background:${channel.theme.colors.paper};font:16px sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}figure{margin:0;text-align:center}svg{width:100%;height:auto}</style>${cells.join("")}`);
+      return console.log(`${names.length} illustrations → ${path.relative(ROOT, out)}`);
+    }
+    if (what === "review") {
+      const file = path.join(dir, "review.json");
+      if (!fs.existsSync(file)) fail("the director has not reviewed the video yet: vedee run " + id);
+      const r = read(file);
+      r.rounds.forEach((round, i) => console.log(`Lần xem ${i + 1}: ${round.summary}`));
+      console.log(r.open.length ? "\nCòn mở:" : "\nKhông còn ghi chú nào mở.");
+      for (const x of r.open) console.log(`  ${x.severity === "blocker" ? "✗" : "·"} ${x.id}: ${x.note}`);
+      return;
+    }
+    if (what === "angle") {
+      const a = read(artifactPath(dir, "angle"));
+      for (const x of a.angles)
+        console.log(`${x.id}${x.id === a.recommended ? " (recommended)" : ""}  ${x.title}\n   hook: ${x.hook}\n   question: ${x.coreQuestion}\n   evidence: ${x.evidence}   risk: ${x.risk}\n`);
+      return;
+    }
+    fail("usage: vedee show <project> angle|script|direction|art|review");
+  },
+
+  /** Pass a gate: `approve <project> angle --pick a2`, `approve <project> script`, `approve <project> video`. */
+  approve(id, gate, ...flags) {
+    const { dir, project, channel } = load(id);
+    const force = flags.includes("--force");
+    if (gate === "angle") {
+      if (!hasArtifact(dir, "angle")) fail("no angles yet: vedee angle " + id);
+      const a = read(artifactPath(dir, "angle"));
+      const pick = flags[flags.indexOf("--pick") + 1];
+      if (!flags.includes("--pick") || !a.angles.some((x) => x.id === pick))
+        fail(`choose one: vedee approve ${id} angle --pick <${a.angles.map((x) => x.id).join("|")}>   (recommended: ${a.recommended})`);
+      setDecision(dir, "angle", pick);
+      setPhase(dir, "angle", "done");
+      recordApproval(id, "angle", { pick });
+    } else if (gate === "script") {
+      if (!hasArtifact(dir, "script")) fail("no script yet: vedee script " + id);
+      // Re-check, because you may have edited the files by hand.
+      const s = read(artifactPath(dir, "script"));
+      const r = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
+      const problems = [...validateFile("script", s), ...(r ? checkResearch(r) : []), ...checkScript(s, r, channel, readVerification(dir))];
+      if (problems.length && !force) fail(`script still has problems (add --force to approve anyway):\n  - ${problems.join("\n  - ")}`);
+      if (project.phases.research.status === "failed") setPhase(dir, "research", "done");
+      setPhase(dir, "script", "done", problems.length ? `approved with ${problems.length} known problem(s)` : undefined);
+      recordApproval(id, "script");
+    } else if (gate === "video") {
+      if (!fs.existsSync(path.join(dir, "out", `${id}.mp4`))) fail("no video yet: vedee render " + id);
+      setPhase(dir, "review", "done");
+      recordApproval(id, "video");
+    } else fail("usage: vedee approve <project> angle --pick <id> | script | video");
+    console.log(`${id}: ${gate} approved (this exact content). Continue with: vedee run ${id}`);
+  },
+
+  /** Mark a phase and everything after it as not done, so `run` redoes them. Files stay until overwritten. */
+  redo(id, phase) {
+    if (!PHASES.includes(phase)) fail(`usage: vedee redo <project> <${PHASES.join("|")}>`);
+    resetFrom(id, phase);
+    console.log(`${id}: ${phase} and later phases reset`);
+  },
+
+  /** Bring one phase up to date. Returns true when the pipeline may go on past it. */
+  async step(id, phase) {
+    const { dir, project } = load(id);
+    const gate = GATE_AFTER[phase];
+    let status = project.phases[phase].status;
+    if (status === "skipped") return true;
+
+    if (status === "done") {
+      let changed = staleInputs(id, phase);
+      // A change of channel settings or of the scene catalog does not, by itself, throw away work that
+      // costs a Claude run. It is reported; `vedee redo` applies it. A changed upstream file always counts.
+      const soft = changed.filter((k) => k.startsWith("channel.") || k === "scene catalog");
+      if (PHASE_FN[phase] && soft.length) {
+        if (soft.length === changed.length) console.log(`${id}: note: ${phase} predates a change in ${soft.join(", ")} (apply with: vedee redo ${id} ${phase})`);
+        changed = changed.filter((k) => !soft.includes(k));
+      }
+      const approval = gate ? approvalOf(id, gate) : null;
+      if (changed.length && approval) {
+        // Never silently replace something a person approved.
+        console.log(`${id}: "${gate}" was approved, but what it was built from has changed since (${changed.join(", ")}).`);
+        console.log(`  regenerate it:  vedee redo ${id} ${phase} && vedee run ${id}\n  or keep it:     vedee approve ${id} ${gate}${gate === "angle" ? ` --pick ${approval.pick}` : ""}`);
+        return false;
+      }
+      if (changed.length) {
+        console.log(`${id}: ${phase} is out of date (${changed.join(", ")} changed): redoing it`);
+        setPhase(dir, phase, "pending");
+        status = "pending";
+      } else if (approval && approval.output !== outputHash(id, phase)) {
+        // The approved file was edited afterwards: the approval no longer covers it.
+        setPhase(dir, phase, "awaiting_approval", "edited after approval");
+        console.log(`${id}: ${outputOf(dir, id, phase)} was edited after you approved it. Approve it again: vedee approve ${id} ${gate}`);
+        return false;
+      } else return true;
+    }
+    if (status === "awaiting_approval") {
+      console.log(`${id}: waiting for your approval of "${gate}" (vedee approve ${id} ${gate})`);
+      return false;
+    }
+    if (phase === "verify") return commands.verifyChecked(id);
+    if (phase === "script") return commands.scriptReviewed(id);
+    if (phase === "art") return commands.artReviewed(id);
+    if (PHASE_FN[phase]) return runPhase(id, phase);
+    if (phase === "voice") {
+      await commands.voice(id);
+      return true;
+    }
+    if (phase === "render") {
+      commands.render(id);
+      return true;
+    }
+    if (phase === "review") return commands.review(id);
+    return true;
+  },
+
+  /** Advance a project until it finishes, fails a check, or needs your approval. */
+  async run(id) {
+    const grouped = new Set(PARALLEL.flat());
+    for (const phase of PHASES) {
+      if (grouped.has(phase)) {
+        if (phase !== PARALLEL[0][0]) continue; // the group runs once, when its first phase comes up
+        // Each line of work goes through its own phases in order; the lines run side by side.
+        const lines = await Promise.all(
+          PARALLEL.map(async (line) => {
+            for (const p of line) if (!(await commands.step(id, p))) return false;
+            return true;
+          }),
+        );
+        if (lines.includes(false)) return false;
+        continue;
+      }
+      if (!(await commands.step(id, phase))) return false;
+    }
+    console.log(`${id}: finished`);
+    return true;
+  },
+
+  /** `vedee plan tick`: create projects that are due, then advance every unfinished project. For a scheduler. */
+  async plan(sub) {
+    if (sub !== "tick") fail("usage: vedee plan tick");
+    const calPath = path.join(ROOT, "plan/calendar.json");
+    const cal = read(calPath);
+    for (const e of cal.entries) {
+      if (e.project || e.date > today()) continue;
+      e.project = commands.new(e.keyword, ...(e.channel ? ["--channel", e.channel] : []));
+      write(calPath, cal);
+    }
+    for (const e of cal.entries) if (e.project) await commands.run(e.project);
+  },
+};
+
+const [cmd, ...args] = process.argv.slice(2);
+if (!cmd || !commands[cmd] || cmd === "entry") {
+  let llm = "none";
+  try {
+    llm = backend();
+  } catch {
+    // No backend available; shown as "none".
+  }
+  console.log(`vedee (core ${CORE_VERSION}, Claude backend: ${llm})
+
+  vedee new "<keyword>" [--channel <id>]   create a project folder
+  vedee status                              list projects and their phases
+  vedee run <project>                       advance until done, a failed check, or an approval gate
+  vedee brief|angle|research|verify|script|direction|storyboard|art|sound <project>   run one phase (brief takes --ask)
+  vedee editor <project>                    the editor's reading of the current script, without changing it
+  vedee show <project> angle|script|direction|art|review   print a result (art: an HTML sheet; review: the director's notes)
+  vedee approve <project> angle --pick <id> | script | video
+  vedee redo <project> <phase>              reset a phase and everything after it
+  vedee check <project>                     run the pre-render machine checks
+  vedee voice <project> [--force]           synthesise voice + word timings
+  vedee render <project>                    check, then render the video and write the post text
+  vedee studio <project>                    preview in Remotion Studio
+  vedee lock <project>                      record the current files as the baseline
+  vedee tools                               which Claude backend and image tool this machine has
+  vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
+  vedee plan tick                           create due projects from plan/calendar.json and advance all`);
+  process.exit(cmd ? 1 : 0);
+}
+await commands[cmd](...args);

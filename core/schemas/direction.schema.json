@@ -1,0 +1,187 @@
+{
+  "$id": "direction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "concept",
+    "differs",
+    "palette",
+    "background",
+    "backdrops",
+    "artStyle",
+    "motion",
+    "music",
+    "sound",
+    "acceptance"
+  ],
+  "properties": {
+    "concept": {
+      "type": "string"
+    },
+    "differs": {
+      "type": "string"
+    },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paper",
+        "paperDark",
+        "card",
+        "ink",
+        "red",
+        "green",
+        "blue",
+        "tan"
+      ],
+      "properties": {
+        "paper": {
+          "type": "string"
+        },
+        "paperDark": {
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "ink": {
+          "type": "string"
+        },
+        "red": {
+          "type": "string"
+        },
+        "green": {
+          "type": "string"
+        },
+        "blue": {
+          "type": "string"
+        },
+        "tan": {
+          "type": "string"
+        }
+      }
+    },
+    "background": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "texture",
+        "ambience",
+        "ambienceAmount"
+      ],
+      "properties": {
+        "texture": {
+          "type": "string"
+        },
+        "ambience": {
+          "type": "string"
+        },
+        "ambienceAmount": {
+          "type": "number"
+        }
+      }
+    },
+    "artStyle": {
+      "type": "string"
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sceneTransition",
+        "chapterTransition",
+        "camera",
+        "grain"
+      ],
+      "properties": {
+        "sceneTransition": {
+          "type": "string"
+        },
+        "chapterTransition": {
+          "type": "string"
+        },
+        "camera": {
+          "type": "string"
+        },
+        "grain": {
+          "type": "number"
+        }
+      }
+    },
+    "music": {
+      "type": "string"
+    },
+    "sound": {
+      "type": "string"
+    },
+    "backdrops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "chapters",
+          "description"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "storyboard",
+        "art",
+        "music",
+        "sound",
+        "video"
+      ],
+      "properties": {
+        "storyboard": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "art": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "music": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sound": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "video": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$id": "sfx",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reason",
+    "material",
+    "pitch",
+    "brightness",
+    "decay"
+  ],
+  "properties": {
+    "reason": {
+      "type": "string"
+    },
+    "material": {
+      "type": "string",
+      "enum": [
+        "wood",
+        "glass",
+        "paper",
+        "metal",
+        "soft"
+      ]
+    },
+    "pitch": {
+      "type": "number"
+    },
+    "brightness": {
+      "type": "number"
+    },
+    "decay": {
+      "type": "number"
+    }
+  }
+}

@@ -1,0 +1,112 @@
+import React from "react";
+import {
+  Composition,
+  staticFile,
+  type CalculateMetadataFunction,
+} from "remotion";
+import {
+  registerExtension,
+  registerRasterArt,
+  registerSvgArt,
+  type SvgArt,
+} from "./registry";
+import { coreScenes } from "./scenes/core";
+import { ArtSheet, sheetSize } from "./sheet";
+import { applyTheme } from "./theme";
+import { buildSchedule } from "./timing";
+import type {
+  ChannelConfig,
+  Extension,
+  Script,
+  Storyboard,
+  Timeline,
+  VideoProps,
+} from "./types";
+import { VedeeVideo } from "./Video";
+
+// Duration, size and fps all come from data: the voice decides how long the video is.
+const calculateMetadata: CalculateMetadataFunction<VideoProps> = ({
+  props,
+}) => {
+  const { format, pacing } = props.channel;
+  return {
+    durationInFrames: buildSchedule(
+      props.script,
+      props.storyboard,
+      props.timeline,
+      format.fps,
+      pacing,
+    ).durationInFrames,
+    fps: format.fps,
+    width: format.width,
+    height: format.height,
+  };
+};
+
+/** Builds the Remotion root for one project. Called by the entry file `vedee render` generates. */
+export const createRoot = (input: {
+  channel: ChannelConfig;
+  channelExt: Extension;
+  projectExt: Extension;
+  script: Script;
+  storyboard: Storyboard;
+  timeline: Timeline;
+  svgArt?: SvgArt;
+  /** Raster illustrations: name → URL. */
+  rasterArt?: Record<string, string>;
+  /** The project's own sound kit, as paths inside its media folder. Overrides the channel's sounds. */
+  kit?: { music?: string; sfx?: Record<string, string> };
+  stage?: VideoProps["stage"];
+}) => {
+  applyTheme(input.channel.theme, input.channelExt.fontUrl);
+  registerExtension({
+    scenes: coreScenes,
+    sceneSfx: { stamp: { at: "stamp" } },
+    sceneVfx: { stamp: { at: "shake" } },
+  });
+  registerExtension(input.channelExt);
+  registerSvgArt(input.svgArt ?? {});
+  registerRasterArt(input.rasterArt ?? {});
+  if (input.kit) {
+    registerExtension({
+      audio: {
+        music: input.kit.music ? staticFile(input.kit.music) : undefined,
+        sfx: Object.fromEntries(
+          Object.entries(input.kit.sfx ?? {}).map(([name, file]) => [
+            name,
+            staticFile(file),
+          ]),
+        ),
+      },
+    });
+  }
+  registerExtension(input.projectExt);
+  const Root: React.FC = () => (
+    <>
+      <Composition
+        id="ArtSheet"
+        component={ArtSheet}
+        durationInFrames={1}
+        fps={30}
+        {...sheetSize()}
+      />
+      <Composition
+        id="Video"
+        component={VedeeVideo}
+        durationInFrames={300}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          script: input.script,
+          storyboard: input.storyboard,
+          timeline: input.timeline,
+          channel: input.channel,
+          stage: input.stage,
+        }}
+        calculateMetadata={calculateMetadata}
+      />
+    </>
+  );
+  return Root;
+};

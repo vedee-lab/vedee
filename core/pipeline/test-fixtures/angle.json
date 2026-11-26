@@ -1,0 +1,44 @@
+{
+  "scout": {
+    "who": "t",
+    "what": "t",
+    "when": "t",
+    "where": "t",
+    "why": "t",
+    "how": "t",
+    "entities": [
+      "A",
+      "B"
+    ]
+  },
+  "angles": [
+    {
+      "id": "a1",
+      "title": "(giả lập) Góc kể 1",
+      "hook": "Câu mở đầu giả lập?",
+      "coreQuestion": "Câu hỏi lõi giả lập?",
+      "whyItWorks": "t",
+      "evidence": "strong",
+      "risk": "t"
+    },
+    {
+      "id": "a2",
+      "title": "(giả lập) Góc kể 2",
+      "hook": "Câu mở đầu giả lập?",
+      "coreQuestion": "Câu hỏi lõi giả lập?",
+      "whyItWorks": "t",
+      "evidence": "medium",
+      "risk": "t"
+    },
+    {
+      "id": "a3",
+      "title": "(giả lập) Góc kể 3",
+      "hook": "Câu mở đầu giả lập?",
+      "coreQuestion": "Câu hỏi lõi giả lập?",
+      "whyItWorks": "t",
+      "evidence": "weak",
+      "risk": "t"
+    }
+  ],
+  "recommended": "a1"
+}

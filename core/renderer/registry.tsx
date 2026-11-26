@@ -1,0 +1,97 @@
+import React from "react";
+import { continueRender, delayRender } from "remotion";
+import type { ArtComponent, Extension } from "./types";
+
+// Illustrations made for this project (files in its art/ folder), for the review sheet.
+const projectArt = new Set<string>();
+export const listProjectArt = () => [...projectArt].sort();
+export const listBackdrops = () => Object.keys(backdrops).sort();
+
+// Later registrations win, so the order core → channel → project lets a project override anything.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const scenes: Record<string, React.FC<any>> = {};
+const art: Record<string, ArtComponent> = {};
+const sounds: { music?: string; sfx: Record<string, string> } = { sfx: {} };
+const sceneSfx: Record<string, Record<string, string>> = {};
+const sceneVfx: Record<string, Record<string, string>> = {};
+
+export const registerExtension = (ext: Extension) => {
+  Object.assign(scenes, ext.scenes);
+  Object.assign(art, ext.art);
+  Object.assign(sceneSfx, ext.sceneSfx);
+  Object.assign(sceneVfx, ext.sceneVfx);
+  if (ext.audio?.music) sounds.music = ext.audio.music;
+  Object.assign(sounds.sfx, ext.audio?.sfx);
+};
+
+export const getSounds = () => sounds;
+export const getSceneSfx = (type: string) => sceneSfx[type] ?? {};
+export const getSceneVfx = (type: string) => sceneVfx[type] ?? {};
+
+export const getScene = (type: string, sceneId: string) => {
+  const Scene = scenes[type];
+  if (!Scene) {
+    throw new Error(`Scene "${sceneId}" uses unknown type "${type}". Known: ${Object.keys(scenes).join(", ")}`);
+  }
+  return Scene;
+};
+
+/** Draw a registered illustration by name. */
+export const Art: React.FC<{ name: string; x: number; y: number; scale?: number }> = ({ name, ...rest }) => {
+  const Comp = art[name];
+  if (!Comp) throw new Error(`Unknown art "${name}". Known: ${Object.keys(art).join(", ")}`);
+  return <Comp {...rest} />;
+};
+
+/**
+ * Raster illustrations (name → URL). Shown in the same 400×400 box as vector art. Each image is loaded
+ * before the first frame renders, so a frame never shows a hole where a picture is still loading.
+ */
+export const registerRasterArt = (images: Record<string, string>) => {
+  for (const [name, url] of Object.entries(images)) {
+    projectArt.add(name);
+    const handle = delayRender(`Loading illustration ${name}`);
+    const img = new Image();
+    img.onload = () => continueRender(handle);
+    img.onerror = () => continueRender(handle);
+    img.src = url;
+    art[name] = ({ x, y, scale = 1 }) => (
+      <g transform={`translate(${x} ${y}) scale(${scale})`}>
+        <image href={url} x={-200} y={-200} width={400} height={400} preserveAspectRatio="xMidYMid meet" />
+      </g>
+    );
+  }
+};
+
+export type SvgArt = Record<string, { viewBox: string; inner: string }>;
+
+// A project's own background pattern, when its art director asked for one.
+let backgroundTile: { viewBox: string; inner: string } | null = null;
+export const getBackgroundTile = () => backgroundTile;
+export const BACKGROUND_TILE = "background-tile";
+
+// Backdrops: full-frame scenery, one per chapter at most. Stored apart from ordinary illustrations.
+export const BACKDROP_PREFIX = "backdrop-";
+const backdrops: Record<string, { viewBox: string; inner: string }> = {};
+export const getBackdrop = (name: string) => backdrops[name] ?? null;
+
+/**
+ * Illustrations stored as .svg files in a project's art/ folder. Each is shown in a 400×400 box
+ * centred on the art's origin, which is the convention every core scene lays out for.
+ */
+export const registerSvgArt = (svgs: SvgArt) => {
+  backgroundTile = svgs[BACKGROUND_TILE] ?? null;
+  for (const [name, { viewBox, inner }] of Object.entries(svgs)) {
+    if (name === BACKGROUND_TILE) continue;
+    if (name.startsWith(BACKDROP_PREFIX)) {
+      backdrops[name] = { viewBox, inner };
+      continue;
+    }
+    projectArt.add(name);
+    art[name] = ({ x, y, scale = 1 }) => (
+      <g transform={`translate(${x} ${y}) scale(${scale})`}>
+        <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: inner }} />
+      </g>
+    );
+  }
+};
