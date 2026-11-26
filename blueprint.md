@@ -45,7 +45,7 @@ từ khoá
 | 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng 3 |
 | 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
-| 11 | `render` | `out/<id>.mp4`, `.publish.txt`, `.srt` | mã (Remotion) | máy (âm lượng, đỉnh) |
+| 11 | `render` | `out/<id>.mp4`, `.publish.txt`, `.srt`; `media/paper-*.png` một lần nếu có giấy | mã (Remotion) | máy (âm lượng, đỉnh) |
 | 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn (kể cả chọn cảnh làm bìa) | bạn (cổng 3) |
 
 ## Tám vai tác nhân
@@ -91,7 +91,7 @@ Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → đ�
 | 4 | Cảnh: minh hoạ, nhãn, tiêu đề | theo cảnh | Dựng cảnh | Hoạ sĩ |
 | 5 | Khung chương | theo chương | kênh | mã |
 | 6 | Phụ đề | theo câu | kênh | mã |
-| 7 | Vân hoàn thiện: hạt giấy, giấy WebGL | cả video | Đạo diễn | mã |
+| 7 | Vân hoàn thiện: hạt giấy, giấy WebGL (vẽ một lần ra PNG) | cả video | Đạo diễn | mã |
 | 8 | Giọng đọc | theo chương | kênh | mã |
 | 9 | Nhạc nền | cả video | Đạo diễn | Âm thanh |
 | 10 | Tiếng động | theo mốc | Đạo diễn | Âm thanh |
@@ -127,8 +127,6 @@ màu quá gần một dự án đã có.
   vẫn là chỗ các video còn giống nhau nhất.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
-- Giấy WebGL (`motion.paper`) dựng chậm hơn khoảng 58% trên máy dựng hiện tại, vì máy chỉ chạy WebGL bằng CPU
-  (`--gl=swangle`); chủ kênh chấp nhận cái giá đó. Máy có GPU dùng được thì đặt `VEDEE_GL=angle` để nhanh hơn.
 - Chưa hỗ trợ khổ hình khác 9:16.
 - Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
   `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.

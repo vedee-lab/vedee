@@ -1,12 +1,14 @@
 import React from "react";
-import { AbsoluteFill, Solid } from "remotion";
+import { AbsoluteFill, Img, Solid, staticFile } from "remotion";
 import { paper } from "@remotion/effects/paper";
 import catalog from "./scenes/catalog.json";
 
-// A paper texture over the whole frame (layer 7, finish), drawn by a WebGL shader from @remotion/effects. It is
-// multiplied over the picture: white leaves it as it is, the warm shade darkens it where the paper has fibres,
-// crumples and folds. The pattern is fixed by the seed, so every frame and every render is the same.
-// Rendering needs WebGL: `vedee render` passes --gl (VEDEE_GL, default "swangle", which runs on the CPU).
+// A paper texture over the whole frame (layer 7, finish). The texture is drawn by a WebGL shader from
+// @remotion/effects, but only once per project: `vedee paper` renders the PaperSheet composition to
+// media/paper-<kind>-<seed>.png, which is kept with the project like its voice takes. Every frame of the video
+// then multiplies that picture over the picture below it, with no WebGL at all. The paper is still anyway, and
+// rendering the shader on every frame with software WebGL (--gl=swangle, all this machine has) was 58% slower and
+// did not give the same pixels twice.
 
 /** Paper kinds (also listed in scenes/catalog.json, with what each looks like). */
 export const PAPERS = ["none", "paper", "crumpled"] as const;
@@ -20,11 +22,24 @@ const LOOK = {
   crumpled: { contrast: 0.35, roughness: 0.4, fiber: 0.25, fiberSize: 0.2, crumples: 0.55, crumpleSize: 0.4, folds: 0.7, foldCount: 7, drops: 0.15 },
 } as const;
 
+/** File name of a project's paper sheet in its media folder. */
+export const paperFile = (kind: PaperKind, seed: number) => `paper-${kind}-${seed}.png`;
+
+/** The texture alone, drawn by the WebGL shader: what `vedee paper` renders once to a PNG. */
+export const PaperSheet: React.FC<{ kind: PaperKind; seed: number }> = ({ kind, seed }) => (
+  <AbsoluteFill style={{ background: "#ffffff" }}>
+    {kind === "none" ? null : (
+      <Solid width={1080} height={1920} color="#ffffff" effects={[paper({ amount: 1, colorFront: "#ffffff", colorBack: PAPER_SHADE, seed, scale: 0.8, ...LOOK[kind] })]} />
+    )}
+  </AbsoluteFill>
+);
+
+/** The finish in the video: the project's paper sheet, multiplied over everything at the direction's amount. */
 export const PaperFinish: React.FC<{ kind?: PaperKind; amount?: number; seed?: number }> = ({ kind = "none", amount = 0, seed = 6 }) => {
   if (kind === "none" || amount <= 0) return null;
   return (
     <AbsoluteFill style={{ mixBlendMode: "multiply", opacity: amount, pointerEvents: "none" }}>
-      <Solid width={1080} height={1920} color="#ffffff" effects={[paper({ amount: 1, colorFront: "#ffffff", colorBack: PAPER_SHADE, seed, scale: 0.8, ...LOOK[kind] })]} />
+      <Img src={staticFile(paperFile(kind, seed))} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920 }} />
     </AbsoluteFill>
   );
 };

@@ -163,7 +163,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Draw-on** | nét vẽ hiện dần | Minh hoạ SVG được vẽ ra từng nét khi xuất hiện, màu tô hiện sau (`evolvePath`). Trường `motion.drawOn` trong định hướng. Không áp dụng cho bản đồ của kênh (L-001). |
 | **VFX** | hiệu ứng hình | Gọi chung transition, camera move, overlay effect, mark và draw-on. |
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |
-| **Paper texture** | giấy WebGL | Vân giấy vẽ bằng shader WebGL phủ lên toàn khung: `paper` (thớ sợi), `crumpled` (giấy nhàu). Trường `motion.paper` trong định hướng; dựng cần `--gl`. |
+| **Paper texture** | giấy WebGL | Vân giấy vẽ bằng shader WebGL, phủ lên toàn khung: `paper` (thớ sợi), `crumpled` (giấy nhàu). Trường `motion.paper` trong định hướng. Shader chỉ chạy **một lần** mỗi dự án (`vedee paper`), ra `media/paper-<kiểu>-<seed>.png` lưu cùng dự án; video chỉ phủ ảnh này nên dựng nhanh và tái lập được. |
 | **Safe area** | vùng an toàn | Vùng không bị giao diện của nền tảng che; nội dung chính phải nằm trong đó. |
 
 Lưu ý về chữ SFX: trong nghề phim, SFX có thể chỉ **practical effects** (hiệu ứng thật lúc quay) hoặc **sound effects**. Vedee không quay phim nên không có practical effects; trong dự án, `sfx` luôn nghĩa là sound effects.

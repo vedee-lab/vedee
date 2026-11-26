@@ -295,9 +295,12 @@ phase can use them:
   drawn by a WebGL shader (`@remotion/effects` `paper`), multiplied over the whole frame: the direction's
   `motion.paper` gives its kind (`paper`: fine fibres and a few folds; `crumpled`: creases and folds) and amount
   (0 to 0.4), and the pattern is seeded from the project id. The direction check makes sure captions keep a
-  contrast of 7 where the texture is darkest. Rendering it needs WebGL: `vedee render` passes
-  `--gl=${VEDEE_GL:-swangle}`. `swangle` runs on the CPU and works on any machine, but renders about 58% slower;
-  on a machine whose GPU Chrome can use, set `VEDEE_GL=angle`.
+  contrast of 7 where the texture is darkest. The shader runs **once per project**: `vedee paper` (called by
+  `render`, `cover` and `studio` when needed) draws the sheet with `--gl=${VEDEE_GL:-swangle}` into
+  `media/paper-<kind>-<seed>.png`, which is kept with the project like its voice and is part of the render's
+  fingerprint. The video multiplies that picture over each frame and needs no WebGL. Running the shader on every
+  frame was tried first: with software WebGL (all this machine has) it rendered 58% slower and did not give the
+  same pixels twice.
 
 - **Feel**: the direction's `motion.feel` sets how labels, stamps, illustrations and popping titles arrive:
   `smooth` (a quick spring with a slight overshoot, as before), `bouncy`, `snappy` or `soft` (`wobbly` was removed
