@@ -157,6 +157,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Overlay effect** | hiệu ứng phủ | Hiệu ứng đặt lên trên cảnh theo cue: `steam`, `sparkle`, `burst`, `spotlight`, `shake`. |
 | **Target** | điểm đặt | Vị trí của hiệu ứng phủ: `center`, `left`, `right`, `top`. |
 | **Mark** | nhấn chữ | Nét vẽ tay lên một chữ trong cảnh, vẽ ra khi lời đọc tới mốc: `circle` (khoanh tròn), `underline` (gạch dưới), `highlight` (tô bút dạ), `strike` (gạch bỏ), `box` (đóng khung). Trường `marks` của cảnh. |
+| **Title style** | kiểu hiện tiêu đề | Cách tiêu đề và chữ lớn hiện ra: `pop` (bật ra nguyên khối), `rise-words` (từng từ nổi lên), `type-chars` (gõ từng chữ), `wave` (chữ nảy vào). Trường `motion.titleStyle`; dựng bằng GSAP SplitText. |
 | **Draw-on** | nét vẽ hiện dần | Minh hoạ SVG được vẽ ra từng nét khi xuất hiện, màu tô hiện sau (`evolvePath`). Trường `motion.drawOn` trong định hướng. Không áp dụng cho bản đồ của kênh (L-001). |
 | **VFX** | hiệu ứng hình | Gọi chung transition, camera move, overlay effect, mark và draw-on. |
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |

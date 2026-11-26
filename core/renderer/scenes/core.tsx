@@ -27,13 +27,13 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
   return (
     <AbsoluteFill>
       {/* One line always: a longer title shrinks to fit instead of wrapping into the subtitle. */}
-      <Title y={210 + (170 - Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))) / 2} size={Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))} p={pop(frame, 0, 12)} mark={mark("title")}>
+      <Title y={210 + (170 - Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))) / 2} size={Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))} p={pop(frame, 0, 12)} at={0} mark={mark("title")}>
         {p.title}
       </Title>
-      <Title y={410} size={72} p={ease(frame, 6)} color={C.ink} weight={700} mark={mark("subtitle")}>
+      <Title y={410} size={72} p={ease(frame, 6)} at={6} color={C.ink} weight={700} mark={mark("subtitle")}>
         {p.subtitle}
       </Title>
-      <Title y={506} size={50} p={ease(frame, 10)} color={C.ink} weight={500} mark={mark("tagline")}>
+      <Title y={506} size={50} p={ease(frame, 10)} at={10} color={C.ink} weight={500} mark={mark("tagline")}>
         {p.tagline}
       </Title>
       <Svg>
@@ -113,7 +113,7 @@ export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) =>
   const mark = useMarks();
   return (
     <AbsoluteFill>
-      <Title y={330} size={130} p={pop(frame, cue(p.at))} mark={mark("word")}>
+      <Title y={330} size={130} p={pop(frame, cue(p.at))} at={cue(p.at)} mark={mark("word")}>
         {p.word}
       </Title>
       <Svg>
@@ -138,7 +138,7 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
   const enter = ease(frame, 0, 12);
   return (
     <AbsoluteFill>
-      <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))} mark={mark("title")}>
+      <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))} at={cue(p.titleAt, 4)} mark={mark("title")}>
         {p.title}
       </Title>
       <Svg>
@@ -183,7 +183,7 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
   ];
   return (
     <AbsoluteFill>
-      <Title y={270} size={84} p={pop(frame, 2)} mark={mark("title")}>
+      <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
         {p.title}
       </Title>
       <Svg>
@@ -268,7 +268,7 @@ export const Lineup: React.FC<{
   return (
     <AbsoluteFill>
       {p.title ? (
-        <Title y={270} size={84} p={pop(frame, 2)} mark={mark("title")}>
+        <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
           {p.title}
         </Title>
       ) : null}

@@ -26,6 +26,15 @@ Cài bằng `npx remotion add`, cùng phiên bản với Remotion của dự án
 | `@remotion/effects` | giấy WebGL (`core/renderer/paper.tsx`) |
 | `@remotion/paths` | nét vẽ hiện dần (`core/renderer/draw.ts`) |
 | `@remotion/captions` | file phụ đề `.srt` (`core/pipeline/captions.mjs`) |
+| `@remotion/gsap` | nối GSAP với khung hình của Remotion (`core/renderer/gsap/`) |
+
+## GSAP
+
+`gsap` (3.15.1, ghim cố định) dùng cho kiểu hiện tiêu đề (`core/renderer/gsap/titles.tsx`), kể cả plugin
+SplitText. GSAP miễn phí, kể cả plugin và dùng thương mại, theo giấy phép "Standard No Charge" của Webflow
+(https://gsap.com/licensing/). Đây **không phải giấy phép mã nguồn mở**: cấm dùng GSAP để làm công cụ dựng hoạt
+hình không cần viết mã cạnh tranh với Webflow (Vedee không phải loại đó), và Webflow có quyền sửa điều khoản.
+GSAP chỉ nằm trong `core/renderer/gsap/` để bỏ được ở một chỗ nếu điều khoản thay đổi.
 
 ## Không bao giờ chép vào
 

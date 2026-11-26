@@ -259,6 +259,14 @@
         },
         "drawOn": {
           "type": "boolean"
+        },
+        "titleStyle": {
+          "enum": [
+            "pop",
+            "rise-words",
+            "type-chars",
+            "wave"
+          ]
         }
       }
     }

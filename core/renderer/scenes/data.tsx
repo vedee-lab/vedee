@@ -64,7 +64,7 @@ export const Stat: React.FC<{ value: number; from?: number; scale?: Scale; unit?
         {figure}
         {suffix ? <span style={{ fontSize: size * 0.42, color: C.ink, marginLeft: size * 0.12 }}>{suffix}</span> : null}
       </div>
-      <Title y={760} size={64} p={ease(frame, at + 10, 12)} color={C.ink} weight={700} mark={mark("label")}>
+      <Title y={760} size={64} p={ease(frame, at + 10, 12)} at={at + 10} color={C.ink} weight={700} mark={mark("label")}>
         {p.label}
       </Title>
     </AbsoluteFill>
@@ -91,7 +91,7 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
   return (
     <AbsoluteFill>
       {p.title ? (
-        <Title y={270} size={84} p={ease(frame, 2)} mark={mark("title")}>
+        <Title y={270} size={84} p={ease(frame, 2)} at={2} mark={mark("title")}>
           {p.title}
         </Title>
       ) : null}

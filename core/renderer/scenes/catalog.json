@@ -600,5 +600,11 @@
     "paper": "a quiet paper surface over everything: fine fibres, a few soft folds; handmade, printed, archival",
     "crumpled": "paper that has been crumpled and smoothed out: many creases and folds; old letters, worn maps, hard times"
   },
-  "paperShade": "#d6ccb6"
+  "paperShade": "#d6ccb6",
+  "titleStyles": {
+    "pop": "the title springs in whole; quick and plain",
+    "rise-words": "the words rise into place one after another; calm, clear, for most topics",
+    "type-chars": "the letters appear one by one as if typed; for documents, records, news, the past written down",
+    "wave": "the letters bounce in one after another with a slight turn; playful, for light or festive topics"
+  }
 }

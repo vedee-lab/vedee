@@ -20,22 +20,29 @@ const MAP_PACKAGES = [
 ];
 const MAP_SCOPES = ["@mapbox/*", "@maptiler/*", "@deck.gl/*", "@turf/*", "@vis.gl/*"];
 
+// GSAP is used in one place only (core/renderer/gsap/), behind Vedee's own timing: everything else animates with
+// Remotion's interpolate() and the voice cues. Keeping it there keeps one animation system to read and lets GSAP
+// be removed in one place if its terms or Remotion's support change.
+const GSAP_MESSAGE = "GSAP chỉ được dùng trong core/renderer/gsap/; nơi khác dùng interpolate() và mốc lời của Vedee.";
+const mapRestrictions = (gsapToo) => ({
+  paths: [...MAP_PACKAGES.map((name) => ({ name, message: MAP_MESSAGE })), ...(gsapToo ? ["gsap", "@remotion/gsap"].map((name) => ({ name, message: GSAP_MESSAGE })) : [])],
+  patterns: [
+    { group: MAP_PACKAGES.map((name) => `${name}/*`), message: MAP_MESSAGE },
+    { group: MAP_SCOPES, message: MAP_MESSAGE },
+    ...(gsapToo ? [{ group: ["gsap/*"], message: GSAP_MESSAGE }] : []),
+  ],
+});
+
 export default [
   ...config,
   {
     // Name of this rule in laws.json: "no-map-libraries".
     files: ["core/**", "channels/**", "projects/**"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: MAP_PACKAGES.map((name) => ({ name, message: MAP_MESSAGE })),
-          patterns: [
-            { group: MAP_PACKAGES.map((name) => `${name}/*`), message: MAP_MESSAGE },
-            { group: MAP_SCOPES, message: MAP_MESSAGE },
-          ],
-        },
-      ],
-    },
+    rules: { "no-restricted-imports": ["error", mapRestrictions(true)] },
+  },
+  {
+    // The one place GSAP may be imported. Map libraries stay forbidden here too.
+    files: ["core/renderer/gsap/**"],
+    rules: { "no-restricted-imports": ["error", mapRestrictions(false)] },
   },
 ];

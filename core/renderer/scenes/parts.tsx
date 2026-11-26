@@ -1,6 +1,7 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLongestWord, fitOneLine } from "../fit";
+import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { ease } from "../timing";
@@ -11,15 +12,21 @@ export const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </svg>
 );
 
-export const Title: React.FC<{ y: number; size: number; p: number; color?: string; children: React.ReactNode; weight?: number; mark?: Mark }> = ({
-  y,
-  size: wanted,
-  p,
-  color = C.red,
-  weight = 800,
-  children,
-  mark,
-}) => {
+export const Title: React.FC<{
+  y: number;
+  size: number;
+  /** Pop-in progress, for the "pop" style. */
+  p: number;
+  /** Frame of the scene the title starts coming in, for the split styles; without it the title pops. */
+  at?: number;
+  color?: string;
+  children: React.ReactNode;
+  weight?: number;
+  mark?: Mark;
+}> = ({ y, size: wanted, p, at, color = C.red, weight = 800, children, mark }) => {
+  // The project's title style. A marked title keeps popping in whole: the mark is drawn around the whole text.
+  const style = useTitleStyle();
+  const split = style !== "pop" && at !== undefined && !mark && typeof children === "string";
   // A title may wrap, but no single word may be wider than the 960-wide line. A marked title is one line (the
   // mark is drawn around one box), so all of it has to fit, with room left for the mark.
   const size = typeof children !== "string" ? wanted : mark ? fitOneLine(children, wanted, roomForMark(960, wanted), weight) : fitLongestWord(children, wanted, 960, weight);
@@ -36,13 +43,16 @@ export const Title: React.FC<{ y: number; size: number; p: number; color?: strin
         fontWeight: weight,
         lineHeight: 1.1,
         color,
-        opacity: Math.min(1, p * 1.5),
-        scale: 0.8 + 0.2 * p,
+        ...(split ? {} : { opacity: Math.min(1, p * 1.5), scale: 0.8 + 0.2 * p }),
       }}
     >
-      <Marked mark={mark} size={size} stroke={C.red}>
-        {children}
-      </Marked>
+      {split ? (
+        <SplitTitle text={children} at={at} style={style} />
+      ) : (
+        <Marked mark={mark} size={size} stroke={C.red}>
+          {children}
+        </Marked>
+      )}
     </div>
   );
 };

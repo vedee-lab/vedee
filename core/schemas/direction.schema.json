@@ -94,7 +94,8 @@
         "grain",
         "markRoughness",
         "paper",
-        "drawOn"
+        "drawOn",
+        "titleStyle"
       ],
       "properties": {
         "sceneTransition": {
@@ -134,6 +135,14 @@
         },
         "drawOn": {
           "type": "boolean"
+        },
+        "titleStyle": {
+          "enum": [
+            "pop",
+            "rise-words",
+            "type-chars",
+            "wave"
+          ]
         }
       }
     },
