@@ -20,19 +20,20 @@ import { drawIn, ease, pop, useScene } from "../timing";
 gsap.registerPlugin(MotionPathPlugin);
 
 /** Path shapes (also listed in scenes/catalog.json): start and end sit at the ends of each. */
+// Every end point is at most y 960, so a label under it (LABEL_DROP below) stays clear of the caption band.
 export const JOURNEY_PATHS = {
-  arc: "M 170 1000 C 320 430, 760 430, 910 1000",
-  wave: "M 170 880 C 400 560, 560 1180, 910 720",
-  climb: "M 170 1080 C 430 1060, 620 720, 910 520",
-  descend: "M 170 520 C 430 540, 620 900, 910 1080",
+  arc: "M 170 940 C 320 400, 760 400, 910 940",
+  wave: "M 170 860 C 400 540, 560 1100, 910 700",
+  climb: "M 170 960 C 430 940, 620 640, 910 460",
+  descend: "M 170 460 C 430 480, 620 820, 910 960",
 } as const;
 export type JourneyPath = keyof typeof JOURNEY_PATHS;
 
 const ENDS: Record<JourneyPath, [[number, number], [number, number]]> = {
-  arc: [[170, 1000], [910, 1000]],
-  wave: [[170, 880], [910, 720]],
-  climb: [[170, 1080], [910, 520]],
-  descend: [[170, 520], [910, 1080]],
+  arc: [[170, 940], [910, 940]],
+  wave: [[170, 860], [910, 700]],
+  climb: [[170, 960], [910, 460]],
+  descend: [[170, 460], [910, 960]],
 };
 
 // GSAP's power1.inOut and this bezier are the same quadratic ease-in-out, so trail and traveller move together.
@@ -44,7 +45,7 @@ type End = { label: string; at?: string };
 // The traveller is drawn at 0.55 of the 400 box (220 across), centred on the path; a label under an end point sits
 // below it, so the traveller does not cover the label it arrives at.
 const TRAVELLER_SCALE = 0.55;
-const LABEL_DROP = 150;
+const LABEL_DROP = 140;
 
 export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: End; title?: string; at?: string; until?: string }> = (p) => {
   const frame = useCurrentFrame();
@@ -61,7 +62,10 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
     ({ timeline, selector }) => {
       const track = selector(".journey-track")[0] as unknown as SVGPathElement;
       const traveller = selector(".journey-traveller");
-      const motionPath = { path: track, align: track, alignOrigin: [0.5, 0.5] as [number, number] };
+      // The traveller and the track share one coordinate space and the traveller's origin is its illustration's
+      // centre, so the path's own coordinates place it: no alignment to its drawn bounds, which would shift an
+      // illustration that is not centred in its box.
+      const motionPath = { path: track };
       // Waiting at the start until it sets off, then along the whole path.
       timeline.set(traveller, { motionPath: { ...motionPath, end: 0 } }, 0);
       timeline.to(traveller, { motionPath, duration: (end - start) / fps, ease: TRAVEL_EASE }, start / fps);
@@ -83,6 +87,7 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
           <path d={d} fill="none" stroke={C.ink} strokeWidth={8} strokeLinecap="round" strokeDasharray={trail.strokeDasharray} strokeDashoffset={trail.strokeDashoffset} />
           <circle cx={ax} cy={ay} r={18} fill={C.green} stroke={C.ink} strokeWidth={5} />
           <circle cx={bx} cy={by} r={18 * pop(frame, end - 4)} fill={C.red} stroke={C.ink} strokeWidth={5} />
+          {/* Placed by the timeline from the first frame (waiting at the start), so it never shows at 0,0. */}
           <g className="journey-traveller">
             <Art name={p.art} x={0} y={0} scale={TRAVELLER_SCALE} draw={drawIn(frame, 0)} />
           </g>
