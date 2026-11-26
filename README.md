@@ -297,6 +297,11 @@ phase can use them:
   `--gl=${VEDEE_GL:-swangle}`. `swangle` runs on the CPU and works on any machine, but renders about 58% slower;
   on a machine whose GPU Chrome can use, set `VEDEE_GL=angle`.
 
+- **Feel**: the direction's `motion.feel` sets how labels, stamps, illustrations and popping titles arrive:
+  `smooth` (a quick spring with a slight overshoot, as before), `bouncy`, `wobbly`, `snappy` or `soft`. Each is an
+  ease curve made with GSAP's CustomEase or CustomBounce (`core/renderer/gsap/feel.ts`) and used as a plain
+  function in Remotion's `interpolate()` by `pop()`, with its own length. `smooth` keeps the original curve
+  exactly, so earlier videos render the same.
 - **Title styles**: the direction's `motion.titleStyle` sets how large titles and words come in: `pop` (whole, as
   before), `rise-words`, `type-chars` or `wave`. The split styles use GSAP's SplitText on a paused GSAP timeline
   that Remotion seeks to each frame (`@remotion/gsap`), in `core/renderer/gsap/`, the only place GSAP may be

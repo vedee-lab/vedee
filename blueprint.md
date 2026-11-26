@@ -107,7 +107,7 @@ minh hoạ hiện dần hay không (chỉ minh hoạ SVG của Hoạ sĩ, không
 | Giọng đọc, ngôn ngữ, giọng văn | Bảng màu |
 | Khổ hình, vùng an toàn | Chất liệu nền, phông cảnh, không khí |
 | Cấu trúc hook → các chương → CTA | Nét vẽ |
-| Phụ đề, khung chương | Chuyển cảnh, máy quay, vân, kiểu hiện tiêu đề |
+| Phụ đề, khung chương | Chuyển cảnh, máy quay, vân, kiểu hiện tiêu đề, chất chuyển động |
 | Luật, quy tắc dẫn nguồn, mức âm lượng | Nhạc nền, chất tiếng động |
 
 Chống lặp: Đạo diễn được xem định hướng của các dự án trước như danh sách cấm lặp, và máy từ chối bảng

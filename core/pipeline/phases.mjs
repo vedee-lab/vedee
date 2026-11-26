@@ -537,6 +537,7 @@ export function loadCatalog(root, channelId) {
     papers: core.papers,
     paperShade: core.paperShade,
     titleStyles: core.titleStyles,
+    feels: core.feels,
   };
 }
 
@@ -984,6 +985,7 @@ export function checkDirection(d, catalog, ledger, script) {
   if (d.motion.camera !== "auto" && !(d.motion.camera in catalog.motions)) problems.push(`motion.camera "${d.motion.camera}" is not "auto" or one of ${Object.keys(catalog.motions).join(", ")}`);
   if (d.motion.grain < 0 || d.motion.grain > 0.15) problems.push("motion.grain must be between 0 and 0.15");
   if (d.motion.markRoughness !== undefined && (d.motion.markRoughness < 0 || d.motion.markRoughness > 3)) problems.push("motion.markRoughness must be between 0 and 3");
+  if (d.motion.feel !== undefined && !(d.motion.feel in catalog.feels)) problems.push(`motion.feel "${d.motion.feel}" is not one of ${Object.keys(catalog.feels).join(", ")}`);
   if (d.motion.titleStyle !== undefined && !(d.motion.titleStyle in catalog.titleStyles)) problems.push(`motion.titleStyle "${d.motion.titleStyle}" is not one of ${Object.keys(catalog.titleStyles).join(", ")}`);
   // The paper texture is multiplied over everything, text included, and is darkest where it shows its shade.
   // Captions must stay readable there too (laws L-004, L-009).
@@ -1059,8 +1061,9 @@ Fill in:
   shows; 0.2 to 0.3 reads as paper without dulling the colours); drawOn, whether each illustration is drawn on
   stroke by stroke as it appears, outlines first and fills after (true suits a hand-drawn, storytelling manner;
   false keeps illustrations popping in whole, for a crisper, faster feel); titleStyle, how the large titles and words
-  come in, from ${JSON.stringify(catalog.titleStyles)} (a title that carries a hand-drawn mark always pops). Choose
-  for the mood: calm topics cut and move less.
+  come in, from ${JSON.stringify(catalog.titleStyles)} (a title that carries a hand-drawn mark always pops); feel,
+  how labels, stamps and illustrations arrive, from ${JSON.stringify(catalog.feels)}. Choose for the mood: calm
+  topics cut and move less.
 - acceptance: you are also the one who will accept or return each specialist's work, so say now what you will
   look for, beyond the obvious. For each of storyboard, art, music, sound and video give two to four concrete,
   checkable points that follow from your concept (for example "every illustration has one warm light source").

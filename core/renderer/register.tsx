@@ -13,7 +13,7 @@ import {
 import { coreScenes } from "./scenes/core";
 import { ArtSheet, sheetSize } from "./sheet";
 import { applyTheme } from "./theme";
-import { buildSchedule } from "./timing";
+import { applyFeel, buildSchedule } from "./timing";
 import type {
   ChannelConfig,
   Extension,
@@ -59,6 +59,7 @@ export const createRoot = (input: {
   stage?: VideoProps["stage"];
 }) => {
   applyTheme(input.channel.theme, input.channelExt.fontUrl);
+  applyFeel(input.channel.vfx.feel);
   registerExtension({
     scenes: coreScenes,
     sceneSfx: { stamp: { at: "stamp" } },

@@ -25,6 +25,7 @@ const serveUrl = await bundle({
 const CASES = [
   { id: "TitleStyles", frames: [5, 9, 14, 20, 45], moving: [5, 14, 45], what: "the titles (GSAP SplitText)" },
   { id: "Journey", frames: [5, 30, 57, 80, 110], moving: [5, 57, 110], what: "the journey (GSAP MotionPath)" },
+  { id: "Feels", frames: [3, 8, 12, 18, 30], moving: [3, 8, 18], what: "the feels (GSAP CustomEase, CustomBounce)" },
 ];
 
 for (const c of CASES) {

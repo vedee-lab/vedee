@@ -267,6 +267,15 @@
             "type-chars",
             "wave"
           ]
+        },
+        "feel": {
+          "enum": [
+            "smooth",
+            "bouncy",
+            "wobbly",
+            "snappy",
+            "soft"
+          ]
         }
       }
     }

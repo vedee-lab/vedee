@@ -28,7 +28,8 @@
       "amount": 0.25
     },
     "drawOn": true,
-    "titleStyle": "rise-words"
+    "titleStyle": "rise-words",
+    "feel": "bouncy"
   },
   "music": "(giả lập) chậm",
   "sound": "(giả lập) thuỷ tinh",

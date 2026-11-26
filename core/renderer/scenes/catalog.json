@@ -679,5 +679,12 @@
     "rise-words": "the words rise into place one after another; calm, clear, for most topics",
     "type-chars": "the letters appear one by one as if typed; for documents, records, news, the past written down",
     "wave": "the letters bounce in one after another with a slight turn; playful, for light or festive topics"
+  },
+  "feels": {
+    "smooth": "a quick spring with a slight overshoot; neutral, suits most topics",
+    "bouncy": "things land and bounce twice, as if dropped onto the page; playful, for food, children, festivals",
+    "wobbly": "things overshoot, swing back and settle with a hand-drawn wobble; whimsical, for folk tales and crafts",
+    "snappy": "things arrive at once, exact, no overshoot; brisk, for figures, news, technology",
+    "soft": "things ease in slowly with no overshoot; calm, for history, memory, serious topics"
   }
 }

@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import { Easing, interpolate } from "remotion";
+import { feelOf, type Feel } from "./gsap/feel";
 import type { ChannelConfig, SceneSpec, Script, ScriptChapter, Storyboard, Timeline } from "./types";
 
 export type SWord = { w: string; norm: string; start: number; end: number; highlight: boolean };
@@ -121,12 +122,20 @@ export const useScene = () => {
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-/** 0→1 with a little overshoot, for things that pop in. */
-export const pop = (frame: number, at: number, dur = 12) =>
-  interpolate(frame, [at, at + dur], [0, 1], {
-    ...clamp,
-    easing: Easing.bezier(0.34, 1.56, 0.64, 1),
-  });
+// The video's feel (its direction's motion.feel), set once when the composition is built, like the theme.
+let feel: Feel = "smooth";
+export const applyFeel = (f: Feel | undefined) => {
+  feel = f ?? "smooth";
+};
+
+/**
+ * 0→1 for things that pop in, on the curve of the video's feel (gsap/feel.ts). `dur` is the length for the
+ * "smooth" feel; other feels stretch or shorten it in proportion.
+ */
+export const pop = (frame: number, at: number, dur = 12) => {
+  const { ease: curve, frames } = feelOf(feel);
+  return interpolate(frame, [at, at + Math.max(2, Math.round((dur * frames) / 12))], [0, 1], { ...clamp, easing: curve });
+};
 
 /** How far an illustration has been drawn on, from the frame it starts appearing: 0→1 over 24 frames. */
 export const drawIn = (frame: number, at: number) =>

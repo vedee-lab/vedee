@@ -95,7 +95,8 @@
         "markRoughness",
         "paper",
         "drawOn",
-        "titleStyle"
+        "titleStyle",
+        "feel"
       ],
       "properties": {
         "sceneTransition": {
@@ -142,6 +143,15 @@
             "rise-words",
             "type-chars",
             "wave"
+          ]
+        },
+        "feel": {
+          "enum": [
+            "smooth",
+            "bouncy",
+            "wobbly",
+            "snappy",
+            "soft"
           ]
         }
       }
