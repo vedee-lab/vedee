@@ -6,6 +6,7 @@ import { useMarks } from "../marks";
 import { Art, DrawContext } from "../registry";
 import { C } from "../theme";
 import { drawIn, ease, pop, useScene } from "../timing";
+import { Journey } from "../gsap/journey";
 import { Compare, Stat } from "./data";
 import { Stamp, Svg, Title } from "./parts";
 
@@ -319,4 +320,5 @@ export const coreScenes = {
   lineup: Lineup,
   stat: Stat,
   compare: Compare,
+  journey: Journey,
 };

@@ -331,7 +331,9 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   another machine. A render machine needs at least 4 CPU threads.
 
 Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, and the figure scenes
-`stat` (one figure counted up) and `compare` (2–4 bars); channel `vedee` adds `map`; the bún riêu project adds
+`stat` (one figure counted up) and `compare` (2–4 bars), and `journey` (an illustration travels along a drawn
+path from a start to an end: GSAP MotionPath, in `core/renderer/gsap/`; symbolic roads only, real places go on
+the map scene); channel `vedee` adds `map`; the bún riêu project adds
 `bowl` and `steps`.
 
 Figures on screen are held to law L-010 (check `numbers-from-claims`): the catalog lists, under `figures`, each

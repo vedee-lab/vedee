@@ -123,8 +123,8 @@ màu quá gần một dự án đã có.
 
 ## Chưa có
 
-- Bố cục cảnh vẫn chọn từ 10 mẫu (thêm hai cảnh số liệu `stat`, `compare`); đây vẫn là chỗ các video còn giống
-  nhau nhất.
+- Bố cục cảnh vẫn chọn từ 11 mẫu (thêm hai cảnh số liệu `stat`, `compare` và cảnh hành trình `journey`); đây
+  vẫn là chỗ các video còn giống nhau nhất.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
 - Giấy WebGL (`motion.paper`) dựng chậm hơn khoảng 58% trên máy dựng hiện tại, vì máy chỉ chạy WebGL bằng CPU

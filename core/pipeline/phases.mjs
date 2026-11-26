@@ -707,6 +707,18 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (e.at && !hasCue(texts, e.at)) problems.push(`scene ${sc.id}: effect cue "${e.at}" is not a phrase in the text of its beats`);
     }
     problems.push(...checkMarks(sc, texts, catalog));
+    // Something that starts on "at" and ends on "until" (a journey, a map route) must end after it starts.
+    const spans = [];
+    const findSpans = (node) => {
+      if (Array.isArray(node)) return node.forEach(findSpans);
+      if (!node || typeof node !== "object") return;
+      if (typeof node.at === "string" && typeof node.until === "string") spans.push(node);
+      Object.values(node).forEach(findSpans);
+    };
+    findSpans(sc.props);
+    for (const s of spans) {
+      if (hasCue(texts, s.at) && hasCue(texts, s.until) && cueIndex(texts, s.until) <= cueIndex(texts, s.at)) problems.push(`scene ${sc.id}: "until" cue "${s.until}" must come after the "at" cue "${s.at}"`);
+    }
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
@@ -1086,7 +1098,7 @@ const ART_BATCH = 4;
  * Batches are drawn by separate calls in parallel; the direction's style brief is what keeps them one set.
  */
 // Roughly how large an illustration appears in each place it can be used, in screen pixels of 1080.
-const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320 };
+const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220 };
 
 /** Where each illustration is used, so an illustrator knows the size and the company it keeps. */
 const artUsage = (dir) => {
