@@ -29,6 +29,7 @@ import {
   reviewScript,
   reviewVideo,
   usableClaimsOf,
+  checkSilhouette,
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
@@ -328,6 +329,13 @@ const check = (id) => {
   const research = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
   problems.push(...checkStoryboard(sb, script, loadCatalog(ROOT, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null }));
+  // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
+  for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
+    for (const side of ["from", "to"]) {
+      const file = path.join(dir, "art", `${sc.props?.[side]?.art}.svg`);
+      if (fs.existsSync(file)) problems.push(...checkSilhouette(sc.props[side].art, fs.readFileSync(file, "utf8")));
+    }
+  }
   if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
   const lawsFile = path.join(ROOT, "channels", project.channel, "laws.json");
   if (fs.existsSync(lawsFile)) problems.push(...validateFile("laws", read(lawsFile)));

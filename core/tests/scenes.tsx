@@ -1,0 +1,45 @@
+// Test compositions for `npm run test:render`: a unit chart, a morph and a focus move (gsap/units.tsx, morph.tsx,
+// focus.ts), each in a scene context of its own.
+import React from "react";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { focusScale } from "../renderer/gsap/focus";
+import { Morph } from "../renderer/gsap/morph";
+import { Units } from "../renderer/gsap/units";
+import { registerSvgArt } from "../renderer/registry";
+import { SceneContext, type SceneSlot } from "../renderer/timing";
+
+registerSvgArt({
+  "test-cart": { viewBox: "0 0 400 400", inner: '<path d="M60 300 L60 160 L180 160 L180 300 Z M220 300 L220 160 L340 160 L340 300 Z" fill="#3E7B4C"/>' },
+  "test-shop": { viewBox: "0 0 400 400", inner: '<path d="M60 340 L60 170 L200 60 L340 170 L340 340 Z" fill="#D6412A"/>' },
+});
+
+const slot = (type: string, props: object): SceneSlot => ({ spec: { id: `test-${type}`, type, beats: [], props }, from: 0, duration: 120, words: [] });
+const Scene: React.FC<{ type: string; props: object; children: React.ReactNode }> = ({ type, props, children }) => (
+  <AbsoluteFill style={{ background: "#FBF6E9" }}>
+    <SceneContext.Provider value={slot(type, props)}>{children}</SceneContext.Provider>
+  </AbsoluteFill>
+);
+
+const units = { total: 40, value: 13, shape: "person" as const, unit: "quán", label: "vẫn bán phở gánh", claim: "c1" };
+export const UnitsTest: React.FC = () => (
+  <Scene type="units" props={units}>
+    <Units {...units} />
+  </Scene>
+);
+
+const morph = { from: { art: "test-cart", label: "Gánh rong" }, to: { art: "test-shop", label: "Quán phở" } };
+export const MorphTest: React.FC = () => (
+  <Scene type="morph" props={morph}>
+    <Morph {...morph} />
+  </Scene>
+);
+
+export const FocusTest: React.FC = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: "#FBF6E9", scale: focusScale(frame, 10, 1.8), transformOrigin: "26.9% 43.75%" }}>
+      <div style={{ position: "absolute", left: 190, top: 740, width: 200, height: 200, borderRadius: 100, background: "#3F6FAE", border: "8px solid #3B2A1D" }} />
+      <div style={{ position: "absolute", left: 640, top: 1100, width: 260, height: 120, background: "#D9BC83", border: "8px solid #3B2A1D" }} />
+    </AbsoluteFill>
+  );
+};

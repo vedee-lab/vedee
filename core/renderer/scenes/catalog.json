@@ -566,6 +566,124 @@
         "from.label": "label@from.at",
         "to.label": "label@to.at"
       }
+    },
+    "units": {
+      "use": "A unit chart: one mark per unit (dots, squares or plain figures), coming in from the centre, then the counted ones turning to the accent, with the figure as value/total and a label. For a share of a whole told as a count: 13 of 40 shops, 3 in 10 people. Both figures must be facts the narration of this scene states (see figures).",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "value",
+          "label",
+          "claim"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 100
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "shape": {
+            "enum": [
+              "dot",
+              "square",
+              "person"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 28
+          },
+          "at": {
+            "type": "string"
+          },
+          "claim": {
+            "type": "string"
+          }
+        }
+      },
+      "marks": {
+        "label": "title"
+      },
+      "figures": {
+        "value": "claim",
+        "total": "claim"
+      }
+    },
+    "morph": {
+      "use": "One silhouette becomes another as the narration says so: the street cart became a shop, the village became a town. Both illustrations are new, drawn as plain silhouettes (one shape each, one colour); ask for them in newArt with \"morph silhouette\" in the description. A striking effect: at most one morph scene in the video.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "at": {
+            "type": "string"
+          },
+          "from": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "label"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          },
+          "to": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "label"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "marks": {
+        "title": "title",
+        "from.label": "label@from.at",
+        "to.label": "tag"
+      }
     }
   },
   "art": {},
@@ -672,12 +790,14 @@
   "paperShade": "#d6ccb6",
   "titleStyles": {
     "pop": "the title springs in whole; quick and plain",
-    "rise-words": "the words rise into place one after another; calm, clear, for most topics"
+    "rise-words": "the words rise into place one after another; calm, clear, for most topics",
+    "rise-lines": "each line of the title rises into place from behind a mask, one after another; quiet and documentary, for history and serious topics"
   },
   "feels": {
     "smooth": "a quick spring with a slight overshoot; neutral, suits most topics",
     "bouncy": "things land and bounce twice, as if dropped onto the page; playful, for food, children, festivals",
     "snappy": "things arrive at once, exact, no overshoot; brisk, for figures, news, technology",
     "soft": "things ease in slowly with no overshoot; calm, for history, memory, serious topics"
-  }
+  },
+  "focus": "a focus move: the camera closes in on one point of the scene (target, as for effects) to zoom 1.2–2 as a phrase is spoken, over about a second, then holds; for the one detail the narration is pointing at. At most two in a video; it replaces the scene's slow camera move"
 }

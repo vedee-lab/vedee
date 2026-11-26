@@ -279,6 +279,10 @@ phase can use them:
   director's review sees every scene that arrives with a moving transition halfway through it. Defaults in `channel.json`
   (`vfx.transition.scene` / `.chapter`), overridden by the direction; a scene can set its own `"transition"`.
   The voice is never touched: captions and sounds are a separate layer.
+- **Focus**: a scene may carry `"focus": { "target": "center", "zoom": 1.5, "at": "cái nồi" }`: on the cue, the
+  camera closes in on that point (an effect target) to 1.2–2 times over about a second, then holds, in place of
+  the scene's slow camera move. The approach is paced by GSAP's ExpoScaleEase, used as a plain ease function. At
+  most two per video (law L-011, check `calm-motion`).
 - **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
   `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set `"motion"`.
 - **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with
@@ -309,7 +313,9 @@ phase can use them:
   function in Remotion's `interpolate()` by `pop()`, with its own length. `smooth` keeps the original curve
   exactly, so earlier videos render the same.
 - **Title styles**: the direction's `motion.titleStyle` sets how large titles and words come in: `pop` (whole, as
-  before) or `rise-words` (letter-by-letter styles were removed under law L-011 as too busy to read). It uses
+  before), `rise-words` or `rise-lines` (each line rises from behind a mask; letter-by-letter styles were removed
+  under law L-011 as too busy to read). `rise-lines` measures its lines with `@remotion/layout-utils`, because
+  SplitText's line detection splits a centred title one word per line inside a Remotion render. `rise-words` uses
   GSAP's SplitText on a paused GSAP timeline that Remotion seeks to each frame (`@remotion/gsap`), in
   `core/renderer/gsap/`, the only place GSAP may be imported. A word keeps its Vietnamese diacritics in NFC and
   NFD text alike. A title with a hand-drawn mark always pops. Remotion does not officially support GSAP plugins,
@@ -345,7 +351,11 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
 Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, and the figure scenes
 `stat` (one figure counted up) and `compare` (2–4 bars), and `journey` (an illustration travels along a drawn
 path from a start to an end: GSAP MotionPath, in `core/renderer/gsap/`; symbolic roads only, real places go on
-the map scene); channel `vedee` adds `map`; the bún riêu project adds
+the map scene), `units` (a unit chart, e.g. 13 of 40 shops: one mark per unit coming in from the centre, ordered
+by GSAP's `utils.distribute`, then the counted ones turning to the accent; both figures held to law L-010) and
+`morph` (one silhouette becomes another with GSAP MorphSVG; both illustrations must be single-path silhouettes,
+check `morph-silhouette`, asked of the illustrator and checked as the art is drawn and in `vedee check`; at most
+one per video); channel `vedee` adds `map`; the bún riêu project adds
 `bowl` and `steps`.
 
 Figures on screen are held to law L-010 (check `numbers-from-claims`): the catalog lists, under `figures`, each

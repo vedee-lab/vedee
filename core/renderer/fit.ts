@@ -1,4 +1,4 @@
-import { fitText, fitTextOnNLines } from "@remotion/layout-utils";
+import { fitText, fitTextOnNLines, measureText } from "@remotion/layout-utils";
 import { fontFamily } from "./theme";
 
 // Text that would not fit its box is set smaller; text that fits keeps the size it was given. Measurements use
@@ -54,3 +54,24 @@ export const fitLongestWord = (
     wanted,
     ...text.split(/\s+/).map((w) => fitOneLine(w, wanted, width, fontWeight)),
   );
+
+/**
+ * The lines a text wraps into at `size` within `width`, breaking between words as the browser would. Used where
+ * each line is drawn as its own block (a title revealed line by line), so the lines shown are the lines measured.
+ */
+export const breakLines = (text: string, size: number, width: number, fontWeight: number): string[] => {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && measureText({ text: candidate, fontFamily, fontSize: size, fontWeight }).width > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+};
