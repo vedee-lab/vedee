@@ -141,6 +141,10 @@ phases it applies to, the incident it came from, and the name of its machine che
   (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
 - L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
   drawn in exactly one component, which always includes them.
+- L-002 is also enforced in code: `eslint.config.mjs` forbids map libraries, tile services and world datasets
+  (maplibre, mapbox, MapTiler, Cesium, Leaflet, d3-geo, world-atlas…) in `core`, `channels` and `projects`
+  (check `no-map-libraries`). Map components from Remotion's element libraries are never copied in; see
+  `THIRD_PARTY.md`.
 - `vedee law list`, and `vedee law add "<rule>" --why "<reason>"` to record a new one in a line.
 - A law without a machine check is told to the agents and looked for by the director in the final review, which
   sees every scene. That is a second line of defence, not a guarantee.
