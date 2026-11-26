@@ -1,0 +1,200 @@
+/* eslint-disable @remotion/non-pure-animation -- "transition" here is storyboard data under test; nothing in this file animates */
+// `npm test`: the machine checks that enforce the channel's laws, each fed cases that must pass and cases that must
+// fail. A check that quietly stops catching its fault would let that fault back into a video, so these run after
+// every change (CLAUDE.md). Run with node's own test runner: node --test.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { checkDirection, checkSilhouette, checkStoryboard, figuresIn, loadCatalog } from "../pipeline/phases.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const require = createRequire(path.join(ROOT, "package.json"));
+const Ajv = require("ajv");
+const ajv = new Ajv({ allErrors: true });
+const validateProps = (schema, props) => {
+  const validate = ajv.compile(schema);
+  return validate(props) ? [] : validate.errors.map((e) => `${e.instancePath} ${e.message}`);
+};
+const catalog = loadCatalog(ROOT, "vedee");
+const fixtureDirection = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/test-fixtures/direction.json"), "utf8"));
+
+// One chapter whose beats say the things the cases below need.
+const script = {
+  chapters: [
+    {
+      id: "c1",
+      beats: [
+        { id: "b1", text: "Năm 1913, mỗi bát phở giá 2 xu.", claimIds: ["c1"] },
+        { id: "b2", text: "Nay có khoảng 1,2 triệu người ăn phở, 70% là người trẻ.", claimIds: ["c2"] },
+        { id: "b3", text: "Hôm nay, 13 trong 40 quán vẫn bán phở gánh.", claimIds: ["c3"] },
+        { id: "b4", text: "Từ gánh rong trên phố, phở dần vào quán và có biển hiệu riêng.", claimIds: [] },
+        { id: "b5", text: "Nhìn kỹ cái nồi nước dùng, rồi chuyện năm 2024.", claimIds: [] },
+      ],
+    },
+  ],
+};
+const claims = [
+  { id: "c1", text: "Năm 1913 mỗi bát phở giá 2 xu, có bát 3 xu." },
+  { id: "c2", text: "Khoảng 1.200.000 người ăn phở mỗi ngày; 70% dưới 35 tuổi." },
+  { id: "c3", text: "Khảo sát: 13 trong 40 quán vẫn bán phở gánh." },
+  { id: "c9", text: "Có 999 quán." },
+];
+
+/** The problems a storyboard of these scenes gets, without the beat-coverage ones (the cases cover only some beats). */
+const problemsOf = (scenes, { claimList = claims } = {}) =>
+  checkStoryboard({ scenes }, script, catalog, validateProps, { claims: claimList, knownArt: new Set(["a", "b", "vietnam"]) }).filter(
+    (p) => !p.includes("must cover the script") && !p.includes("cover the script's"),
+  );
+const scene = (id, type, beats, props, extra = {}) => ({ id, type, beats, props, ...extra });
+const directionProblems = (motion, palette = {}) =>
+  checkDirection({ ...fixtureDirection, backdrops: [], palette: { ...fixtureDirection.palette, ...palette }, motion: { ...fixtureDirection.motion, ...motion } }, catalog, [], script);
+
+describe("figuresIn: numbers read the Vietnamese way", () => {
+  test("thousands dot, decimal comma, scale words, percent", () => {
+    assert.deepEqual(figuresIn("1.234,5 tấn, 5.000 đồng, 1,2 triệu người, 2 tỷ USD, 70%, 45 phần trăm"), [
+      { value: 1234.5, percent: false },
+      { value: 5000, percent: false },
+      { value: 1200000, percent: false },
+      { value: 2000000000, percent: false },
+      { value: 70, percent: true },
+      { value: 45, percent: true },
+    ]);
+  });
+  test("years and ranges stay separate numbers", () => {
+    assert.deepEqual(figuresIn("khoảng 1907–1910, tháng 8/2024").map((f) => f.value), [1907, 1910, 8, 2024]);
+  });
+});
+
+describe("numbers-from-claims (law L-010)", () => {
+  const stat = (props, beats = ["b1"]) => [scene("s1", "stat", beats, { label: "giá một bát", ...props })];
+  test("a figure the claim and the narration both state passes", () => {
+    assert.deepEqual(problemsOf(stat({ value: 2, unit: "xu", claim: "c1" })), []);
+    assert.deepEqual(problemsOf(stat({ value: 1.2, scale: "triệu", claim: "c2" }, ["b2"])), []);
+    assert.deepEqual(problemsOf(stat({ value: 1913, claim: "c1" })), []);
+  });
+  test("a rounded figure is caught", () => {
+    assert.match(problemsOf(stat({ value: 2.5, unit: "xu", claim: "c1" })).join(), /not in claim c1.*L-010/);
+  });
+  test("a percentage that is not one is caught", () => {
+    assert.match(problemsOf(stat({ value: 2, unit: "%", claim: "c1" })).join(), /L-010/);
+  });
+  test("a claim the scene's beats do not cite is caught", () => {
+    assert.match(problemsOf(stat({ value: 999, claim: "c9" })).join(), /not cited by the beats of this scene/);
+  });
+  test("an unknown claim is caught", () => {
+    assert.match(problemsOf(stat({ value: 2, claim: "c7" })).join(), /not one the editor confirmed/);
+  });
+  test("a figure in the claim but not said is caught", () => {
+    assert.match(problemsOf(stat({ value: 3, unit: "xu", claim: "c1" })).join(), /not said in this scene's narration/);
+  });
+  test("no research, no figures", () => {
+    assert.match(problemsOf(stat({ value: 2, claim: "c1" }), { claimList: null }).join(), /no confirmed research/);
+  });
+  test("a unit chart checks both figures, and value against total", () => {
+    const units = (props) => [scene("s1", "units", ["b3"], { total: 40, value: 13, label: "vẫn bán phở gánh", claim: "c3", ...props })];
+    assert.deepEqual(problemsOf(units({})), []);
+    assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-010/);
+    assert.match(problemsOf(units({ value: 41 })).join(), /more than its total/);
+  });
+});
+
+describe("marks", () => {
+  const stamp = (marks) => [scene("s1", "stamp", ["b1"], { word: "1913", at: "Năm 1913", chips: [{ text: "2 xu", at: "2 xu" }] }, { marks })];
+  test("a mark on a markable text, in a style its kind allows, on a later cue, passes", () => {
+    assert.deepEqual(problemsOf(stamp([{ target: "word", style: "circle", at: "Năm 1913" }])), []);
+  });
+  test("each fault is caught", () => {
+    const all = problemsOf(
+      stamp([
+        { target: "chips.0.text", style: "box", at: "2 xu" },
+        { target: "word", style: "strike", at: "Năm 1913" },
+        { target: "chips.3.text", style: "circle", at: "2 xu" },
+      ]),
+    ).join("\n");
+    assert.match(all, /3 marks; at most 2 in a scene/);
+    assert.match(all, /"box" cannot be used on text on a paper chip/);
+    assert.match(all, /"strike" cannot be used on the stamped word/);
+    assert.match(all, /the scene has no such text/);
+  });
+  test("a mark before its text appears, or on an unspoken cue, is caught", () => {
+    assert.match(problemsOf(stamp([{ target: "chips.0.text", style: "circle", at: "Năm 1913" }])).join(), /comes before the text appears/);
+    assert.match(problemsOf(stamp([{ target: "word", style: "circle", at: "không có" }])).join(), /not a phrase in the text of its beats/);
+  });
+  test("a scene type with nothing markable is caught", () => {
+    assert.match(problemsOf([scene("s1", "map", ["b1"], { view: "vietnam" }, { marks: [{ target: "view", style: "circle", at: "Năm 1913" }] })]).join(), /no texts that can be marked/);
+  });
+});
+
+describe("calm-motion (law L-011)", () => {
+  const spot = (id, beats, extra) => scene(id, "spot", beats, { art: "a", word: "Phở" }, extra);
+  test("a special transition is never a direction's default", () => {
+    assert.match(directionProblems({ chapterTransition: "paper-tear" }).join(), /special transition.*L-011/);
+    assert.deepEqual(directionProblems({ sceneTransition: "fade", chapterTransition: "push-left" }).filter((p) => p.includes("L-011")), []);
+  });
+  test("removed transitions are unknown", () => {
+    for (const t of ["page-turn", "blinds", "whip", "clock"]) assert.match(directionProblems({ sceneTransition: t }).join(), /is not one of/);
+    assert.match(problemsOf([spot("s1", ["b1"], { transition: "blinds" })]).join(), /unknown transition "blinds"/);
+  });
+  test("one special transition in a video passes, two are caught", () => {
+    assert.deepEqual(problemsOf([spot("s1", ["b1"], { transition: "iris" })]), []);
+    assert.match(problemsOf([spot("s1", ["b1"], { transition: "iris" }), spot("s2", ["b2"], { transition: "paper-tear" })]).join(), /at most one scene in the video may \[law L-011\]/);
+  });
+  test("two focus moves pass, three are caught", () => {
+    const focus = { focus: { target: "center", zoom: 1.5 } };
+    assert.deepEqual(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus)]), []);
+    assert.match(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus), spot("s3", ["b3"], focus)]).join(), /at most two in a video \[law L-011\]/);
+  });
+  test("one morph passes, two are caught", () => {
+    const morph = (id, beats) => scene(id, "morph", beats, { from: { art: "a", label: "Gánh" }, to: { art: "b", label: "Quán" } });
+    assert.deepEqual(problemsOf([morph("s1", ["b4"])]), []);
+    assert.match(problemsOf([morph("s1", ["b4"]), morph("s2", ["b5"])]).join(), /at most one in a video \[law L-011\]/);
+  });
+  test("removed feels and title styles are unknown", () => {
+    assert.match(directionProblems({ feel: "wobbly" }).join(), /motion.feel "wobbly"/);
+    for (const style of ["wave", "type-chars"]) assert.match(directionProblems({ titleStyle: style }).join(), /motion.titleStyle/);
+    assert.deepEqual(directionProblems({ feel: "soft", titleStyle: "rise-lines" }).filter((p) => p.includes("motion.")), []);
+  });
+});
+
+describe("focus, morph and journeys", () => {
+  test("a focus needs a known target, a zoom of 1.2 to 2, and a spoken cue", () => {
+    const all = problemsOf([scene("s1", "spot", ["b5"], { art: "a", word: "Nồi" }, { focus: { target: "corner", zoom: 3, at: "cái bát" } })]).join("\n");
+    assert.match(all, /focus target "corner"/);
+    assert.match(all, /focus zoom 3 must be between 1.2 and 2/);
+    assert.match(all, /focus cue "cái bát"/);
+  });
+  test("a morph never uses shared art (the map above all) and needs two silhouettes", () => {
+    const morph = (from, to) => [scene("s1", "morph", ["b4"], { from: { art: from, label: "A" }, to: { art: to, label: "B" } })];
+    assert.match(problemsOf(morph("vietnam", "b")).join(), /shared art/);
+    assert.match(problemsOf(morph("a", "a")).join(), /two different silhouettes/);
+  });
+  test("morph-silhouette: one path passes, anything more is caught", () => {
+    assert.deepEqual(checkSilhouette("a", '<svg viewBox="0 0 400 400"><path d="M0 0 L10 10 Z" fill="#000"/></svg>'), []);
+    assert.match(checkSilhouette("b", '<svg><path d="M0 0"/><circle r="3"/></svg>').join(), /exactly one <path>/);
+    assert.match(checkSilhouette("c", '<svg><rect width="3" height="3"/></svg>').join(), /exactly one <path>/);
+  });
+  test("a journey ends after it starts", () => {
+    const journey = (at, until) => [scene("s1", "journey", ["b4"], { art: "a", path: "climb", from: { label: "Gánh rong" }, to: { label: "Quán phở" }, at, until })];
+    assert.deepEqual(problemsOf(journey("gánh rong", "biển hiệu")), []);
+    assert.match(problemsOf(journey("biển hiệu", "gánh rong")).join(), /"until" cue "gánh rong" must come after/);
+    assert.match(problemsOf([scene("s1", "journey", ["b4"], { art: "a", path: "zigzag", from: { label: "A" }, to: { label: "B" } })]).join(), /props\/path must be equal to one of the allowed values/);
+  });
+});
+
+describe("direction checks", () => {
+  test("the test fixture's direction passes", () => {
+    assert.deepEqual(directionProblems({}), []);
+  });
+  test("paper amount and kind are bounded, and captions stay readable under it", () => {
+    assert.match(directionProblems({ paper: { kind: "paper", amount: 0.6 } }).join(), /motion.paper.amount must be between 0 and 0.4/);
+    assert.match(directionProblems({ paper: { kind: "notebook", amount: 0.2 } }).join(), /motion.paper.kind "notebook"/);
+    // Ink barely darker than the paper: readable on its own (contrast just above 7) but not under a strong texture.
+    assert.match(directionProblems({ paper: { kind: "paper", amount: 0.4 } }, { paper: "#ffffff", paperDark: "#f2f2f2", card: "#ffffff", ink: "#555555" }).join(), /under the paper texture/);
+  });
+  test("mark roughness is bounded", () => {
+    assert.match(directionProblems({ markRoughness: 4 }).join(), /markRoughness must be between 0 and 3/);
+  });
+});

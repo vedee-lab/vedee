@@ -330,6 +330,17 @@ phase can use them:
 Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
 stay identical.
 
+## Tests
+
+- `npm test` runs `core/tests/checks.test.mjs` with node's own test runner, in a few seconds: every machine check
+  that enforces a law (numbers-from-claims, marks, calm-motion, morph-silhouette, focus, journeys, the direction
+  checks) gets cases that must pass and cases that must fail, plus the reading of Vietnamese numbers. Each check
+  was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
+  change.
+- `npm run test:render` (about 40 s) renders everything GSAP animates and fails unless each frame is identical
+  on repeat and in a parallel render, and moves. Run it after touching `core/renderer/gsap/` or upgrading
+  Remotion or GSAP.
+
 ## Reproducibility
 
 Claude, web search and the TTS voice are not deterministic, so the rule is: **generate once, freeze, then
