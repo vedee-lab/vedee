@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { loadFont } from "@remotion/fonts";
+import { continueRender, delayRender } from "remotion";
 import type { ChannelConfig } from "./types";
 
 // Theme values come from the channel. They are filled in by applyTheme() before the first
@@ -16,10 +18,32 @@ export const C = {
 
 export let fontFamily = "sans-serif";
 
+// Text is measured to fit its box (fit.ts). A measurement taken before the channel font is in would use a
+// fallback font and be cached, so nothing that measures is drawn until the font has loaded.
+let fontLoad: Promise<unknown> = Promise.resolve();
+let fontLoaded = true;
+
 export const applyTheme = (theme: ChannelConfig["theme"], fontUrl?: string) => {
   Object.assign(C, theme.colors);
   fontFamily = theme.font.family;
   if (fontUrl) {
-    loadFont({ family: fontFamily, url: fontUrl, weight: "100 900" });
+    fontLoaded = false;
+    fontLoad = loadFont({ family: fontFamily, url: fontUrl, weight: "100 900" }).finally(() => {
+      fontLoaded = true;
+    });
   }
+};
+
+/** False until the channel font has loaded; the frame is held back until then. */
+export const useFontReady = () => {
+  const [ready, setReady] = useState(fontLoaded);
+  const [handle] = useState(() => (fontLoaded ? null : delayRender("Waiting for the channel font before measuring text")));
+  useEffect(() => {
+    if (handle === null) return;
+    fontLoad.finally(() => {
+      setReady(true);
+      continueRender(handle);
+    });
+  }, [handle]);
+  return ready;
 };

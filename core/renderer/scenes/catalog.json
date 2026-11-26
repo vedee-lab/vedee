@@ -1,5 +1,5 @@
 {
-  "conventions": "Frame is 1080×1920. Chapter label, question pill and karaoke caption are drawn automatically; scenes only fill the area above the caption. Any property named \"at\" (or ending in \"At\", or \"until\") is a cue: a short phrase copied word-for-word from this scene's lines; the element appears when that phrase is spoken. Omit a cue to show the element at the start. \"art\" values are illustration names. On-screen texts are short labels, not sentences.",
+  "conventions": "Frame is 1080×1920. Chapter label, question pill and karaoke caption are drawn automatically; scenes only fill the area above the caption. Any property named \"at\" (or ending in \"At\", or \"until\") is a cue: a short phrase copied word-for-word from this scene's lines; the element appears when that phrase is spoken. Omit a cue to show the element at the start. \"art\" values are illustration names. On-screen texts are short labels, not sentences. Under \"marks\", a scene type lists the texts that can carry a hand-drawn mark: \"kind\" or \"kind@cue\", where the cue named after @ is the property whose phrase makes that text appear. Under \"figures\", a scene type lists its number properties and, for each, the property that names the claim (fact id) it comes from: that claim must be one the scene's beats cite, and the number (times its scale: nghìn, triệu, tỷ) must appear in that claim and in the scene's narration; a unit of \"%\" must be a percentage in both.",
   "scenes": {
     "versus": {
       "use": "Opening comparison of two things side by side with a big title. Best as the hook.",
@@ -77,6 +77,15 @@
             }
           }
         }
+      },
+      "marks": {
+        "title": "title",
+        "subtitle": "title",
+        "tagline": "title",
+        "left.tag": "label",
+        "right.tag": "label",
+        "left.note": "tag@left.at",
+        "right.note": "tag@right.at"
       }
     },
     "stamp": {
@@ -117,6 +126,10 @@
             }
           }
         }
+      },
+      "marks": {
+        "word": "stamp@at",
+        "chips[].text": "label@chips[].at"
       }
     },
     "spot": {
@@ -140,6 +153,9 @@
             "type": "string"
           }
         }
+      },
+      "marks": {
+        "word": "title@at"
       }
     },
     "callouts": {
@@ -177,6 +193,9 @@
             }
           }
         }
+      },
+      "marks": {
+        "callouts[].text": "label@callouts[].at"
       }
     },
     "lineup": {
@@ -221,6 +240,10 @@
             }
           }
         }
+      },
+      "marks": {
+        "title": "title",
+        "items[].label": "label@items[].at"
       }
     },
     "balance": {
@@ -282,6 +305,11 @@
             }
           }
         }
+      },
+      "marks": {
+        "title": "title@titleAt",
+        "left.note": "tag@left.at",
+        "right.note": "tag@right.at"
       }
     },
     "poll": {
@@ -343,6 +371,127 @@
             "type": "string"
           }
         }
+      },
+      "marks": {
+        "title": "title",
+        "left.label": "tag",
+        "right.label": "tag"
+      }
+    },
+    "stat": {
+      "use": "One figure, large, counted up as it is said, with a short label under it. For the one number a chapter turns on: a price, a count, a share, a year. The figure must be a fact the narration of this scene states (see figures).",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "label",
+          "claim"
+        ],
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "from": {
+            "type": "number"
+          },
+          "scale": {
+            "enum": [
+              "nghìn",
+              "triệu",
+              "tỷ"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 8
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 28
+          },
+          "at": {
+            "type": "string"
+          },
+          "claim": {
+            "type": "string"
+          }
+        }
+      },
+      "marks": {
+        "label": "title@at"
+      },
+      "figures": {
+        "value": "claim",
+        "from": "claim"
+      }
+    },
+    "compare": {
+      "use": "2 to 4 figures as horizontal bars with labels, growing in as each is said; one can be highlighted. For comparing amounts of the same kind (prices, counts, shares). Every figure must be a fact the narration of this scene states (see figures).",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bars"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 8
+          },
+          "scale": {
+            "enum": [
+              "nghìn",
+              "triệu",
+              "tỷ"
+            ]
+          },
+          "highlight": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "bars": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "value",
+                "claim"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 18
+                },
+                "value": {
+                  "type": "number"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "claim": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "marks": {
+        "title": "title",
+        "bars[].label": "title@bars[].at"
+      },
+      "figures": {
+        "bars[].value": "bars[].claim"
       }
     }
   },
@@ -353,7 +502,27 @@
     "zoom": "fades in while settling from slightly larger; for a reveal",
     "push-left": "slides in from the right over the old scene; the default at a chapter change",
     "push-up": "slides up from below; for a step forward in time",
-    "wipe": "revealed left to right; for a before/after"
+    "wipe": "revealed left to right; for a before/after",
+    "iris": "a circle opens from the middle onto the new scene; closing one thought, opening the next",
+    "clock": "the new scene is swept in like a clock hand; time passing",
+    "blinds": "the new scene shows through slats that open; a quick change of beat or a list",
+    "whip": "a fast blurred pan onto the new scene; a jump to somewhere else",
+    "paper-tear": "the old scene is torn away left to right; a sharp turn in the story",
+    "page-turn": "the new scene turns in like a page; a new period or a new chapter of the story"
+  },
+  "transitionFrames": {
+    "cut": 10,
+    "fade": 10,
+    "zoom": 10,
+    "push-left": 10,
+    "push-up": 10,
+    "wipe": 10,
+    "iris": 18,
+    "clock": 18,
+    "blinds": 14,
+    "whip": 12,
+    "paper-tear": 18,
+    "page-turn": 24
   },
   "motions": {
     "none": "locked off",
@@ -374,6 +543,46 @@
     "left": "the left illustration of versus, balance, poll and two-item lineups",
     "right": "the right one",
     "top": "the title area"
+  },
+  "marks": {
+    "circle": "a hand-drawn ring around the text: the one point of a scene, the answer, the word to remember",
+    "underline": "a hand-drawn line under the text: a lighter stress",
+    "highlight": "a marker stroke behind the text: a term being defined, a key phrase",
+    "strike": "a line struck through the text: a belief or claim the narration rejects",
+    "box": "a hand-drawn box around a title: a name, a date or a figure to keep in mind (labels are boxes already)"
+  },
+  "markKinds": {
+    "title": {
+      "styles": [
+        "circle",
+        "underline",
+        "strike",
+        "box"
+      ],
+      "use": "a large word or heading set straight on the background"
+    },
+    "label": {
+      "styles": [
+        "circle",
+        "underline",
+        "highlight",
+        "strike"
+      ],
+      "use": "text on a paper chip"
+    },
+    "tag": {
+      "styles": [
+        "circle"
+      ],
+      "use": "text on a coloured chip"
+    },
+    "stamp": {
+      "styles": [
+        "circle",
+        "underline"
+      ],
+      "use": "the stamped word"
+    }
   },
   "ambience": {
     "none": "still air",

@@ -1,0 +1,99 @@
+import React, { createContext, useContext } from "react";
+import { Box, Circle, Highlight, StrikeThrough, Underline } from "@remotion/rough-notation";
+import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { C } from "./theme";
+import { useScene } from "./timing";
+
+// Hand-drawn marks on a scene's texts: a ring, an underline, a marker stroke, a strike-through or a box,
+// drawn when the narration reaches a phrase. The storyboard says which text gets which mark (SceneSpec.marks);
+// the scene passes the resolved mark to the Chip, Title or Stamp that draws the text.
+
+/** Mark styles (also listed in scenes/catalog.json, with what each is for). */
+export const MARK_STYLES = ["circle", "underline", "highlight", "strike", "box"] as const;
+export type MarkStyle = (typeof MARK_STYLES)[number];
+
+/** A mark resolved for one text: its style, the frame of the scene it starts drawing at, and its seed. */
+export type Mark = { style: MarkStyle; at: number; seed: number };
+
+/** How rough the strokes are, from the project's direction (0 = ruler-straight, 3 = scribbled). */
+export const MarkContext = createContext({ roughness: 1.5 });
+
+// Frames a mark takes to draw.
+const DRAW_FRAMES = 18;
+// Opacity of the marker stroke behind a highlighted text, as two hex digits (0x59 ≈ 35%). The direction check
+// verifies that ink stays readable on the accent at this strength over the card colour.
+export const HIGHLIGHT_ALPHA = "59";
+
+// The strokes are random but must come out the same on every render: the seed is taken from the scene and text.
+const seedOf = (s: string) => {
+  let h = 2166136261;
+  for (const ch of s) h = Math.imul(h ^ (ch.codePointAt(0) ?? 0), 16777619);
+  return ((h >>> 0) % 100000) + 1;
+};
+
+/**
+ * Widest a marked text may be so that the mark stays inside `width`: a ring around a line of text is about √2
+ * times as wide as the text plus its padding (0.3 × size on each side). Used for every style, to be safe.
+ */
+export const roomForMark = (width: number, size: number) => width / 1.42 - 0.6 * size;
+
+/** Returns a lookup from a text's path in the scene's props ("title", "left.tag", "chips.0.text") to its mark. */
+export const useMarks = () => {
+  const { slot, cue } = useScene();
+  return (target: string): Mark | undefined => {
+    const m = slot.spec.marks?.find((x) => x.target === target);
+    return m ? { style: m.style, at: cue(m.at, 12), seed: seedOf(`${slot.spec.id}:${target}`) } : undefined;
+  };
+};
+
+/**
+ * Draws a mark around or behind its children, a single line of text. `size` is the font size, from which the
+ * stroke width and padding follow; `stroke` is the colour of rings, lines and boxes.
+ */
+export const Marked: React.FC<{ mark?: Mark; size: number; stroke: string; children: React.ReactNode }> = ({ mark, size, stroke, children }) => {
+  const frame = useCurrentFrame();
+  const { roughness } = useContext(MarkContext);
+  if (!mark) return <>{children}</>;
+  const progress = interpolate(frame, [mark.at, mark.at + DRAW_FRAMES], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.bezier(0.33, 0, 0.2, 1),
+  });
+  const shared = { progress, seed: mark.seed, roughness };
+  const strokeWidth = Math.max(5, Math.round(size * 0.1));
+  const pad = { left: size * 0.3, right: size * 0.3, top: size * 0.18, bottom: size * 0.18 };
+  switch (mark.style) {
+    case "circle":
+      return (
+        <Circle {...shared} color={stroke} strokeWidth={strokeWidth} padding={pad} iterations={2}>
+          {children}
+        </Circle>
+      );
+    case "underline":
+      return (
+        <Underline {...shared} color={stroke} strokeWidth={strokeWidth} iterations={2}>
+          {children}
+        </Underline>
+      );
+    case "strike":
+      return (
+        <StrikeThrough {...shared} color={stroke} strokeWidth={strokeWidth} iterations={2}>
+          {children}
+        </StrikeThrough>
+      );
+    case "box":
+      return (
+        <Box {...shared} color={stroke} strokeWidth={strokeWidth} padding={pad} iterations={2}>
+          {children}
+        </Box>
+      );
+    case "highlight":
+      return (
+        <Highlight {...shared} color={`${C.red}${HIGHLIGHT_ALPHA}`} iterations={2}>
+          {children}
+        </Highlight>
+      );
+    default:
+      return <>{children}</>;
+  }
+};

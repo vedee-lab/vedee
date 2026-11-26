@@ -1,33 +1,38 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Chip } from "../chrome";
+import { useMarks } from "../marks";
 import { Art } from "../registry";
 import { C } from "../theme";
 import { ease, pop, useScene } from "../timing";
+import { Compare, Stat } from "./data";
 import { Stamp, Svg, Title } from "./parts";
 
 // Scenes every channel gets. They know nothing about any topic: illustrations come in by name.
 
-
 type SideSpec = { tag?: string; art: string; note?: string; label?: string; at?: string };
+
+// Widest a label may be when the frame is split into 2 or 3 columns, leaving a gap between neighbours.
+const COLUMN = { 2: 480, 3: 320 } as const;
 
 export const Versus: React.FC<{ title: string; subtitle: string; tagline: string; left: SideSpec; right: SideSpec }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
+  const mark = useMarks();
   const sides = [
-    { ...p.left, x: 290, from: 14 },
-    { ...p.right, x: 790, from: 20 },
+    { ...p.left, x: 290, from: 14, side: "left" },
+    { ...p.right, x: 790, from: 20, side: "right" },
   ];
   return (
     <AbsoluteFill>
       {/* One line always: a longer title shrinks to fit instead of wrapping into the subtitle. */}
-      <Title y={210 + (170 - Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))) / 2} size={Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))} p={pop(frame, 0, 12)}>
+      <Title y={210 + (170 - Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))) / 2} size={Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))} p={pop(frame, 0, 12)} mark={mark("title")}>
         {p.title}
       </Title>
-      <Title y={410} size={72} p={ease(frame, 6)} color={C.ink} weight={700}>
+      <Title y={410} size={72} p={ease(frame, 6)} color={C.ink} weight={700} mark={mark("subtitle")}>
         {p.subtitle}
       </Title>
-      <Title y={506} size={50} p={ease(frame, 10)} color={C.ink} weight={500}>
+      <Title y={506} size={50} p={ease(frame, 10)} color={C.ink} weight={500} mark={mark("tagline")}>
         {p.tagline}
       </Title>
       <Svg>
@@ -39,10 +44,10 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
       </Svg>
       {sides.map((s, i) => (
         <React.Fragment key={s.x}>
-          <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2}>
+          <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2} maxWidth={COLUMN[2]} mark={mark(`${s.side}.tag`)}>
             {s.tag}
           </Chip>
-          <Chip x={s.x} y={1130} p={pop(frame, cue(s.at))} tone={i ? "red" : "green"} size={42}>
+          <Chip x={s.x} y={1130} p={pop(frame, cue(s.at))} tone={i ? "red" : "green"} size={42} maxWidth={COLUMN[2]} mark={mark(`${s.side}.note`)}>
             {s.note}
           </Chip>
         </React.Fragment>
@@ -58,6 +63,7 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
 export const StampScene: React.FC<{ word: string; at?: string; chips: { text: string; at?: string }[] }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
+  const mark = useMarks();
   const card = ease(frame, 0, 12);
   return (
     <AbsoluteFill>
@@ -89,9 +95,9 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
           }}
         />
       </div>
-      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} />
+      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} mark={mark("word")} />
       {p.chips.map((c, i) => (
-        <Chip key={i} x={540 + (i % 2 ? 60 : -60) * (i < 2 ? 1 : 0)} y={760 + i * 120} p={pop(frame, cue(c.at))} rotate={i % 2 ? 1.5 : -1.5} size={44}>
+        <Chip key={i} x={540 + (i % 2 ? 60 : -60) * (i < 2 ? 1 : 0)} y={760 + i * 120} p={pop(frame, cue(c.at))} rotate={i % 2 ? 1.5 : -1.5} size={44} mark={mark(`chips.${i}.text`)}>
           {c.text}
         </Chip>
       ))}
@@ -103,9 +109,10 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
 export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
+  const mark = useMarks();
   return (
     <AbsoluteFill>
-      <Title y={330} size={130} p={pop(frame, cue(p.at))}>
+      <Title y={330} size={130} p={pop(frame, cue(p.at))} mark={mark("word")}>
         {p.word}
       </Title>
       <Svg>
@@ -122,6 +129,7 @@ export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) =>
 export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec; right: SideSpec }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
+  const mark = useMarks();
   // The beam rocks, then settles level: neither side "wins".
   const tilt = 7 * Math.sin(frame / 9) * Math.exp(-frame / 28);
   const rad = (tilt * Math.PI) / 180;
@@ -129,7 +137,7 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
   const enter = ease(frame, 0, 12);
   return (
     <AbsoluteFill>
-      <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))}>
+      <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))} mark={mark("title")}>
         {p.title}
       </Title>
       <Svg>
@@ -149,10 +157,10 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
           ))}
         </g>
       </Svg>
-      <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={44} rotate={-2}>
+      <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={44} rotate={-2} maxWidth={COLUMN[2]} mark={mark("left.note")}>
         {p.left.note}
       </Chip>
-      <Chip x={830} y={1020} p={pop(frame, cue(p.right.at))} tone="red" size={44} rotate={2}>
+      <Chip x={830} y={1020} p={pop(frame, cue(p.right.at))} tone="red" size={44} rotate={2} maxWidth={COLUMN[2]} mark={mark("right.note")}>
         {p.right.note}
       </Chip>
     </AbsoluteFill>
@@ -163,17 +171,18 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
 export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; right: SideSpec }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
+  const mark = useMarks();
   // With an emblem, the two choices sit lower and the emblem gets its own band under the title, so that
   // nothing overlaps it. (The usual emblem is the map of Vietnam, which may never be partly covered: law L-001.)
   const y = p.emblem ? 915 : 800;
   const scale = p.emblem ? 1.02 : 1.15;
   const sides = [
-    { ...p.left, x: 290, tone: "green" as const },
-    { ...p.right, x: 790, tone: "red" as const },
+    { ...p.left, x: 290, tone: "green" as const, side: "left" },
+    { ...p.right, x: 790, tone: "red" as const, side: "right" },
   ];
   return (
     <AbsoluteFill>
-      <Title y={270} size={84} p={pop(frame, 2)}>
+      <Title y={270} size={84} p={pop(frame, 2)} mark={mark("title")}>
         {p.title}
       </Title>
       <Svg>
@@ -192,7 +201,7 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
         const a = cue(s.at);
         const pulse = 1 + 0.07 * Math.sin(Math.max(0, frame - a) / 4) * (frame >= a ? 1 : 0);
         return (
-          <Chip key={i} x={s.x} y={y + 200 * scale + 52} p={pop(frame, 14 + i * 4) * pulse} tone={s.tone} size={46}>
+          <Chip key={i} x={s.x} y={y + 200 * scale + 52} p={pop(frame, 14 + i * 4) * pulse} tone={s.tone} size={46} maxWidth={COLUMN[2]} mark={mark(`${s.side}.label`)}>
             {s.label}
           </Chip>
         );
@@ -215,6 +224,7 @@ const CALLOUT_SLOTS: [number, number][] = [
 export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: string }[] }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
+  const mark = useMarks();
   const enter = ease(frame, 0, 12);
   return (
     <AbsoluteFill>
@@ -226,7 +236,7 @@ export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: st
       {p.callouts.map((c, i) => {
         const [x, y] = CALLOUT_SLOTS[i % CALLOUT_SLOTS.length];
         return (
-          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={42}>
+          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={42} mark={mark(`callouts.${i}.text`)}>
             {c.text}
           </Chip>
         );
@@ -250,12 +260,13 @@ export const Lineup: React.FC<{
 }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
+  const mark = useMarks();
   const layout = LINEUP[Math.min(4, Math.max(2, p.items.length))];
   const half = 200 * layout.scale;
   return (
     <AbsoluteFill>
       {p.title ? (
-        <Title y={270} size={84} p={pop(frame, 2)}>
+        <Title y={270} size={84} p={pop(frame, 2)} mark={mark("title")}>
           {p.title}
         </Title>
       ) : null}
@@ -285,7 +296,7 @@ export const Lineup: React.FC<{
       {p.items.slice(0, 4).map((it, i) => {
         const [x, y] = layout.at[i];
         return (
-          <Chip key={i} x={x} y={y + half + 46} p={pop(frame, cue(it.at, 8 + i * 8) + 3)} size={p.items.length === 3 ? 34 : 40}>
+          <Chip key={i} x={x} y={y + half + 46} p={pop(frame, cue(it.at, 8 + i * 8) + 3)} size={p.items.length === 3 ? 34 : 40} maxWidth={COLUMN[p.items.length === 3 ? 3 : 2]} mark={mark(`items.${i}.label`)}>
             {it.label}
           </Chip>
         );
@@ -302,4 +313,6 @@ export const coreScenes = {
   poll: Poll,
   callouts: Callouts,
   lineup: Lineup,
+  stat: Stat,
+  compare: Compare,
 };

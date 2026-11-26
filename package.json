@@ -12,7 +12,9 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@remotion/cli": "4.0.547",
     "@remotion/fonts": "4.0.547",
+    "@remotion/layout-utils": "4.0.547",
     "@remotion/media": "4.0.547",
+    "@remotion/rough-notation": "4.0.547",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.547"

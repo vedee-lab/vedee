@@ -62,10 +62,10 @@ const asksForMap = (text) =>
 const ROLE_CRITERIA = {
   research: ["Every claim says only what its source says: no rounding a hedge up into a certainty.", "Sources are the best available, and their URLs are real.", "Gaps and disagreements are reported, not smoothed over."],
   script: ["Every factual sentence rests on confirmed claims and says no more than they do.", "It is one told story: each sentence leans on the one before.", "Uncertain things are said as uncertain; nothing is stated more firmly than the editor's verdict allows."],
-  storyboard: ["Every beat's point is visible in its scene without the narration.", "Scene types vary; no three in a row alike.", "On-screen labels are short and none repeats the caption word for word."],
+  storyboard: ["Every beat's point is visible in its scene without the narration.", "Scene types vary; no three in a row alike.", "On-screen labels are short and none repeats the caption word for word.", "Marks are rare and each one falls on a word the narration is stressing at that moment."],
   art: ["Recognisable at the size it is used.", "Follows the style brief and palette; looks like one set with the others.", "Nothing touches or leaves the edge of its box."],
   sound: ["The music leaves room for a speaking voice: sparse, no high busy lines.", "The music has a recognisable motif and its last bar leads back into the first.", "The effects are short, soft and of one material that fits the music.", "Nothing harsh or louder in character than speech."],
-  video: ["All text is readable and nothing overlaps or is cut off.", "Each scene shows what its caption is saying.", "No illustration is repeated for different things, no element is covered by another.", "Every law of the channel holds in every frame."],
+  video: ["All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.", "Every figure on screen is the one the narration says at that moment, written the Vietnamese way.", "Each scene shows what its caption is saying.", "No illustration is repeated for different things, no element is covered by another.", "Every law of the channel holds in every frame."],
 };
 
 /** The acceptance criteria for a role: the standing ones plus what this video's director added. */
@@ -527,9 +527,12 @@ export function loadCatalog(root, channelId) {
     art: { ...core.art, ...ch.art },
     sounds: ch.sounds ?? {},
     transitions: core.transitions,
+    transitionFrames: core.transitionFrames,
     motions: core.motions,
     effects: core.effects,
     effectTargets: core.effectTargets,
+    marks: core.marks,
+    markKinds: core.markKinds,
     ambience: core.ambience,
   };
 }
@@ -555,16 +558,129 @@ const hasCue = (lines, at) => {
   return seen >= Number(nth ?? 1);
 };
 
+/** Word position at which a cue phrase starts in a scene's text (its nth match), or -1. */
+const cueIndex = (lines, at) => {
+  const [phrase, nth] = at.split("#");
+  const tokens = phrase.split(/\s+/).map(normWord).filter(Boolean);
+  const words = lines.join(" ").split(/\s+/).map(normWord);
+  let seen = 0;
+  for (let i = 0; tokens.length && i + tokens.length <= words.length; i++) {
+    if (tokens.every((t, k) => words[i + k] === t) && ++seen === Number(nth ?? 1)) return i;
+  }
+  return -1;
+};
+
+// ------------------------------------------------------------------ figures on screen (law L-010)
+
+const SCALE = { nghìn: 1e3, ngàn: 1e3, triệu: 1e6, tỷ: 1e9, tỉ: 1e9 };
+
+/**
+ * The numbers in a Vietnamese text, as values: "1.234,5" → 1234.5, "5.000" → 5000, "1,2 triệu" → 1200000,
+ * "70%" and "70 phần trăm" → 70 marked as a percentage. A dot followed by three digits groups thousands;
+ * a comma starts the decimals. Numbers written in words are not read.
+ */
+export const figuresIn = (text) => {
+  const out = [];
+  const re = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(\s*(?:%|phần trăm))?(?:\s*(nghìn|ngàn|triệu|tỷ|tỉ)(?![\p{L}]))?/gu;
+  for (const m of text.normalize("NFC").matchAll(re)) {
+    const value = Number(`${m[1].replace(/\./g, "")}${m[2] ? `.${m[2]}` : ""}`) * (m[4] ? SCALE[m[4]] : 1);
+    out.push({ value, percent: Boolean(m[3]) });
+  }
+  return out;
+};
+
+const sameFigure = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+const atPath = (node, keys) => keys.reduce((n, k) => (n == null ? undefined : n[/^\d+$/.test(k) ? Number(k) : k]), node);
+
+/**
+ * Law L-010 (check "numbers-from-claims"): every figure a scene shows names the claim it comes from; that claim
+ * is one the editor confirmed and one the scene's own beats cite, and the figure (times its scale) appears both
+ * in the claim and in what the scene's narration says. A percentage must be a percentage in both.
+ */
+const checkFigures = (sc, entry, sceneBeats, claims) => {
+  const problems = [];
+  if (!entry?.figures) return problems;
+  const scale = SCALE[sc.props?.scale] ?? 1;
+  const percent = sc.props?.unit === "%";
+  const said = sceneBeats.map((b) => b.text).join(" ");
+  const cited = new Set(sceneBeats.flatMap((b) => b.claimIds ?? []));
+  for (const [figurePath, claimPath] of Object.entries(entry.figures)) {
+    // "bars[].value" → one figure per item of bars.
+    const [list, rest] = figurePath.split("[].");
+    const items = rest ? (atPath(sc.props, list.split(".")) ?? []).map((_, i) => i) : [null];
+    for (const i of items) {
+      const at = (pathText) => (i === null ? pathText : pathText.replace("[]", `.${i}`)).split(".");
+      const value = atPath(sc.props, at(figurePath));
+      if (typeof value !== "number" || (figurePath === "from" && value === 0)) continue;
+      const where = `scene ${sc.id}: figure ${(i === null ? figurePath : figurePath.replace("[]", `.${i}`))} = ${value}${sc.props.scale ? ` ${sc.props.scale}` : ""}${sc.props.unit ? ` ${sc.props.unit}` : ""}`;
+      const id = atPath(sc.props, at(claimPath));
+      const claim = claims?.find((c) => c.id === id);
+      const needed = value * scale;
+      const found = (text) => figuresIn(text).some((f) => sameFigure(f.value, needed) && (!percent || f.percent));
+      if (!claims) problems.push(`${where}: this project has no confirmed research, so it cannot show figures [law L-010]`);
+      else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-010]`);
+      else if (!cited.has(id)) problems.push(`${where}: claim ${id} is not cited by the beats of this scene (${[...cited].join(", ") || "none"}) [law L-010]`);
+      else if (!found(claim.text)) problems.push(`${where}: that figure is not in claim ${id} ("${claim.text}") [law L-010]`);
+      else if (!found(said)) problems.push(`${where}: that figure is not said in this scene's narration [law L-010]`);
+    }
+  }
+  return problems;
+};
+
+const MARKS_PER_SCENE = 2;
+const MARKS_PER_VIDEO = 6;
+
+/**
+ * Hand-drawn marks (check "marks"): each names a text the scene type can mark, in a style that suits that kind
+ * of text, on a cue spoken in the scene and not before the text itself has appeared. Marks are kept rare.
+ */
+const checkMarks = (sc, texts, catalog) => {
+  const problems = [];
+  const marks = sc.marks ?? [];
+  if (!marks.length) return problems;
+  const markable = catalog.scenes[sc.type]?.marks;
+  if (!markable) return [`scene ${sc.id}: a ${sc.type} scene has no texts that can be marked; remove its marks`];
+  if (marks.length > MARKS_PER_SCENE) problems.push(`scene ${sc.id}: ${marks.length} marks; at most ${MARKS_PER_SCENE} in a scene`);
+  const seen = new Set();
+  for (const m of marks) {
+    const where = `scene ${sc.id}: mark on "${m.target}"`;
+    if (seen.has(m.target)) problems.push(`${where} is given twice; one mark per text`);
+    seen.add(m.target);
+    const [kind, cueOf] = (markable[m.target.replace(/\.\d+(?=\.|$)/g, "[]")] ?? "").split("@");
+    if (!kind) {
+      problems.push(`${where}: not a text this scene can mark (${Object.keys(markable).join(", ")}; array items by position from 0, e.g. "chips.0.text")`);
+      continue;
+    }
+    const parts = m.target.split(".");
+    const value = parts.reduce((node, k) => (node == null ? undefined : node[/^\d+$/.test(k) ? Number(k) : k]), sc.props);
+    if (typeof value !== "string" || !value.trim()) problems.push(`${where}: the scene has no such text`);
+    if (!(m.style in catalog.marks)) problems.push(`${where}: unknown style "${m.style}" (${Object.keys(catalog.marks).join(", ")})`);
+    else if (!catalog.markKinds[kind].styles.includes(m.style)) problems.push(`${where}: "${m.style}" cannot be used on ${catalog.markKinds[kind].use}; use ${catalog.markKinds[kind].styles.join(" or ")}`);
+    if (!m.at || !hasCue(texts, m.at)) {
+      problems.push(`${where}: cue "${m.at ?? ""}" is not a phrase in the text of its beats`);
+      continue;
+    }
+    // A text that appears on a cue of its own ("kind@cue" in the catalog) is marked only after it has appeared.
+    if (cueOf) {
+      const index = m.target.match(/\.(\d+)(?=\.|$)/)?.[1];
+      const own = cueOf.replace("[]", index ? `.${index}` : "").split(".").reduce((node, k) => node?.[/^\d+$/.test(k) ? Number(k) : k], sc.props);
+      if (typeof own === "string" && hasCue(texts, own) && cueIndex(texts, m.at) < cueIndex(texts, own)) problems.push(`${where}: its cue "${m.at}" comes before the text appears (on "${own}")`);
+    }
+  }
+  return problems;
+};
+
 /**
  * Checks a storyboard against the script and the scene catalog. Scene types that are not in the
  * catalog are a project's own scenes; only their beats and cues are checked.
  * @param {object} o
  * @param {Set<string>|null} o.knownArt  when given, every art reference must be in it
+ * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null } = {}) {
   const problems = [];
   const beat = new Map();
-  for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text });
+  for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
   const ids = new Set();
   const used = [];
   for (const sc of sb.scenes) {
@@ -587,6 +703,8 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (e.target && !(e.target in catalog.effectTargets)) problems.push(`scene ${sc.id}: unknown effect target "${e.target}" (${Object.keys(catalog.effectTargets).join(", ")})`);
       if (e.at && !hasCue(texts, e.at)) problems.push(`scene ${sc.id}: effect cue "${e.at}" is not a phrase in the text of its beats`);
     }
+    problems.push(...checkMarks(sc, texts, catalog));
+    problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
@@ -600,6 +718,8 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (knownArt && isArtKey(k) && !knownArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
     });
   }
+  const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
+  if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
   const all = [...beat.keys()];
   if (used.length !== all.length || used.some((id, i) => id !== all[i])) {
     const i = used.findIndex((id, k) => id !== all[k]);
@@ -654,13 +774,21 @@ export async function storyboard({ root, dir, channel, validateProps, notes = []
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
   // every time; the art phase decides what is already drawn in the current style and what must be redrawn.
   const existingArt = { ...catalog.art };
+  // The facts the narration rests on, by id: figures shown on screen may come only from these (law L-010).
+  const claims = hasArtifact(dir, "research") ? usableClaimsOf(dir) : null;
+  const cited = new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds ?? [])));
+  const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text }));
 
   const previous = notes.length && fs.existsSync(path.join(dir, "6-storyboard.json")) ? read(path.join(dir, "6-storyboard.json")) : null;
   const base = `${workOrder(dir, "storyboard", { deliverable: "the storyboard for the whole video, and the list of illustrations it needs", purpose: "it decides what the viewer sees while each sentence is spoken" })}
 ${previous ? `The director reviewed the finished video and returned these scenes. Change what the notes ask for and leave the other scenes as they are (keep their ids, types and illustration names):\n${notes.map((n) => `- ${n}`).join("\n")}\n\nThe storyboard that was reviewed:\n${JSON.stringify(previous, null, 2)}\n\nThe illustrations it used (list every one you still use in newArt, with its description unchanged unless a note asks for a change):\n${JSON.stringify(read(path.join(dir, "6-art-brief.json")).art, null, 2)}\n\n` : ""}Turn this narration script into a storyboard: decide, scene by scene, what is on screen while each beat is spoken.
 
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
-${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual })) })), null, 2)}
+${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
+
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text:
+${JSON.stringify(facts, null, 2)}
+` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes."}
 
 ${readDirection(dir) ? `The art director's concept for this video, which your staging and your illustration requests should serve:
 ${readDirection(dir).concept}
@@ -694,6 +822,12 @@ How to build it:
 - Effects are for the few moments that earn them, at most four or five in the video; an effect on every scene is
   noise. Each has a type, a target and an "at" cue. Types: ${JSON.stringify(catalog.effects)}.
   Targets: ${JSON.stringify(catalog.effectTargets)}. Leave "effects" empty otherwise.
+- Marks are hand-drawn strokes on an on-screen text, drawn as a phrase is spoken: for the few words the viewer
+  must take away, at most ${MARKS_PER_VIDEO} in the video and ${MARKS_PER_SCENE} in a scene; most scenes have none. The style
+  carries meaning: ${JSON.stringify(catalog.marks)}. Each scene type lists, under "marks", the texts it can mark
+  and their kind; a kind allows only some styles: ${JSON.stringify(catalog.markKinds)}. A mark gives the text
+  by its path in propsJson ("title", "left.note", array items by position from 0 such as "chips.1.text"), a
+  style, and an "at" cue spoken after that text has appeared. Leave "marks" empty otherwise.
 - Ask for the illustrations this video needs. List each in newArt with a kebab-case ASCII name and a description an
   illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
   recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
@@ -723,13 +857,14 @@ How to build it:
           ...(sc.transition ? { transition: sc.transition } : {}),
           ...(sc.motion ? { motion: sc.motion } : {}),
           ...(sc.effects.length ? { effects: sc.effects.map((e) => ({ type: e.type, ...(e.target ? { target: e.target } : {}), ...(e.at ? { at: e.at } : {}) })) } : {}),
+          ...(sc.marks.length ? { marks: sc.marks } : {}),
         };
       }),
     };
     for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be kebab-case ASCII`);
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
-    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true })] };
+    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims })] };
   };
 
   let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });
@@ -772,6 +907,8 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 const colourDistance = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+/** `top` painted over `base` at the given opacity. */
+const mix = (base, top, alpha) => `#${rgb(base).map((v, i) => Math.round(v * (1 - alpha) + rgb(top)[i] * alpha).toString(16).padStart(2, "0")).join("")}`;
 
 /** Directions already used by this channel's other projects: shown to the art director as things not to repeat. */
 export function directionLedger(root, channelId, exceptId) {
@@ -829,8 +966,15 @@ export function checkDirection(d, catalog, ledger, script) {
   if (!(d.motion.chapterTransition in catalog.transitions)) problems.push(`motion.chapterTransition "${d.motion.chapterTransition}" is not one of ${Object.keys(catalog.transitions).join(", ")}`);
   if (d.motion.camera !== "auto" && !(d.motion.camera in catalog.motions)) problems.push(`motion.camera "${d.motion.camera}" is not "auto" or one of ${Object.keys(catalog.motions).join(", ")}`);
   if (d.motion.grain < 0 || d.motion.grain > 0.15) problems.push("motion.grain must be between 0 and 0.15");
-  // Not a repeat: background and accent together must be clearly unlike every earlier project's.
+  if (d.motion.markRoughness !== undefined && (d.motion.markRoughness < 0 || d.motion.markRoughness > 3)) problems.push("motion.markRoughness must be between 0 and 3");
+  // A highlight mark is the accent at 35% over a card; label text (ink) must stay readable on it (law L-004).
+  const highlight = mix(p.card, p.red, 0x59 / 255);
+  if (contrast(p.ink, highlight) < 4.5) problems.push(`palette: ink on a highlight mark (red at 35% over card, ${highlight}) has contrast ${contrast(p.ink, highlight).toFixed(1)}, needs 4.5`);
+  // Not a repeat: background and accent together must be clearly unlike every earlier project's, and so must the
+  // way scenes change (the pair of transitions inside and between chapters).
   for (const old of ledger) {
+    if (old.motion && old.motion.sceneTransition === d.motion.sceneTransition && old.motion.chapterTransition === d.motion.chapterTransition)
+      problems.push(`motion: ${d.motion.sceneTransition} inside chapters and ${d.motion.chapterTransition} between them is what ${old.project} uses; change at least one`);
     if (colourDistance(p.paper, old.palette.paper) + colourDistance(p.red, old.palette.red) < 90)
       problems.push(`palette is too close to ${old.project} (background ${old.palette.paper}, accent ${old.palette.red}); go somewhere else`);
   }
@@ -881,7 +1025,9 @@ Fill in:
   filled, how much detail, what it should remind the viewer of. Name the palette colours to use.
 - motion: sceneTransition and chapterTransition from ${JSON.stringify(Object.keys(catalog.transitions))}; camera
   from ${JSON.stringify(["auto", ...Object.keys(catalog.motions)])} ("auto" alternates moving in and out); grain
-  between 0 (clean) and 0.15 (rough paper). Choose for the mood: calm topics cut and move less.
+  between 0 (clean) and 0.15 (rough paper); markRoughness between 0 (ruler-straight) and 3 (scribbled), how the
+  hand-drawn rings, underlines and marker strokes on texts should look in this drawing manner. Choose for the
+  mood: calm topics cut and move less.
 - acceptance: you are also the one who will accept or return each specialist's work, so say now what you will
   look for, beyond the obvious. For each of storyboard, art, music, sound and video give two to four concrete,
   checkable points that follow from your concept (for example "every illustration has one warm light source").
@@ -1168,7 +1314,7 @@ Return one entry per illustration and backdrop on the sheet. Set ok to false onl
 }
 
 /** Reviews one frame per scene of the rendered video. Each scene comes back ok, or with what to fix and who fixes it. */
-export async function reviewVideo({ root, dir, channel, sheets, scenes }) {
+export async function reviewVideo({ root, dir, channel, sheets, scenes, transitions = [] }) {
   const res = await ask({
     call: "review-video",
     system: system(channel),
@@ -1178,7 +1324,10 @@ export async function reviewVideo({ root, dir, channel, sheets, scenes }) {
     user: `${directorIntro(root, dir, channel, "storyboard")}
 The images are frames of the finished video, one per scene, each taken at the moment everything in the scene has appeared. The scene id is printed in the corner of each frame. In order:
 ${JSON.stringify(scenes, null, 2)}
-
+${transitions.length ? `
+After those, frames labelled "<scene id> ~ <transition>" are taken halfway through the transition by which that scene arrives, with the previous scene partly covered. Two scenes showing at once is expected there. Judge them only for a transition that looks broken: an empty or blank frame, a hard flash, a scene that is cut off or misplaced rather than on its way in. Put such a fault in the entry of the arriving scene, with fix "storyboard" and a note asking for that scene's "transition" to be set to a different one. Transitions shown:
+${JSON.stringify(transitions)}
+` : ""}
 Judge every scene against these criteria:
 ${criteriaFor(dir, "video").map((c) => `- ${c}`).join("\n")}
 

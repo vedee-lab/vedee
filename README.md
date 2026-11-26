@@ -141,6 +141,10 @@ phases it applies to, the incident it came from, and the name of its machine che
   (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
 - L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
   drawn in exactly one component, which always includes them.
+- L-002 is also enforced in code: `eslint.config.mjs` forbids map libraries, tile services and world datasets
+  (maplibre, mapbox, MapTiler, Cesium, Leaflet, d3-geo, world-atlas…) in `core`, `channels` and `projects`
+  (check `no-map-libraries`). Map components from Remotion's element libraries are never copied in; see
+  `THIRD_PARTY.md`.
 - `vedee law list`, and `vedee law add "<rule>" --why "<reason>"` to record a new one in a line.
 - A law without a machine check is told to the agents and looked for by the director in the final review, which
   sees every scene. That is a second line of defence, not a guarantee.
@@ -262,19 +266,33 @@ a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names ar
 
 ## Picture effects
 
-Three layers, all in `core/renderer/vfx.tsx` and listed in the scene catalog so the storyboard phase can use them:
+Layers in `core/renderer/vfx.tsx` and `core/renderer/marks.tsx`, listed in the scene catalog so the storyboard
+phase can use them:
 
-- **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. The outgoing scene stays
-  under the incoming one for 10 frames. Defaults in `channel.json` (`vfx.transition.scene` / `.chapter`); a
-  scene can set its own `"transition"`. The voice is never touched: captions and sounds are a separate layer.
+- **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe` (10 frames, quick
+  ease-out; the outgoing scene fades out under the incoming one) and `iris`, `clock`, `blinds`, `whip`,
+  `paper-tear`, `page-turn` (12–24 frames, eased in and out; the outgoing scene stays whole until covered).
+  Frame counts are in the catalog (`transitionFrames`). `vedee check` requires a scene to last at least three
+  times its transition; the direction may not reuse another project's pair of transitions; and the director's
+  review sees every scene that arrives with a moving transition halfway through it. Defaults in `channel.json`
+  (`vfx.transition.scene` / `.chapter`), overridden by the direction; a scene can set its own `"transition"`.
+  The voice is never touched: captions and sounds are a separate layer.
 - **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
   `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set `"motion"`.
 - **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with
   types `steam`, `sparkle`, `burst`, `spotlight`, `shake` and targets `center`, `left`, `right`, `top`.
   A scene type can have an automatic one (a stamp landing shakes the frame).
+- **Marks** on a text, drawn by hand as a phrase is spoken (`@remotion/rough-notation`):
+  `"marks": [{ "target": "chips.0.text", "style": "highlight", "at": "di sản" }]` with styles `circle`,
+  `underline`, `highlight`, `strike`, `box`. Each scene type lists in the catalog which of its texts can be
+  marked and what kind of text each is; a kind allows only the styles that read well on it (no box on a chip,
+  which is a box already). `vedee check` (check `marks`) enforces that, a cue spoken after the text appears,
+  and at most 2 marks a scene and 6 a video. The direction sets how rough the strokes are
+  (`motion.markRoughness`) and checks that ink stays readable on a highlight.
 - **Finish**: still paper grain over everything (`vfx.grain`, 0 to turn off).
 
-Anything random (sparkle positions, confetti) is seeded from the scene id, so renders stay identical.
+Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
+stay identical.
 
 ## Reproducibility
 
@@ -291,8 +309,15 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
 
-Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`; channel `vedee` adds `map`;
-the bún riêu project adds `bowl` and `steps`.
+Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, and the figure scenes
+`stat` (one figure counted up) and `compare` (2–4 bars); channel `vedee` adds `map`; the bún riêu project adds
+`bowl` and `steps`.
+
+Figures on screen are held to law L-010 (check `numbers-from-claims`): the catalog lists, under `figures`, each
+number property of a scene and the property naming the claim it comes from. The claim must be one the editor
+confirmed and one the scene's beats cite, and the number (times its `scale`: nghìn, triệu, tỷ) must appear in
+that claim and in the scene's narration, read the Vietnamese way ("1.234,5", "1,2 triệu", "70%"). Figures are
+written `vi-VN`; a bare year is written as it is and not counted.
 
 `core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates
