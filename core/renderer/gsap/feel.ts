@@ -11,7 +11,7 @@ import { Easing } from "remotion";
 gsap.registerPlugin(CustomEase, CustomBounce);
 
 /** Feels (also listed in scenes/catalog.json, with what each suits). */
-export const FEELS = ["smooth", "bouncy", "wobbly", "snappy", "soft"] as const;
+export const FEELS = ["smooth", "bouncy", "snappy", "soft"] as const;
 export type Feel = (typeof FEELS)[number];
 
 type FeelDef = { ease: (p: number) => number; frames: number };
@@ -23,8 +23,6 @@ const make = (): Record<Feel, FeelDef> => ({
   smooth: { ease: Easing.bezier(0.34, 1.56, 0.64, 1), frames: 12 },
   // Lands and bounces twice, like something dropped onto the page.
   bouncy: { ease: CustomBounce.create("vedee-bouncy", { strength: 0.45 }), frames: 20 },
-  // Overshoots, swings back past the mark and settles: a hand-drawn wobble.
-  wobbly: { ease: CustomEase.create("vedee-wobbly", "M0,0 C0.18,0 0.2,1.32 0.38,1.28 0.52,1.24 0.56,0.86 0.68,0.9 0.78,0.93 0.84,1.04 1,1"), frames: 22 },
   // Fast and exact: arrives at once with no overshoot.
   snappy: { ease: CustomEase.create("vedee-snappy", "M0,0 C0.08,0.82 0.18,1 1,1"), frames: 8 },
   // Slow and gentle, no overshoot.

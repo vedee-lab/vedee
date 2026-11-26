@@ -528,6 +528,7 @@ export function loadCatalog(root, channelId) {
     sounds: ch.sounds ?? {},
     transitions: core.transitions,
     transitionFrames: core.transitionFrames,
+    specialTransitions: core.specialTransitions ?? [],
     motions: core.motions,
     effects: core.effects,
     effectTargets: core.effectTargets,
@@ -734,6 +735,9 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (knownArt && isArtKey(k) && !knownArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
     });
   }
+  // Law L-011 (check "calm-motion"): a special transition marks one real turn in the story, so at most one scene.
+  const special = sb.scenes.filter((sc) => catalog.specialTransitions.includes(sc.transition));
+  if (special.length > 1) problems.push(`scenes ${special.map((sc) => sc.id).join(", ")} use special transitions (${catalog.specialTransitions.join(", ")}); at most one scene in the video may [law L-011]`);
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
   if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
   const all = [...beat.keys()];
@@ -834,7 +838,9 @@ How to build it:
   deserve a marked sound, add one: ${JSON.stringify(catalog.sounds)}. Each has a sound name and an "at" cue.
 - Picture finish: every scene already gets a transition (cross-fade inside a chapter, a slide at a chapter change)
   and a slow camera move, so leave "transition" and "motion" as empty strings unless a moment calls for a
-  particular one. Transitions: ${JSON.stringify(catalog.transitions)}. Motions: ${JSON.stringify(catalog.motions)}.
+  particular one. Transitions: ${JSON.stringify(catalog.transitions)}. The special ones (${catalog.specialTransitions.join(", ")})
+  may be set on one scene of the whole video at most, at its sharpest turn; most videos need none. Motions:
+  ${JSON.stringify(catalog.motions)}.
 - Effects are for the few moments that earn them, at most four or five in the video; an effect on every scene is
   noise. Each has a type, a target and an "at" cue. Types: ${JSON.stringify(catalog.effects)}.
   Targets: ${JSON.stringify(catalog.effectTargets)}. Leave "effects" empty otherwise.
@@ -980,6 +986,10 @@ export function checkDirection(d, catalog, ledger, script) {
     if (c < min) problems.push(`palette: ${a} on ${b} has contrast ${c.toFixed(1)}, needs ${min} (${what})`);
   }
   if (colourDistance(p.paper, p.paperDark) > 60) problems.push("palette: paperDark must be a slightly deeper shade of paper (it is the vignette), not a different colour");
+  // Law L-011 (check "calm-motion"): a special transition is for one scene, never the video's default.
+  for (const key of ["sceneTransition", "chapterTransition"]) {
+    if (catalog.specialTransitions.includes(d.motion[key])) problems.push(`motion.${key} "${d.motion[key]}" is a special transition, for one scene at most, never the default [law L-011]; choose from ${Object.keys(catalog.transitions).filter((t) => !catalog.specialTransitions.includes(t)).join(", ")}`);
+  }
   if (!(d.motion.sceneTransition in catalog.transitions)) problems.push(`motion.sceneTransition "${d.motion.sceneTransition}" is not one of ${Object.keys(catalog.transitions).join(", ")}`);
   if (!(d.motion.chapterTransition in catalog.transitions)) problems.push(`motion.chapterTransition "${d.motion.chapterTransition}" is not one of ${Object.keys(catalog.transitions).join(", ")}`);
   if (d.motion.camera !== "auto" && !(d.motion.camera in catalog.motions)) problems.push(`motion.camera "${d.motion.camera}" is not "auto" or one of ${Object.keys(catalog.motions).join(", ")}`);
@@ -1053,7 +1063,8 @@ Fill in:
   story moving from place to place; leave the list empty only if one setting truly covers everything.
 - artStyle: the illustration manner in three or four sentences: line (weight, evenness, colour), how shapes are
   filled, how much detail, what it should remind the viewer of. Name the palette colours to use.
-- motion: sceneTransition and chapterTransition from ${JSON.stringify(Object.keys(catalog.transitions))}; camera
+- motion: sceneTransition and chapterTransition from ${JSON.stringify(Object.keys(catalog.transitions).filter((t) => !catalog.specialTransitions.includes(t)))}
+  (transitions should go almost unnoticed: the story moves, not the frame); camera
   from ${JSON.stringify(["auto", ...Object.keys(catalog.motions)])} ("auto" alternates moving in and out); grain
   between 0 (clean) and 0.15 (rough paper); markRoughness between 0 (ruler-straight) and 3 (scribbled), how the
   hand-drawn rings, underlines and marker strokes on texts should look in this drawing manner; paper, a texture

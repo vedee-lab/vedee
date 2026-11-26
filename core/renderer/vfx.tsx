@@ -7,7 +7,7 @@ import { ease, findCue, type SceneSlot } from "./timing";
 
 // ---------------------------------------------------------------- names (also listed in scenes/catalog.json)
 
-export const TRANSITIONS = ["cut", "fade", "zoom", "push-left", "push-up", "wipe", "iris", "clock", "blinds", "whip", "paper-tear", "page-turn"] as const;
+export const TRANSITIONS = ["cut", "fade", "zoom", "push-left", "push-up", "wipe", "iris", "paper-tear"] as const;
 export const MOTIONS = ["none", "push-in", "pull-out", "drift-left", "drift-right"] as const;
 export const EFFECTS = ["steam", "sparkle", "burst", "spotlight", "shake"] as const;
 export type Transition = (typeof TRANSITIONS)[number];
@@ -27,9 +27,6 @@ type TransitionDef = { covers: boolean; holds?: boolean; even?: boolean; style: 
 // A torn paper edge: x offsets every 64px down the frame, the same on every render.
 const TEAR = Array.from({ length: 32 }, (_, i) => ((i * 37) % 9) * 9 - 36);
 const tornEdge = (x: number) => TEAR.map((dx, i) => `${x + dx}px ${i * 64}px`).join(", ");
-// A slatted mask: each 96px slat shows the top `p` of itself.
-const slats = (p: number) => `repeating-linear-gradient(to bottom, #000 0px, #000 ${p * 96}px, transparent ${p * 96}px, transparent 96px)`;
-const sweep = (p: number) => `conic-gradient(from 0deg at 50% 42%, #000 ${p * 360}deg, transparent ${p * 360}deg)`;
 
 const TRANSITION_DEFS: Record<Transition, TransitionDef> = {
   cut: { covers: true, style: () => ({}) },
@@ -39,16 +36,7 @@ const TRANSITION_DEFS: Record<Transition, TransitionDef> = {
   "push-up": { covers: true, style: (p) => ({ translate: `0 ${(1 - p) * 1920}px` }) },
   wipe: { covers: true, style: (p) => ({ clipPath: `inset(0 ${(1 - p) * 100}% 0 0)` }) },
   iris: { covers: true, holds: true, even: true, style: (p) => ({ clipPath: `circle(${p * 86}% at 50% 42%)` }) },
-  clock: { covers: true, holds: true, even: true, style: (p) => (p >= 1 ? {} : { maskImage: sweep(p), WebkitMaskImage: sweep(p) }) },
-  blinds: { covers: true, holds: true, even: true, style: (p) => (p >= 1 ? {} : { maskImage: slats(p), WebkitMaskImage: slats(p) }) },
-  whip: { covers: true, holds: true, even: true, style: (p) => ({ translate: `${(1 - p) * 1080}px 0`, filter: p >= 1 ? undefined : `blur(${(1 - p) * 24}px)` }) },
   "paper-tear": { covers: true, holds: true, even: true, style: (p) => (p >= 1 ? {} : { clipPath: `polygon(0px 0px, ${tornEdge(-80 + p * 1240)}, 0px 1920px)` }) },
-  "page-turn": {
-    covers: true,
-    holds: true,
-    even: true,
-    style: (p) => (p >= 1 ? {} : { transform: `perspective(2400px) rotateY(${(1 - p) * -100}deg)`, transformOrigin: "0% 50%", backfaceVisibility: "hidden" }),
-  },
 };
 
 /** Frames the transition into a scene takes; the scene before it stays on screen this long underneath. */

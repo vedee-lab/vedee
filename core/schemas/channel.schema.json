@@ -263,16 +263,13 @@
         "titleStyle": {
           "enum": [
             "pop",
-            "rise-words",
-            "type-chars",
-            "wave"
+            "rise-words"
           ]
         },
         "feel": {
           "enum": [
             "smooth",
             "bouncy",
-            "wobbly",
             "snappy",
             "soft"
           ]

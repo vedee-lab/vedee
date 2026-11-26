@@ -193,6 +193,7 @@ const inputsOf = (id, phase) => {
         ...f("5-direction.json"),
         "media/kit": shaOf(["music", "sfx"].map((d) => dirHash(path.join(dir, "media/kit", d), [".wav"]))),
         "media/audio": dirHash(path.join(dir, "media/audio"), [".wav"]),
+        "media/paper": dirHash(path.join(dir, "media"), [".png"]),
         "art": dirHash(path.join(dir, "art"), [".svg", ".png", ".jpg", ".jpeg", ".webp"]),
         "project code": shaOf([shaFile(path.join(dir, "index.tsx")), dirHash(path.join(dir, "art"), [".tsx", ".ts"]), dirHash(path.join(dir, "scenes"), [".tsx", ".ts"])]),
         "channel.json": shaOf(channel),
@@ -278,13 +279,12 @@ const settledFrames = (channel, script, sb, tl) => {
  * cuts them (timing.ts): a scene starts 6 frames before its first word, never before the previous one's last word.
  * `from` is the frame of the whole video at which the scene starts.
  */
-/**
- * The paper texture is a WebGL shader. "swangle" runs it on the CPU and works everywhere; on a machine with a
- * GPU that Chrome can use, VEDEE_GL=angle is faster. Projects without paper need no flag.
- */
-const glFlags = (dir) => {
+/** The project's paper sheet, when its direction asks for one: kind, seed (from the project id) and file name. */
+const paperOf = (id, dir) => {
   const paper = readDirection(dir)?.motion?.paper;
-  return paper && paper.kind !== "none" ? [`--gl=${process.env.VEDEE_GL ?? "swangle"}`] : [];
+  if (!paper || paper.kind === "none") return null;
+  const seed = [...id].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 1000, 7);
+  return { kind: paper.kind, seed, file: `paper-${paper.kind}-${seed}.png` };
 };
 
 const sceneTimes = (dir, channel, script, sb, tl) => {
@@ -558,7 +558,7 @@ const commands = {
             ...(d.motion.titleStyle === undefined ? {} : { titleStyle: d.motion.titleStyle }),
             ...(d.motion.feel === undefined ? {} : { feel: d.motion.feel }),
             // The paper pattern is seeded from the project id: the same project always gets the same sheet.
-            ...(d.motion.paper ? { paper: { ...d.motion.paper, seed: [...id].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 1000, 7) } } : {}),
+            ...(paperOf(id, projDir) ? { paper: { ...d.motion.paper, seed: paperOf(id, projDir).seed } } : {}),
           },
         }
       : channel;
@@ -622,8 +622,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
     }
     const out = path.join(dir, "out", `${id}.mp4`);
-    const gl = flags.some((f) => f.startsWith("--gl")) ? [] : glFlags(dir);
-    const ok = run("npx", ["remotion", "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...gl, ...flags]);
+    commands.paper(id);
+    const ok = run("npx", ["remotion", "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...flags]);
     setPhase(dir, "render", ok ? "done" : "failed");
     if (!ok) fail("render failed");
     record(id, "render");
@@ -815,9 +815,10 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     const picked = fs.existsSync(path.join(dir, "review.json")) ? read(path.join(dir, "review.json")).cover : undefined;
     const scene = [sceneId, picked, sb.scenes[0].id].find((x) => x && x in settled);
     if (sceneId && scene !== sceneId) fail(`scene "${sceneId}" is not in the storyboard (${Object.keys(settled).join(", ")})`);
+    commands.paper(id);
     const out = path.join(dir, "out", `${id}.cover.png`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const ok = run("npx", ["remotion", "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...glFlags(dir)]);
+    const ok = run("npx", ["remotion", "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
     if (!ok) fail("could not render the cover");
     console.log(`cover: ${path.relative(ROOT, out)} (scene ${scene})`);
     return out;
@@ -841,8 +842,27 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     fs.writeFileSync(path.join(dir, "out", `${id}.srt`), videoSrt(s, scenes, read(path.join(dir, "timeline.json")), channel));
   },
 
+  /**
+   * Draw the project's paper sheet once, with the WebGL shader, into its media folder; nothing to do when the
+   * direction asks for no paper or the sheet is already there. The sheet is kept with the project from then on,
+   * like its voice: the video renders it as a picture, so renders stay identical and need no WebGL.
+   * "swangle" runs WebGL on the CPU and works everywhere; VEDEE_GL=angle uses a GPU where Chrome can.
+   */
+  paper(id) {
+    const { dir } = load(id);
+    const sheet = paperOf(id, dir);
+    if (!sheet) return null;
+    const out = path.join(dir, "media", sheet.file);
+    if (fs.existsSync(out)) return out;
+    const ok = run("npx", ["remotion", "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error"]);
+    if (!ok) fail("could not draw the paper sheet");
+    console.log(`paper: ${path.relative(ROOT, out)} (drawn once, kept with the project)`);
+    return out;
+  },
+
   studio(id) {
     const { dir } = load(id);
+    commands.paper(id);
     run("npx", ["remotion", "studio", commands.entry(id), `--public-dir=${path.join(dir, "media")}`]);
   },
 
@@ -1067,6 +1087,7 @@ if (!cmd || !commands[cmd] || cmd === "entry") {
   vedee check <project>                     run the pre-render machine checks
   vedee voice <project> [--force]           synthesise voice + word timings
   vedee render <project>                    check, then render the video and write the post text and .srt captions
+  vedee paper <project>                     draw the paper sheet once (render does it when needed)
   vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline

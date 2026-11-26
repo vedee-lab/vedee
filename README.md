@@ -270,11 +270,13 @@ Layers in `core/renderer/vfx.tsx` and `core/renderer/marks.tsx`, listed in the s
 phase can use them:
 
 - **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe` (10 frames, quick
-  ease-out; the outgoing scene fades out under the incoming one) and `iris`, `clock`, `blinds`, `whip`,
-  `paper-tear`, `page-turn` (12–24 frames, eased in and out; the outgoing scene stays whole until covered).
-  Frame counts are in the catalog (`transitionFrames`). `vedee check` requires a scene to last at least three
-  times its transition; the direction may not reuse another project's pair of transitions; and the director's
-  review sees every scene that arrives with a moving transition halfway through it. Defaults in `channel.json`
+  ease-out; the outgoing scene fades out under the incoming one), and two special ones, `iris` and `paper-tear`
+  (18 frames, eased in and out; the outgoing scene stays whole until covered). Law L-011 (check `calm-motion`):
+  transitions should go almost unnoticed, so a special one is never a direction's default and at most one scene
+  of a video may use it. Page turns, slats, whip pans and clock wipes were tried and removed for making videos
+  hard to watch. Frame counts are in the catalog (`transitionFrames`). `vedee check` requires a scene to last at
+  least three times its transition; the direction may not reuse another project's pair of transitions; and the
+  director's review sees every scene that arrives with a moving transition halfway through it. Defaults in `channel.json`
   (`vfx.transition.scene` / `.chapter`), overridden by the direction; a scene can set its own `"transition"`.
   The voice is never touched: captions and sounds are a separate layer.
 - **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
@@ -293,21 +295,26 @@ phase can use them:
   drawn by a WebGL shader (`@remotion/effects` `paper`), multiplied over the whole frame: the direction's
   `motion.paper` gives its kind (`paper`: fine fibres and a few folds; `crumpled`: creases and folds) and amount
   (0 to 0.4), and the pattern is seeded from the project id. The direction check makes sure captions keep a
-  contrast of 7 where the texture is darkest. Rendering it needs WebGL: `vedee render` passes
-  `--gl=${VEDEE_GL:-swangle}`. `swangle` runs on the CPU and works on any machine, but renders about 58% slower;
-  on a machine whose GPU Chrome can use, set `VEDEE_GL=angle`.
+  contrast of 7 where the texture is darkest. The shader runs **once per project**: `vedee paper` (called by
+  `render`, `cover` and `studio` when needed) draws the sheet with `--gl=${VEDEE_GL:-swangle}` into
+  `media/paper-<kind>-<seed>.png`, which is kept with the project like its voice and is part of the render's
+  fingerprint. The video multiplies that picture over each frame and needs no WebGL. Running the shader on every
+  frame was tried first: with software WebGL (all this machine has) it rendered 58% slower and did not give the
+  same pixels twice.
 
 - **Feel**: the direction's `motion.feel` sets how labels, stamps, illustrations and popping titles arrive:
-  `smooth` (a quick spring with a slight overshoot, as before), `bouncy`, `wobbly`, `snappy` or `soft`. Each is an
+  `smooth` (a quick spring with a slight overshoot, as before), `bouncy`, `snappy` or `soft` (`wobbly` was removed
+  under law L-011: it shook the frame). Each is an
   ease curve made with GSAP's CustomEase or CustomBounce (`core/renderer/gsap/feel.ts`) and used as a plain
   function in Remotion's `interpolate()` by `pop()`, with its own length. `smooth` keeps the original curve
   exactly, so earlier videos render the same.
 - **Title styles**: the direction's `motion.titleStyle` sets how large titles and words come in: `pop` (whole, as
-  before), `rise-words`, `type-chars` or `wave`. The split styles use GSAP's SplitText on a paused GSAP timeline
-  that Remotion seeks to each frame (`@remotion/gsap`), in `core/renderer/gsap/`, the only place GSAP may be
-  imported. A letter keeps its Vietnamese diacritics in NFC and NFD text alike. A title with a hand-drawn mark
-  always pops. Remotion does not officially support GSAP plugins, so `npm run test:render` renders every style
-  and fails unless each frame is identical on repeat and in a parallel render, and the titles move.
+  before) or `rise-words` (letter-by-letter styles were removed under law L-011 as too busy to read). It uses
+  GSAP's SplitText on a paused GSAP timeline that Remotion seeks to each frame (`@remotion/gsap`), in
+  `core/renderer/gsap/`, the only place GSAP may be imported. A word keeps its Vietnamese diacritics in NFC and
+  NFD text alike. A title with a hand-drawn mark always pops. Remotion does not officially support GSAP plugins,
+  so `npm run test:render` renders it and fails unless each frame is identical on repeat and in a parallel
+  render, and the titles move.
 - **Drawing on**: with the direction's `motion.drawOn`, each illustration is drawn as it appears: its outlines
   traced one after another with `evolvePath` (`@remotion/paths`), back to front in the order of the SVG, each
   shape's fill coming in once its outline is half drawn (`core/renderer/draw.ts`); lineup arrows are traced from
