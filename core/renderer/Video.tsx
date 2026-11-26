@@ -3,6 +3,7 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { DrawContext, getScene, getSceneVfx } from "./registry";
+import { TitleStyleContext } from "./gsap/titles";
 import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
@@ -107,14 +108,16 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
             <MarkContext.Provider value={marks}>
               <DrawContext.Provider value={drawing}>
-                <SceneVisual
-                  slot={slot}
-                  transition={arrival}
-                  motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
-                  chapterId={chapterId}
-                  stage={stage}
-                  leave={leave}
-                />
+              <TitleStyleContext.Provider value={vfx.titleStyle ?? "pop"}>
+                  <SceneVisual
+                    slot={slot}
+                    transition={arrival}
+                    motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
+                    chapterId={chapterId}
+                    stage={stage}
+                    leave={leave}
+                  />
+              </TitleStyleContext.Provider>
               </DrawContext.Provider>
             </MarkContext.Provider>
           </Sequence>

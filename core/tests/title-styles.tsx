@@ -1,0 +1,24 @@
+// Test composition for `npm run test:render`: every split title style, in composed and decomposed Vietnamese.
+import React from "react";
+import { AbsoluteFill, Composition, registerRoot } from "remotion";
+import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
+import { Title } from "../renderer/scenes/parts";
+
+const TEXT = "Phở gánh Hà Nội, đầu thế kỷ 20";
+
+const TitleStyles: React.FC = () => (
+  <AbsoluteFill style={{ background: "#FBF6E9" }}>
+    {TITLE_STYLES.filter((s) => s !== "pop").map((style, i) => (
+      <TitleStyleContext.Provider key={style} value={style}>
+        <Title y={120 + i * 560} size={84} p={1} at={4}>
+          {TEXT}
+        </Title>
+        <Title y={360 + i * 560} size={60} p={1} at={8} weight={600}>
+          {TEXT.normalize("NFD")}
+        </Title>
+      </TitleStyleContext.Provider>
+    ))}
+  </AbsoluteFill>
+);
+
+registerRoot(() => <Composition id="TitleStyles" component={TitleStyles} durationInFrames={60} fps={30} width={1080} height={1920} />);

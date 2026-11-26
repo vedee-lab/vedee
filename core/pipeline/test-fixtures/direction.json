@@ -27,7 +27,8 @@
       "kind": "paper",
       "amount": 0.25
     },
-    "drawOn": true
+    "drawOn": true,
+    "titleStyle": "rise-words"
   },
   "music": "(giả lập) chậm",
   "sound": "(giả lập) thuỷ tinh",

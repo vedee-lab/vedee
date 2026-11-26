@@ -297,6 +297,12 @@ phase can use them:
   `--gl=${VEDEE_GL:-swangle}`. `swangle` runs on the CPU and works on any machine, but renders about 58% slower;
   on a machine whose GPU Chrome can use, set `VEDEE_GL=angle`.
 
+- **Title styles**: the direction's `motion.titleStyle` sets how large titles and words come in: `pop` (whole, as
+  before), `rise-words`, `type-chars` or `wave`. The split styles use GSAP's SplitText on a paused GSAP timeline
+  that Remotion seeks to each frame (`@remotion/gsap`), in `core/renderer/gsap/`, the only place GSAP may be
+  imported. A letter keeps its Vietnamese diacritics in NFC and NFD text alike. A title with a hand-drawn mark
+  always pops. Remotion does not officially support GSAP plugins, so `npm run test:render` renders every style
+  and fails unless each frame is identical on repeat and in a parallel render, and the titles move.
 - **Drawing on**: with the direction's `motion.drawOn`, each illustration is drawn as it appears: its outlines
   traced one after another with `evolvePath` (`@remotion/paths`), back to front in the order of the SVG, each
   shape's fill coming in once its outline is half drawn (`core/renderer/draw.ts`); lineup arrows are traced from
