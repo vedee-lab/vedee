@@ -66,7 +66,7 @@ const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number 
   return <Backdrop name={name} absFrame={from + frame} opacity={Math.min(ease(frame, 0, 14), 1 - ease(frame, duration, 14))} />;
 };
 
-export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline, channel, stage }) => {
+export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline, channel, stage, still = false }) => {
   const frame = useCurrentFrame();
   const fontReady = useFontReady();
   const { chapters, durationInFrames } = useMemo(
@@ -124,13 +124,13 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
         const sameQuestion = i > 0 && chapters[i - 1].spec.question === ch.spec.question;
         return (
           <Sequence key={ch.spec.id} from={ch.from} durationInFrames={ch.duration} name={ch.spec.label || ch.spec.id}>
-            <ChapterChip label={ch.spec.label} />
+            {still ? null : <ChapterChip label={ch.spec.label} />}
             <Sequence from={ch.audio.from} durationInFrames={ch.audio.duration + 4} layout="none" name="voice">
               <Audio src={staticFile(ch.audio.file)} />
             </Sequence>
             {i > 0 && audio.sfx.onChapter ? <Sfx events={[{ frame: 0, sound: audio.sfx.onChapter }]} volume={audio.sfx.volume * 0.7} /> : null}
             <Sequence from={sameQuestion ? -30 : 0} layout="none">
-              <QuestionPill text={ch.spec.question} />
+              {still ? null : <QuestionPill text={ch.spec.question} />}
             </Sequence>
           </Sequence>
         );
@@ -140,7 +140,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {scenes.map(({ slot }) => (
         <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration} name={`${slot.spec.id} captions`}>
           <SceneContext.Provider value={slot}>
-            <Caption mode={channel.captions.mode} />
+            {still ? null : <Caption mode={channel.captions.mode} />}
             <Sfx events={sceneSfxEvents(slot, audio.sfx)} volume={audio.sfx.volume} />
           </SceneContext.Provider>
         </Sequence>

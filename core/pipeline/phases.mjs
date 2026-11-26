@@ -1351,7 +1351,9 @@ Look closely for the defects that slip through: text overlapping other text or a
 Return one entry per scene id.
 - severity "blocker": a viewer would see it as a mistake, or a law is broken. "minor": noticeable only on a second look. "none": fine.
 - fix: who has to act on it. "storyboard" when the staging is wrong (which scene type, what is placed where, a label's wording or length, too many elements). "art" when one illustration itself is wrong; name it in the note. "none" when nothing needs doing, or when it is a matter for the renderer's code rather than this video.
-- note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.`,
+- note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
+
+Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`,
   });
   logWork(dir, "review-video", { review: res.data });
   return { ...res.data, usage: res.usage };
