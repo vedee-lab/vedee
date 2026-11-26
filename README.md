@@ -269,9 +269,14 @@ a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names ar
 Layers in `core/renderer/vfx.tsx` and `core/renderer/marks.tsx`, listed in the scene catalog so the storyboard
 phase can use them:
 
-- **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. The outgoing scene stays
-  under the incoming one for 10 frames. Defaults in `channel.json` (`vfx.transition.scene` / `.chapter`); a
-  scene can set its own `"transition"`. The voice is never touched: captions and sounds are a separate layer.
+- **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe` (10 frames, quick
+  ease-out; the outgoing scene fades out under the incoming one) and `iris`, `clock`, `blinds`, `whip`,
+  `paper-tear`, `page-turn` (12–24 frames, eased in and out; the outgoing scene stays whole until covered).
+  Frame counts are in the catalog (`transitionFrames`). `vedee check` requires a scene to last at least three
+  times its transition; the direction may not reuse another project's pair of transitions; and the director's
+  review sees every scene that arrives with a moving transition halfway through it. Defaults in `channel.json`
+  (`vfx.transition.scene` / `.chapter`), overridden by the direction; a scene can set its own `"transition"`.
+  The voice is never touched: captions and sounds are a separate layer.
 - **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
   `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set `"motion"`.
 - **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with

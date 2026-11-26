@@ -527,6 +527,7 @@ export function loadCatalog(root, channelId) {
     art: { ...core.art, ...ch.art },
     sounds: ch.sounds ?? {},
     transitions: core.transitions,
+    transitionFrames: core.transitionFrames,
     motions: core.motions,
     effects: core.effects,
     effectTargets: core.effectTargets,
@@ -902,8 +903,11 @@ export function checkDirection(d, catalog, ledger, script) {
   // A highlight mark is the accent at 35% over a card; label text (ink) must stay readable on it (law L-004).
   const highlight = mix(p.card, p.red, 0x59 / 255);
   if (contrast(p.ink, highlight) < 4.5) problems.push(`palette: ink on a highlight mark (red at 35% over card, ${highlight}) has contrast ${contrast(p.ink, highlight).toFixed(1)}, needs 4.5`);
-  // Not a repeat: background and accent together must be clearly unlike every earlier project's.
+  // Not a repeat: background and accent together must be clearly unlike every earlier project's, and so must the
+  // way scenes change (the pair of transitions inside and between chapters).
   for (const old of ledger) {
+    if (old.motion && old.motion.sceneTransition === d.motion.sceneTransition && old.motion.chapterTransition === d.motion.chapterTransition)
+      problems.push(`motion: ${d.motion.sceneTransition} inside chapters and ${d.motion.chapterTransition} between them is what ${old.project} uses; change at least one`);
     if (colourDistance(p.paper, old.palette.paper) + colourDistance(p.red, old.palette.red) < 90)
       problems.push(`palette is too close to ${old.project} (background ${old.palette.paper}, accent ${old.palette.red}); go somewhere else`);
   }
@@ -1243,7 +1247,7 @@ Return one entry per illustration and backdrop on the sheet. Set ok to false onl
 }
 
 /** Reviews one frame per scene of the rendered video. Each scene comes back ok, or with what to fix and who fixes it. */
-export async function reviewVideo({ root, dir, channel, sheets, scenes }) {
+export async function reviewVideo({ root, dir, channel, sheets, scenes, transitions = [] }) {
   const res = await ask({
     call: "review-video",
     system: system(channel),
@@ -1253,7 +1257,10 @@ export async function reviewVideo({ root, dir, channel, sheets, scenes }) {
     user: `${directorIntro(root, dir, channel, "storyboard")}
 The images are frames of the finished video, one per scene, each taken at the moment everything in the scene has appeared. The scene id is printed in the corner of each frame. In order:
 ${JSON.stringify(scenes, null, 2)}
-
+${transitions.length ? `
+After those, frames labelled "<scene id> ~ <transition>" are taken halfway through the transition by which that scene arrives, with the previous scene partly covered. Two scenes showing at once is expected there. Judge them only for a transition that looks broken: an empty or blank frame, a hard flash, a scene that is cut off or misplaced rather than on its way in. Put such a fault in the entry of the arriving scene, with fix "storyboard" and a note asking for that scene's "transition" to be set to a different one. Transitions shown:
+${JSON.stringify(transitions)}
+` : ""}
 Judge every scene against these criteria:
 ${criteriaFor(dir, "video").map((c) => `- ${c}`).join("\n")}
 

@@ -386,7 +386,27 @@
     "zoom": "fades in while settling from slightly larger; for a reveal",
     "push-left": "slides in from the right over the old scene; the default at a chapter change",
     "push-up": "slides up from below; for a step forward in time",
-    "wipe": "revealed left to right; for a before/after"
+    "wipe": "revealed left to right; for a before/after",
+    "iris": "a circle opens from the middle onto the new scene; closing one thought, opening the next",
+    "clock": "the new scene is swept in like a clock hand; time passing",
+    "blinds": "the new scene shows through slats that open; a quick change of beat or a list",
+    "whip": "a fast blurred pan onto the new scene; a jump to somewhere else",
+    "paper-tear": "the old scene is torn away left to right; a sharp turn in the story",
+    "page-turn": "the new scene turns in like a page; a new period or a new chapter of the story"
+  },
+  "transitionFrames": {
+    "cut": 10,
+    "fade": 10,
+    "zoom": 10,
+    "push-left": 10,
+    "push-up": 10,
+    "wipe": 10,
+    "iris": 18,
+    "clock": 18,
+    "blinds": 14,
+    "whip": 12,
+    "paper-tear": 18,
+    "page-turn": 24
   },
   "motions": {
     "none": "locked off",

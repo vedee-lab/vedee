@@ -73,7 +73,8 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
 2. **Làm.** Một vai, một việc, chỉ với ngữ cảnh việc đó cần. Không tác nhân nào đọc dự án khác.
 3. **Máy kiểm.** Khuôn dữ liệu, luật, độ tương phản, mốc theo lời.
 4. **Người giao nghiệm thu.** Biên tập trưởng mở nguồn và đọc kịch bản; Đạo diễn nhìn bảng minh hoạ và
-   nhìn mỗi cảnh một khung hình. Chỉ trả lại lỗi thật, kèm ghi chú làm được ngay.
+   nhìn mỗi cảnh một khung hình, cộng một khung giữa mỗi chuyển cảnh có chuyển động. Chỉ trả lại lỗi thật,
+   kèm ghi chú làm được ngay.
 
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
 `work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
@@ -123,6 +124,7 @@ màu quá gần một dự án đã có.
 
 - Bố cục cảnh vẫn chọn từ 8 mẫu; đây là chỗ các video còn giống nhau nhất.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
+- Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
 - Chưa hỗ trợ khổ hình khác 9:16.
 - Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
   `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.

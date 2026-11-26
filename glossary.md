@@ -148,7 +148,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Compositing layer** | lớp hình | Một lớp trong chồng hình của video. |
 | **Karaoke captions** | phụ đề tô từng từ | Từ đang đọc được tô màu. Kiểu khác: `phrase` (hiện cả cụm), `off`. |
 | **Chip** | nhãn | Ô chữ nhỏ bật ra cạnh minh hoạ. |
-| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. |
+| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`, `iris` (mở tròn), `clock` (quét kim đồng hồ), `blinds` (mành), `whip` (lia nhanh), `paper-tear` (xé giấy), `page-turn` (lật trang). |
 | **Camera move** | chuyển động máy quay | Dịch chuyển chậm suốt một cảnh: `push-in`, `pull-out`, `drift-left`, `drift-right`, `none`. |
 | **Camera shake** | rung | Rung ngắn khi có va chạm, ví dụ con dấu đóng xuống. |
 | **Overlay effect** | hiệu ứng phủ | Hiệu ứng đặt lên trên cảnh theo cue: `steam`, `sparkle`, `burst`, `spotlight`, `shake`. |

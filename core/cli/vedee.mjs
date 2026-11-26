@@ -250,6 +250,33 @@ const resetFrom = (id, phase) => {
 
 // ------------------------------------------------------------------ checks
 
+/**
+ * Each scene with the transition it arrives with and how long it lasts, in frames, cut the way the renderer
+ * cuts them (timing.ts): a scene starts 6 frames before its first word, never before the previous one's last word.
+ * `from` is the frame of the whole video at which the scene starts.
+ */
+const sceneTimes = (dir, channel, script, sb, tl) => {
+  const d = readDirection(dir);
+  const defaults = d ? { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition } : channel.vfx.transition;
+  const { fps } = channel.format;
+  const { lead, gap, tail } = channel.pacing;
+  const chapterOf = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, ch.id])));
+  const out = [];
+  let t = 0;
+  script.chapters.forEach((ch, ci) => {
+    const f = (sec) => lead + Math.round(sec * fps);
+    const length = lead + Math.ceil(tl.clips[ch.id].duration * fps) + (ci === script.chapters.length - 1 ? tail : gap);
+    const specs = sb.scenes.filter((sc) => chapterOf.get(sc.beats[0]) === ch.id);
+    const cuts = specs.map((sc, i) => (i === 0 ? 0 : Math.max(f(tl.beats[specs[i - 1].beats.at(-1)].end), f(tl.beats[sc.beats[0]].start) - 6)));
+    specs.forEach((sc, i) => {
+      const transition = ci === 0 && i === 0 ? "fade" : (sc.transition ?? (i === 0 ? defaults.chapter : defaults.scene));
+      out.push({ id: sc.id, transition, from: t + cuts[i], duration: (cuts[i + 1] ?? length) - cuts[i] });
+    });
+    t += length;
+  });
+  return out;
+};
+
 /** Machine checks that must pass before a render. Returns a list of problems. */
 const check = (id) => {
   const { dir, project, channel } = load(id);
@@ -288,6 +315,12 @@ const check = (id) => {
     if (clip.match < 0.9) problems.push(`chapter ${ch.id}: voice matches the script only ${Math.round(clip.match * 100)}% (needs 90%)`);
     speech += clip.duration;
     for (const b of ch.beats) if (!tl.beats?.[b.id]) problems.push(`beat ${b.id} has no voice: run vedee voice`);
+  }
+  // A transition needs a scene long enough to be seen in it, not one spent mostly arriving.
+  const frames = loadCatalog(ROOT, project.channel).transitionFrames;
+  for (const sc of sceneTimes(dir, channel, script, sb, tl)) {
+    const need = 3 * (frames[sc.transition] ?? 10);
+    if (sc.duration < need) problems.push(`scene ${sc.id} lasts ${sc.duration} frames; its transition "${sc.transition}" takes ${frames[sc.transition]}, so the scene needs at least ${need}: choose a quicker transition`);
   }
   const { fps, durationSec } = channel.format;
   const { lead, gap } = channel.pacing;
@@ -642,7 +675,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
 
   /** One frame per scene, taken when everything in it has appeared, tiled into sheets with the scene id on each. */
   frames(id) {
-    const { dir, channel } = load(id);
+    const { dir, channel, project } = load(id);
     const script = read(path.join(dir, "4-script.json"));
     const sb = read(path.join(dir, "6-storyboard.json"));
     const tl = read(path.join(dir, "timeline.json"));
@@ -669,9 +702,19 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), illustrations: [...new Set(JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? [])] };
     });
     spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
-    const sheets = fs.readdirSync(tmp).filter((f) => f.startsWith("sheet_")).sort().map((f) => path.join(tmp, f));
+    // A still of a settled scene cannot show a broken transition, so every scene that arrives with a moving one
+    // (anything but a cut or a fade) is also shown halfway through its arrival.
+    const frames = loadCatalog(ROOT, project.channel).transitionFrames;
+    const transitions = sceneTimes(dir, channel, script, sb, tl).filter((sc) => sc.transition !== "cut" && sc.transition !== "fade");
+    transitions.forEach((sc, i) => {
+      const at = sc.from + Math.floor(frames[sc.transition] / 2);
+      const label = `${sc.id.replace(/[^a-z0-9-]/g, "")} ~ ${sc.transition}`;
+      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", (at / fps).toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, path.join(tmp, `t_${String(i + 1).padStart(3, "0")}.png`)]);
+    });
+    if (transitions.length) spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "t_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "transit_%02d.png")]);
+    const sheets = fs.readdirSync(tmp).filter((f) => f.startsWith("sheet_") || f.startsWith("transit_")).sort((a, b) => (a[0] === b[0] ? a.localeCompare(b) : a.startsWith("sheet_") ? -1 : 1)).map((f) => path.join(tmp, f));
     if (!sheets.length) fail("could not extract frames from the video");
-    return { sheets, scenes };
+    return { sheets, scenes, transitions: transitions.map((sc) => ({ id: sc.id, transition: sc.transition })) };
   },
 
   /**
@@ -683,8 +726,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n▸ ${id}: review`);
     const rounds = [];
     const watch = async () => {
-      const { sheets, scenes } = commands.frames(id);
-      const r = await reviewVideo({ root: ROOT, dir, channel, sheets, scenes });
+      const { sheets, scenes, transitions } = commands.frames(id);
+      const r = await reviewVideo({ root: ROOT, dir, channel, sheets, scenes, transitions });
       rounds.push({ summary: r.summary, scenes: r.scenes });
       const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
       console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
