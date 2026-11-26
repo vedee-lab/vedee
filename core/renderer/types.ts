@@ -101,6 +101,8 @@ export type VideoProps = {
   channel: ChannelConfig;
   /** The project's backdrops and ambience, from its creative direction. */
   stage?: { ambience: string; amount: number; backdrops: Record<string, string> };
+  /** A cover picture: the scenes without captions, chapter label and question pill. */
+  still?: boolean;
 };
 
 /** Illustrations are SVG groups placed by their origin. */

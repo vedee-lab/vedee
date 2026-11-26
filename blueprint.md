@@ -30,7 +30,7 @@ từ khoá
     ├ 9 âm thanh          ├ ba nhánh chạy song song
     └ 10 giọng đọc        ┘
   → 11 dựng video → 12 nghiệm thu → ◆ CỔNG 3 (bạn duyệt video)
-  → video + bài đăng
+  → video + bài đăng + phụ đề .srt + ảnh bìa
 ```
 
 | # | Pha | File ghi ra | Ai làm | Ai nghiệm thu |
@@ -45,8 +45,8 @@ từ khoá
 | 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng 3 |
 | 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
-| 11 | `render` | `out/<id>.mp4` | mã (Remotion) | máy (âm lượng, đỉnh) |
-| 12 | `review` | `review.json` | Đạo diễn | bạn (cổng 3) |
+| 11 | `render` | `out/<id>.mp4`, `.publish.txt`, `.srt` | mã (Remotion) | máy (âm lượng, đỉnh) |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn (kể cả chọn cảnh làm bìa) | bạn (cổng 3) |
 
 ## Tám vai tác nhân
 

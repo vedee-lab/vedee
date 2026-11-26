@@ -54,8 +54,8 @@ plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
 | 8 | `art` | `art/*.svg`, `art/*.png` | **Illustrators**, in parallel batches; then the director looks at a sheet of the results and returns what is not right (at most twice) |
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | **Sound**: one agent writes the music bed's notes and the effects' settings; a synthesiser plays them |
 | 10 | `voice` | `timeline.json`, `media/audio/` | VieNeu TTS, one take per chapter, + caption word timings |
-| 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt` | Video plus post text |
-| 12 | `review` | `review.json` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more. **Gate: you approve the video** |
+| 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt`, `out/<id>.srt` | Video, post text, and a caption file with the phrases the video shows |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more, and picks the scene for the cover (rendered without captions; `vedee cover <id> [scene]` renders another). **Gate: you approve the video** |
 
 The one-page structural summary is [blueprint.md](blueprint.md).
 
@@ -314,6 +314,9 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
 - Rendering is deterministic: the same script, storyboard, timeline, audio, art, channel and core version give
   the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
+- The number of frames rendered at once is fixed at 4 in `remotion.config.ts`: the encoded video differs with it,
+  and Remotion's default (half the machine's CPU threads) would make the same project give a different file on
+  another machine. A render machine needs at least 4 CPU threads.
 
 Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, and the figure scenes
 `stat` (one figure counted up) and `compare` (2–4 bars); channel `vedee` adds `map`; the bún riêu project adds

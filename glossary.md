@@ -83,6 +83,8 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 | **Backdrop** | phông cảnh | Bối cảnh đứng sau chủ thể, cho biết đang ở đâu: dãy phố, bầu trời, hàng cây. Tối đa ba cái, mỗi cái gắn với vài chương, trôi chậm để tạo chiều sâu. `art/backdrop-<tên>.svg`. |
 | **Ambience** | không khí | Chuyển động chậm làm nền sống: `stars`, `fireflies`, `dust`, `embers`, `snow`, `rain`, `mist`, `sunbeams`. |
 | **Parallax** | trôi lệch lớp | Phông cảnh di chuyển chậm hơn chủ thể, tạo cảm giác xa gần. |
+| **Caption file** | file phụ đề | `out/<id>.srt`: các cụm phụ đề đúng như trên hình, kèm thời gian, để tải lên cùng video. |
+| **Cover** | ảnh bìa | `out/<id>.cover.png`: một cảnh do Đạo diễn chọn, chụp lúc mọi thứ đã hiện, bỏ phụ đề, nhãn chương và ô câu hỏi. |
 | **Caption zone** | vùng phụ đề | Dải ngang chứa phụ đề và ô câu hỏi; phông cảnh và không khí tự mờ đi ở đây (luật L-009). |
 | **Emblem** | hình biểu trưng | Hình nhỏ đặt ở dải riêng dưới tiêu đề của cảnh bình chọn, ví dụ bản đồ Việt Nam. Khác với phông cảnh. |
 | **Score** | bản nhạc | Nốt nhạc do tác nhân nhạc sĩ viết (nhịp, thang âm, hợp âm, giai điệu). `music.json`. |
