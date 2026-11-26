@@ -1,3 +1,4 @@
+/* eslint-disable @remotion/non-pure-animation -- "transition" here is storyboard data under test; nothing in this file animates */
 // `npm test`: the machine checks that enforce the channel's laws, each fed cases that must pass and cases that must
 // fail. A check that quietly stops catching its fault would let that fault back into a video, so these run after
 // every change (CLAUDE.md). Run with node's own test runner: node --test.
