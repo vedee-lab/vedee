@@ -128,6 +128,10 @@ export const pop = (frame: number, at: number, dur = 12) =>
     easing: Easing.bezier(0.34, 1.56, 0.64, 1),
   });
 
+/** How far an illustration has been drawn on, from the frame it starts appearing: 0→1 over 24 frames. */
+export const drawIn = (frame: number, at: number) =>
+  interpolate(frame, [at, at + 24], [0, 1], { ...clamp, easing: Easing.bezier(0.45, 0, 0.25, 1) });
+
 /** 0→1 smooth ease-out. */
 export const ease = (frame: number, at: number, dur = 14) =>
   interpolate(frame, [at, at + dur], [0, 1], {

@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useContext } from "react";
+import { evolvePath } from "@remotion/paths";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Chip } from "../chrome";
 import { useMarks } from "../marks";
-import { Art } from "../registry";
+import { Art, DrawContext } from "../registry";
 import { C } from "../theme";
-import { ease, pop, useScene } from "../timing";
+import { drawIn, ease, pop, useScene } from "../timing";
 import { Compare, Stat } from "./data";
 import { Stamp, Svg, Title } from "./parts";
 
@@ -38,7 +39,7 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
       <Svg>
         {sides.map((s) => (
           <g key={s.x} opacity={ease(frame, s.from, 10)}>
-            <Art name={s.art} x={s.x} y={860 + (1 - ease(frame, s.from, 14)) * 60} scale={1.12} />
+            <Art name={s.art} x={s.x} y={860 + (1 - ease(frame, s.from, 14)) * 60} scale={1.12} draw={drawIn(frame, s.from)} />
           </g>
         ))}
       </Svg>
@@ -118,7 +119,7 @@ export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) =>
       <Svg>
         <g opacity={ease(frame, 0, 10)}>
           <ellipse cx={540} cy={1110} rx={300} ry={22} fill="rgba(59,42,29,0.12)" />
-          <Art name={p.art} x={540} y={800} scale={1.5} />
+          <Art name={p.art} x={540} y={800} scale={1.5} draw={drawIn(frame, 0)} />
         </g>
       </Svg>
     </AbsoluteFill>
@@ -152,7 +153,7 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
             <g key={i}>
               <path d={`M${pan.x},${pan.y} L${pan.x - 120},${pan.y + 230} M${pan.x},${pan.y} L${pan.x + 120},${pan.y + 230}`} stroke={C.ink} strokeWidth={4} />
               <ellipse cx={pan.x} cy={pan.y + 232} rx={150} ry={20} fill={C.card} stroke={C.ink} strokeWidth={5} />
-              <Art name={i ? p.right.art : p.left.art} x={pan.x} y={pan.y + 130} scale={0.6} />
+              <Art name={i ? p.right.art : p.left.art} x={pan.x} y={pan.y + 130} scale={0.6} draw={drawIn(frame, 0)} />
             </g>
           ))}
         </g>
@@ -188,12 +189,12 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
       <Svg>
         {p.emblem ? (
           <g opacity={ease(frame, 0, 14)}>
-            <Art name={p.emblem} x={540} y={545} scale={0.42} />
+            <Art name={p.emblem} x={540} y={545} scale={0.42} draw={drawIn(frame, 0)} />
           </g>
         ) : null}
         {sides.map((s, i) => (
           <g key={i} opacity={ease(frame, 6 + i * 5, 10)}>
-            <Art name={s.art} x={s.x} y={y + (1 - ease(frame, 6 + i * 5, 14)) * 60} scale={scale} />
+            <Art name={s.art} x={s.x} y={y + (1 - ease(frame, 6 + i * 5, 14)) * 60} scale={scale} draw={drawIn(frame, 6 + i * 5)} />
           </g>
         ))}
       </Svg>
@@ -230,7 +231,7 @@ export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: st
     <AbsoluteFill>
       <Svg>
         <g opacity={enter}>
-          <Art name={p.art} x={540} y={780 + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={1.5} />
+          <Art name={p.art} x={540} y={780 + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={1.5} draw={drawIn(frame, 0)} />
         </g>
       </Svg>
       {p.callouts.map((c, i) => {
@@ -263,6 +264,7 @@ export const Lineup: React.FC<{
   const mark = useMarks();
   const layout = LINEUP[Math.min(4, Math.max(2, p.items.length))];
   const half = 200 * layout.scale;
+  const drawOn = useContext(DrawContext).on;
   return (
     <AbsoluteFill>
       {p.title ? (
@@ -275,18 +277,20 @@ export const Lineup: React.FC<{
           const [x, y] = layout.at[i];
           const s = pop(frame, cue(it.at, 8 + i * 8));
           const next = layout.at[i + 1];
+          const arrow = next ? `M${x + half * 0.8},${y} L${next[0] - half * 0.8},${y} m-22,-18 l22,18 l-22,18` : "";
           return (
             <g key={i}>
-              {s > 0 ? <Art name={it.art} x={x} y={y} scale={layout.scale * s} /> : null}
+              {s > 0 ? <Art name={it.art} x={x} y={y} scale={layout.scale * s} draw={drawIn(frame, cue(it.at, 8 + i * 8))} /> : null}
               {p.arrows && next && next[1] === y && pop(frame, cue(p.items[i + 1].at, 16 + i * 8)) > 0 ? (
                 <path
-                  d={`M${x + half * 0.8},${y} L${next[0] - half * 0.8},${y} m-22,-18 l22,18 l-22,18`}
+                  d={arrow}
                   fill="none"
                   stroke={C.ink}
                   strokeWidth={7}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  opacity={Math.min(1, pop(frame, cue(p.items[i + 1].at, 16 + i * 8)))}
+                  // Drawn on from tail to head when the direction draws things on; otherwise it pops in.
+                  {...(drawOn ? evolvePath(drawIn(frame, cue(p.items[i + 1].at, 16 + i * 8)), arrow) : { opacity: Math.min(1, pop(frame, cue(p.items[i + 1].at, 16 + i * 8))) })}
                 />
               ) : null}
             </g>

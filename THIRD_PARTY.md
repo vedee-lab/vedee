@@ -24,6 +24,8 @@ Cài bằng `npx remotion add`, cùng phiên bản với Remotion của dự án
 | `@remotion/layout-utils` | đo chữ để co cho vừa khung (`core/renderer/fit.ts`) |
 | `@remotion/rough-notation` | nhấn chữ vẽ tay (`core/renderer/marks.tsx`) |
 | `@remotion/effects` | giấy WebGL (`core/renderer/paper.tsx`) |
+| `@remotion/paths` | nét vẽ hiện dần (`core/renderer/draw.ts`) |
+| `@remotion/captions` | file phụ đề `.srt` (`core/pipeline/captions.mjs`) |
 
 ## Không bao giờ chép vào
 

@@ -1042,7 +1042,10 @@ Fill in:
   between 0 (clean) and 0.15 (rough paper); markRoughness between 0 (ruler-straight) and 3 (scribbled), how the
   hand-drawn rings, underlines and marker strokes on texts should look in this drawing manner; paper, a texture
   laid over the whole frame, kind from ${JSON.stringify(catalog.papers)} and amount between 0 and 0.4 (how strongly it
-  shows; 0.2 to 0.3 reads as paper without dulling the colours). Choose for the mood: calm topics cut and move less.
+  shows; 0.2 to 0.3 reads as paper without dulling the colours); drawOn, whether each illustration is drawn on
+  stroke by stroke as it appears, outlines first and fills after (true suits a hand-drawn, storytelling manner;
+  false keeps illustrations popping in whole, for a crisper, faster feel). Choose for the mood: calm topics cut and
+  move less.
 - acceptance: you are also the one who will accept or return each specialist's work, so say now what you will
   look for, beyond the obvious. For each of storyboard, art, music, sound and video give two to four concrete,
   checkable points that follow from your concept (for example "every illustration has one warm light source").
