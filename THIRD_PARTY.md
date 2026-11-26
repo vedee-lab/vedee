@@ -12,6 +12,18 @@ Mã lấy từ thư viện element (remocn, Remotion Elements) được viết l
 |---|---|---|
 | (chưa có) | | |
 
+Đợt nâng cấp 11/2026 không chép mã nào: sáu chuyển cảnh mới (`core/renderer/vfx.tsx`) và hai cảnh số liệu
+(`core/renderer/scenes/data.tsx`) được viết mới cho khổ 9:16, chỉ lấy ý tưởng từ các thư viện element.
+
+## Gói Remotion chính chủ đang dùng
+
+Cài bằng `npx remotion add`, cùng phiên bản với Remotion của dự án.
+
+| Gói | Dùng cho |
+|---|---|
+| `@remotion/layout-utils` | đo chữ để co cho vừa khung (`core/renderer/fit.ts`) |
+| `@remotion/rough-notation` | nhấn chữ vẽ tay (`core/renderer/marks.tsx`) |
+
 ## Không bao giờ chép vào
 
 Những thành phần sau vẽ bản đồ hay quả địa cầu từ dữ liệu bên ngoài. Chúng có thể thiếu Hoàng Sa, Trường Sa

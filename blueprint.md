@@ -126,6 +126,9 @@ màu quá gần một dự án đã có.
   nhau nhất.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
+- Nền giấy dựng bằng WebGL (`@remotion/effects`: `paper`, `gridlines`) đã thử và bỏ (26/11/2026): máy dựng không
+  mở được WebGL bằng GPU, chỉ chạy bằng CPU (`--gl=swangle`) và dựng chậm hơn 58%, trong khi vân giấy tĩnh và nền
+  của Hoạ sĩ đã làm việc đó. Thử lại khi có máy dựng chạy được `--gl=angle`.
 - Chưa hỗ trợ khổ hình khác 9:16.
 - Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
   `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.
