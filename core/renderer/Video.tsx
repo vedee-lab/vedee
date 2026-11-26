@@ -4,6 +4,7 @@ import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { getScene, getSceneVfx } from "./registry";
 import { MarkContext } from "./marks";
+import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
 import { buildSchedule, ease, SceneContext, type SceneSlot } from "./timing";
@@ -145,6 +146,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
         </Sequence>
       ))}
 
+      <PaperFinish kind={vfx.paper?.kind} amount={vfx.paper?.amount} seed={vfx.paper?.seed} />
       <Grain amount={vfx.grain} />
     </AbsoluteFill>
   );

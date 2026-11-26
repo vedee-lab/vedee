@@ -22,7 +22,11 @@
     "chapterTransition": "wipe",
     "camera": "drift-left",
     "grain": 0.03,
-    "markRoughness": 1.2
+    "markRoughness": 1.2,
+    "paper": {
+      "kind": "paper",
+      "amount": 0.25
+    }
   },
   "music": "(giả lập) chậm",
   "sound": "(giả lập) thuỷ tinh",

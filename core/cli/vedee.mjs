@@ -522,6 +522,8 @@ const commands = {
             motion: d.motion.camera,
             grain: d.motion.grain,
             ...(d.motion.markRoughness === undefined ? {} : { markRoughness: d.motion.markRoughness }),
+            // The paper pattern is seeded from the project id: the same project always gets the same sheet.
+            ...(d.motion.paper ? { paper: { ...d.motion.paper, seed: [...id].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 1000, 7) } } : {}),
           },
         }
       : channel;
@@ -585,7 +587,11 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
     }
     const out = path.join(dir, "out", `${id}.mp4`);
-    const ok = run("npx", ["remotion", "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...flags]);
+    // The paper texture is a WebGL shader. "swangle" runs it on the CPU and works everywhere; on a machine with a
+    // GPU that Chrome can use, VEDEE_GL=angle is faster.
+    const paper = readDirection(dir)?.motion?.paper;
+    const gl = paper && paper.kind !== "none" && !flags.some((f) => f.startsWith("--gl")) ? [`--gl=${process.env.VEDEE_GL ?? "swangle"}`] : [];
+    const ok = run("npx", ["remotion", "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...gl, ...flags]);
     setPhase(dir, "render", ok ? "done" : "failed");
     if (!ok) fail("render failed");
     record(id, "render");

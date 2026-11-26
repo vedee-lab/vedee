@@ -82,6 +82,8 @@ export type ChannelConfig = {
     grain: number;
     /** Roughness of hand-drawn marks, 0 to 3; 1.5 when the direction does not say. */
     markRoughness?: number;
+    /** WebGL paper texture over the whole frame; none when the direction does not say. */
+    paper?: { kind: "none" | "paper" | "crumpled"; amount: number; seed: number };
   };
   audio: {
     /** Music volume while the voice speaks, and in the open stretches without voice. */

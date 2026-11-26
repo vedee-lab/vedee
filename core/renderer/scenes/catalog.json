@@ -594,5 +594,11 @@
     "rain": "thin rain",
     "mist": "slow bands of mist drifting sideways; mornings, mountains, steam",
     "sunbeams": "soft shafts of light from the upper left; daytime, optimism"
-  }
+  },
+  "papers": {
+    "none": "no paper texture; the picture stays clean",
+    "paper": "a quiet paper surface over everything: fine fibres, a few soft folds; handmade, printed, archival",
+    "crumpled": "paper that has been crumpled and smoothed out: many creases and folds; old letters, worn maps, hard times"
+  },
+  "paperShade": "#d6ccb6"
 }
