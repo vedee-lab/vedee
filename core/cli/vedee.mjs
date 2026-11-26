@@ -295,7 +295,7 @@ const check = (id) => {
 
   const research = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(ROOT, project.channel), validateProps));
+  problems.push(...checkStoryboard(sb, script, loadCatalog(ROOT, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null }));
   if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
   const lawsFile = path.join(ROOT, "channels", project.channel, "laws.json");
   if (fs.existsSync(lawsFile)) problems.push(...validateFile("laws", read(lawsFile)));

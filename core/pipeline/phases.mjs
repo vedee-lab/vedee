@@ -65,7 +65,7 @@ const ROLE_CRITERIA = {
   storyboard: ["Every beat's point is visible in its scene without the narration.", "Scene types vary; no three in a row alike.", "On-screen labels are short and none repeats the caption word for word.", "Marks are rare and each one falls on a word the narration is stressing at that moment."],
   art: ["Recognisable at the size it is used.", "Follows the style brief and palette; looks like one set with the others.", "Nothing touches or leaves the edge of its box."],
   sound: ["The music leaves room for a speaking voice: sparse, no high busy lines.", "The music has a recognisable motif and its last bar leads back into the first.", "The effects are short, soft and of one material that fits the music.", "Nothing harsh or louder in character than speech."],
-  video: ["All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.", "Each scene shows what its caption is saying.", "No illustration is repeated for different things, no element is covered by another.", "Every law of the channel holds in every frame."],
+  video: ["All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.", "Every figure on screen is the one the narration says at that moment, written the Vietnamese way.", "Each scene shows what its caption is saying.", "No illustration is repeated for different things, no element is covered by another.", "Every law of the channel holds in every frame."],
 };
 
 /** The acceptance criteria for a role: the standing ones plus what this video's director added. */
@@ -570,6 +570,63 @@ const cueIndex = (lines, at) => {
   return -1;
 };
 
+// ------------------------------------------------------------------ figures on screen (law L-010)
+
+const SCALE = { nghìn: 1e3, ngàn: 1e3, triệu: 1e6, tỷ: 1e9, tỉ: 1e9 };
+
+/**
+ * The numbers in a Vietnamese text, as values: "1.234,5" → 1234.5, "5.000" → 5000, "1,2 triệu" → 1200000,
+ * "70%" and "70 phần trăm" → 70 marked as a percentage. A dot followed by three digits groups thousands;
+ * a comma starts the decimals. Numbers written in words are not read.
+ */
+export const figuresIn = (text) => {
+  const out = [];
+  const re = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(\s*(?:%|phần trăm))?(?:\s*(nghìn|ngàn|triệu|tỷ|tỉ)(?![\p{L}]))?/gu;
+  for (const m of text.normalize("NFC").matchAll(re)) {
+    const value = Number(`${m[1].replace(/\./g, "")}${m[2] ? `.${m[2]}` : ""}`) * (m[4] ? SCALE[m[4]] : 1);
+    out.push({ value, percent: Boolean(m[3]) });
+  }
+  return out;
+};
+
+const sameFigure = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+const atPath = (node, keys) => keys.reduce((n, k) => (n == null ? undefined : n[/^\d+$/.test(k) ? Number(k) : k]), node);
+
+/**
+ * Law L-010 (check "numbers-from-claims"): every figure a scene shows names the claim it comes from; that claim
+ * is one the editor confirmed and one the scene's own beats cite, and the figure (times its scale) appears both
+ * in the claim and in what the scene's narration says. A percentage must be a percentage in both.
+ */
+const checkFigures = (sc, entry, sceneBeats, claims) => {
+  const problems = [];
+  if (!entry?.figures) return problems;
+  const scale = SCALE[sc.props?.scale] ?? 1;
+  const percent = sc.props?.unit === "%";
+  const said = sceneBeats.map((b) => b.text).join(" ");
+  const cited = new Set(sceneBeats.flatMap((b) => b.claimIds ?? []));
+  for (const [figurePath, claimPath] of Object.entries(entry.figures)) {
+    // "bars[].value" → one figure per item of bars.
+    const [list, rest] = figurePath.split("[].");
+    const items = rest ? (atPath(sc.props, list.split(".")) ?? []).map((_, i) => i) : [null];
+    for (const i of items) {
+      const at = (pathText) => (i === null ? pathText : pathText.replace("[]", `.${i}`)).split(".");
+      const value = atPath(sc.props, at(figurePath));
+      if (typeof value !== "number" || (figurePath === "from" && value === 0)) continue;
+      const where = `scene ${sc.id}: figure ${(i === null ? figurePath : figurePath.replace("[]", `.${i}`))} = ${value}${sc.props.scale ? ` ${sc.props.scale}` : ""}${sc.props.unit ? ` ${sc.props.unit}` : ""}`;
+      const id = atPath(sc.props, at(claimPath));
+      const claim = claims?.find((c) => c.id === id);
+      const needed = value * scale;
+      const found = (text) => figuresIn(text).some((f) => sameFigure(f.value, needed) && (!percent || f.percent));
+      if (!claims) problems.push(`${where}: this project has no confirmed research, so it cannot show figures [law L-010]`);
+      else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-010]`);
+      else if (!cited.has(id)) problems.push(`${where}: claim ${id} is not cited by the beats of this scene (${[...cited].join(", ") || "none"}) [law L-010]`);
+      else if (!found(claim.text)) problems.push(`${where}: that figure is not in claim ${id} ("${claim.text}") [law L-010]`);
+      else if (!found(said)) problems.push(`${where}: that figure is not said in this scene's narration [law L-010]`);
+    }
+  }
+  return problems;
+};
+
 const MARKS_PER_SCENE = 2;
 const MARKS_PER_VIDEO = 6;
 
@@ -618,11 +675,12 @@ const checkMarks = (sc, texts, catalog) => {
  * catalog are a project's own scenes; only their beats and cues are checked.
  * @param {object} o
  * @param {Set<string>|null} o.knownArt  when given, every art reference must be in it
+ * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null } = {}) {
   const problems = [];
   const beat = new Map();
-  for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text });
+  for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
   const ids = new Set();
   const used = [];
   for (const sc of sb.scenes) {
@@ -646,6 +704,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (e.at && !hasCue(texts, e.at)) problems.push(`scene ${sc.id}: effect cue "${e.at}" is not a phrase in the text of its beats`);
     }
     problems.push(...checkMarks(sc, texts, catalog));
+    problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
@@ -715,13 +774,21 @@ export async function storyboard({ root, dir, channel, validateProps, notes = []
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
   // every time; the art phase decides what is already drawn in the current style and what must be redrawn.
   const existingArt = { ...catalog.art };
+  // The facts the narration rests on, by id: figures shown on screen may come only from these (law L-010).
+  const claims = hasArtifact(dir, "research") ? usableClaimsOf(dir) : null;
+  const cited = new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds ?? [])));
+  const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text }));
 
   const previous = notes.length && fs.existsSync(path.join(dir, "6-storyboard.json")) ? read(path.join(dir, "6-storyboard.json")) : null;
   const base = `${workOrder(dir, "storyboard", { deliverable: "the storyboard for the whole video, and the list of illustrations it needs", purpose: "it decides what the viewer sees while each sentence is spoken" })}
 ${previous ? `The director reviewed the finished video and returned these scenes. Change what the notes ask for and leave the other scenes as they are (keep their ids, types and illustration names):\n${notes.map((n) => `- ${n}`).join("\n")}\n\nThe storyboard that was reviewed:\n${JSON.stringify(previous, null, 2)}\n\nThe illustrations it used (list every one you still use in newArt, with its description unchanged unless a note asks for a change):\n${JSON.stringify(read(path.join(dir, "6-art-brief.json")).art, null, 2)}\n\n` : ""}Turn this narration script into a storyboard: decide, scene by scene, what is on screen while each beat is spoken.
 
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
-${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual })) })), null, 2)}
+${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
+
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text:
+${JSON.stringify(facts, null, 2)}
+` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes."}
 
 ${readDirection(dir) ? `The art director's concept for this video, which your staging and your illustration requests should serve:
 ${readDirection(dir).concept}
@@ -797,7 +864,7 @@ How to build it:
     for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be kebab-case ASCII`);
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
-    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true })] };
+    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims })] };
   };
 
   let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });

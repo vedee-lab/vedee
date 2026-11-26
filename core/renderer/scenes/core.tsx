@@ -5,6 +5,7 @@ import { useMarks } from "../marks";
 import { Art } from "../registry";
 import { C } from "../theme";
 import { ease, pop, useScene } from "../timing";
+import { Compare, Stat } from "./data";
 import { Stamp, Svg, Title } from "./parts";
 
 // Scenes every channel gets. They know nothing about any topic: illustrations come in by name.
@@ -312,4 +313,6 @@ export const coreScenes = {
   poll: Poll,
   callouts: Callouts,
   lineup: Lineup,
+  stat: Stat,
+  compare: Compare,
 };

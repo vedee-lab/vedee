@@ -309,8 +309,15 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
 
-Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`; channel `vedee` adds `map`;
-the bún riêu project adds `bowl` and `steps`.
+Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, and the figure scenes
+`stat` (one figure counted up) and `compare` (2–4 bars); channel `vedee` adds `map`; the bún riêu project adds
+`bowl` and `steps`.
+
+Figures on screen are held to law L-010 (check `numbers-from-claims`): the catalog lists, under `figures`, each
+number property of a scene and the property naming the claim it comes from. The claim must be one the editor
+confirmed and one the scene's beats cite, and the number (times its `scale`: nghìn, triệu, tỷ) must appear in
+that claim and in the scene's narration, read the Vietnamese way ("1.234,5", "1,2 triệu", "70%"). Figures are
+written `vi-VN`; a bare year is written as it is and not counted.
 
 `core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates

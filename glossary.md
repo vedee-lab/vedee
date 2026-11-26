@@ -122,7 +122,8 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Highlights** | từ nhấn | Từ trong `text` được tô nổi trên phụ đề. |
 | **Breath** | quãng nghỉ | Khoảng nghỉ sau beat: `none`, `short`, `long`. |
 | **Scene** | cảnh | Một khung hình giữ qua một hoặc vài beat liên tiếp của cùng chương. |
-| **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`. |
+| **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`, và hai cảnh số liệu `stat`, `compare`. |
+| **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-010). |
 | **Props** | tham số | Dữ liệu điền vào một kiểu cảnh. |
 | **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. `catalog.json`. |
 | **Cue** | mốc theo lời | Cụm từ trong `text`; chi tiết gắn cue sẽ xuất hiện đúng lúc cụm từ đó được đọc. Thuộc tính `at`. |

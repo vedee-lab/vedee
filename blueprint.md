@@ -17,7 +17,7 @@ quy tắc làm việc cho các phiên sau ở `CLAUDE.md`.
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
 | Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 4 phép xử lý |
-| Luật ghi nhớ | 9 | `channels/vedee/laws.json` |
+| Luật ghi nhớ | 10 | `channels/vedee/laws.json` |
 
 ## Luồng
 
@@ -122,7 +122,8 @@ màu quá gần một dự án đã có.
 
 ## Chưa có
 
-- Bố cục cảnh vẫn chọn từ 8 mẫu; đây là chỗ các video còn giống nhau nhất.
+- Bố cục cảnh vẫn chọn từ 10 mẫu (thêm hai cảnh số liệu `stat`, `compare`); đây vẫn là chỗ các video còn giống
+  nhau nhất.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
 - Chưa hỗ trợ khổ hình khác 9:16.
