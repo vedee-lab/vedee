@@ -554,6 +554,7 @@ const commands = {
             motion: d.motion.camera,
             grain: d.motion.grain,
             ...(d.motion.markRoughness === undefined ? {} : { markRoughness: d.motion.markRoughness }),
+            ...(d.motion.drawOn === undefined ? {} : { drawOn: d.motion.drawOn }),
             // The paper pattern is seeded from the project id: the same project always gets the same sheet.
             ...(d.motion.paper ? { paper: { ...d.motion.paper, seed: [...id].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 1000, 7) } } : {}),
           },

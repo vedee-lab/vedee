@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
-import { getScene, getSceneVfx } from "./registry";
+import { DrawContext, getScene, getSceneVfx } from "./registry";
 import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
@@ -76,6 +76,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
   if (!fontReady) return null;
   const { vfx, audio } = channel;
   const marks = { roughness: vfx.markRoughness ?? 1.5 };
+  const drawing = { on: vfx.drawOn === true };
   // Scenes in playing order, each with the transition it arrives with.
   const scenes = chapters.flatMap((ch, ci) =>
     ch.scenes.map((slot, si) => {
@@ -105,14 +106,16 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
         return (
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
             <MarkContext.Provider value={marks}>
-              <SceneVisual
-                slot={slot}
-                transition={arrival}
-                motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
-                chapterId={chapterId}
-                stage={stage}
-                leave={leave}
-              />
+              <DrawContext.Provider value={drawing}>
+                <SceneVisual
+                  slot={slot}
+                  transition={arrival}
+                  motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
+                  chapterId={chapterId}
+                  stage={stage}
+                  leave={leave}
+                />
+              </DrawContext.Provider>
             </MarkContext.Provider>
           </Sequence>
         );

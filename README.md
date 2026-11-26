@@ -297,6 +297,12 @@ phase can use them:
   `--gl=${VEDEE_GL:-swangle}`. `swangle` runs on the CPU and works on any machine, but renders about 58% slower;
   on a machine whose GPU Chrome can use, set `VEDEE_GL=angle`.
 
+- **Drawing on**: with the direction's `motion.drawOn`, each illustration is drawn as it appears: its outlines
+  traced one after another with `evolvePath` (`@remotion/paths`), back to front in the order of the SVG, each
+  shape's fill coming in once its outline is half drawn (`core/renderer/draw.ts`); lineup arrows are traced from
+  tail to head. Only an illustrator's SVG art is drawn on. Code-drawn art, the channel's map above all, always
+  shows whole, so the country is never seen without its archipelagos (L-001), not even for a frame.
+
 Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
 stay identical.
 

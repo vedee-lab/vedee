@@ -256,6 +256,9 @@
               "type": "number"
             }
           }
+        },
+        "drawOn": {
+          "type": "boolean"
         }
       }
     }

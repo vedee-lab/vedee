@@ -26,7 +26,8 @@
     "paper": {
       "kind": "paper",
       "amount": 0.25
-    }
+    },
+    "drawOn": true
   },
   "music": "(giả lập) chậm",
   "sound": "(giả lập) thuỷ tinh",

@@ -82,6 +82,8 @@ export type ChannelConfig = {
     grain: number;
     /** Roughness of hand-drawn marks, 0 to 3; 1.5 when the direction does not say. */
     markRoughness?: number;
+    /** Illustrations are drawn on, stroke by stroke, as they appear; off when the direction does not say. */
+    drawOn?: boolean;
     /** WebGL paper texture over the whole frame; none when the direction does not say. */
     paper?: { kind: "none" | "paper" | "crumpled"; amount: number; seed: number };
   };
@@ -106,7 +108,7 @@ export type VideoProps = {
 };
 
 /** Illustrations are SVG groups placed by their origin. */
-export type ArtComponent = React.FC<{ x: number; y: number; scale?: number }>;
+export type ArtComponent = React.FC<{ x: number; y: number; scale?: number; draw?: number }>;
 
 /** What a channel or a project may plug into the renderer. */
 export type Extension = {

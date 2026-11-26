@@ -93,7 +93,8 @@
         "camera",
         "grain",
         "markRoughness",
-        "paper"
+        "paper",
+        "drawOn"
       ],
       "properties": {
         "sceneTransition": {
@@ -130,6 +131,9 @@
               "type": "number"
             }
           }
+        },
+        "drawOn": {
+          "type": "boolean"
         }
       }
     },

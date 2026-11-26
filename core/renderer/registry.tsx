@@ -1,5 +1,6 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { continueRender, delayRender } from "remotion";
+import { prepareDrawing } from "./draw";
 import { C } from "./theme";
 import type { ArtComponent, Extension } from "./types";
 
@@ -37,8 +38,11 @@ export const getScene = (type: string, sceneId: string) => {
   return Scene;
 };
 
-/** Draw a registered illustration by name. */
-export const Art: React.FC<{ name: string; x: number; y: number; scale?: number }> = ({ name, ...rest }) => {
+/**
+ * Draw a registered illustration by name. `draw` (0 to 1) is how far it has been drawn on, when the direction
+ * asks for that; only illustrators' SVG art is drawn on, code-drawn art (such as the map) always shows whole.
+ */
+export const Art: React.FC<{ name: string; x: number; y: number; scale?: number; draw?: number }> = ({ name, ...rest }) => {
   const Comp = art[name];
   if (!Comp) throw new Error(`Unknown art "${name}". Known: ${Object.keys(art).join(", ")}`);
   return <Comp {...rest} />;
@@ -91,10 +95,26 @@ export const registerSvgArt = (svgs: SvgArt) => {
       continue;
     }
     projectArt.add(name);
-    art[name] = ({ x, y, scale = 1 }) => (
-      <g transform={`translate(${x} ${y}) scale(${scale})`}>
-        <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: inner }} />
-      </g>
-    );
+    art[name] = ({ x, y, scale = 1, draw }) => <SvgArtView name={name} viewBox={viewBox} inner={inner} x={x} y={y} scale={scale} draw={draw} />;
   }
+};
+
+/** Whether illustrations are drawn on as they appear (the direction's motion.drawOn). */
+export const DrawContext = createContext({ on: false });
+
+// One prepared drawing per illustration, made the first time it is drawn on.
+const drawings = new Map<string, (progress: number) => string>();
+
+const SvgArtView: React.FC<{ name: string; viewBox: string; inner: string; x: number; y: number; scale: number; draw?: number }> = ({ name, viewBox, inner, x, y, scale, draw }) => {
+  const { on } = useContext(DrawContext);
+  let markup = inner;
+  if (on && draw !== undefined && draw < 1) {
+    if (!drawings.has(name)) drawings.set(name, prepareDrawing(inner));
+    markup = drawings.get(name)!(draw);
+  }
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: markup }} />
+    </g>
+  );
 };
