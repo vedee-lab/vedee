@@ -36,8 +36,9 @@
   "scripts": {
     "vedee": "node core/cli/vedee.mjs",
     "lint": "eslint core channels projects && tsc",
-    "upgrade": "remotion upgrade",
-    "test:render": "node core/tests/render-determinism.mjs"
+    "test": "node --test \"core/tests/**/*.test.mjs\"",
+    "test:render": "node core/tests/render-determinism.mjs",
+    "upgrade": "remotion upgrade"
   },
   "allowScripts": {
     "esbuild": false

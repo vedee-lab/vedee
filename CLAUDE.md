@@ -39,7 +39,9 @@ outline, and do not let an illustrator agent draw a map (L-002).
 - The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
 - User-facing text and field values are Vietnamese; code, comments and prompts are English.
-- After a change, `npx tsc && npx eslint core channels projects`, then `vedee check <project>` for each project.
+- After a change, `npx tsc && npx eslint core channels projects`, `npm test`, then `vedee check <project>` for each
+  project. `npm test` (`core/tests/checks.test.mjs`) feeds every law's machine check cases that must pass and
+  cases that must fail; when you add or change a check, add its cases there in the same change.
 - GSAP lives only in `core/renderer/gsap/` (eslint enforces it). After changing anything there, or upgrading
   `remotion`, `@remotion/gsap` or `gsap`, run `npm run test:render`: Remotion does not officially support GSAP
   plugins, and that test proves everything GSAP animates still renders identically and still moves.
