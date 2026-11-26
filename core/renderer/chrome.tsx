@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
+import { fitLines, fitOneLine } from "./fit";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene, type SWord } from "./timing";
 
@@ -12,8 +13,12 @@ export const Chip: React.FC<{
   rotate?: number;
   size?: number;
   tone?: "paper" | "red" | "green" | "ink";
-}> = ({ x, y, p, children, rotate = 0, size = 40, tone = "paper" }) => {
+  /** Widest the chip may be, padding and border included: its column in a scene that has columns. */
+  maxWidth?: number;
+}> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968 }) => {
   if (p <= 0) return null;
+  // One line, never wider than its column nor than the frame minus its side margins (968).
+  const size = typeof children === "string" ? fitOneLine(children, wanted, Math.min(maxWidth, 968) - wanted - 8, 600) : wanted;
   // Keep the whole chip inside the side margins, whatever position a scene asked for. The width is an
   // estimate from the text (a chip cannot be measured before it is drawn), on the generous side.
   const half = Math.min(460, (String(children).length * size * 0.58 + size * 1.2) / 2);
@@ -167,6 +172,8 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off" }> = ({ mod
   }
   if (idx < 0 || mode === "off") return null;
   const chunk = chunks[idx];
+  // Two lines at most in the 900-wide caption band; a phrase that needs more is set smaller.
+  const size = fitLines(chunk.map((w) => w.w).join(" "), 62, 900, 2, 700);
   return (
     <div
       style={{
@@ -183,7 +190,7 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off" }> = ({ mod
       <div
         style={{
           fontFamily,
-          fontSize: 62,
+          fontSize: size,
           fontWeight: 700,
           lineHeight: 1.25,
           textAlign: "center",

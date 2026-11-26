@@ -8,8 +8,10 @@ import { Stamp, Svg, Title } from "./parts";
 
 // Scenes every channel gets. They know nothing about any topic: illustrations come in by name.
 
-
 type SideSpec = { tag?: string; art: string; note?: string; label?: string; at?: string };
+
+// Widest a label may be when the frame is split into 2 or 3 columns, leaving a gap between neighbours.
+const COLUMN = { 2: 480, 3: 320 } as const;
 
 export const Versus: React.FC<{ title: string; subtitle: string; tagline: string; left: SideSpec; right: SideSpec }> = (p) => {
   const frame = useCurrentFrame();
@@ -39,10 +41,10 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
       </Svg>
       {sides.map((s, i) => (
         <React.Fragment key={s.x}>
-          <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2}>
+          <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2} maxWidth={COLUMN[2]}>
             {s.tag}
           </Chip>
-          <Chip x={s.x} y={1130} p={pop(frame, cue(s.at))} tone={i ? "red" : "green"} size={42}>
+          <Chip x={s.x} y={1130} p={pop(frame, cue(s.at))} tone={i ? "red" : "green"} size={42} maxWidth={COLUMN[2]}>
             {s.note}
           </Chip>
         </React.Fragment>
@@ -149,10 +151,10 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
           ))}
         </g>
       </Svg>
-      <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={44} rotate={-2}>
+      <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={44} rotate={-2} maxWidth={COLUMN[2]}>
         {p.left.note}
       </Chip>
-      <Chip x={830} y={1020} p={pop(frame, cue(p.right.at))} tone="red" size={44} rotate={2}>
+      <Chip x={830} y={1020} p={pop(frame, cue(p.right.at))} tone="red" size={44} rotate={2} maxWidth={COLUMN[2]}>
         {p.right.note}
       </Chip>
     </AbsoluteFill>
@@ -192,7 +194,7 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
         const a = cue(s.at);
         const pulse = 1 + 0.07 * Math.sin(Math.max(0, frame - a) / 4) * (frame >= a ? 1 : 0);
         return (
-          <Chip key={i} x={s.x} y={y + 200 * scale + 52} p={pop(frame, 14 + i * 4) * pulse} tone={s.tone} size={46}>
+          <Chip key={i} x={s.x} y={y + 200 * scale + 52} p={pop(frame, 14 + i * 4) * pulse} tone={s.tone} size={46} maxWidth={COLUMN[2]}>
             {s.label}
           </Chip>
         );
@@ -285,7 +287,7 @@ export const Lineup: React.FC<{
       {p.items.slice(0, 4).map((it, i) => {
         const [x, y] = layout.at[i];
         return (
-          <Chip key={i} x={x} y={y + half + 46} p={pop(frame, cue(it.at, 8 + i * 8) + 3)} size={p.items.length === 3 ? 34 : 40}>
+          <Chip key={i} x={x} y={y + half + 46} p={pop(frame, cue(it.at, 8 + i * 8) + 3)} size={p.items.length === 3 ? 34 : 40} maxWidth={COLUMN[p.items.length === 3 ? 3 : 2]}>
             {it.label}
           </Chip>
         );

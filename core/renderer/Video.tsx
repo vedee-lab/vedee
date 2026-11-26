@@ -6,6 +6,7 @@ import { getScene, getSceneVfx } from "./registry";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
 import { buildSchedule, ease, SceneContext, type SceneSlot } from "./timing";
+import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
 import { Effects, Grain, motionStyle, MOTIONS, resolveEffects, shakeOffset, TRANSITION_FRAMES, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
@@ -56,10 +57,12 @@ const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number 
 
 export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline, channel, stage }) => {
   const frame = useCurrentFrame();
+  const fontReady = useFontReady();
   const { chapters, durationInFrames } = useMemo(
     () => buildSchedule(script, storyboard, timeline, channel.format.fps, channel.pacing),
     [script, storyboard, timeline, channel],
   );
+  if (!fontReady) return null;
   const { vfx, audio } = channel;
   // Scenes in playing order, each with the transition and camera move it resolves to.
   const scenes = chapters.flatMap((ch, ci) =>
