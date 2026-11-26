@@ -78,6 +78,34 @@
                 }
               }
             }
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target",
+                "style"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string"
+                },
+                "style": {
+                  "enum": [
+                    "circle",
+                    "underline",
+                    "highlight",
+                    "strike",
+                    "box"
+                  ]
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }

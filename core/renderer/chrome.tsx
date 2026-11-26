@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLines, fitOneLine } from "./fit";
+import { Marked, type Mark } from "./marks";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene, type SWord } from "./timing";
 
@@ -15,7 +16,9 @@ export const Chip: React.FC<{
   tone?: "paper" | "red" | "green" | "ink";
   /** Widest the chip may be, padding and border included: its column in a scene that has columns. */
   maxWidth?: number;
-}> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968 }) => {
+  /** A hand-drawn mark on the text. */
+  mark?: Mark;
+}> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968, mark }) => {
   if (p <= 0) return null;
   // One line, never wider than its column nor than the frame minus its side margins (968).
   const size = typeof children === "string" ? fitOneLine(children, wanted, Math.min(maxWidth, 968) - wanted - 8, 600) : wanted;
@@ -47,7 +50,9 @@ export const Chip: React.FC<{
         whiteSpace: "nowrap",
       }}
     >
-      {children}
+      <Marked mark={mark} size={size} stroke={tone === "paper" ? C.red : C.ink}>
+        {children}
+      </Marked>
     </div>
   );
 };

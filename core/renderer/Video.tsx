@@ -3,6 +3,7 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { getScene, getSceneVfx } from "./registry";
+import { MarkContext } from "./marks";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
 import { buildSchedule, ease, SceneContext, type SceneSlot } from "./timing";
@@ -64,6 +65,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
   );
   if (!fontReady) return null;
   const { vfx, audio } = channel;
+  const marks = { roughness: vfx.markRoughness ?? 1.5 };
   // Scenes in playing order, each with the transition and camera move it resolves to.
   const scenes = chapters.flatMap((ch, ci) =>
     ch.scenes.map((slot, si) => ({ slot, first: ci === 0 && si === 0, opensChapter: si === 0, chapterId: ch.spec.id })),
@@ -86,13 +88,15 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
         const motion = slot.spec.motion ?? (vfx.motion === "auto" ? (n % 2 ? "pull-out" : "push-in") : vfx.motion);
         return (
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + TRANSITION_FRAMES} name={slot.spec.id}>
-            <SceneVisual
-              slot={slot}
-              transition={oneOf(TRANSITIONS, transition, "transition", slot.spec.id)}
-              motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
-              chapterId={chapterId}
-              stage={stage}
-            />
+            <MarkContext.Provider value={marks}>
+              <SceneVisual
+                slot={slot}
+                transition={oneOf(TRANSITIONS, transition, "transition", slot.spec.id)}
+                motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
+                chapterId={chapterId}
+                stage={stage}
+              />
+            </MarkContext.Provider>
           </Sequence>
         );
       })}

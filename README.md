@@ -266,7 +266,8 @@ a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names ar
 
 ## Picture effects
 
-Three layers, all in `core/renderer/vfx.tsx` and listed in the scene catalog so the storyboard phase can use them:
+Layers in `core/renderer/vfx.tsx` and `core/renderer/marks.tsx`, listed in the scene catalog so the storyboard
+phase can use them:
 
 - **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. The outgoing scene stays
   under the incoming one for 10 frames. Defaults in `channel.json` (`vfx.transition.scene` / `.chapter`); a
@@ -276,9 +277,17 @@ Three layers, all in `core/renderer/vfx.tsx` and listed in the scene catalog so 
 - **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with
   types `steam`, `sparkle`, `burst`, `spotlight`, `shake` and targets `center`, `left`, `right`, `top`.
   A scene type can have an automatic one (a stamp landing shakes the frame).
+- **Marks** on a text, drawn by hand as a phrase is spoken (`@remotion/rough-notation`):
+  `"marks": [{ "target": "chips.0.text", "style": "highlight", "at": "di sản" }]` with styles `circle`,
+  `underline`, `highlight`, `strike`, `box`. Each scene type lists in the catalog which of its texts can be
+  marked and what kind of text each is; a kind allows only the styles that read well on it (no box on a chip,
+  which is a box already). `vedee check` (check `marks`) enforces that, a cue spoken after the text appears,
+  and at most 2 marks a scene and 6 a video. The direction sets how rough the strokes are
+  (`motion.markRoughness`) and checks that ink stays readable on a highlight.
 - **Finish**: still paper grain over everything (`vfx.grain`, 0 to turn off).
 
-Anything random (sparkle positions, confetti) is seeded from the scene id, so renders stay identical.
+Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
+stay identical.
 
 ## Reproducibility
 

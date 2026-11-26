@@ -21,7 +21,8 @@
     "sceneTransition": "zoom",
     "chapterTransition": "wipe",
     "camera": "drift-left",
-    "grain": 0.03
+    "grain": 0.03,
+    "markRoughness": 1.2
   },
   "music": "(giả lập) chậm",
   "sound": "(giả lập) thuỷ tinh",

@@ -20,7 +20,8 @@
           "sfx",
           "transition",
           "motion",
-          "effects"
+          "effects",
+          "marks"
         ],
         "properties": {
           "id": {
@@ -79,6 +80,35 @@
                 },
                 "target": {
                   "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target",
+                "style",
+                "at"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string"
+                },
+                "style": {
+                  "enum": [
+                    "circle",
+                    "underline",
+                    "highlight",
+                    "strike",
+                    "box"
+                  ]
                 },
                 "at": {
                   "type": "string"

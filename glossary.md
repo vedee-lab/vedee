@@ -153,7 +153,8 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Camera shake** | rung | Rung ngắn khi có va chạm, ví dụ con dấu đóng xuống. |
 | **Overlay effect** | hiệu ứng phủ | Hiệu ứng đặt lên trên cảnh theo cue: `steam`, `sparkle`, `burst`, `spotlight`, `shake`. |
 | **Target** | điểm đặt | Vị trí của hiệu ứng phủ: `center`, `left`, `right`, `top`. |
-| **VFX** | hiệu ứng hình | Gọi chung transition, camera move và overlay effect. |
+| **Mark** | nhấn chữ | Nét vẽ tay lên một chữ trong cảnh, vẽ ra khi lời đọc tới mốc: `circle` (khoanh tròn), `underline` (gạch dưới), `highlight` (tô bút dạ), `strike` (gạch bỏ), `box` (đóng khung). Trường `marks` của cảnh. |
+| **VFX** | hiệu ứng hình | Gọi chung transition, camera move, overlay effect và mark. |
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung, hiện là vân giấy. |
 | **Safe area** | vùng an toàn | Vùng không bị giao diện của nền tảng che; nội dung chính phải nằm trong đó. |
 

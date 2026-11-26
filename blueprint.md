@@ -16,7 +16,7 @@ quy tắc làm việc cho các phiên sau ở `CLAUDE.md`.
 | Cổng duyệt của người | 3 | Góc kể, kịch bản, video |
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
-| Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 3 phép xử lý |
+| Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 4 phép xử lý |
 | Luật ghi nhớ | 9 | `channels/vedee/laws.json` |
 
 ## Luồng
@@ -95,7 +95,8 @@ Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → đ�
 | 9 | Nhạc nền | cả video | Đạo diễn | Âm thanh |
 | 10 | Tiếng động | theo mốc | Đạo diễn | Âm thanh |
 
-Ba phép xử lý áp lên lớp 4, không phải lớp riêng: chuyển cảnh, chuyển động máy quay, hiệu ứng phủ.
+Bốn phép xử lý áp lên lớp 4, không phải lớp riêng: chuyển cảnh, chuyển động máy quay, hiệu ứng phủ, nhấn
+chữ. Dựng cảnh chọn chữ nào được nhấn và nhấn kiểu gì; Đạo diễn chọn độ thô của nét.
 
 ## Cấu trúc chung, sáng tạo riêng
 

@@ -91,7 +91,8 @@
         "sceneTransition",
         "chapterTransition",
         "camera",
-        "grain"
+        "grain",
+        "markRoughness"
       ],
       "properties": {
         "sceneTransition": {
@@ -104,6 +105,9 @@
           "type": "string"
         },
         "grain": {
+          "type": "number"
+        },
+        "markRoughness": {
           "type": "number"
         }
       }

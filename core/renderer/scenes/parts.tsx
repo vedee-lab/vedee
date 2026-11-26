@@ -1,6 +1,7 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLongestWord, fitOneLine } from "../fit";
+import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { ease } from "../timing";
 
@@ -10,16 +11,18 @@ export const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </svg>
 );
 
-export const Title: React.FC<{ y: number; size: number; p: number; color?: string; children: React.ReactNode; weight?: number }> = ({
+export const Title: React.FC<{ y: number; size: number; p: number; color?: string; children: React.ReactNode; weight?: number; mark?: Mark }> = ({
   y,
   size: wanted,
   p,
   color = C.red,
   weight = 800,
   children,
+  mark,
 }) => {
-  // A title may wrap, but no single word may be wider than the 960-wide line.
-  const size = typeof children === "string" ? fitLongestWord(children, wanted, 960, weight) : wanted;
+  // A title may wrap, but no single word may be wider than the 960-wide line. A marked title is one line (the
+  // mark is drawn around one box), so all of it has to fit, with room left for the mark.
+  const size = typeof children !== "string" ? wanted : mark ? fitOneLine(children, wanted, roomForMark(960, wanted), weight) : fitLongestWord(children, wanted, 960, weight);
   return (
     <div
       style={{
@@ -37,19 +40,22 @@ export const Title: React.FC<{ y: number; size: number; p: number; color?: strin
         scale: 0.8 + 0.2 * p,
       }}
     >
-      {children}
+      <Marked mark={mark} size={size} stroke={C.red}>
+        {children}
+      </Marked>
     </div>
   );
 };
 
 /** Red rubber-stamp word that slams in. */
-export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number }> = ({ x, y, word, at, size: wanted = 150 }) => {
+export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number; mark?: Mark }> = ({ x, y, word, at, size: wanted = 150, mark }) => {
   const frame = useCurrentFrame();
   // One line, inside its card: a longer word is set smaller instead of wrapping.
   // Measured as well, because wide letters can still overflow: the word, its padding (0.56 × size) and its
   // border (20) stay inside the 780-wide card.
   const guess = Math.min(wanted, Math.floor(1080 / Math.max(word.length, 1)));
-  const size = fitOneLine(word, guess, 780 - 40 - 20 - guess * 0.56, 800, "4px");
+  // A marked stamp leaves room for the mark inside the card as well.
+  const size = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px");
   if (frame < at) return null;
   const p = ease(frame, at, 9);
   return (
@@ -75,7 +81,9 @@ export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; s
         background: `${C.card}D1`,
       }}
     >
-      {word}
+      <Marked mark={mark} size={size} stroke={C.ink}>
+        {word}
+      </Marked>
     </div>
   );
 };

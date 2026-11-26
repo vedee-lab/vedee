@@ -37,6 +37,8 @@ export type SceneSpec = {
   transition?: string;
   /** Slow camera move across the scene; default comes from the channel. */
   motion?: string;
+  /** Hand-drawn marks on the scene's texts, each drawn when its cue is spoken. */
+  marks?: { target: string; style: "circle" | "underline" | "highlight" | "strike" | "box"; at?: string }[];
   /** Overlay effects for special moments (steam, sparkle, burst, spotlight, shake). */
   effects?: { type: string; target?: string; at?: string }[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,6 +80,8 @@ export type ChannelConfig = {
     motion: string;
     /** Paper grain strength, 0 to about 0.15. */
     grain: number;
+    /** Roughness of hand-drawn marks, 0 to 3; 1.5 when the direction does not say. */
+    markRoughness?: number;
   };
   audio: {
     /** Music volume while the voice speaks, and in the open stretches without voice. */

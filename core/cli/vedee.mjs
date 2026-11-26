@@ -484,7 +484,12 @@ const commands = {
       ? {
           ...channel,
           theme: { ...channel.theme, colors: { ...channel.theme.colors, ...d.palette } },
-          vfx: { transition: { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition }, motion: d.motion.camera, grain: d.motion.grain },
+          vfx: {
+            transition: { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition },
+            motion: d.motion.camera,
+            grain: d.motion.grain,
+            ...(d.motion.markRoughness === undefined ? {} : { markRoughness: d.motion.markRoughness }),
+          },
         }
       : channel;
     write(path.join(dir, `${id}.channel.json`), effective);
