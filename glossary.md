@@ -82,7 +82,7 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 | **Stage** | sân khấu | Toàn bộ những gì nằm sau các cảnh, gồm bốn tầng: màu nền, chất liệu, phông cảnh, không khí. `core/renderer/stage.tsx`. |
 | **Background** | nền | Lớp dưới cùng của cả video: màu nền (base) và chất liệu (texture). Không đổi suốt video. |
 | **Background tile** | ô hoạ tiết nền | Hình lặp làm chất liệu nền, vẽ riêng cho từng video. `art/background-tile.svg`. |
-| **Backdrop** | phông cảnh | Bối cảnh đứng sau chủ thể, cho biết đang ở đâu: dãy phố, bầu trời, hàng cây. Tối đa ba cái, mỗi cái gắn với vài chương, trôi chậm để tạo chiều sâu. `art/backdrop-<tên>.svg`. |
+| **Backdrop** | phông cảnh | Bối cảnh đứng sau chủ thể, cho biết đang ở đâu: dãy phố, bầu trời, hàng cây. Tối đa ba cái, mỗi cái gắn với vài chương, trôi chậm để tạo chiều sâu. `art/backdrop-<name>.svg`. |
 | **Ambience** | không khí | Chuyển động chậm làm nền sống: `stars`, `fireflies`, `dust`, `embers`, `snow`, `rain`, `mist`, `sunbeams`. |
 | **Parallax** | trôi lệch lớp | Phông cảnh di chuyển chậm hơn chủ thể, tạo cảm giác xa gần. |
 | **Caption file** | file phụ đề | `out/<id>.srt`: các cụm phụ đề đúng như trên hình, kèm thời gian, để tải lên cùng video. |
@@ -168,7 +168,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Draw-on** | nét vẽ hiện dần | Minh hoạ SVG được vẽ ra từng nét khi xuất hiện, màu tô hiện sau (`evolvePath`). Trường `motion.drawOn` trong định hướng. Không áp dụng cho bản đồ của kênh (L-001). |
 | **VFX** | hiệu ứng hình | Gọi chung transition, camera move, overlay effect, mark và draw-on. |
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |
-| **Paper texture** | giấy WebGL | Vân giấy vẽ bằng shader WebGL, phủ lên toàn khung: `paper` (thớ sợi), `crumpled` (giấy nhàu). Trường `motion.paper` trong định hướng. Shader chỉ chạy **một lần** mỗi dự án (`vedee paper`), ra `media/paper-<kiểu>-<seed>.png` lưu cùng dự án; video chỉ phủ ảnh này nên dựng nhanh và tái lập được. |
+| **Paper texture** | giấy WebGL | Vân giấy vẽ bằng shader WebGL, phủ lên toàn khung: `paper` (thớ sợi), `crumpled` (giấy nhàu). Trường `motion.paper` trong định hướng. Shader chỉ chạy **một lần** mỗi dự án (`vedee paper`), ra `media/paper-<style>-<seed>.png` lưu cùng dự án; video chỉ phủ ảnh này nên dựng nhanh và tái lập được. |
 | **Safe area** | vùng an toàn | Vùng không bị giao diện của nền tảng che; nội dung chính phải nằm trong đó. |
 
 Lưu ý về chữ SFX: trong nghề phim, SFX có thể chỉ **practical effects** (hiệu ứng thật lúc quay) hoặc **sound effects**. Vedee không quay phim nên không có practical effects; trong dự án, `sfx` luôn nghĩa là sound effects.
@@ -227,3 +227,20 @@ Một video có 3 audio track:
 | **Entry file** | file vào | File do `vedee` sinh, nối một dự án và kênh của nó vào bộ dựng. Thư mục `.vedee/`. |
 | **SVG** | — | Định dạng hình vẽ vector dùng cho minh hoạ. |
 | **Structured output** | đầu ra có cấu trúc | Bắt câu trả lời của Claude theo đúng một schema. |
+
+## 10. Đặt tên
+
+Tên là tiếng Anh, lời là tiếng Việt. Thứ máy đọc như một cái tên thì viết tiếng Anh, kebab-case; thứ người đọc thì
+viết tiếng Việt. Không trộn hai thứ tiếng trong cùng một loại tên.
+
+| Loại | Viết bằng | Ví dụ |
+|---|---|---|
+| Thư mục, file, id kênh | tiếng Anh, kebab-case | `channels/example/`, `my-channel` |
+| Tên minh hoạ, phông cảnh | tiếng Anh, kebab-case | `egg-coffee-cup`, `backdrop-hanoi-old-quarter-night` |
+| Khoá và giá trị enum trong JSON | tiếng Anh | `"region": "north"`, `"status": "done"` |
+| Lệnh, cờ, tên CI, nhánh git, tiêu đề commit | tiếng Anh | `vedee init --channel`, `rename-template-channel` |
+| Tên hiển thị, mô tả, ghi chú, kịch bản, tài liệu | tiếng Việt | `"name": "Kênh mẫu"`, `"note": "giọng miền Bắc"` |
+| Mã dự án | ngày + từ khoá bỏ dấu (ngoại lệ) | `2026-11-ca-phe-trung` |
+
+Mã dự án là ngoại lệ duy nhất: từ khoá là chữ của chủ kênh, không dịch. Minh hoạ đã vẽ trong các video đã khoá giữ
+tên cũ (đổi tên thì phải dựng lại video).

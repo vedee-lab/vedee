@@ -15,12 +15,12 @@ const schema = (name) => read(path.join(ROOT, "core/schemas", `${name}.schema.js
 
 test("the template channel is valid", () => {
   const ajv = new Ajv({ allErrors: true });
-  assert.ok(ajv.validate(schema("channel"), read(path.join(TEMPLATE, "channels/mau/channel.json"))), JSON.stringify(ajv.errors));
-  assert.ok(ajv.validate(schema("laws"), read(path.join(TEMPLATE, "channels/mau/laws.json"))), JSON.stringify(ajv.errors));
+  assert.ok(ajv.validate(schema("channel"), read(path.join(TEMPLATE, "channels/example/channel.json"))), JSON.stringify(ajv.errors));
+  assert.ok(ajv.validate(schema("laws"), read(path.join(TEMPLATE, "channels/example/laws.json"))), JSON.stringify(ajv.errors));
 });
 
 test("the template channel has its font and every sound its catalog names", () => {
-  const ch = path.join(TEMPLATE, "channels/mau");
+  const ch = path.join(TEMPLATE, "channels/example");
   assert.ok(fs.existsSync(path.join(ch, "fonts/Lexend.ttf")) && fs.existsSync(path.join(ch, "fonts/OFL.txt")));
   assert.ok(fs.existsSync(path.join(ch, "audio/music/bed.wav")));
   for (const name of Object.keys(read(path.join(ch, "catalog.json")).sounds)) assert.ok(fs.existsSync(path.join(ch, "audio/sfx", `${name}.wav`)), name);
@@ -31,6 +31,6 @@ test("the template gives a new workspace its working rules", () => {
 });
 
 test("the template channel answers to the base laws without replacing one", () => {
-  const ids = loadLaws(TEMPLATE, "mau").map((l) => l.id);
+  const ids = loadLaws(TEMPLATE, "example").map((l) => l.id);
   for (const id of ["L-001", "L-002"]) assert.ok(ids.includes(id), id);
 });

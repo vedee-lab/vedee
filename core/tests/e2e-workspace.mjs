@@ -25,7 +25,7 @@ const fail = (msg) => {
 };
 
 const started = Date.now();
-if (!vedee("init", ws, "--channel", "kenh-thu", "--name", "Kênh thử").ok) fail("vedee init");
+if (!vedee("init", ws, "--channel", "test-channel", "--name", "Kênh thử").ok) fail("vedee init");
 if (!vedee("new", "thử nghiệm").ok) fail("vedee new");
 const id = fs.readdirSync(path.join(ws, "projects"))[0];
 if (!id) fail("no project folder was created");

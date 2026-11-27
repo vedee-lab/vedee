@@ -56,6 +56,13 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
   notices that it would come out differently. In each workspace that upgrades, decide for each finished project:
   `vedee lock` (keep the approved video) or re-render.
 - User-facing text and field values are Vietnamese; code, comments and prompts are English.
+- Names are English, words are Vietnamese. Everything a machine reads as a name is English kebab-case (or the
+  camelCase of a JSON key): folder and file names, channel ids (the template channel is `example`), art and backdrop
+  names, JSON keys and enum values (a voice's `region` is `north`, `central` or `south`), CLI commands and flags,
+  CI workflow and job names, git branch names, and commit subjects. Vietnamese is for what a person reads: titles,
+  descriptions, notes, display names (`name`), voice names, the script, the glossary and the docs. One exception: a
+  project id is the date and the keyword as typed, without accents (`2026-11-ca-phe-trung`), because the keyword
+  is the owner's own word. `glossary.md` pairs each English term with the Vietnamese one used in prose.
 - After a change, `npx tsc && npx eslint core`, `npm test`. `npm test` (`core/tests/checks.test.mjs`) feeds every law's machine check cases that must pass and
   cases that must fail; when you add or change a check, add its cases there in the same change.
 - After changing the `vedee` command, the template channel (`core/workspace/template`) or how a workspace is read,
