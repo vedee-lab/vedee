@@ -80,6 +80,7 @@ Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phầ
 `work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
 Còn lỗi chặn thì đạo diễn không chấp nhận video, kể cả lỗi không ai trong vòng sửa được vì nằm trong code dựng
 hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở, và cổng video ghi rõ là đạo diễn chưa chấp nhận.
+Nếu cổng video để `auto` (không có người duyệt), video còn lỗi chặn làm bước review hỏng chứ không được cho qua.
 
 Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → định hướng → lựa chọn của người làm.
 
