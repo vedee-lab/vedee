@@ -105,7 +105,8 @@ for (const c of CASES) {
   }
   // The frames, rendered together by 4 browser tabs that each take frames out of order.
   const seqDir = path.join(tmp, `${c.id}-seq`);
-  await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: 4, scale: 0.5, onStart: () => {}, onFrameUpdate: () => {} });
+  // At most the machine's cores: Remotion refuses more (the GitHub runner has 2).
+  await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: Math.min(4, os.cpus().length), scale: 0.5, onStart: () => {}, onFrameUpdate: () => {} });
   const seq = Object.fromEntries(fs.readdirSync(seqDir).map((f) => [Number(f.match(/(\d+)\.png$/)?.[1]), path.join(seqDir, f)]));
   for (const f of c.frames) if (!seq[f] || md5(seq[f]) !== first[f]) problems.push(`${c.id}: frame ${f} differs between a single render and a parallel render`);
   if (new Set(c.moving.map((f) => first[f])).size !== c.moving.length) problems.push(`${c.id}: ${c.what} do not move: GSAP or one of its plugins may have stopped working`);
