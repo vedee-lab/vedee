@@ -1,7 +1,7 @@
 /* eslint-disable @remotion/non-pure-animation -- "transition" here is storyboard data under test; nothing in this file animates */
-// `npm test`: the machine checks that enforce the channel's laws, each fed cases that must pass and cases that must
-// fail. A check that quietly stops catching its fault would let that fault back into a video, so these run after
-// every change (CLAUDE.md). Run with node's own test runner: node --test.
+// `npm test`: the machine checks that enforce the laws (core's base laws and the channel's own), each fed cases
+// that must pass and cases that must fail. A check that quietly stops catching its fault would let that fault back
+// into a video, so these run after every change (CLAUDE.md). Run with node's own test runner: node --test.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkDirection, checkSilhouette, checkStoryboard, checkSvg, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkArtBrief, checkDirection, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -267,5 +267,40 @@ describe("the narrator", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("core-map (laws L-001, L-002)", () => {
+  const owned = JSON.parse(fs.readFileSync(path.join(ROOT, "core/renderer/vietnam/owned.json"), "utf8"));
+  const coreCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, "core/renderer/scenes/catalog.json"), "utf8"));
+
+  test("the protected names are core's own map scene and art", () => {
+    for (const n of owned.scenes) assert.ok(n in coreCatalog.scenes, n);
+    for (const n of owned.art) assert.ok(n in coreCatalog.art, n);
+  });
+
+  test("an illustration named like core's map is refused, even with an innocent description", () => {
+    assert.match(checkArtBrief([{ name: "vietnam", description: "lá cờ đỏ sao vàng" }]).join(), /would replace core's map of Vietnam \[law L-001\]/);
+  });
+
+  test("other illustration names pass", () => {
+    assert.deepEqual(checkArtBrief([{ name: "vietnam-flag", description: "lá cờ đỏ sao vàng" }, { name: "field", description: "ruộng lúa" }]), []);
+  });
+
+  test("a channel scene or art taking the map's names is refused; other names pass", () => {
+    assert.equal(checkMapNames({ scenes: ["map"], art: ["vietnam"] }, "channel demo:").length, 2);
+    assert.deepEqual(checkMapNames({ scenes: ["market"], art: ["field"] }, "channel demo:"), []);
+  });
+
+  test("a channel catalog cannot redefine the map scene or art: core's entries win", () => {
+    const ws = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-map-"));
+    fs.mkdirSync(path.join(ws, "channels", "demo"), { recursive: true });
+    fs.writeFileSync(
+      path.join(ws, "channels", "demo", "catalog.json"),
+      JSON.stringify({ scenes: { map: { use: "my own map", props: {} } }, art: { vietnam: "bare outline" }, sounds: {} }),
+    );
+    const c = loadCatalog(ws, "demo");
+    assert.deepEqual(c.scenes.map, coreCatalog.scenes.map);
+    assert.equal(c.art.vietnam, coreCatalog.art.vietnam);
   });
 });

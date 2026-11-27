@@ -539,14 +539,17 @@ const isCueKey = (k) => k === "at" || k === "until" || k.endsWith("At");
 const isArtKey = (k) => k === "art" || k === "emblem";
 
 /** Scenes and ready-made art a project may use: core + its channel. */
+const pick = (obj, names) => Object.fromEntries(names.filter((n) => n in obj).map((n) => [n, obj[n]]));
+
 export function loadCatalog(workspace, channelId) {
   const core = read(corePath("renderer", "scenes", "catalog.json"));
   const chPath = channelPath(workspace, channelId, "catalog.json");
   const ch = fs.existsSync(chPath) ? read(chPath) : { scenes: {}, art: {} };
   return {
     conventions: core.conventions,
-    scenes: { ...core.scenes, ...ch.scenes },
-    art: { ...core.art, ...ch.art },
+    // Core's map entries come last, so a channel's catalog cannot redefine them (check "core-map").
+    scenes: { ...core.scenes, ...ch.scenes, ...pick(core.scenes, CORE_MAP.scenes) },
+    art: { ...core.art, ...ch.art, ...pick(core.art, CORE_MAP.art) },
     sounds: ch.sounds ?? {},
     transitions: core.transitions,
     transitionFrames: core.transitionFrames,
@@ -788,11 +791,24 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   return problems;
 }
 
-/** Law L-002: maps and outlines of the country are never left to an illustrator. */
-export const checkArtBrief = (items) =>
-  items
+/**
+ * Check "core-map" (laws L-001, L-002): the scene and the art that draw the country are core's
+ * (core/renderer/vietnam/owned.json). A channel, a project or an illustration registered under one of these names
+ * would replace the map that always includes the Hoàng Sa and Trường Sa archipelagos; the renderer refuses it too.
+ */
+const CORE_MAP = read(corePath("renderer", "vietnam", "owned.json"));
+export const checkMapNames = ({ scenes = [], art = [] }, who) => [
+  ...scenes.filter((n) => CORE_MAP.scenes.includes(n)).map((n) => `${who} scene "${n}" would replace core's map of Vietnam [law L-001]; rename it`),
+  ...art.filter((n) => CORE_MAP.art.includes(n)).map((n) => `${who} art "${n}" would replace core's map of Vietnam [law L-001]; rename it`),
+];
+
+/** Law L-002: maps and outlines of the country are never left to an illustrator, nor named as core's map. */
+export const checkArtBrief = (items) => [
+  ...items
     .filter((a) => asksForMap(`${a.name} ${a.description}`))
-    .map((a) => `illustration "${a.name}" asks for a map or outline of the country [law L-002]; use the map scene or the shared "vietnam" art instead`);
+    .map((a) => `illustration "${a.name}" asks for a map or outline of the country [law L-002]; use the map scene or the shared "vietnam" art instead`),
+  ...checkMapNames({ art: items.map((a) => a.name) }, "illustration"),
+];
 
 // What an illustrator is told about art that a morph scene changes into another shape.
 const MORPH_SILHOUETTE = "morph silhouette: exactly ONE <path> element and nothing else (no circle, rect, g or second path), one solid fill colour from the palette, a bold recognisable outline; it changes shape into the other silhouette of its scene";
