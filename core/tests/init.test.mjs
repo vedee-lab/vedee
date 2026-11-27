@@ -18,12 +18,12 @@ const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 
 test("init makes a workspace with the template channel under the given id and name", () => {
   const ws = tmp();
-  const r = init(ws, "--channel", "kenh-a", "--name", "Kênh A");
+  const r = init(ws, "--channel", "channel-a", "--name", "Kênh A");
   assert.ok(r.ok, r.out);
-  const ch = read(path.join(ws, "channels/kenh-a/channel.json"));
-  assert.equal(ch.id, "kenh-a");
+  const ch = read(path.join(ws, "channels/channel-a/channel.json"));
+  assert.equal(ch.id, "channel-a");
   assert.equal(ch.name, "Kênh A");
-  for (const f of ["channels/kenh-a/laws.json", "channels/kenh-a/index.ts", "channels/kenh-a/fonts/Lexend.ttf", "plan/calendar.json", ".gitignore"]) assert.ok(fs.existsSync(path.join(ws, f)), f);
+  for (const f of ["channels/channel-a/laws.json", "channels/channel-a/index.ts", "channels/channel-a/fonts/Lexend.ttf", "plan/calendar.json", ".gitignore"]) assert.ok(fs.existsSync(path.join(ws, f)), f);
   assert.ok(fs.statSync(path.join(ws, "projects")).isDirectory());
 });
 
@@ -47,4 +47,27 @@ test("init refuses a folder that already has channels or projects", () => {
 test("init refuses a channel id that is not kebab-case, and --name without a value", () => {
   for (const id of ["-x", "--", "a--b", "x-", "Kenh"]) assert.ok(!init(tmp(), "--channel", id).ok, id);
   assert.ok(!init(tmp(), "--name").ok);
+});
+
+test("init without --channel names the template channel example, with English voice regions", () => {
+  const ws = tmp();
+  assert.ok(init(ws).ok);
+  const ch = read(path.join(ws, "channels/example/channel.json"));
+  assert.equal(ch.id, "example");
+  assert.deepEqual(ch.voices.map((v) => v.region).sort(), ["central", "north", "south"]);
+});
+
+test("a channel.json that breaks its schema stops a project command, naming the allowed values", () => {
+  const ws = tmp();
+  assert.ok(init(ws).ok);
+  const file = path.join(ws, "channels/example/channel.json");
+  const ch = read(file);
+  ch.voices[0].region = "Nam"; // the Vietnamese value used before 0.2.17
+  fs.writeFileSync(file, JSON.stringify(ch));
+  const vedee = (...args) => spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, encoding: "utf8", env: { ...process.env, VEDEE_WORKSPACE: ws } });
+  assert.equal(vedee("new", "cà phê muối").status, 0);
+  const id = fs.readdirSync(path.join(ws, "projects"))[0];
+  const r = vedee("check", id);
+  assert.notEqual(r.status, 0);
+  assert.match(`${r.stdout}${r.stderr}`, /region.*north, central, south/);
 });

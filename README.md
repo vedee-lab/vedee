@@ -17,7 +17,7 @@ bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
 1. Tạo thư mục làm việc và cài Vedee vào đó (bản phát hành là một tag trên GitHub):
 
    ```bash
-   mkdir kenh-cua-toi && cd kenh-cua-toi && npm init -y
+   mkdir my-channel && cd my-channel && npm init -y
    npm install github:vedee-lab/vedee#v0.2.15
    ```
 
@@ -27,17 +27,17 @@ bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
    python3 -m venv .venv && .venv/bin/pip install -r node_modules/vedee/core/pipeline/requirements.txt
    ```
 
-3. Tạo kênh từ kênh mẫu, rồi sửa `channels/<kênh>/channel.json` (tên, người xem, giọng văn, màu):
+3. Tạo kênh từ kênh mẫu, rồi sửa `channels/<id>/channel.json` (tên, người xem, giọng văn, màu):
 
    ```bash
-   npx vedee init . --channel kenh-cua-toi --name "Kênh của tôi"
+   npx vedee init . --channel my-channel --name "Kênh của tôi"
    ```
 
 4. Làm video đầu tiên. `vedee run` chạy tới khi cần bạn duyệt, và in ra lệnh duyệt tiếp theo:
 
    ```bash
    npx vedee new "cà phê muối"
-   npx vedee run <mã-dự-án>
+   npx vedee run <project>
    ```
 
 Thử toàn bộ quy trình mà không tốn lượt gọi Claude: đặt `VEDEE_LLM_FIXTURES=node_modules/vedee/core/pipeline/test-fixtures`
@@ -274,7 +274,7 @@ To add another tool, append an entry with `detect` (exits 0 when usable) and `ru
 
 ## A new workspace
 
-`vedee init <folder> [--channel <id>] [--name "<Tên kênh>"]` makes a workspace for a new channel, outside this
+`vedee init <folder> [--channel <id>] [--name "<name>"]` makes a workspace for a new channel, outside this
 repository if you like:
 
 - `channels/<id>/` from the template (`core/workspace/template`): a neutral palette and editorial profile to
@@ -285,8 +285,8 @@ repository if you like:
 Base laws and the map of Vietnam are not copied: they come with Vedee. Work in it with `VEDEE_WORKSPACE`:
 
 ```bash
-npm run vedee -- init ~/kenh-cua-toi --channel kenh-cua-toi --name "Kênh của tôi"
-VEDEE_WORKSPACE=~/kenh-cua-toi npm run vedee -- new "cà phê muối"
+npm run vedee -- init ~/my-channel --channel my-channel --name "Kênh của tôi"
+VEDEE_WORKSPACE=~/my-channel npm run vedee -- new "cà phê muối"
 ```
 
 ## Commands

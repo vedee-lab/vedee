@@ -88,7 +88,12 @@ const load = (id) => {
   const project = read(path.join(dir, "project.json"));
   const channelDir = channelPath(WORKSPACE, project.channel);
   if (!fs.existsSync(path.join(channelDir, "channel.json"))) fail(`project "${id}" names unknown channel "${project.channel}"`);
-  return { dir, project, channelDir, channel: read(path.join(channelDir, "channel.json")) };
+  const channel = read(path.join(channelDir, "channel.json"));
+  // Checked on every load, not only at init: a channel written for an older Vedee (such as a voice region in
+  // Vietnamese, before 0.2.17) must stop with the field to fix, not reach the prompts half-understood.
+  const problems = validateFile("channel", channel);
+  if (problems.length) fail(`channels/${project.channel}/channel.json is not valid: ${problems.join("; ")}`);
+  return { dir, project, channelDir, channel };
 };
 
 const setPhase = (dir, phase, status, note, usage) => {
@@ -109,7 +114,7 @@ const validateFile = (name, data) => {
   const ajv = new Ajv({ allErrors: true });
   return ajv.validate(read(corePath("schemas", `${name}.schema.json`)), data)
     ? []
-    : ajv.errors.map((e) => `${name}${e.instancePath}: ${e.message}`);
+    : ajv.errors.map((e) => `${name}${e.instancePath}: ${e.message}${e.params?.allowedValues ? ` (${e.params.allowedValues.join(", ")})` : ""}`);
 };
 
 /** Validates one scene's props against its catalog schema; returns messages like "/left/note: must be …". */
@@ -509,17 +514,17 @@ const closePhase = (id, phase, usage) => {
 
 const commands = {
   /**
-   * A new workspace: `vedee init <folder> [--channel <id>] [--name "<Tên kênh>"]`. Copies the template channel
+   * A new workspace: `vedee init <folder> [--channel <id>] [--name "<name>"]`. Copies the template channel
    * (core/workspace/template: a neutral brand, an open font, a sound kit synthesised from code, the template's
    * channel laws) and an empty projects/ and plan/. Base laws and the map of Vietnam come with Vedee, not the folder.
    */
   init(folder, ...rest) {
-    if (!folder || folder.startsWith("--")) fail('usage: vedee init <folder> [--channel <id>] [--name "<Tên kênh>"]');
+    if (!folder || folder.startsWith("--")) fail('usage: vedee init <folder> [--channel <id>] [--name "<name>"]');
     const flag = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
-    const id = flag("--channel") ?? "mau";
+    const id = flag("--channel") ?? "example";
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail(`channel id "${id}": use lowercase letters and digits, words joined by single dashes`);
     const name = flag("--name");
-    if (rest.includes("--name") && (!name || name.startsWith("--"))) fail('--name needs a value: --name "<Tên kênh>"');
+    if (rest.includes("--name") && (!name || name.startsWith("--"))) fail('--name needs a value: --name "<name>"');
     const target = path.resolve(folder);
     // Never write over anything the folder already holds: init only makes a new workspace.
     const used = ["channels", "projects", "plan"].filter((d) => fs.existsSync(path.join(target, d)) && (!fs.statSync(path.join(target, d)).isDirectory() || fs.readdirSync(path.join(target, d)).length));
@@ -527,7 +532,7 @@ const commands = {
     const template = corePath("workspace", "template");
     const copy = (from, to) => fs.cpSync(from, to, { recursive: true, force: false, errorOnExist: true });
     fs.mkdirSync(path.join(target, "projects"), { recursive: true });
-    copy(path.join(template, "channels", "mau"), path.join(target, "channels", id));
+    copy(path.join(template, "channels", "example"), path.join(target, "channels", id));
     copy(path.join(template, "plan"), path.join(target, "plan"));
     // Stored without its dot so packaging keeps it.
     if (!fs.existsSync(path.join(target, ".gitignore"))) fs.copyFileSync(path.join(template, "gitignore"), path.join(target, ".gitignore"));
@@ -541,7 +546,7 @@ const commands = {
     const ws = JSON.stringify(target);
     console.log(`workspace ready: ${target}
   channel: channels/${id}/  (edit channel.json: name, editorial, theme; laws.json: the channel's own laws)
-  next:    VEDEE_WORKSPACE=${ws} npm run vedee -- new "<từ khoá>"
+  next:    VEDEE_WORKSPACE=${ws} npm run vedee -- new "<keyword>"
            VEDEE_WORKSPACE=${ws} npm run vedee -- run <project>`);
   },
 
@@ -1283,7 +1288,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   }
   console.log(`vedee (core ${CORE_VERSION}, Claude backend: ${llm})
 
-  vedee init <folder> [--channel <id>] [--name "<Tên kênh>"]
+  vedee init <folder> [--channel <id>] [--name "<name>"]
                                             create a new workspace with a template channel
   vedee new "<keyword>" [--channel <id>]   create a project folder
   vedee status                              list projects and their phases

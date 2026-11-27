@@ -40,5 +40,10 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
   Chrome draw that part on a layer of its own, and the video then comes out a little differently from one render
   to the next.
 - User-facing text and field values are Vietnamese.
+- Names are English, words are Vietnamese. Everything a machine reads as a name is English kebab-case: folder and
+  file names, channel ids, art names, JSON keys and enum values (a voice's `region` is `north`, `central` or
+  `south`), git branch names and commit subjects. Vietnamese is for what a person reads: titles, descriptions,
+  notes, display names, voice names, the script. A project id is the date and the keyword without accents
+  (`2026-11-ca-phe-trung`): the keyword is the owner's own word.
 - Rendered videos (`projects/*/out/`) are not kept in git: download them after each approval. Keep `media/` and
   `art/`: the voice cannot be re-synthesised identically.
