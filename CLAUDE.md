@@ -38,6 +38,10 @@ outline, and do not let an illustrator agent draw a map (L-002).
 - Dependencies point one way: project → channel → core. Core never names a topic.
 - The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
+- Any change to what the renderer draws (`core/renderer/`, `remotion.config.ts`, a dependency version) raises
+  `core/VERSION` and is recorded with `vedee stamp`; `npm test` fails until it is. The version is how a frozen video
+  notices that it would come out differently. Then decide for each existing project: `vedee lock` (keep the approved
+  video) or re-render.
 - User-facing text and field values are Vietnamese; code, comments and prompts are English.
 - After a change, `npx tsc && npx eslint core channels projects`, `npm test`, then `vedee check <project>` for each
   project. `npm test` (`core/tests/checks.test.mjs`) feeds every law's machine check cases that must pass and

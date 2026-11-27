@@ -382,6 +382,10 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   `redo` or `approve` (keep).
 - An approval covers exact content. Edit an approved file and it needs approving again.
 - `vedee status` shows `~` for a phase that is done but out of date.
+- The core version is part of every render fingerprint, so it goes up whenever what the renderer draws can
+  change: `core/renderer.stamp.json` records which renderer the version names, `npm test` fails when the renderer
+  changed and the version did not, and `vedee stamp` records a raised version. The channel's own scenes and art
+  (`channels/<id>/*.ts(x)`) are part of the fingerprint too.
 - Rendering is deterministic: the same script, storyboard, timeline, audio, art, channel and core version give
   the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
