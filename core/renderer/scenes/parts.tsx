@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useContext } from "react";
 import { Easing, interpolate, useCurrentFrame } from "remotion";
 import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
-import { ease } from "../timing";
+import { CameraContext, ease } from "../timing";
 
 export const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
@@ -31,7 +31,10 @@ export const Title: React.FC<{
   // A title may wrap, but no single word may be wider than the 960-wide line. A marked title is one line (the
   // mark is drawn around one box), so all of it has to fit, with room left for the mark.
   const size = typeof children !== "string" ? wanted : mark ? fitOneLine(children, wanted, roomForMark(960, wanted), weight) : fitLongestWord(children, wanted, 960, weight);
-  return (
+  // A focus move zooms the scene; the title is scaled back about the same point, so it keeps its place and size
+  // while the picture closes in. Without this a 960-wide title runs off both edges and into the chapter label.
+  const camera = useContext(CameraContext);
+  const title = (
     <div
       style={{
         position: "absolute",
@@ -63,6 +66,8 @@ export const Title: React.FC<{
       )}
     </div>
   );
+  if (camera.scale === 1) return title;
+  return <div style={{ position: "absolute", inset: 0, scale: 1 / camera.scale, transformOrigin: `${camera.x}px ${camera.y}px` }}>{title}</div>;
 };
 
 /**

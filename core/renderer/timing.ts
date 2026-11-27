@@ -110,6 +110,12 @@ export const findCue = (slot: SceneSlot, at: string): number => {
 
 export const SceneContext = React.createContext<SceneSlot | null>(null);
 
+/**
+ * The focus move a scene is under: the whole scene is scaled by `scale` about (x, y). Titles read it to stay where
+ * they are: a title spans the frame, so any zoom would push it past both edges and into the chapter label.
+ */
+export const CameraContext = React.createContext({ scale: 1, x: 540, y: 806 });
+
 export const useScene = () => {
   const slot = useContext(SceneContext);
   if (!slot) throw new Error("useScene outside a scene");
