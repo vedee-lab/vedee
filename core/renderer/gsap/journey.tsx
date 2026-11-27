@@ -1,7 +1,7 @@
 import React from "react";
 import { evolvePath } from "@remotion/paths";
 import { useGsapTimeline } from "@remotion/gsap";
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { Chip } from "../chrome";
@@ -80,8 +80,8 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
           {p.title}
         </Title>
       ) : null}
-      <Svg>
-        <g ref={scope} opacity={ease(frame, 0, 10)}>
+      <Svg opacity={ease(frame, 0, 10)}>
+        <g ref={scope}>
           {/* The whole route, faint, so the viewer sees where it is going; the trail is drawn over it. */}
           <path className="journey-track" d={d} fill="none" stroke={C.ink} strokeOpacity={0.18} strokeWidth={6} strokeDasharray="2 18" strokeLinecap="round" />
           <path d={d} fill="none" stroke={C.ink} strokeWidth={8} strokeLinecap="round" strokeDasharray={trail.strokeDasharray} strokeDashoffset={trail.strokeDashoffset} />

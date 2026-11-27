@@ -1,4 +1,4 @@
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { CustomBounce } from "gsap/CustomBounce";
 import { CustomEase } from "gsap/CustomEase";
 import { Easing } from "remotion";

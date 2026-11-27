@@ -6,8 +6,16 @@ import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { CameraContext, ease } from "../timing";
 
-export const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
+/**
+ * A full-frame drawing in the scene's 1080×1920 coordinates. `opacity` fades the whole drawing.
+ *
+ * Fade a drawing with this, never with an `opacity` on an element inside the SVG: Chrome puts an SVG element with
+ * opacity that contains another one with opacity (an illustrator's shapes often have their own) on separate
+ * compositor layers, and then draws the frame a little differently from one render to the next. CSS opacity on
+ * the <svg> itself does not do that. Two drawings that fade separately are two Svgs, in drawing order.
+ */
+export const Svg: React.FC<{ opacity?: number; children: React.ReactNode }> = ({ opacity = 1, children }) => (
+  <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, opacity }}>
     {children}
   </svg>
 );

@@ -94,9 +94,10 @@ export const Ambience: React.FC<{ type: string; amount: number; absFrame: number
       const y = 120 + r(i, "y") * 1700 + 34 * Math.cos(f / (58 + r(i, "b") * 30) + r(i, "q") * 6.28);
       const glow = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(f / (12 + r(i, "t") * 14) + r(i, "p") * 6.28));
       return (
-        <g key={i} opacity={glow}>
-          <circle cx={x} cy={y} r={18} fill="#FFE9A3" opacity={0.16} />
-          <circle cx={x} cy={y} r={5} fill="#FFE9A3" />
+        // The glow is multiplied into each circle: no SVG opacity inside another (see Svg in scenes/parts.tsx).
+        <g key={i}>
+          <circle cx={x} cy={y} r={18} fill="#FFE9A3" opacity={0.16 * glow} />
+          <circle cx={x} cy={y} r={5} fill="#FFE9A3" opacity={glow} />
         </g>
       );
     });

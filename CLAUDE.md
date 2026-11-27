@@ -60,6 +60,13 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
   cases that must fail; when you add or change a check, add its cases there in the same change.
 - After changing the `vedee` command, the template channel (`core/workspace/template`) or how a workspace is read,
   run `npm run test:e2e`: a new workspace, a project on the test fixtures, a rendered video.
-- GSAP lives only in `core/renderer/gsap/` (eslint enforces it). After changing anything there, or upgrading
-  `remotion`, `@remotion/gsap` or `gsap`, run `npm run test:render`: Remotion does not officially support GSAP
-  plugins, and that test proves everything GSAP animates still renders identically and still moves.
+- GSAP lives only in `core/renderer/gsap/` and is imported from `./gsap` there, which turns `force3D` off (eslint
+  enforces both). After changing anything in `core/renderer/`, or upgrading `remotion`, `@remotion/gsap` or
+  `gsap`, run `npm run test:render`: Remotion does not officially support GSAP plugins, and that test proves every
+  test composition still renders identically, still moves, and is drawn in one compositor layer.
+- A frame must be a pure function of its number, and Chrome breaks that when it draws part of a frame on a
+  compositor layer of its own: the pixels around that layer can then differ between renders (2026-11-ca-phe-trung,
+  27/11/2026). Chrome does that for a 3D transform, and for an SVG element with `opacity` inside another one.
+  So fade a drawing with `<Svg opacity>` (CSS opacity on the `<svg>`), never with `opacity` on a `<g>` that holds
+  illustrations or shapes with their own opacity; illustrations' own nested opacities are flattened when they are
+  registered (`core/renderer/opacity.ts`).

@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from "react";
 import { continueRender, delayRender } from "remotion";
 import { prepareDrawing } from "./draw";
+import { flattenNestedOpacity } from "./opacity";
 import { C } from "./theme";
 import type { ArtComponent, Extension } from "./types";
 
@@ -92,8 +93,10 @@ export const getBackdrop = (name: string) => backdrops[name] ?? null;
  * centred on the art's origin, which is the convention every core scene lays out for.
  */
 export const registerSvgArt = (svgs: SvgArt) => {
-  backgroundTile = svgs[BACKGROUND_TILE] ?? null;
-  for (const [name, { viewBox, inner }] of Object.entries(svgs)) {
+  // No opacity inside another in any illustration (opacity.ts): the frame would not always come out the same.
+  const flat = Object.fromEntries(Object.entries(svgs).map(([name, a]) => [name, { viewBox: a.viewBox, inner: flattenNestedOpacity(a.inner) }]));
+  backgroundTile = flat[BACKGROUND_TILE] ?? null;
+  for (const [name, { viewBox, inner }] of Object.entries(flat)) {
     if (name === BACKGROUND_TILE) continue;
     if (name.startsWith(BACKDROP_PREFIX)) {
       backdrops[name] = { viewBox, inner };

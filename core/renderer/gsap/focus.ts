@@ -1,4 +1,4 @@
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { ExpoScaleEase } from "gsap/EasePack";
 import { interpolate } from "remotion";
 

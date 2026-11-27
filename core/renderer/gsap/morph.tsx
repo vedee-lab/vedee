@@ -1,6 +1,6 @@
 import React from "react";
 import { useGsapTimeline } from "@remotion/gsap";
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { Chip } from "../chrome";
@@ -56,26 +56,26 @@ export const Morph: React.FC<{ from: Side; to: Side; title?: string; at?: string
           {p.title}
         </Title>
       ) : null}
-      <Svg>
+      <Svg opacity={Math.min(1, pop(frame, 0, 10))}>
         {/* The silhouette sits in the illustrations' 400 box, drawn 1.6 times larger, centred in the picture area. */}
-        <g transform="translate(540 760) scale(1.6) translate(-200 -200)" opacity={Math.min(1, pop(frame, 0, 10))}>
+        <g transform="translate(540 760) scale(1.6) translate(-200 -200)">
           {a && b ? (
             <g ref={scope}>
               <path className="morph-shape" d={a.d} fill={a.fill} stroke={C.ink} strokeWidth={5} strokeLinejoin="round" />
             </g>
           ) : null}
         </g>
-        {a && b ? null : (
-          <>
-            <g opacity={1 - t}>
-              <Art name={p.from.art} x={540} y={760} scale={1.6} />
-            </g>
-            <g opacity={t}>
-              <Art name={p.to.art} x={540} y={760} scale={1.6} />
-            </g>
-          </>
-        )}
       </Svg>
+      {a && b ? null : (
+        <>
+          <Svg opacity={1 - t}>
+            <Art name={p.from.art} x={540} y={760} scale={1.6} />
+          </Svg>
+          <Svg opacity={t}>
+            <Art name={p.to.art} x={540} y={760} scale={1.6} />
+          </Svg>
+        </>
+      )}
       <Chip x={540} y={1130} p={pop(frame, cue(p.from.at, 8)) * (1 - t)} tone="paper" size={46} mark={mark("from.label")}>
         {p.from.label}
       </Chip>
