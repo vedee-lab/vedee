@@ -51,6 +51,10 @@ Rút ra từ đề xuất của Muse:
 
 ## 2. Các giai đoạn
 
+> Từ 27/11/2026, lộ trình sau giai đoạn 3 nằm ở [host-mode.md](host-mode.md): chủ kênh đổi hướng sang một môi trường AI
+> có shell (Claude Code, Codex, Muse IDE, Antigravity) chạy trọn video, và bỏ ba quyết định ở đây (D1, D2, D3 trong
+> tài liệu đó). Các giai đoạn 4–7 dưới đây chỉ còn để tra lại.
+
 | # | Giai đoạn | Trạng thái | Phát hành |
 |---|---|---|---|
 | 0 | Quyết định kiến trúc, tài liệu này, `blueprint.md` | xong | không tag (chỉ tài liệu) |

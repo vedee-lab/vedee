@@ -1082,7 +1082,9 @@ export function directionLedger(workspace, channelId, exceptId) {
 export function checkDirection(d, catalog, ledger, script, channel) {
   const problems = [];
   // The narrator is one of the channel's voices: the brand allows a regional accent, not any voice.
-  if (channel) {
+  // (A direction made before voices could be chosen has none; the channel's default narrates it, and the schema
+  // still requires one of every new direction.)
+  if (channel && d.voice !== undefined) {
     const allowed = channelVoices(channel).map((v) => v.name);
     if (!allowed.includes(d.voice)) problems.push(`voice "${d.voice}" is not one of the channel's narrators (${allowed.join(", ")})`);
   }
@@ -1240,7 +1242,8 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
 // ------------------------------------------------------------------ illustrator (art)
 
 const BACKGROUND_TILE = "background-tile";
-const BACKDROP_PREFIX = "backdrop-";
+export const BACKDROP_PREFIX = "backdrop-";
+export const BACKDROP_VIEWBOX = "0 0 1080 1920";
 const ART_BATCH = 4;
 
 /**
@@ -1359,7 +1362,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
     for (const b of d.backdrops)
       wanted.push({
         name: `${BACKDROP_PREFIX}${b.name}`,
-        viewBox: "0 0 1080 1920",
+        viewBox: BACKDROP_VIEWBOX,
         description: `BACKDROP, not an object: scenery filling a tall frame, viewBox "0 0 1080 1920" (not the usual 400×400). ${b.description} It sits behind the main illustrations and behind text. Draw silhouettes and large quiet shapes in colours close to the background ${d.palette.paper} (use ${d.palette.paperDark} and tones between them and ${d.palette.tan}), with at most a few small accents of ${d.palette.red} or ${d.palette.ink} as points of light. Put the interest in the top third (y 0–640) and along the bottom edge (y 1700–1920); the band from y 1040 to 1720 is hidden behind captions, so leave it empty. No frame, no border, no background rectangle.`,
       });
   if (d) wanted.push({ name: BACKGROUND_TILE, description: `BACKGROUND PATTERN TILE, not an object. ${d.background.texture} It must tile seamlessly in both directions (what leaves one edge enters the opposite edge), fill the whole 400×400 box, and stay faint: draw it only with ${d.palette.paperDark} at low contrast, thin strokes, no fills darker than that.` });

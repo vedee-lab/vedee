@@ -16,7 +16,9 @@ const env = { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM_FIXTURES: path.join
 const vedee = (...args) => {
   const r = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, env, encoding: "utf8" });
   const out = `${r.stdout}${r.stderr}`;
-  console.log(`$ vedee ${args.join(" ")}\n${out.trim().split("\n").slice(-3).join("\n")}\n`);
+  // A failed command shows all of its output: the cause (a Remotion or Python error) is rarely in the last lines.
+  const lines = out.trim().split("\n");
+  console.log(`$ vedee ${args.join(" ")}\n${(r.status === 0 ? lines.slice(-3) : lines).join("\n")}\n`);
   return { ok: r.status === 0, out };
 };
 const fail = (msg) => {

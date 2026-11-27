@@ -16,11 +16,17 @@ import { PHASE_INFO, probeEnvironment, pythonCandidates } from "../pipeline/sate
 import { checkRasterImage, imageFormat } from "../pipeline/raster.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
+import { fingerprintBytes } from "../pipeline/bytes.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
+  BACKDROP_PREFIX,
+  BACKDROP_VIEWBOX,
   checkArtBrief,
+  checkDirection,
+  checkMusic,
+  checkSvg,
   checkMapNames,
   checkResearch,
   checkScript,
@@ -66,16 +72,19 @@ const SCHEMA_OF = { brief: "brief", angle: "angles", research: "research", verif
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const write = (p, data) => fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+/** A failure Vedee explains to the person running it; the command line prints it and exits with an error. */
+class VedeeError extends Error {}
+// Thrown, not process.exit: a failure in one line of work must not kill the lines running beside it, nor the
+// other projects of a `plan tick`. Whoever runs several things at once catches it for each of them.
 const fail = (msg) => {
-  console.error(`vedee: ${msg}`);
-  process.exit(1);
+  throw new VedeeError(msg);
 };
 // Phases a command actually started in this process, as "<project>/<phase>".
 const attempted = new Set();
 const today = () => new Date().toISOString().slice(0, 10);
 const sha = (data) => crypto.createHash("sha1").update(data).digest("hex").slice(0, 12);
 const shaOf = (value) => sha(JSON.stringify(value));
-const shaFile = (p) => (fs.existsSync(p) ? sha(fs.readFileSync(p)) : "missing");
+const shaFile = (p) => (fs.existsSync(p) ? sha(fingerprintBytes(p)) : "missing");
 
 const slugify = (s) =>
   s
@@ -138,6 +147,10 @@ const validateProps = (schema, props) => {
 // Tools run from where Vedee is installed (remotion.config.ts, node_modules, core/pipeline/*.py) and are told which
 // workspace to work in.
 const toolEnv = { ...process.env, VEDEE_WORKSPACE: WORKSPACE };
+// remotion.config.ts renders 4 frames at once on every machine, so a project gives the same video file everywhere,
+// and Remotion refuses that on a machine with fewer CPU threads. VEDEE_CONCURRENCY overrides it there, for tests
+// and CI (a 2-core runner): the video then comes out right, but its file may differ from a 4-thread render.
+const concurrencyFlag = process.env.VEDEE_CONCURRENCY ? [`--concurrency=${process.env.VEDEE_CONCURRENCY}`] : [];
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: CORE_ROOT, env: toolEnv, stdio: "inherit" }).status === 0;
 const runAsync = (cmd, args) => new Promise((resolve) => spawn(cmd, args, { cwd: CORE_ROOT, env: toolEnv, stdio: "inherit" }).on("close", (code) => resolve(code === 0)));
 
@@ -405,12 +418,13 @@ const workspaceTsconfig = () => {
 };
 
 /** Machine checks that must pass before a render. Returns a list of problems. */
-const check = (id) => {
+/** Whether a project made for core `version` is read by this core as it is, or needs `vedee migrate`. */
+const sameRelease = (version) => version.split(".").slice(0, 2).join(".") === CORE_VERSION.split(".").slice(0, 2).join(".");
+
+const check = (id, { anyCore = false } = {}) => {
   const { dir, project, channel } = load(id);
   const problems = [...validateFile("project", project), ...validateFile("channel", channel)];
-  const [pMaj, pMin] = project.core.split(".");
-  const [cMaj, cMin] = CORE_VERSION.split(".");
-  if (pMaj !== cMaj || pMin !== cMin) problems.push(`project was made for core ${project.core}, this is core ${CORE_VERSION}`);
+  if (!anyCore && !sameRelease(project.core)) problems.push(`project was made for core ${project.core}, this is core ${CORE_VERSION}: run vedee migrate ${id}`);
 
   for (const [file, hint] of [["4-script.json", "script"], ["6-storyboard.json", "storyboard"]]) {
     if (!fs.existsSync(path.join(dir, file))) return [...problems, `${file} is missing: vedee ${hint} ${id}`];
@@ -430,7 +444,34 @@ const check = (id) => {
       if (fs.existsSync(file)) problems.push(...checkSilhouette(sc.props[side].art, fs.readFileSync(file, "utf8")));
     }
   }
-  if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
+  const brief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
+  problems.push(...checkArtBrief(brief));
+  // The checks a phase runs on what it makes run again here, so a file edited by hand or handed in from outside is
+  // held to them too. The direction is not compared with the channel's other directions (whether it is new is a
+  // question for when it is made, and later videos would count against an older one).
+  const catalog = loadCatalog(WORKSPACE, project.channel);
+  const direction = readDirection(dir);
+  // Fields added to the direction after some videos were made are required of every new direction, but an older one
+  // may lack them: the renderer and the director then use the defaults those videos were made with.
+  const addedLater = /must have required property '(voice|acceptance|markRoughness|paper|drawOn|titleStyle|feel)'$/;
+  if (direction)
+    problems.push(
+      ...validateFile("direction", direction)
+        .filter((m) => !addedLater.test(m))
+        .map((m) => `5-direction.json: ${m}`),
+      ...checkDirection(direction, catalog, [], script, channel).map((m) => `5-direction.json: ${m}`),
+    );
+  const viewBoxOf = new Map([...brief.map((a) => [a.name, a.viewBox]), ...(direction?.backdrops ?? []).map((b) => [`${BACKDROP_PREFIX}${b.name}`, BACKDROP_VIEWBOX])]);
+  if (fs.existsSync(path.join(dir, "art"))) {
+    for (const f of fs.readdirSync(path.join(dir, "art")).filter((f) => f.endsWith(".svg"))) {
+      const name = path.parse(f).name;
+      problems.push(...checkSvg(name, fs.readFileSync(path.join(dir, "art", f), "utf8"), viewBoxOf.get(name) ?? "0 0 400 400"));
+    }
+  }
+  if (fs.existsSync(path.join(dir, "music.json"))) {
+    const music = read(path.join(dir, "music.json"));
+    problems.push(...validateFile("music", music).map((m) => `music.json: ${m}`), ...checkMusic(music).map((m) => `music.json: ${m}`));
+  }
   // Check "core-map": neither the channel's catalog nor the project's drawn art may take the map's names.
   const channelCatalog = channelPath(WORKSPACE, project.channel, "catalog.json");
   if (fs.existsSync(channelCatalog)) {
@@ -634,6 +675,20 @@ const commands = {
     console.log("\n✓ done   ~ done but out of date   ○ video not on this machine   – skipped   · pending   ? awaiting approval   … waiting for a satellite   ✗ failed");
   },
 
+  /**
+   * `vedee migrate <project>`: move a project made for an older core release to this one. Every check runs first;
+   * the project's `core` is raised only when they all pass, so a project never claims a release it does not meet.
+   */
+  migrate(id) {
+    if (!id) fail("usage: vedee migrate <project>");
+    const { dir, project } = load(id);
+    if (sameRelease(project.core) && project.core === CORE_VERSION) return console.log(`${id}: already on core ${CORE_VERSION}`);
+    const problems = check(id, { anyCore: true });
+    if (problems.length) fail(`${id} cannot move from core ${project.core} to ${CORE_VERSION} yet, ${problems.length} problem(s):\n  - ${problems.join("\n  - ")}`);
+    write(path.join(dir, "project.json"), { ...read(path.join(dir, "project.json")), core: CORE_VERSION });
+    console.log(`${id}: moved from core ${project.core} to ${CORE_VERSION}`);
+  },
+
   check(id) {
     const problems = check(id);
     if (problems.length) {
@@ -745,7 +800,7 @@ const commands = {
     else {
       console.log(`vedee ${CORE_VERSION}, workspace ${WORKSPACE}, node ${process.versions.node}\n`);
       for (const c of env) {
-        console.log(`${c.ok ? "✓" : "✗"} ${c.key.padEnd(11)} ${c.found}`);
+        console.log(`${c.ok ? "✓" : "✗"} ${c.key.padEnd(13)} ${c.found}`);
         if (c.ok) continue;
         console.log(`  cần cho:   ${c.neededBy.join(", ")}`);
         console.log(`  cách có:   ${c.fix}`);
@@ -1067,7 +1122,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     }
     const out = path.join(dir, "out", `${id}.mp4`);
     commands.paper(id);
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...flags]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag, ...flags]);
     setPhase(dir, "render", ok ? "done" : "failed");
     if (!ok) fail("render failed");
     record(id, "render");
@@ -1134,7 +1189,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     const { dir } = load(id);
     const out = path.join(dir, "out", "art-sheet.png");
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
     if (!ok) fail("could not render the illustration sheet");
     return out;
   },
@@ -1282,7 +1337,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     commands.paper(id);
     const out = path.join(dir, "out", `${id}.cover.png`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
     if (!ok) fail("could not render the cover");
     console.log(`cover: ${path.relative(WORKSPACE, out)} (scene ${scene})`);
     return out;
@@ -1319,7 +1374,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     if (!sheet) return null;
     const out = path.join(dir, "media", sheet.file);
     if (fs.existsSync(out)) return out;
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error"]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error", ...concurrencyFlag]);
     if (!ok) fail("could not draw the paper sheet");
     console.log(`paper: ${path.relative(WORKSPACE, out)} (drawn once, kept with the project)`);
     return out;
@@ -1533,6 +1588,19 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   },
 
   async advance(id) {
+    // A phase that throws is recorded as failed and stops only its own line of work.
+    const step = async (phase) => {
+      try {
+        return await commands.step(id, phase);
+      } catch (e) {
+        const dir = projectDir(id);
+        if (load(id).project.phases[phase].status !== "failed") setPhase(dir, phase, "failed", e.message);
+        attempted.add(`${id}/${phase}`);
+        console.error(`vedee: ${id}: ${phase}: ${e.message}`);
+        if (!(e instanceof VedeeError) && !(e instanceof LlmError)) console.error(e.stack);
+        return false;
+      }
+    };
     const grouped = new Set(PARALLEL.flat());
     for (const phase of PHASES) {
       if (grouped.has(phase)) {
@@ -1540,14 +1608,14 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         // Each line of work goes through its own phases in order; the lines run side by side.
         const lines = await Promise.all(
           PARALLEL.map(async (line) => {
-            for (const p of line) if (!(await commands.step(id, p))) return false;
+            for (const p of line) if (!(await step(p))) return false;
             return true;
           }),
         );
         if (lines.includes(false)) return false;
         continue;
       }
-      if (!(await commands.step(id, phase))) return false;
+      if (!(await step(phase))) return false;
     }
     console.log(`${id}: finished`);
     return true;
@@ -1558,12 +1626,24 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     if (sub !== "tick") fail("usage: vedee plan tick");
     const calPath = path.join(WORKSPACE, "plan", "calendar.json");
     const cal = read(calPath);
+    // One project's failure is reported and the tick goes on with the others.
+    const each = async (what, fn) => {
+      try {
+        await fn();
+      } catch (e) {
+        if (!(e instanceof VedeeError)) throw e;
+        console.error(`vedee: ${what}: ${e.message}`);
+        process.exitCode = 1;
+      }
+    };
     for (const e of cal.entries) {
       if (e.project || e.date > today()) continue;
-      e.project = commands.new(e.keyword, ...(e.channel ? ["--channel", e.channel] : []));
-      write(calPath, cal);
+      await each(`new "${e.keyword}"`, () => {
+        e.project = commands.new(e.keyword, ...(e.channel ? ["--channel", e.channel] : []));
+        write(calPath, cal);
+      });
     }
-    for (const e of cal.entries) if (e.project) await commands.run(e.project);
+    for (const e of cal.entries) if (e.project) await each(e.project, () => commands.run(e.project));
   },
 };
 
@@ -1589,6 +1669,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
   vedee redo <project> <phase>              reset a phase and everything after it
   vedee check <project>                     run the pre-render machine checks
+  vedee migrate <project>                   move a project made for an older core release to this one, once it passes every check
   vedee voice <project> [--force]           synthesise voice + word timings
   vedee render <project>                    check, then render the video and write the post text and .srt captions
   vedee paper <project>                     draw the paper sheet once (render does it when needed)
@@ -1608,4 +1689,10 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);
   process.exit(cmd ? 1 : 0);
 }
-await commands[cmd](...args);
+try {
+  await commands[cmd](...args);
+} catch (e) {
+  if (!(e instanceof VedeeError)) throw e;
+  console.error(`vedee: ${e.message}`);
+  process.exitCode = 1;
+}

@@ -19,6 +19,10 @@ import numpy as np
 import soundfile as sf
 from channel_settings import read_channel
 
+# Windows without Developer Mode cannot make the symlinks Hugging Face's cache prefers. It falls back to copies,
+# which work, but warns on every model load; `vedee doctor` reports the disk space that the copies take instead.
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
 # The workspace holding channels/ and projects/: VEDEE_WORKSPACE when the vedee command sets it, otherwise the
 # folder Vedee is installed in (core/pipeline/paths.mjs explains the two roots).
 WORKSPACE = Path(os.environ.get("VEDEE_WORKSPACE") or Path(__file__).resolve().parent.parent.parent).resolve()

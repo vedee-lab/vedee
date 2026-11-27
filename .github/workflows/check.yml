@@ -2,7 +2,10 @@
 # `npx tsc`, `npx eslint core` and `npm test`. `npm test` includes core/tests/version.test.mjs, which fails when the
 # renderer changed without raising core/VERSION; two earlier pull requests slipped through because nothing ran it.
 # The "npm run test:render" job runs only when the renderer, its render test, the dependencies or remotion.config.ts
-# changed, since it is slow. No token is needed: it only checks this repository.
+# changed, since it is slow. "check" runs on Windows too, where the owner works: Windows-only faults (starting
+# claude.cmd, a venv's Scripts\ folder, CRLF checkouts) once passed a Linux-only CI. "e2e" runs `npm run test:e2e`
+# (a new workspace, a project on the test fixtures, a rendered video, with the real Python voice) when the command,
+# the pipeline, the template workspace or the dependencies changed. No token is needed: it only checks this repository.
 name: Check
 
 on:
@@ -20,7 +23,12 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    name: check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -71,3 +79,54 @@ jobs:
       - if: steps.changed.outputs.needed != 'true'
         run: |
           echo "No change to the renderer, GSAP or Remotion: test:render not needed."
+
+  # A new user's whole path, without Claude: init → new → run on the fixtures → voice → video → check → lint.
+  e2e:
+    name: npm run test:e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Did the command, the pipeline, the template or the dependencies change?
+        id: changed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths="core/cli core/pipeline core/workspace core/renderer core/tests/e2e-workspace.mjs package.json package-lock.json"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]              || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE" HEAD -- $paths; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.needed == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.changed.outputs.needed == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: core/pipeline/requirements.txt
+      - if: steps.changed.outputs.needed == 'true'
+        name: Cache the voice models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('core/pipeline/requirements.txt') }}
+      - if: steps.changed.outputs.needed == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
+          npm ci --no-audit --no-fund
+      - if: steps.changed.outputs.needed == 'true'
+        # The runner has 2 CPU threads; remotion.config.ts asks for 4 (see VEDEE_CONCURRENCY in core/cli/vedee.mjs).
+        env:
+          VEDEE_CONCURRENCY: "2"
+        run: npm run test:e2e
+      - if: steps.changed.outputs.needed != 'true'
+        run: echo "No change to the command, the pipeline, the template or the dependencies, so test:e2e is not needed."

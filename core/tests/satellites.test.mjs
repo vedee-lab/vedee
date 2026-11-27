@@ -51,7 +51,7 @@ test("PHASE_INFO describes every phase of a project, in order", () => {
 
 test("probeEnvironment says what each missing thing stops and what Vedee does instead", () => {
   const { ws } = workspace();
-  const env = probeEnvironment({ workspace: ws, coreRoot: ROOT, probe: { llm: null, image: null, python: null, vieneu: false, ffmpeg: true } });
+  const env = probeEnvironment({ workspace: ws, coreRoot: ROOT, probe: { llm: null, image: null, python: null, vieneu: false, ffmpeg: true, missingModels: ["Systran/faster-whisper-small"], freeGb: 1 } });
   const by = Object.fromEntries(env.map((c) => [c.key, c]));
   assert.ok(by.workspace.ok);
   assert.ok(!by.llm.ok && by.llm.neededBy.includes("script") && by.llm.fallback === null);
@@ -60,6 +60,9 @@ test("probeEnvironment says what each missing thing stops and what Vedee does in
   assert.deepEqual(by["image-tool"].neededBy, ["art"]);
   assert.ok(!by.python.ok && by.python.neededBy.includes("voice"));
   assert.ok(by.ffmpeg.ok);
+  // Models not downloaded yet are not fatal: the first voice run fetches them. Too little disk is.
+  assert.ok(!by["voice-models"].ok && by["voice-models"].fallback && by["voice-models"].found.includes("faster-whisper-small"));
+  assert.ok(!by.disk.ok && by.disk.fallback === null);
   for (const c of env) assert.ok(c.fix, c.key);
 });
 
@@ -68,7 +71,7 @@ test("doctor --json reports the machine and fails only without a workspace", () 
   const r = vedee("doctor", "--json");
   assert.ok(r.ok, r.err);
   const report = JSON.parse(r.out);
-  assert.deepEqual(report.capabilities.map((c) => c.key), ["workspace", "llm", "image-tool", "python", "ffmpeg"]);
+  assert.deepEqual(report.capabilities.map((c) => c.key), ["workspace", "llm", "image-tool", "python", "ffmpeg", "voice-models", "disk"]);
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-empty-"));
   const bad = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), "doctor"], { cwd: ROOT, env: { ...process.env, VEDEE_WORKSPACE: empty }, encoding: "utf8" });
   assert.notEqual(bad.status, 0);
