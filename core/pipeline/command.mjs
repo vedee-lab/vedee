@@ -26,7 +26,8 @@ const shimTarget = (shim) => {
   const text = fs.readFileSync(shim, "utf8");
   const m = text.match(/"%~?dp0%?\\?([^"%]+\.(exe|com|js|cjs|mjs))"\s+%\*/i);
   if (!m) return null;
-  const target = path.join(path.dirname(shim), m[1]);
+  // The shim writes the path with backslashes; split it so it joins on any platform (the tests run on Linux too).
+  const target = path.join(path.dirname(shim), ...m[1].split(/[\\/]/));
   if (!fs.existsSync(target)) return null;
   return /\.(exe|com)$/i.test(target) ? { cmd: target, prefix: [] } : { cmd: process.execPath, prefix: [target] };
 };
