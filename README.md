@@ -81,13 +81,26 @@ core/
 channels/vedee/
   channel.json          voice, format, pacing, theme, editorial profile, gates
   index.ts              registers the channel's scenes (map) and art
-projects/2026-11-bun-rieu/
-  project.json          channel, core version, status of every phase
+projects/2026-11-ca-phe-trung/   one video that went through all 12 phases (id: date + keyword without accents)
+  project.json          channel, core version, status of every phase, the angle picked at gate 1
   project.lock.json     fingerprints: what each phase was built from, what was approved
-  6-storyboard.json     what to say and show
-  timeline.json         measured voice durations + word timestamps (generated)
-  index.tsx, art/, scenes/   what only this video needs
-  media/  out/          generated, not in git
+  1-brief.json          phase 1 brief            (strategist)
+  2-angles.json         phase 2 angles           (strategist; gate 1: you pick one)
+  3-research.json       phase 3 research         (researcher)
+  3-verification.json   phase 4 verification     (editor)
+  4-script.json         phase 5 script           (writer; editor accepts; gate 2: you approve)
+  owner-notes.json      what you asked research to also answer when you returned the script (optional)
+  5-direction.json      phase 6 direction        (director)
+  6-storyboard.json     phase 7 storyboard       (scene designer; director accepts in phase 12)
+  6-art-brief.json      phase 7 art to draw      (scene designer)
+  art/                  phase 8 illustrations, English kebab-case names, manifest.json (illustrators)
+  music.json, sfx.json  phase 9 sound            (sound designer; synthesised into media/kit/)
+  timeline.json         phase 10 voice durations + word timestamps (generated; never hand-edit)
+  media/                phase 9-10 voice takes and sound kit: kept in git, the voice cannot be re-synthesised identically
+  out/                  phase 11 video, post text, captions, cover: not in git, download after approval
+  review.json           phase 12 director's review (gate 3: you approve the video)
+  work/                 work orders and the leads' reviews, kept as the video's record
+  index.tsx, scenes/    what only this video needs in code (usually just index.tsx)
 plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
 ```
 
