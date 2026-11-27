@@ -21,7 +21,12 @@ import { integratedLoudness } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
+  BACKDROP_PREFIX,
+  BACKDROP_VIEWBOX,
   checkArtBrief,
+  checkDirection,
+  checkMusic,
+  checkSvg,
   checkMapNames,
   checkResearch,
   checkScript,
@@ -67,9 +72,12 @@ const SCHEMA_OF = { brief: "brief", angle: "angles", research: "research", verif
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const write = (p, data) => fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+/** A failure Vedee explains to the person running it; the command line prints it and exits with an error. */
+class VedeeError extends Error {}
+// Thrown, not process.exit: a failure in one line of work must not kill the lines running beside it, nor the
+// other projects of a `plan tick`. Whoever runs several things at once catches it for each of them.
 const fail = (msg) => {
-  console.error(`vedee: ${msg}`);
-  process.exit(1);
+  throw new VedeeError(msg);
 };
 // Phases a command actually started in this process, as "<project>/<phase>".
 const attempted = new Set();
@@ -406,12 +414,13 @@ const workspaceTsconfig = () => {
 };
 
 /** Machine checks that must pass before a render. Returns a list of problems. */
-const check = (id) => {
+/** Whether a project made for core `version` is read by this core as it is, or needs `vedee migrate`. */
+const sameRelease = (version) => version.split(".").slice(0, 2).join(".") === CORE_VERSION.split(".").slice(0, 2).join(".");
+
+const check = (id, { anyCore = false } = {}) => {
   const { dir, project, channel } = load(id);
   const problems = [...validateFile("project", project), ...validateFile("channel", channel)];
-  const [pMaj, pMin] = project.core.split(".");
-  const [cMaj, cMin] = CORE_VERSION.split(".");
-  if (pMaj !== cMaj || pMin !== cMin) problems.push(`project was made for core ${project.core}, this is core ${CORE_VERSION}`);
+  if (!anyCore && !sameRelease(project.core)) problems.push(`project was made for core ${project.core}, this is core ${CORE_VERSION}: run vedee migrate ${id}`);
 
   for (const [file, hint] of [["4-script.json", "script"], ["6-storyboard.json", "storyboard"]]) {
     if (!fs.existsSync(path.join(dir, file))) return [...problems, `${file} is missing: vedee ${hint} ${id}`];
@@ -431,7 +440,34 @@ const check = (id) => {
       if (fs.existsSync(file)) problems.push(...checkSilhouette(sc.props[side].art, fs.readFileSync(file, "utf8")));
     }
   }
-  if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
+  const brief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
+  problems.push(...checkArtBrief(brief));
+  // The checks a phase runs on what it makes run again here, so a file edited by hand or handed in from outside is
+  // held to them too. The direction is not compared with the channel's other directions (whether it is new is a
+  // question for when it is made, and later videos would count against an older one).
+  const catalog = loadCatalog(WORKSPACE, project.channel);
+  const direction = readDirection(dir);
+  // Fields added to the direction after some videos were made are required of every new direction, but an older one
+  // may lack them: the renderer and the director then use the defaults those videos were made with.
+  const addedLater = /must have required property '(voice|acceptance|markRoughness|paper|drawOn|titleStyle|feel)'$/;
+  if (direction)
+    problems.push(
+      ...validateFile("direction", direction)
+        .filter((m) => !addedLater.test(m))
+        .map((m) => `5-direction.json: ${m}`),
+      ...checkDirection(direction, catalog, [], script, channel).map((m) => `5-direction.json: ${m}`),
+    );
+  const viewBoxOf = new Map([...brief.map((a) => [a.name, a.viewBox]), ...(direction?.backdrops ?? []).map((b) => [`${BACKDROP_PREFIX}${b.name}`, BACKDROP_VIEWBOX])]);
+  if (fs.existsSync(path.join(dir, "art"))) {
+    for (const f of fs.readdirSync(path.join(dir, "art")).filter((f) => f.endsWith(".svg"))) {
+      const name = path.parse(f).name;
+      problems.push(...checkSvg(name, fs.readFileSync(path.join(dir, "art", f), "utf8"), viewBoxOf.get(name) ?? "0 0 400 400"));
+    }
+  }
+  if (fs.existsSync(path.join(dir, "music.json"))) {
+    const music = read(path.join(dir, "music.json"));
+    problems.push(...validateFile("music", music).map((m) => `music.json: ${m}`), ...checkMusic(music).map((m) => `music.json: ${m}`));
+  }
   // Check "core-map": neither the channel's catalog nor the project's drawn art may take the map's names.
   const channelCatalog = channelPath(WORKSPACE, project.channel, "catalog.json");
   if (fs.existsSync(channelCatalog)) {
@@ -633,6 +669,20 @@ const commands = {
       console.log(`${p.id.padEnd(28)} ${p.channel.padEnd(10)} ${PHASES.map((ph) => cell(ph).padEnd(7)).join("")}`);
     }
     console.log("\n✓ done   ~ done but out of date   ○ video not on this machine   – skipped   · pending   ? awaiting approval   … waiting for a satellite   ✗ failed");
+  },
+
+  /**
+   * `vedee migrate <project>`: move a project made for an older core release to this one. Every check runs first;
+   * the project's `core` is raised only when they all pass, so a project never claims a release it does not meet.
+   */
+  migrate(id) {
+    if (!id) fail("usage: vedee migrate <project>");
+    const { dir, project } = load(id);
+    if (sameRelease(project.core) && project.core === CORE_VERSION) return console.log(`${id}: already on core ${CORE_VERSION}`);
+    const problems = check(id, { anyCore: true });
+    if (problems.length) fail(`${id} cannot move from core ${project.core} to ${CORE_VERSION} yet, ${problems.length} problem(s):\n  - ${problems.join("\n  - ")}`);
+    write(path.join(dir, "project.json"), { ...read(path.join(dir, "project.json")), core: CORE_VERSION });
+    console.log(`${id}: moved from core ${project.core} to ${CORE_VERSION}`);
   },
 
   check(id) {
@@ -1534,6 +1584,19 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   },
 
   async advance(id) {
+    // A phase that throws is recorded as failed and stops only its own line of work.
+    const step = async (phase) => {
+      try {
+        return await commands.step(id, phase);
+      } catch (e) {
+        const dir = projectDir(id);
+        if (load(id).project.phases[phase].status !== "failed") setPhase(dir, phase, "failed", e.message);
+        attempted.add(`${id}/${phase}`);
+        console.error(`vedee: ${id}: ${phase}: ${e.message}`);
+        if (!(e instanceof VedeeError) && !(e instanceof LlmError)) console.error(e.stack);
+        return false;
+      }
+    };
     const grouped = new Set(PARALLEL.flat());
     for (const phase of PHASES) {
       if (grouped.has(phase)) {
@@ -1541,14 +1604,14 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         // Each line of work goes through its own phases in order; the lines run side by side.
         const lines = await Promise.all(
           PARALLEL.map(async (line) => {
-            for (const p of line) if (!(await commands.step(id, p))) return false;
+            for (const p of line) if (!(await step(p))) return false;
             return true;
           }),
         );
         if (lines.includes(false)) return false;
         continue;
       }
-      if (!(await commands.step(id, phase))) return false;
+      if (!(await step(phase))) return false;
     }
     console.log(`${id}: finished`);
     return true;
@@ -1559,12 +1622,24 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     if (sub !== "tick") fail("usage: vedee plan tick");
     const calPath = path.join(WORKSPACE, "plan", "calendar.json");
     const cal = read(calPath);
+    // One project's failure is reported and the tick goes on with the others.
+    const each = async (what, fn) => {
+      try {
+        await fn();
+      } catch (e) {
+        if (!(e instanceof VedeeError)) throw e;
+        console.error(`vedee: ${what}: ${e.message}`);
+        process.exitCode = 1;
+      }
+    };
     for (const e of cal.entries) {
       if (e.project || e.date > today()) continue;
-      e.project = commands.new(e.keyword, ...(e.channel ? ["--channel", e.channel] : []));
-      write(calPath, cal);
+      await each(`new "${e.keyword}"`, () => {
+        e.project = commands.new(e.keyword, ...(e.channel ? ["--channel", e.channel] : []));
+        write(calPath, cal);
+      });
     }
-    for (const e of cal.entries) if (e.project) await commands.run(e.project);
+    for (const e of cal.entries) if (e.project) await each(e.project, () => commands.run(e.project));
   },
 };
 
@@ -1590,6 +1665,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
   vedee redo <project> <phase>              reset a phase and everything after it
   vedee check <project>                     run the pre-render machine checks
+  vedee migrate <project>                   move a project made for an older core release to this one, once it passes every check
   vedee voice <project> [--force]           synthesise voice + word timings
   vedee render <project>                    check, then render the video and write the post text and .srt captions
   vedee paper <project>                     draw the paper sheet once (render does it when needed)
@@ -1609,4 +1685,10 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);
   process.exit(cmd ? 1 : 0);
 }
-await commands[cmd](...args);
+try {
+  await commands[cmd](...args);
+} catch (e) {
+  if (!(e instanceof VedeeError)) throw e;
+  console.error(`vedee: ${e.message}`);
+  process.exitCode = 1;
+}

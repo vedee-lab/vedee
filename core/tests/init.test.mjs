@@ -71,3 +71,24 @@ test("a channel.json that breaks its schema stops a project command, naming the 
   assert.notEqual(r.status, 0);
   assert.match(`${r.stdout}${r.stderr}`, /region.*north, central, south/);
 });
+
+const vedee = (ws, ...args) => {
+  const r = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, encoding: "utf8", env: { ...process.env, VEDEE_WORKSPACE: ws } });
+  return { ok: r.status === 0, out: `${r.stdout}${r.stderr}` };
+};
+
+test("a project made for an older core release is sent to migrate, which moves it only once every check passes", () => {
+  const ws = tmp();
+  assert.ok(init(ws).ok);
+  const made = vedee(ws, "new", "phở");
+  assert.ok(made.ok, made.out);
+  const id = fs.readdirSync(path.join(ws, "projects"))[0];
+  const file = path.join(ws, "projects", id, "project.json");
+  fs.writeFileSync(file, JSON.stringify({ ...read(file), core: "0.1.0" }, null, 2) + "\n");
+  assert.match(vedee(ws, "check", id).out, /run vedee migrate/);
+  // The project has no script yet, so its checks fail: migrate refuses, prints why, and keeps the old core.
+  const r = vedee(ws, "migrate", id);
+  assert.ok(!r.ok);
+  assert.match(r.out, /cannot move from core 0\.1\.0/);
+  assert.equal(read(file).core, "0.1.0");
+});
