@@ -48,7 +48,7 @@ plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
 | 2 | `angle` | `2-angles.json` | **Strategist**: web scouting → 3–5 storytelling angles. **Gate: you pick one** |
 | 3 | `research` | `3-research.json` | **Researcher**: questions → sources → claims → gaps → insights |
 | 4 | `verify` | `3-verification.json` | **Editor**: opens every source and gives each claim a verdict (supported, partly, unsupported, unverified) |
-| 5 | `script` | `4-script.json` | **Writer**, then the editor reads the draft against the confirmed claims and returns beats (at most twice). **Gate: you approve** |
+| 5 | `script` | `4-script.json` | **Writer**, then the editor reads the draft against the confirmed claims and returns beats (at most twice). **Gate: you approve**, or return it with what the video must also answer: `vedee research <id> --note "<topic>"` (kept in `owner-notes.json`, read on every research round), then `vedee run` |
 | 6 | `direction` | `5-direction.json` | **Director**: this video's own concept, palette, stage, drawing style, motion, music and sound briefs, and the criteria it will accept work on |
 | 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | **Scene designer**: which scene shows each beat; lists illustrations to make |
 | 8 | `art` | `art/*.svg`, `art/*.png` | **Illustrators**, in parallel batches; then the director looks at a sheet of the results and returns what is not right (at most twice) |
