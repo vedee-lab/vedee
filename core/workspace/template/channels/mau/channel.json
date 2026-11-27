@@ -1,0 +1,100 @@
+{
+  "id": "mau",
+  "name": "Kênh mẫu",
+  "voice": "Thái Sơn",
+  "voices": [
+    {
+      "name": "Thái Sơn",
+      "region": "Nam",
+      "note": "Nam, giọng miền Nam, kể chuyện"
+    },
+    {
+      "name": "Thiện Minh",
+      "region": "Bắc",
+      "note": "Nam, giọng miền Bắc, kể chuyện"
+    },
+    {
+      "name": "Quang Sơn",
+      "region": "Trung",
+      "note": "Nam, giọng miền Trung, tự nhiên"
+    }
+  ],
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationSec": [
+      45,
+      90
+    ]
+  },
+  "pacing": {
+    "lead": 4,
+    "gap": 9,
+    "tail": 45
+  },
+  "theme": {
+    "font": {
+      "family": "Lexend"
+    },
+    "colors": {
+      "paper": "#F2EEE4",
+      "paperDark": "#E3DCCB",
+      "card": "#FBF9F4",
+      "ink": "#22303C",
+      "red": "#C8553D",
+      "green": "#4F7C6B",
+      "blue": "#3D6A9C",
+      "tan": "#D8B26E"
+    }
+  },
+  "speech": {
+    "wordsPerSec": 4,
+    "pauses": {
+      "comma": 0.12,
+      "other": 0.1,
+      "breath": {
+        "none": 0.15,
+        "short": 0.42,
+        "long": 0.7
+      }
+    }
+  },
+  "gates": {
+    "angle": "manual",
+    "script": "manual",
+    "video": "manual"
+  },
+  "editorial": {
+    "language": "Tiếng Việt",
+    "audience": "Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)",
+    "tone": "Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)",
+    "format": "Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.",
+    "artStyle": "Minh hoạ vector phẳng trên nền giấy sáng: viền nét đậm màu xanh than #22303C (stroke-width 5, bo tròn), mảng màu trầm (đỏ đất #C8553D, xanh rêu #4F7C6B, xanh dương #3D6A9C, vàng đất #D8B26E, trắng ngà #FBF9F4), hình khối đơn giản, không đổ bóng, không chuyển màu, không chữ."
+  },
+  "captions": {
+    "mode": "karaoke"
+  },
+  "pronunciations": [],
+  "audio": {
+    "music": {
+      "volume": 0.22,
+      "openVolume": 0.5,
+      "tempo": 96,
+      "transpose": 2
+    },
+    "sfx": {
+      "volume": 0.4,
+      "onCue": "pop",
+      "onChapter": "whoosh"
+    }
+  },
+  "vfx": {
+    "transition": {
+      "scene": "fade",
+      "chapter": "push-left"
+    },
+    "motion": "auto",
+    "grain": 0.07
+  }
+}

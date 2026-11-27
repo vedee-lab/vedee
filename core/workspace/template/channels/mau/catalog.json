@@ -1,0 +1,9 @@
+{
+  "sounds": {
+    "pop": "a label or small element appearing (automatic on every cue)",
+    "tick": "a small step or count",
+    "whoosh": "movement, a route, a chapter turning (automatic at chapter changes)",
+    "stamp": "a stamp or something heavy landing (automatic on the stamp scene)",
+    "ding": "a reveal, the point landing, a key year or name"
+  }
+}
