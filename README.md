@@ -4,11 +4,12 @@ Storyboard-driven explainer videos: Remotion (visuals) + VieNeu TTS (voice).
 
 Project vocabulary (Vietnamese): [glossary.md](glossary.md).
 
-## Bắt đầu nhanh (cho người dùng)
+## Bắt đầu nhanh (dùng nội bộ)
 
 Vedee là một công cụ dòng lệnh: bạn đưa một từ khoá, nó nghiên cứu, viết kịch bản, vẽ minh hoạ, lồng tiếng và dựng
-thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Trước khi dùng cho một công ty hay đơn vị từ 4
-người trở lên, đọc phần giấy phép trong [THIRD_PARTY.md](THIRD_PARTY.md).
+thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Vedee là phần mềm nội bộ (xem `LICENSE`): chỉ dùng
+trong vedee-lab và cho người được chủ sở hữu cho phép. Giấy phép của các thành phần bên thứ ba ở
+[THIRD_PARTY.md](THIRD_PARTY.md).
 
 Cần có: Node.js 20.19+ (hoặc 22.13+), `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
 bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).

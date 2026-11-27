@@ -1,6 +1,8 @@
 # Mã và thư viện bên thứ ba
 
-## Giấy phép khi phát hành Vedee cho người khác dùng
+## Giấy phép của Vedee và của các thành phần bên thứ ba
+
+**Quyết định của chủ sở hữu (27/11/2026): Vedee là phần mềm đóng, chỉ dùng nội bộ** (`LICENSE`). Vedee không được phát hành hay phân phối cho bên ngoài, nên các câu hỏi về phân phối dưới đây (Remotion: phân phối một công cụ dòng lệnh; GSAP: đóng gói GSAP trong một công cụ khác) không áp dụng lúc này; chỉ cần hỏi lại nếu sau này quyết định phát hành. Vẫn áp dụng khi dùng nội bộ: giấy phép miễn phí của Remotion chỉ dành cho cá nhân và đơn vị có tối đa 3 người; từ 4 người trở lên, đơn vị phải mua giấy phép công ty của Remotion. Câu hỏi GSAP về việc video dựng ra có thuộc "giao diện số" hay không vẫn nên hỏi nếu kiếm tiền từ video.
 
 Đọc trực tiếp từ trang của từng bên ngày 27/11/2026. Đây là tóm tắt, không phải ý kiến pháp lý; những điểm ghi
 **chưa rõ** cần hỏi thẳng bên cấp phép trước khi phát hành rộng.
