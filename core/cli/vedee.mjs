@@ -30,6 +30,7 @@ import {
   reviewVideo,
   usableClaimsOf,
   checkSilhouette,
+  readOwnerNotes,
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
@@ -163,7 +164,7 @@ const inputsOf = (id, phase) => {
     case "angle":
       return { ...f("1-brief.json") };
     case "research":
-      return { ...f("1-brief.json"), ...f("2-angles.json"), ...angle };
+      return { ...f("1-brief.json"), ...f("2-angles.json"), ...f("owner-notes.json"), ...angle };
     case "verify":
       return { ...f("3-research.json") };
     case "script":
@@ -892,7 +893,20 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     return runPhase(id, "brief", { answers });
   },
   angle: (id) => runPhase(id, "angle"),
-  research: (id) => runPhase(id, "research"),
+  /**
+   * `vedee research <project> [--note "<topic>"]...`: each --note is something the owner, returning the script at
+   * the script gate, wants the video to answer. Notes are kept in owner-notes.json and read on every research
+   * round; the phases after research are reset, so `vedee run` checks sources and rewrites the script.
+   */
+  research: async (id, ...args) => {
+    const notes = args.flatMap((a, i) => (args[i - 1] === "--note" ? [a] : []));
+    if (notes.length) {
+      const { dir } = load(id);
+      write(path.join(dir, "owner-notes.json"), { research: [...readOwnerNotes(dir), ...notes] });
+      resetFrom(id, "research");
+    }
+    return runPhase(id, "research");
+  },
   verify: (id) => commands.verifyChecked(id),
   script: (id) => commands.scriptReviewed(id),
   /** The editor's reading of the script as it stands, without rewriting anything. */
@@ -1091,6 +1105,7 @@ if (!cmd || !commands[cmd] || cmd === "entry") {
   vedee editor <project>                    the editor's reading of the current script, without changing it
   vedee show <project> angle|script|direction|art|review   print a result (art: an HTML sheet; review: the director's notes)
   vedee approve <project> angle --pick <id> | script | video
+  vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
   vedee redo <project> <phase>              reset a phase and everything after it
   vedee check <project>                     run the pre-render machine checks
   vedee voice <project> [--force]           synthesise voice + word timings

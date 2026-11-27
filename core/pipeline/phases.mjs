@@ -185,8 +185,14 @@ Use ids a1, a2, … and set "recommended" to the id you would pick, weighing int
 
 // ------------------------------------------------------------------ 3. research
 
+/** What the owner asked the research to cover when returning a script at the script gate (owner-notes.json). */
+export const OWNER_NOTES_FILE = "owner-notes.json";
+export const readOwnerNotes = (dir) => (fs.existsSync(path.join(dir, OWNER_NOTES_FILE)) ? read(path.join(dir, OWNER_NOTES_FILE)).research ?? [] : []);
+
 export async function research({ root, dir, project, channel, editorNotes = [] }) {
   const b = need(dir, "brief");
+  // Read on every round, so an editor's return to research never drops what the owner asked for.
+  const ownerNotes = readOwnerNotes(dir);
   const angles = need(dir, "angle");
   const chosen = angles.angles.find((a) => a.id === project.decisions?.angle);
   if (!chosen) throw new Error(`no angle chosen yet: vedee approve ${project.id} angle --pick <id>`);
@@ -197,7 +203,7 @@ export async function research({ root, dir, project, channel, editorNotes = [] }
     search: 15,
     effort: "high",
     user: `${workOrder(dir, "research", { deliverable: "research notes with sources for every question the video must answer", purpose: "the script may state only what this research can back" })}
-${editorNotes.length ? `The editor checked an earlier round against the sources and could not confirm these. Find better sources for them, or drop them and find other solid facts for the same questions:\n${editorNotes.map((n) => `- ${n}`).join("\n")}\n\n` : ""}We are making this video.\n\nBrief:\n${JSON.stringify(b, null, 2)}\n\nChosen angle:\n${JSON.stringify(chosen, null, 2)}\n\nScout summary:\n${JSON.stringify(angles.scout, null, 2)}
+${ownerNotes.length ? `The owner read the script this research led to and returned it: the video must also answer these. Search for them first and hardest; for each, bring solid sources, or report it as a gap if none exist (never fill it with guesses):\n${ownerNotes.map((n) => `- ${n}`).join("\n")}\n\n` : ""}${editorNotes.length ? `The editor checked an earlier round against the sources and could not confirm these. Find better sources for them, or drop them and find other solid facts for the same questions:\n${editorNotes.map((n) => `- ${n}`).join("\n")}\n\n` : ""}We are making this video.\n\nBrief:\n${JSON.stringify(b, null, 2)}\n\nChosen angle:\n${JSON.stringify(chosen, null, 2)}\n\nScout summary:\n${JSON.stringify(angles.scout, null, 2)}
 
 Research it properly. Work in this order:
 1. Questions: list the 6 to 9 questions the video must answer to deliver on the angle, in the order a viewer would
