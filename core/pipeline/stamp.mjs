@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { CORE_ROOT, corePath } from "./paths.mjs";
+import { fingerprintBytes } from "./bytes.mjs";
 
 // The core version is part of every project's render fingerprint (project.lock.json): it is how a frozen video
 // learns that the renderer drawing it has changed. That only works if the version goes up whenever what the
@@ -33,9 +34,9 @@ export const rendererFingerprint = () => {
   const hash = crypto.createHash("sha1");
   for (const file of filesUnder(corePath("renderer"))) {
     hash.update(path.relative(CORE_ROOT, file).split(path.sep).join("/"));
-    hash.update(fs.readFileSync(file));
+    hash.update(fingerprintBytes(file));
   }
-  hash.update(fs.readFileSync(path.join(CORE_ROOT, "remotion.config.ts")));
+  hash.update(fingerprintBytes(path.join(CORE_ROOT, "remotion.config.ts")));
   const pkg = JSON.parse(fs.readFileSync(path.join(CORE_ROOT, "package.json"), "utf8"));
   hash.update(JSON.stringify(Object.entries(pkg.dependencies ?? {}).filter(([name]) => drawsPicture(name)).sort()));
   return hash.digest("hex").slice(0, 16);

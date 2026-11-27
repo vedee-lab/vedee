@@ -16,6 +16,7 @@ import { PHASE_INFO, probeEnvironment, pythonCandidates } from "../pipeline/sate
 import { checkRasterImage, imageFormat } from "../pipeline/raster.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
+import { fingerprintBytes } from "../pipeline/bytes.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
@@ -75,7 +76,7 @@ const attempted = new Set();
 const today = () => new Date().toISOString().slice(0, 10);
 const sha = (data) => crypto.createHash("sha1").update(data).digest("hex").slice(0, 12);
 const shaOf = (value) => sha(JSON.stringify(value));
-const shaFile = (p) => (fs.existsSync(p) ? sha(fs.readFileSync(p)) : "missing");
+const shaFile = (p) => (fs.existsSync(p) ? sha(fingerprintBytes(p)) : "missing");
 
 const slugify = (s) =>
   s
