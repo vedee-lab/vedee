@@ -19,7 +19,9 @@ const validateProps = (schema, props) => {
   const validate = ajv.compile(schema);
   return validate(props) ? [] : validate.errors.map((e) => `${e.instancePath} ${e.message}`);
 };
-const catalog = loadCatalog(ROOT, "vedee");
+// The template channel stands in for a channel, so these tests need nothing outside Vedee itself.
+const TEMPLATE = path.join(ROOT, "core/workspace/template");
+const catalog = loadCatalog(TEMPLATE, "mau");
 const fixtureDirection = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/test-fixtures/direction.json"), "utf8"));
 
 // One chapter whose beats say the things the cases below need.
@@ -246,7 +248,7 @@ describe("the director's verdict on a video", () => {
 });
 
 describe("the narrator", () => {
-  const channel = JSON.parse(fs.readFileSync(path.join(ROOT, "channels/vedee/channel.json"), "utf8"));
+  const channel = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/mau/channel.json"), "utf8"));
   const voiceProblems = (voice) => checkDirection({ ...fixtureDirection, backdrops: [], voice }, catalog, [], script, channel).filter((p) => p.startsWith("voice"));
   test("the channel's default is one of its voices", () => {
     assert.ok(channel.voices.some((v) => v.name === channel.voice));
