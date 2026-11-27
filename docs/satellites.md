@@ -56,7 +56,7 @@ Rút ra từ đề xuất của Muse:
 | 0 | Quyết định kiến trúc, tài liệu này, `blueprint.md` | xong | không tag (chỉ tài liệu) |
 | 1 | `vedee doctor`, `vedee next` (chỉ đọc) | xong | vào `v0.2.21` |
 | 2 | `vedee submit` cho ảnh raster, hồ sơ nguồn gốc, chờ vệ tinh | xong (core 0.2.21) | **tag `v0.2.21`**: lệnh và khai báo mới |
-| 3 | Hướng dẫn cho vệ tinh, chạy thử với Muse | tiếp theo | không tag |
+| 3 | Hướng dẫn cho vệ tinh, chạy thử với Muse | hướng dẫn xong; chạy thử chờ đội Muse | không tag |
 | 4 | Ảnh khoá phong cách cho raster | sau 3 | gộp vào mốc |
 | 5 | `next`/`submit` cho các pha chữ, khoá provider theo dự án | sau 3, từng pha một | tag mỗi pha |
 | 6 | Đo đạc và so sánh provider | chạy song song từ 3 | không tag |
@@ -166,13 +166,26 @@ khi muốn dùng.
 
 ### Giai đoạn 3: hướng dẫn cho vệ tinh, chạy thử với Muse
 
-- `docs/satellite-guide.md`, viết cho agent đọc: vòng lặp `vedee doctor` → `vedee next --json` → làm →
-  `vedee submit` → `vedee run`; điều được làm, điều không được làm (không sửa file đã khoá, không `approve` khi
-  chủ kênh chưa nói, không tự nghiệm thu); cách đọc lỗi `submit` để sửa.
-- Mẫu skill cho nền tảng có skill (Muse, Claude Code): chỉ trỏ về hướng dẫn trên, không chép lại luật.
-- Chạy thử ở vedee-studio với Muse trên 2–3 dự án mới. Ghi số đo theo giai đoạn 6.
-- Xong khi: một video đi trọn với ít nhất một hình do Muse vẽ, qua kiểm tra máy và đạo diễn, và chủ kênh duyệt
-  cổng video.
+**Hướng dẫn (xong).** [satellite-guide.md](satellite-guide.md), viết cho agent đọc:
+
+- năm điều không bao giờ làm;
+- hai cách làm việc: tự chạy lệnh, và qua người chuyển cho vệ tinh chỉ chạy trong chat (Muse, ChatGPT trên web);
+- vòng `doctor` → `next` → làm → `submit` → `run`, cách đọc phiếu, cách sửa từng lỗi của `submit`;
+- những gì vệ tinh chưa làm được, và mẫu skill chỉ trỏ về hướng dẫn chứ không chép lại luật.
+
+Hướng dẫn được cài cùng Vedee (`docs/` có trong gói), và `vedee next --json` trả đường dẫn của nó ở trường `guide`.
+
+**Chạy thử (chờ đội Muse và chủ kênh).**
+
+1. Đội Muse cài skill theo mẫu ở mục 8 của hướng dẫn.
+2. Chủ kênh khai báo `{ "name": "muse", "satellite": true, "waitMinutes": 30 }` trong `vedee.tools.json` của
+   vedee-studio. Từ lúc đó, mọi video mới chờ Muse tối đa 30 phút ở pha `art`, rồi vẽ vector phần còn thiếu.
+3. Làm 2–3 video mới có hình raster, theo cách qua người chuyển (mục 6 của hướng dẫn) cho tới khi Muse có cách
+   chạy lệnh trên máy chứa workspace.
+4. Ghi số đo theo giai đoạn 6: số ảnh qua `submit` ngay lần đầu, lỗi hay gặp, số lần Đạo diễn trả lại.
+
+Xong khi: một video đi trọn với ít nhất một hình do Muse vẽ, qua kiểm tra máy và Đạo diễn, và chủ kênh duyệt cổng
+video.
 
 ### Giai đoạn 4: ảnh khoá phong cách
 

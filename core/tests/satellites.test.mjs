@@ -80,6 +80,9 @@ test("next on a new project is the brief, made by Vedee, and lists what the mach
   assert.ok(r.ok, r.err);
   const n = JSON.parse(r.out);
   assert.equal(n.finished, false);
+  // The guide a satellite follows ships with Vedee, and next points to it.
+  assert.ok(fs.existsSync(path.resolve(ws, n.guide)), n.guide);
+  assert.ok(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).files.includes("docs/"));
   assert.equal(n.items.length, 1);
   const [it] = n.items;
   assert.equal(it.phase, "brief");

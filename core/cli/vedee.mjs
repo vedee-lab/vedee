@@ -835,9 +835,12 @@ const commands = {
         break;
       }
     }
-    const result = { project: id, channel: channel.id, core: CORE_VERSION, finished: items.length === 0, items };
+    // How a satellite works with these orders: the guide that ships with Vedee.
+    const guide = path.relative(WORKSPACE, path.join(CORE_ROOT, "docs", "satellite-guide.md"));
+    const result = { project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items };
     if (flags.includes("--json")) return console.log(JSON.stringify(result, null, 2));
     if (!items.length) return console.log(`${id}: xong, không còn việc nào chờ`);
+    if (items.some((it) => it.who === "satellite")) console.log(`hướng dẫn cho vệ tinh: ${guide}\n`);
     for (const it of items) {
       console.log(`${id}: ${it.phase} (${it.state}) — ${it.deliverable}`);
       console.log(`  ai làm:      ${it.who === "owner" ? "chủ kênh" : `${it.maker}, nghiệm thu: ${it.acceptor}`}`);

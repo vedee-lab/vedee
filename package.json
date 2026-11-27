@@ -17,6 +17,7 @@
   "files": [
     "core/",
     "!core/tests/",
+    "docs/",
     "!**/__pycache__/",
     "remotion.config.ts",
     "tsconfig.json",

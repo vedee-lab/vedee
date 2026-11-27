@@ -371,7 +371,9 @@ Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures n
 
 Vedee is the centre and AI platforms are satellites: `doctor` and `next` let any agent (Claude, ChatGPT, Gemini,
 Grok, Antigravity, Muse…) see what the machine offers and what a project waits for. See
-[docs/satellites.md](docs/satellites.md) for the decision and the plan.
+[docs/satellites.md](docs/satellites.md) for the decision and the plan, and
+[docs/satellite-guide.md](docs/satellite-guide.md) for the guide a satellite follows (it ships with Vedee, and
+`vedee next --json` gives its path).
 
 ## Four data layers, one spine
 
