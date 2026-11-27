@@ -373,7 +373,9 @@ const workspaceTsconfig = () => {
       paths: { "@vedee/core": [corePath("renderer", "kit.ts")], "*": [path.join(modules, "@types", "*"), path.join(modules, "*")] },
       typeRoots: [path.join(modules, "@types")],
     },
-    include: [path.join(WORKSPACE, "channels"), path.join(WORKSPACE, "projects"), corePath("renderer", "asset-types.d.ts")],
+    // Listed under files, not include: installed, Vedee sits inside the workspace's node_modules, which is excluded.
+    files: [corePath("renderer", "asset-types.d.ts")],
+    include: [path.join(WORKSPACE, "channels"), path.join(WORKSPACE, "projects")],
     exclude: [path.join(WORKSPACE, "**", "node_modules")],
   });
   return file;
