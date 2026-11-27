@@ -9,7 +9,8 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { detectImageTool, loadImageTools } from "../pipeline/imagegen.mjs";
+import { videoSrt } from "../pipeline/captions.mjs";
+import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import {
   artifactPath,
@@ -28,6 +29,7 @@ import {
   reviewScript,
   reviewVideo,
   usableClaimsOf,
+  checkSilhouette,
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
@@ -192,6 +194,7 @@ const inputsOf = (id, phase) => {
         ...f("5-direction.json"),
         "media/kit": shaOf(["music", "sfx"].map((d) => dirHash(path.join(dir, "media/kit", d), [".wav"]))),
         "media/audio": dirHash(path.join(dir, "media/audio"), [".wav"]),
+        "media/paper": dirHash(path.join(dir, "media"), [".png"]),
         "art": dirHash(path.join(dir, "art"), [".svg", ".png", ".jpg", ".jpeg", ".webp"]),
         "project code": shaOf([shaFile(path.join(dir, "index.tsx")), dirHash(path.join(dir, "art"), [".tsx", ".ts"]), dirHash(path.join(dir, "scenes"), [".tsx", ".ts"])]),
         "channel.json": shaOf(channel),
@@ -250,6 +253,63 @@ const resetFrom = (id, phase) => {
 
 // ------------------------------------------------------------------ checks
 
+/**
+ * For each scene, the frame of the whole video at which everything in it has appeared: just before its last word
+ * ends, when every cue has fired and the cut to the next scene (which can come right at that word's end) has not
+ * happened yet. What the director reviews, and what a cover shows.
+ */
+const settledFrames = (channel, script, sb, tl) => {
+  const { fps } = channel.format;
+  const { lead, gap, tail } = channel.pacing;
+  const start = {};
+  let t = 0;
+  script.chapters.forEach((ch, i) => {
+    start[ch.id] = t;
+    t += lead + Math.ceil(tl.clips[ch.id].duration * fps) + (i === script.chapters.length - 1 ? tail : gap);
+  });
+  return Object.fromEntries(
+    sb.scenes.map((sc) => {
+      const last = tl.beats[sc.beats[sc.beats.length - 1]];
+      return [sc.id, Math.max(0, Math.min(t - 2, start[last.chapter] + lead + Math.round(last.end * fps) - 3))];
+    }),
+  );
+};
+
+/**
+ * Each scene with the transition it arrives with and how long it lasts, in frames, cut the way the renderer
+ * cuts them (timing.ts): a scene starts 6 frames before its first word, never before the previous one's last word.
+ * `from` is the frame of the whole video at which the scene starts.
+ */
+/** The project's paper sheet, when its direction asks for one: kind, seed (from the project id) and file name. */
+const paperOf = (id, dir) => {
+  const paper = readDirection(dir)?.motion?.paper;
+  if (!paper || paper.kind === "none") return null;
+  const seed = [...id].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 1000, 7);
+  return { kind: paper.kind, seed, file: `paper-${paper.kind}-${seed}.png` };
+};
+
+const sceneTimes = (dir, channel, script, sb, tl) => {
+  const d = readDirection(dir);
+  const defaults = d ? { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition } : channel.vfx.transition;
+  const { fps } = channel.format;
+  const { lead, gap, tail } = channel.pacing;
+  const chapterOf = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, ch.id])));
+  const out = [];
+  let t = 0;
+  script.chapters.forEach((ch, ci) => {
+    const f = (sec) => lead + Math.round(sec * fps);
+    const length = lead + Math.ceil(tl.clips[ch.id].duration * fps) + (ci === script.chapters.length - 1 ? tail : gap);
+    const specs = sb.scenes.filter((sc) => chapterOf.get(sc.beats[0]) === ch.id);
+    const cuts = specs.map((sc, i) => (i === 0 ? 0 : Math.max(f(tl.beats[specs[i - 1].beats.at(-1)].end), f(tl.beats[sc.beats[0]].start) - 6)));
+    specs.forEach((sc, i) => {
+      const transition = ci === 0 && i === 0 ? "fade" : (sc.transition ?? (i === 0 ? defaults.chapter : defaults.scene));
+      out.push({ id: sc.id, transition, from: t + cuts[i], duration: (cuts[i + 1] ?? length) - cuts[i] });
+    });
+    t += length;
+  });
+  return out;
+};
+
 /** Machine checks that must pass before a render. Returns a list of problems. */
 const check = (id) => {
   const { dir, project, channel } = load(id);
@@ -268,7 +328,14 @@ const check = (id) => {
 
   const research = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(ROOT, project.channel), validateProps));
+  problems.push(...checkStoryboard(sb, script, loadCatalog(ROOT, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null }));
+  // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
+  for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
+    for (const side of ["from", "to"]) {
+      const file = path.join(dir, "art", `${sc.props?.[side]?.art}.svg`);
+      if (fs.existsSync(file)) problems.push(...checkSilhouette(sc.props[side].art, fs.readFileSync(file, "utf8")));
+    }
+  }
   if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
   const lawsFile = path.join(ROOT, "channels", project.channel, "laws.json");
   if (fs.existsSync(lawsFile)) problems.push(...validateFile("laws", read(lawsFile)));
@@ -288,6 +355,12 @@ const check = (id) => {
     if (clip.match < 0.9) problems.push(`chapter ${ch.id}: voice matches the script only ${Math.round(clip.match * 100)}% (needs 90%)`);
     speech += clip.duration;
     for (const b of ch.beats) if (!tl.beats?.[b.id]) problems.push(`beat ${b.id} has no voice: run vedee voice`);
+  }
+  // A transition needs a scene long enough to be seen in it, not one spent mostly arriving.
+  const frames = loadCatalog(ROOT, project.channel).transitionFrames;
+  for (const sc of sceneTimes(dir, channel, script, sb, tl)) {
+    const need = 3 * (frames[sc.transition] ?? 10);
+    if (sc.duration < need) problems.push(`scene ${sc.id} lasts ${sc.duration} frames; its transition "${sc.transition}" takes ${frames[sc.transition]}, so the scene needs at least ${need}: choose a quicker transition`);
   }
   const { fps, durationSec } = channel.format;
   const { lead, gap } = channel.pacing;
@@ -428,8 +501,8 @@ const commands = {
     fail('usage: vedee law list [channel] | vedee law add "<rule>" --why "<reason>"');
   },
 
-  /** Show which outside tools Vedee can use on this machine. */
-  tools() {
+  /** Show which outside tools Vedee can use on this machine. `vedee tools test` asks the image tool for one picture. */
+  async tools(sub) {
     let llm = "none";
     try {
       llm = backend();
@@ -441,6 +514,17 @@ const commands = {
     console.log(`Claude backend:  ${llm}`);
     console.log(`Image tool:      ${image ? image.name : "none detected"}  (configured in vedee.tools.json: ${configured.map((t) => t.name).join(", ") || "none"})`);
     if (!image) console.log('                 Illustrations marked "raster" are drawn as vector until one is available.');
+    if (sub !== "test") return;
+    if (!image) fail("no image tool to test: install one and list it in vedee.tools.json");
+    // One harmless picture, written to a scratch folder, to prove the tool really produces a file here.
+    const dir = path.join(ROOT, ".vedee", "tool-test");
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    console.log(`\nAsking ${image.name} for one test picture (this can take a minute)…`);
+    const started = Date.now();
+    const { file, error } = await generateImage(image, "A single red apple on a wooden table, flat illustration, plain cream background.", path.join(dir, "test"));
+    if (error) fail(`image tool test failed: ${error}`);
+    console.log(`OK: ${path.relative(ROOT, file)}  (${Math.round(fs.statSync(file).size / 1024)} KB, ${path.extname(file).slice(1)}, ${Math.round((Date.now() - started) / 1000)}s)`);
   },
 
   /** Record the project's current files as the baseline, e.g. after migrating or hand-writing them. */
@@ -473,7 +557,17 @@ const commands = {
       ? {
           ...channel,
           theme: { ...channel.theme, colors: { ...channel.theme.colors, ...d.palette } },
-          vfx: { transition: { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition }, motion: d.motion.camera, grain: d.motion.grain },
+          vfx: {
+            transition: { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition },
+            motion: d.motion.camera,
+            grain: d.motion.grain,
+            ...(d.motion.markRoughness === undefined ? {} : { markRoughness: d.motion.markRoughness }),
+            ...(d.motion.drawOn === undefined ? {} : { drawOn: d.motion.drawOn }),
+            ...(d.motion.titleStyle === undefined ? {} : { titleStyle: d.motion.titleStyle }),
+            ...(d.motion.feel === undefined ? {} : { feel: d.motion.feel }),
+            // The paper pattern is seeded from the project id: the same project always gets the same sheet.
+            ...(paperOf(id, projDir) ? { paper: { ...d.motion.paper, seed: paperOf(id, projDir).seed } } : {}),
+          },
         }
       : channel;
     write(path.join(dir, `${id}.channel.json`), effective);
@@ -536,6 +630,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
     }
     const out = path.join(dir, "out", `${id}.mp4`);
+    commands.paper(id);
     const ok = run("npx", ["remotion", "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...flags]);
     setPhase(dir, "render", ok ? "done" : "failed");
     if (!ok) fail("render failed");
@@ -626,36 +721,37 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
 
   /** One frame per scene, taken when everything in it has appeared, tiled into sheets with the scene id on each. */
   frames(id) {
-    const { dir, channel } = load(id);
+    const { dir, channel, project } = load(id);
     const script = read(path.join(dir, "4-script.json"));
     const sb = read(path.join(dir, "6-storyboard.json"));
     const tl = read(path.join(dir, "timeline.json"));
     const { fps } = channel.format;
-    const { lead, gap, tail } = channel.pacing;
-    const start = {};
-    let t = 0;
-    script.chapters.forEach((ch, i) => {
-      start[ch.id] = t;
-      t += lead + Math.ceil(tl.clips[ch.id].duration * fps) + (i === script.chapters.length - 1 ? tail : gap);
-    });
+    const settled = settledFrames(channel, script, sb, tl);
     const text = new Map(script.chapters.flatMap((c) => c.beats.map((b) => [b.id, b.text])));
     const tmp = path.join(ROOT, ".vedee", `${id}-frames`);
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.mkdirSync(tmp, { recursive: true });
     const video = path.join(dir, "out", `${id}.mp4`);
     const scenes = sb.scenes.map((sc, i) => {
-      const last = tl.beats[sc.beats[sc.beats.length - 1]];
-      // Just before the scene's last word ends: every cue has fired, and the cut to the next scene (which can
-      // come right at that word's end) has not happened yet.
-      const frame = Math.max(0, Math.min(t - 2, start[last.chapter] + lead + Math.round(last.end * fps) - 3));
+      const frame = settled[sc.id];
       const label = sc.id.replace(/[^a-z0-9-]/g, "");
       spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", (frame / fps).toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, path.join(tmp, `f_${String(i + 1).padStart(3, "0")}.png`)]);
       return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), illustrations: [...new Set(JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? [])] };
     });
     spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
-    const sheets = fs.readdirSync(tmp).filter((f) => f.startsWith("sheet_")).sort().map((f) => path.join(tmp, f));
+    // A still of a settled scene cannot show a broken transition, so every scene that arrives with a moving one
+    // (anything but a cut or a fade) is also shown halfway through its arrival.
+    const frames = loadCatalog(ROOT, project.channel).transitionFrames;
+    const transitions = sceneTimes(dir, channel, script, sb, tl).filter((sc) => sc.transition !== "cut" && sc.transition !== "fade");
+    transitions.forEach((sc, i) => {
+      const at = sc.from + Math.floor(frames[sc.transition] / 2);
+      const label = `${sc.id.replace(/[^a-z0-9-]/g, "")} ~ ${sc.transition}`;
+      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", (at / fps).toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, path.join(tmp, `t_${String(i + 1).padStart(3, "0")}.png`)]);
+    });
+    if (transitions.length) spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "t_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "transit_%02d.png")]);
+    const sheets = fs.readdirSync(tmp).filter((f) => f.startsWith("sheet_") || f.startsWith("transit_")).sort((a, b) => (a[0] === b[0] ? a.localeCompare(b) : a.startsWith("sheet_") ? -1 : 1)).map((f) => path.join(tmp, f));
     if (!sheets.length) fail("could not extract frames from the video");
-    return { sheets, scenes };
+    return { sheets, scenes, transitions: transitions.map((sc) => ({ id: sc.id, transition: sc.transition })) };
   },
 
   /**
@@ -667,9 +763,9 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n▸ ${id}: review`);
     const rounds = [];
     const watch = async () => {
-      const { sheets, scenes } = commands.frames(id);
-      const r = await reviewVideo({ root: ROOT, dir, channel, sheets, scenes });
-      rounds.push({ summary: r.summary, scenes: r.scenes });
+      const { sheets, scenes, transitions } = commands.frames(id);
+      const r = await reviewVideo({ root: ROOT, dir, channel, sheets, scenes, transitions });
+      rounds.push({ summary: r.summary, scenes: r.scenes, cover: r.cover });
       const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
       console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
       for (const x of flagged) console.log(`    ${x.severity === "blocker" ? "✗" : "·"} ${x.id} [${x.fix}]: ${x.note}`);
@@ -694,8 +790,10 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         commands.render(id);
         ({ blockers } = await watch());
       }
-      write(path.join(dir, "review.json"), { rounds, open: rounds[rounds.length - 1].scenes.filter((x) => !x.ok && x.severity !== "none") });
+      const last = rounds[rounds.length - 1];
+      write(path.join(dir, "review.json"), { rounds, open: last.scenes.filter((x) => !x.ok && x.severity !== "none"), cover: last.cover });
       record(id, "review");
+      commands.cover(id);
       const open = blockers.length;
       console.log(open ? `  ${open} blocker(s) remain after the director's fixes; they are listed in review.json` : "  the director accepts the video");
       if (channel.gates.video === "manual") {
@@ -712,8 +810,30 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   },
 
   /** Write the post text (title, description, hashtags, sources) next to the video. */
+  /**
+   * The cover picture for posting: one scene at the moment everything in it has appeared, without captions,
+   * chapter label or question pill. The scene is the one named, else the director's pick from the review, else
+   * the first scene.
+   */
+  cover(id, sceneId) {
+    const { dir, channel } = load(id);
+    const script = read(path.join(dir, "4-script.json"));
+    const sb = read(path.join(dir, "6-storyboard.json"));
+    const settled = settledFrames(channel, script, sb, read(path.join(dir, "timeline.json")));
+    const picked = fs.existsSync(path.join(dir, "review.json")) ? read(path.join(dir, "review.json")).cover : undefined;
+    const scene = [sceneId, picked, sb.scenes[0].id].find((x) => x && x in settled);
+    if (sceneId && scene !== sceneId) fail(`scene "${sceneId}" is not in the storyboard (${Object.keys(settled).join(", ")})`);
+    commands.paper(id);
+    const out = path.join(dir, "out", `${id}.cover.png`);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const ok = run("npx", ["remotion", "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
+    if (!ok) fail("could not render the cover");
+    console.log(`cover: ${path.relative(ROOT, out)} (scene ${scene})`);
+    return out;
+  },
+
   publish(id) {
-    const { dir } = load(id);
+    const { dir, channel } = load(id);
     const s = read(path.join(dir, "4-script.json"));
     const lines = [s.publish.title, "", s.publish.description, "", s.publish.hashtags.map((h) => `#${h.replace(/^#/, "")}`).join(" ")];
     if (hasArtifact(dir, "research")) {
@@ -725,10 +845,32 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     }
     fs.mkdirSync(path.join(dir, "out"), { recursive: true });
     fs.writeFileSync(path.join(dir, "out", `${id}.publish.txt`), lines.join("\n") + "\n");
+    // A caption file to upload next to the video, with the phrases the video shows.
+    const scenes = read(path.join(dir, "6-storyboard.json")).scenes;
+    fs.writeFileSync(path.join(dir, "out", `${id}.srt`), videoSrt(s, scenes, read(path.join(dir, "timeline.json")), channel));
+  },
+
+  /**
+   * Draw the project's paper sheet once, with the WebGL shader, into its media folder; nothing to do when the
+   * direction asks for no paper or the sheet is already there. The sheet is kept with the project from then on,
+   * like its voice: the video renders it as a picture, so renders stay identical and need no WebGL.
+   * "swangle" runs WebGL on the CPU and works everywhere; VEDEE_GL=angle uses a GPU where Chrome can.
+   */
+  paper(id) {
+    const { dir } = load(id);
+    const sheet = paperOf(id, dir);
+    if (!sheet) return null;
+    const out = path.join(dir, "media", sheet.file);
+    if (fs.existsSync(out)) return out;
+    const ok = run("npx", ["remotion", "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error"]);
+    if (!ok) fail("could not draw the paper sheet");
+    console.log(`paper: ${path.relative(ROOT, out)} (drawn once, kept with the project)`);
+    return out;
   },
 
   studio(id) {
     const { dir } = load(id);
+    commands.paper(id);
     run("npx", ["remotion", "studio", commands.entry(id), `--public-dir=${path.join(dir, "media")}`]);
   },
 
@@ -952,10 +1094,12 @@ if (!cmd || !commands[cmd] || cmd === "entry") {
   vedee redo <project> <phase>              reset a phase and everything after it
   vedee check <project>                     run the pre-render machine checks
   vedee voice <project> [--force]           synthesise voice + word timings
-  vedee render <project>                    check, then render the video and write the post text
+  vedee render <project>                    check, then render the video and write the post text and .srt captions
+  vedee paper <project>                     draw the paper sheet once (render does it when needed)
+  vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
-  vedee tools                               which Claude backend and image tool this machine has
+  vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);
   process.exit(cmd ? 1 : 0);

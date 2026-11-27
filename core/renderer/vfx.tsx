@@ -1,20 +1,48 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, random, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, random, useCurrentFrame } from "remotion";
 import grainUrl from "./assets/grain.png";
+import catalog from "./scenes/catalog.json";
 import { C } from "./theme";
 import { ease, findCue, type SceneSlot } from "./timing";
 
 // ---------------------------------------------------------------- names (also listed in scenes/catalog.json)
 
-export const TRANSITIONS = ["cut", "fade", "zoom", "push-left", "push-up", "wipe"] as const;
+export const TRANSITIONS = ["cut", "fade", "zoom", "push-left", "push-up", "wipe", "iris", "paper-tear"] as const;
 export const MOTIONS = ["none", "push-in", "pull-out", "drift-left", "drift-right"] as const;
 export const EFFECTS = ["steam", "sparkle", "burst", "spotlight", "shake"] as const;
 export type Transition = (typeof TRANSITIONS)[number];
 export type Motion = (typeof MOTIONS)[number];
 export type EffectSpec = { type: (typeof EFFECTS)[number]; target?: keyof typeof TARGETS; at?: string };
 
-/** Frames a transition takes; the outgoing scene stays on screen this long underneath the incoming one. */
-export const TRANSITION_FRAMES = 10;
+/**
+ * How each transition brings a scene in. `frames`: how long it takes. `covers`: the arriving scene brings the
+ * stage with it, so what it covers and what it shows match. `holds`: the leaving scene stays fully drawn
+ * underneath until it is covered, instead of fading out (needed where the arriving scene reveals only part of
+ * the frame for a while). `even`: eased in and out, so the movement is spread over the whole transition rather
+ * than mostly over its first frames (the first six keep their original quick ease-out). Frame counts live in scenes/catalog.json ("transitionFrames"), where the checks read
+ * them too.
+ */
+type TransitionDef = { covers: boolean; holds?: boolean; even?: boolean; style: (p: number) => React.CSSProperties };
+
+// A torn paper edge: x offsets every 64px down the frame, the same on every render.
+const TEAR = Array.from({ length: 32 }, (_, i) => ((i * 37) % 9) * 9 - 36);
+const tornEdge = (x: number) => TEAR.map((dx, i) => `${x + dx}px ${i * 64}px`).join(", ");
+
+const TRANSITION_DEFS: Record<Transition, TransitionDef> = {
+  cut: { covers: true, style: () => ({}) },
+  fade: { covers: false, style: (p) => ({ opacity: p }) },
+  zoom: { covers: false, style: (p) => ({ opacity: p, scale: 1.1 - 0.1 * p }) },
+  "push-left": { covers: true, style: (p) => ({ translate: `${(1 - p) * 1080}px 0` }) },
+  "push-up": { covers: true, style: (p) => ({ translate: `0 ${(1 - p) * 1920}px` }) },
+  wipe: { covers: true, style: (p) => ({ clipPath: `inset(0 ${(1 - p) * 100}% 0 0)` }) },
+  iris: { covers: true, holds: true, even: true, style: (p) => ({ clipPath: `circle(${p * 86}% at 50% 42%)` }) },
+  "paper-tear": { covers: true, holds: true, even: true, style: (p) => (p >= 1 ? {} : { clipPath: `polygon(0px 0px, ${tornEdge(-80 + p * 1240)}, 0px 1920px)` }) },
+};
+
+/** Frames the transition into a scene takes; the scene before it stays on screen this long underneath. */
+export const transitionFrames = (t: Transition): number => catalog.transitionFrames[t];
+/** Whether the leaving scene stays fully drawn (instead of fading) while this transition brings the next one in. */
+export const transitionHolds = (t: Transition) => TRANSITION_DEFS[t].holds === true;
 
 // Where an effect is centred. Matches where core scenes put their illustrations.
 export const TARGETS = { center: [540, 780], left: [290, 840], right: [790, 840], top: [540, 470] } as const;
@@ -23,21 +51,10 @@ export const TARGETS = { center: [540, 780], left: [290, 840], right: [790, 840]
 
 /** Style of the incoming scene's wrapper while it arrives. Cover-style transitions bring their own paper. */
 export const transitionStyle = (t: Transition, frame: number): { style: React.CSSProperties; covers: boolean } => {
-  const p = ease(frame, 0, TRANSITION_FRAMES);
-  switch (t) {
-    case "cut":
-      return { style: {}, covers: true };
-    case "push-left":
-      return { style: { translate: `${(1 - p) * 1080}px 0` }, covers: true };
-    case "push-up":
-      return { style: { translate: `0 ${(1 - p) * 1920}px` }, covers: true };
-    case "wipe":
-      return { style: { clipPath: `inset(0 ${(1 - p) * 100}% 0 0)` }, covers: true };
-    case "zoom":
-      return { style: { opacity: p, scale: 1.1 - 0.1 * p }, covers: false };
-    default:
-      return { style: { opacity: p }, covers: false };
-  }
+  const def = TRANSITION_DEFS[t];
+  const frames = transitionFrames(t);
+  const p = def.even ? interpolate(frame, [0, frames], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.65, 0, 0.35, 1) }) : ease(frame, 0, frames);
+  return { style: def.style(p), covers: def.covers };
 };
 
 /** Slow camera move across a whole scene, so a held picture is never completely still. */

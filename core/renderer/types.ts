@@ -37,8 +37,12 @@ export type SceneSpec = {
   transition?: string;
   /** Slow camera move across the scene; default comes from the channel. */
   motion?: string;
+  /** Hand-drawn marks on the scene's texts, each drawn when its cue is spoken. */
+  marks?: { target: string; style: "circle" | "underline" | "highlight" | "strike" | "box"; at?: string }[];
   /** Overlay effects for special moments (steam, sparkle, burst, spotlight, shake). */
   effects?: { type: string; target?: string; at?: string }[];
+  /** A focus move: the camera closes in on a point of the scene (an effect target) as the cue is spoken. */
+  focus?: { target: string; zoom: number; at?: string };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   props: any;
 };
@@ -78,6 +82,16 @@ export type ChannelConfig = {
     motion: string;
     /** Paper grain strength, 0 to about 0.15. */
     grain: number;
+    /** Roughness of hand-drawn marks, 0 to 3; 1.5 when the direction does not say. */
+    markRoughness?: number;
+    /** How things pop in (gsap/feel.ts); "smooth" when the direction does not say. */
+    feel?: "smooth" | "bouncy" | "snappy" | "soft";
+    /** How titles come in (gsap/titles.tsx); "pop" when the direction does not say. */
+    titleStyle?: "pop" | "rise-words" | "rise-lines";
+    /** Illustrations are drawn on, stroke by stroke, as they appear; off when the direction does not say. */
+    drawOn?: boolean;
+    /** WebGL paper texture over the whole frame; none when the direction does not say. */
+    paper?: { kind: "none" | "paper" | "crumpled"; amount: number; seed: number };
   };
   audio: {
     /** Music volume while the voice speaks, and in the open stretches without voice. */
@@ -95,10 +109,12 @@ export type VideoProps = {
   channel: ChannelConfig;
   /** The project's backdrops and ambience, from its creative direction. */
   stage?: { ambience: string; amount: number; backdrops: Record<string, string> };
+  /** A cover picture: the scenes without captions, chapter label and question pill. */
+  still?: boolean;
 };
 
 /** Illustrations are SVG groups placed by their origin. */
-export type ArtComponent = React.FC<{ x: number; y: number; scale?: number }>;
+export type ArtComponent = React.FC<{ x: number; y: number; scale?: number; draw?: number }>;
 
 /** What a channel or a project may plug into the renderer. */
 export type Extension = {

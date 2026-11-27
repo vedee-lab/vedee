@@ -83,6 +83,8 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 | **Backdrop** | phông cảnh | Bối cảnh đứng sau chủ thể, cho biết đang ở đâu: dãy phố, bầu trời, hàng cây. Tối đa ba cái, mỗi cái gắn với vài chương, trôi chậm để tạo chiều sâu. `art/backdrop-<tên>.svg`. |
 | **Ambience** | không khí | Chuyển động chậm làm nền sống: `stars`, `fireflies`, `dust`, `embers`, `snow`, `rain`, `mist`, `sunbeams`. |
 | **Parallax** | trôi lệch lớp | Phông cảnh di chuyển chậm hơn chủ thể, tạo cảm giác xa gần. |
+| **Caption file** | file phụ đề | `out/<id>.srt`: các cụm phụ đề đúng như trên hình, kèm thời gian, để tải lên cùng video. |
+| **Cover** | ảnh bìa | `out/<id>.cover.png`: một cảnh do Đạo diễn chọn, chụp lúc mọi thứ đã hiện, bỏ phụ đề, nhãn chương và ô câu hỏi. |
 | **Caption zone** | vùng phụ đề | Dải ngang chứa phụ đề và ô câu hỏi; phông cảnh và không khí tự mờ đi ở đây (luật L-009). |
 | **Emblem** | hình biểu trưng | Hình nhỏ đặt ở dải riêng dưới tiêu đề của cảnh bình chọn, ví dụ bản đồ Việt Nam. Khác với phông cảnh. |
 | **Score** | bản nhạc | Nốt nhạc do tác nhân nhạc sĩ viết (nhịp, thang âm, hợp âm, giai điệu). `music.json`. |
@@ -122,7 +124,12 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Highlights** | từ nhấn | Từ trong `text` được tô nổi trên phụ đề. |
 | **Breath** | quãng nghỉ | Khoảng nghỉ sau beat: `none`, `short`, `long`. |
 | **Scene** | cảnh | Một khung hình giữ qua một hoặc vài beat liên tiếp của cùng chương. |
-| **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`. |
+| **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`, các cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh biến hình `morph`. |
+| **Journey** | cảnh hành trình | Một minh hoạ đi theo đường vẽ tay từ điểm đầu tới điểm cuối, vết đường hiện theo sau (GSAP MotionPath). Đường tượng trưng, không phải bản đồ (L-002). |
+| **Unit chart** | biểu đồ đơn vị | Cảnh `units`: mỗi đơn vị một dấu (chấm, ô, hình người), hiện từ tâm ra, rồi phần được đếm đổi màu nhấn, kèm số "13/40". Hai con số theo luật L-010. |
+| **Morph** | cảnh biến hình | Cảnh `morph`: một hình bóng biến thành hình bóng khác (GSAP MorphSVG). Hai minh hoạ phải là hình bóng một nét `<path>`; tối đa một cảnh mỗi video. |
+| **Focus** | máy quay tiến vào | Trường `focus` của cảnh: máy quay tiến vào một điểm (1,2–2 lần) khi lời đọc tới mốc. Tối đa hai lần mỗi video. |
+| **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-010). |
 | **Props** | tham số | Dữ liệu điền vào một kiểu cảnh. |
 | **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. `catalog.json`. |
 | **Cue** | mốc theo lời | Cụm từ trong `text`; chi tiết gắn cue sẽ xuất hiện đúng lúc cụm từ đó được đọc. Thuộc tính `at`. |
@@ -148,13 +155,18 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Compositing layer** | lớp hình | Một lớp trong chồng hình của video. |
 | **Karaoke captions** | phụ đề tô từng từ | Từ đang đọc được tô màu. Kiểu khác: `phrase` (hiện cả cụm), `off`. |
 | **Chip** | nhãn | Ô chữ nhỏ bật ra cạnh minh hoạ. |
-| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. |
+| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`; và hai kiểu nổi bật `iris` (mở tròn), `paper-tear` (xé giấy), chỉ một cảnh mỗi video (luật L-011). |
 | **Camera move** | chuyển động máy quay | Dịch chuyển chậm suốt một cảnh: `push-in`, `pull-out`, `drift-left`, `drift-right`, `none`. |
 | **Camera shake** | rung | Rung ngắn khi có va chạm, ví dụ con dấu đóng xuống. |
 | **Overlay effect** | hiệu ứng phủ | Hiệu ứng đặt lên trên cảnh theo cue: `steam`, `sparkle`, `burst`, `spotlight`, `shake`. |
 | **Target** | điểm đặt | Vị trí của hiệu ứng phủ: `center`, `left`, `right`, `top`. |
-| **VFX** | hiệu ứng hình | Gọi chung transition, camera move và overlay effect. |
-| **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung, hiện là vân giấy. |
+| **Mark** | nhấn chữ | Nét vẽ tay lên một chữ trong cảnh, vẽ ra khi lời đọc tới mốc: `circle` (khoanh tròn), `underline` (gạch dưới), `highlight` (tô bút dạ), `strike` (gạch bỏ), `box` (đóng khung). Trường `marks` của cảnh. |
+| **Feel** | chất chuyển động | Cách nhãn, con dấu, minh hoạ bật ra: `smooth` (bật nhanh, vượt nhẹ), `bouncy` (rơi và nảy), `snappy` (tới ngay), `soft` (chậm rãi). Trường `motion.feel`; đường cong làm bằng GSAP CustomEase, CustomBounce. |
+| **Title style** | kiểu hiện tiêu đề | Cách tiêu đề và chữ lớn hiện ra: `pop` (bật ra nguyên khối), `rise-words` (từng từ nổi lên) hoặc `rise-lines` (từng dòng trồi lên từ sau mặt nạ). Trường `motion.titleStyle`. |
+| **Draw-on** | nét vẽ hiện dần | Minh hoạ SVG được vẽ ra từng nét khi xuất hiện, màu tô hiện sau (`evolvePath`). Trường `motion.drawOn` trong định hướng. Không áp dụng cho bản đồ của kênh (L-001). |
+| **VFX** | hiệu ứng hình | Gọi chung transition, camera move, overlay effect, mark và draw-on. |
+| **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |
+| **Paper texture** | giấy WebGL | Vân giấy vẽ bằng shader WebGL, phủ lên toàn khung: `paper` (thớ sợi), `crumpled` (giấy nhàu). Trường `motion.paper` trong định hướng. Shader chỉ chạy **một lần** mỗi dự án (`vedee paper`), ra `media/paper-<kiểu>-<seed>.png` lưu cùng dự án; video chỉ phủ ảnh này nên dựng nhanh và tái lập được. |
 | **Safe area** | vùng an toàn | Vùng không bị giao diện của nền tảng che; nội dung chính phải nằm trong đó. |
 
 Lưu ý về chữ SFX: trong nghề phim, SFX có thể chỉ **practical effects** (hiệu ứng thật lúc quay) hoặc **sound effects**. Vedee không quay phim nên không có practical effects; trong dự án, `sfx` luôn nghĩa là sound effects.

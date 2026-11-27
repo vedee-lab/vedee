@@ -54,8 +54,8 @@ plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
 | 8 | `art` | `art/*.svg`, `art/*.png` | **Illustrators**, in parallel batches; then the director looks at a sheet of the results and returns what is not right (at most twice) |
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | **Sound**: one agent writes the music bed's notes and the effects' settings; a synthesiser plays them |
 | 10 | `voice` | `timeline.json`, `media/audio/` | VieNeu TTS, one take per chapter, + caption word timings |
-| 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt` | Video plus post text |
-| 12 | `review` | `review.json` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more. **Gate: you approve the video** |
+| 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt`, `out/<id>.srt` | Video, post text, and a caption file with the phrases the video shows |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more, and picks the scene for the cover (rendered without captions; `vedee cover <id> [scene]` renders another). **Gate: you approve the video** |
 
 The one-page structural summary is [blueprint.md](blueprint.md).
 
@@ -141,6 +141,10 @@ phases it applies to, the incident it came from, and the name of its machine che
   (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
 - L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
   drawn in exactly one component, which always includes them.
+- L-002 is also enforced in code: `eslint.config.mjs` forbids map libraries, tile services and world datasets
+  (maplibre, mapbox, MapTiler, Cesium, Leaflet, d3-geo, world-atlas…) in `core`, `channels` and `projects`
+  (check `no-map-libraries`). Map components from Remotion's element libraries are never copied in; see
+  `THIRD_PARTY.md`.
 - `vedee law list`, and `vedee law add "<rule>" --why "<reason>"` to record a new one in a line.
 - A law without a machine check is told to the agents and looked for by the director in the final review, which
   sees every scene. That is a second line of defence, not a guarantee.
@@ -148,29 +152,55 @@ phases it applies to, the incident it came from, and the name of its machine che
 ### Raster images
 
 Vedee does not generate images itself. For illustrations the scene designer marks `"medium": "raster"`, the
-`art` phase uses the first image-capable command line tool it detects from `vedee.tools.json`, and falls back
-to a vector drawing when none is installed or the tool fails:
+`art` phase uses the first image tool in `vedee.tools.json` that is installed, one image at a time, and falls
+back to a vector drawing when no tool is installed or a call fails. A painted picture has a flat background
+(no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
+as drawn ones.
 
-```json
-{ "image": [ { "name": "my-tool", "detect": ["my-tool", "--version"],
-               "run": ["my-tool", "generate", "--prompt", "{prompt}", "--output", "{out}"] } ] }
+```bash
+npm run vedee -- tools        # which image tool is detected
+npm run vedee -- tools test   # ask it for one picture and report what came back
 ```
 
-`vedee tools` shows what this machine has. The commands above are placeholders: fill in the real ones for the
-tools you use.
+#### Antigravity CLI (`agy`)
 
-Phases 1–5 need Claude. Two backends (`core/pipeline/llm.mjs`):
+Configured in `vedee.tools.json`. Vedee runs, per image:
 
-| Backend | Uses | When |
-|---|---|---|
-| `cli` (default) | the Claude Code CLI in headless mode (`claude -p`), on your Claude subscription | a machine where `claude` is installed and logged in |
-| `api` | the Claude API via the Anthropic SDK, `ANTHROPIC_API_KEY` | servers without a logged-in CLI |
+```
+agy -p "<instruction with the absolute output path>" --add-dir <project art folder> --print-timeout 8m
+```
 
-The CLI is used whenever it is installed; `VEDEE_LLM=cli|api` forces one. `VEDEE_MODEL` sets the model
-(CLI: your CLI default if unset; API: `claude-opus-5-5`).
-Machine checks stop the pipeline before a gate when: a claim has no source, a source URL did not come from the
-search results, a beat cites a low-confidence or unknown claim, or the script's estimated length is outside the
-channel's range. Each gate is `manual` or `auto` in `channel.json`.
+Set-up on the machine that runs Vedee:
+
+1. Install the Antigravity CLI and check `agy --version`.
+2. Sign in once by running `agy` interactively (or set `"modelProvider": "gemini"` in
+   `~/.gemini/antigravity-cli/settings.json` and export `GEMINI_API_KEY`; the variable alone has no effect).
+   An unauthenticated headless run exits with "authentication required".
+3. Run `npm run vedee -- tools test`.
+
+What is known and what is not:
+
+- Headless mode (`-p`), `--print-timeout` and the JSON output are from Google's documentation. Image
+  generation through the agent's `generate_image` tool is **not** in the official documentation; it is how a
+  community wrapper uses the CLI, and this integration has only been exercised here against a stand-in for
+  `agy`, never the real tool.
+- `agy` ignores the shell's working directory, hence the absolute path and `--add-dir`.
+- It writes JPEG whatever the file name says (about 1024×1024); Vedee renames the file to match.
+- In headless mode an action that needs approval is refused quietly and the run still exits 0, so Vedee
+  treats "no file written" as the failure. If `tools test` reports that, the image tool was probably refused.
+  Two ways to allow it, in order of preference:
+  1. add narrow rules to `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` for the image tool
+     and for writing under this repository's `projects/` folder;
+  2. add `"--dangerously-skip-permissions"` to the `run` list in `vedee.tools.json`. This lets the Antigravity
+     agent run any command and write any file as you. The prompt it receives contains illustration
+     descriptions written by another agent from web research, so do this only on a machine or in a sandbox
+     where that is acceptable. It is deliberately not the default.
+- Check Antigravity's terms before running it unattended on a schedule.
+- Law L-002 forbids asking for maps, and the prompt repeats it, but nothing can verify the content of a
+  painted picture except the director's review.
+
+To add another tool, append an entry with `detect` (exits 0 when usable) and `run` (must write an image to
+`{out}`; `{prompt}` and `{outDir}` are also replaced). The first detected entry is used.
 
 ## Commands
 
@@ -236,19 +266,95 @@ a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names ar
 
 ## Picture effects
 
-Three layers, all in `core/renderer/vfx.tsx` and listed in the scene catalog so the storyboard phase can use them:
+Layers in `core/renderer/vfx.tsx` and `core/renderer/marks.tsx`, listed in the scene catalog so the storyboard
+phase can use them:
 
-- **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`. The outgoing scene stays
-  under the incoming one for 10 frames. Defaults in `channel.json` (`vfx.transition.scene` / `.chapter`); a
-  scene can set its own `"transition"`. The voice is never touched: captions and sounds are a separate layer.
+- **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe` (10 frames, quick
+  ease-out; the outgoing scene fades out under the incoming one), and two special ones, `iris` and `paper-tear`
+  (18 frames, eased in and out; the outgoing scene stays whole until covered). Law L-011 (check `calm-motion`):
+  transitions should go almost unnoticed, so a special one is never a direction's default and at most one scene
+  of a video may use it. Page turns, slats, whip pans and clock wipes were tried and removed for making videos
+  hard to watch. Frame counts are in the catalog (`transitionFrames`). `vedee check` requires a scene to last at
+  least three times its transition; the direction may not reuse another project's pair of transitions; and the
+  director's review sees every scene that arrives with a moving transition halfway through it. Defaults in `channel.json`
+  (`vfx.transition.scene` / `.chapter`), overridden by the direction; a scene can set its own `"transition"`.
+  The voice is never touched: captions and sounds are a separate layer.
+- **Focus**: a scene may carry `"focus": { "target": "center", "zoom": 1.5, "at": "cái nồi" }`: on the cue, the
+  camera closes in on that point (an effect target) to 1.2–2 times over about a second, then holds, in place of
+  the scene's slow camera move. The approach is paced by GSAP's ExpoScaleEase, used as a plain ease function. At
+  most two per video (law L-011, check `calm-motion`).
 - **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
   `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set `"motion"`.
 - **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with
   types `steam`, `sparkle`, `burst`, `spotlight`, `shake` and targets `center`, `left`, `right`, `top`.
   A scene type can have an automatic one (a stamp landing shakes the frame).
-- **Finish**: still paper grain over everything (`vfx.grain`, 0 to turn off).
+- **Marks** on a text, drawn by hand as a phrase is spoken (`@remotion/rough-notation`):
+  `"marks": [{ "target": "chips.0.text", "style": "highlight", "at": "di sản" }]` with styles `circle`,
+  `underline`, `highlight`, `strike`, `box`. Each scene type lists in the catalog which of its texts can be
+  marked and what kind of text each is; a kind allows only the styles that read well on it (no box on a chip,
+  which is a box already). `vedee check` (check `marks`) enforces that, a cue spoken after the text appears,
+  and at most 2 marks a scene and 6 a video. The direction sets how rough the strokes are
+  (`motion.markRoughness`) and checks that ink stays readable on a highlight.
+- **Finish**: still paper grain over everything (`vfx.grain`, 0 to turn off), and optionally a paper texture
+  drawn by a WebGL shader (`@remotion/effects` `paper`), multiplied over the whole frame: the direction's
+  `motion.paper` gives its kind (`paper`: fine fibres and a few folds; `crumpled`: creases and folds) and amount
+  (0 to 0.4), and the pattern is seeded from the project id. The direction check makes sure captions keep a
+  contrast of 7 where the texture is darkest. The shader runs **once per project**: `vedee paper` (called by
+  `render`, `cover` and `studio` when needed) draws the sheet with `--gl=${VEDEE_GL:-swangle}` into
+  `media/paper-<kind>-<seed>.png`, which is kept with the project like its voice and is part of the render's
+  fingerprint. The video multiplies that picture over each frame and needs no WebGL. Running the shader on every
+  frame was tried first: with software WebGL (all this machine has) it rendered 58% slower and did not give the
+  same pixels twice.
 
-Anything random (sparkle positions, confetti) is seeded from the scene id, so renders stay identical.
+- **Feel**: the direction's `motion.feel` sets how labels, stamps, illustrations and popping titles arrive:
+  `smooth` (a quick spring with a slight overshoot, as before), `bouncy`, `snappy` or `soft` (`wobbly` was removed
+  under law L-011: it shook the frame). Each is an
+  ease curve made with GSAP's CustomEase or CustomBounce (`core/renderer/gsap/feel.ts`) and used as a plain
+  function in Remotion's `interpolate()` by `pop()`, with its own length. `smooth` keeps the original curve
+  exactly, so earlier videos render the same.
+- **Title styles**: the direction's `motion.titleStyle` sets how large titles and words come in: `pop` (whole, as
+  before), `rise-words` or `rise-lines` (each line rises from behind a mask; letter-by-letter styles were removed
+  under law L-011 as too busy to read). `rise-lines` measures its lines with `@remotion/layout-utils`, because
+  SplitText's line detection splits a centred title one word per line inside a Remotion render. `rise-words` uses
+  GSAP's SplitText on a paused GSAP timeline that Remotion seeks to each frame (`@remotion/gsap`), in
+  `core/renderer/gsap/`, the only place GSAP may be imported. A word keeps its Vietnamese diacritics in NFC and
+  NFD text alike. A title with a hand-drawn mark always pops. Remotion does not officially support GSAP plugins,
+  so `npm run test:render` renders it and fails unless each frame is identical on repeat and in a parallel
+  render, and the titles move.
+- **Drawing on**: with the direction's `motion.drawOn`, each illustration is drawn as it appears: its outlines
+  traced one after another with `evolvePath` (`@remotion/paths`), back to front in the order of the SVG, each
+  shape's fill coming in once its outline is half drawn (`core/renderer/draw.ts`); lineup arrows are traced from
+  tail to head. Only an illustrator's SVG art is drawn on. Code-drawn art, the channel's map above all, always
+  shows whole, so the country is never seen without its archipelagos (L-001), not even for a frame.
+
+Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
+stay identical.
+
+## Tests
+
+- `npm test` runs `core/tests/checks.test.mjs` with node's own test runner, in a few seconds: every machine check
+  that enforces a law (numbers-from-claims, marks, calm-motion, morph-silhouette, focus, journeys, the direction
+  checks) gets cases that must pass and cases that must fail, plus the reading of Vietnamese numbers. Each check
+  was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
+  change.
+- `npm run test:render` (about 40 s) renders everything GSAP animates and fails unless each frame is identical
+  on repeat and in a parallel render, and moves. Run it after touching `core/renderer/gsap/` or upgrading
+  Remotion or GSAP.
+
+## Upgrading to Remotion 5.0
+
+Remotion 5.0 changes some defaults. What Vedee does about each:
+
+- **Colour space** becomes `bt709` by default. `remotion.config.ts` pins `Config.setColorSpace("default")`, what
+  Vedee has always rendered with, so an upgrade does not change any video's colours. Moving to `bt709` is a
+  deliberate change of its own: every re-rendered video would differ.
+- **`--gl`** becomes `angle` by default. Videos use no WebGL (the paper sheet is drawn once with an explicit
+  `--gl`), but the setting can change how Chrome draws a frame: after upgrading, render the stills of an existing
+  project and compare them with the previous version, and run `npm run test:render`.
+- **`inputProps`** becomes required for `selectComposition()` and `getCompositions()`; the render test passes it.
+- `@remotion/light-leaks` and `@remotion/starburst` are no longer published; Vedee uses neither.
+- Upgrade with `npm run upgrade` (`remotion upgrade`), then the full routine in `CLAUDE.md`: `tsc`, `eslint`,
+  `npm test`, `npm run test:render`, `vedee check` for each project.
 
 ## Reproducibility
 
@@ -264,9 +370,25 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
 - Rendering is deterministic: the same script, storyboard, timeline, audio, art, channel and core version give
   the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
+- The number of frames rendered at once is fixed at 4 in `remotion.config.ts`: the encoded video differs with it,
+  and Remotion's default (half the machine's CPU threads) would make the same project give a different file on
+  another machine. A render machine needs at least 4 CPU threads.
 
-Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`; channel `vedee` adds `map`;
-the bún riêu project adds `bowl` and `steps`.
+Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, and the figure scenes
+`stat` (one figure counted up) and `compare` (2–4 bars), and `journey` (an illustration travels along a drawn
+path from a start to an end: GSAP MotionPath, in `core/renderer/gsap/`; symbolic roads only, real places go on
+the map scene), `units` (a unit chart, e.g. 13 of 40 shops: one mark per unit coming in from the centre, ordered
+by GSAP's `utils.distribute`, then the counted ones turning to the accent; both figures held to law L-010) and
+`morph` (one silhouette becomes another with GSAP MorphSVG; both illustrations must be single-path silhouettes,
+check `morph-silhouette`, asked of the illustrator and checked as the art is drawn and in `vedee check`; at most
+one per video); channel `vedee` adds `map`; the bún riêu project adds
+`bowl` and `steps`.
+
+Figures on screen are held to law L-010 (check `numbers-from-claims`): the catalog lists, under `figures`, each
+number property of a scene and the property naming the claim it comes from. The claim must be one the editor
+confirmed and one the scene's beats cite, and the number (times its `scale`: nghìn, triệu, tỷ) must appear in
+that claim and in the scene's narration, read the Vietnamese way ("1.234,5", "1,2 triệu", "70%"). Figures are
+written `vi-VN`; a bare year is written as it is and not counted.
 
 `core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates

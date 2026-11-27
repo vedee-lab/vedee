@@ -1,5 +1,8 @@
 import React from "react";
-import { useCurrentFrame } from "remotion";
+import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { breakLines, fitLongestWord, fitOneLine } from "../fit";
+import { SplitTitle, useTitleStyle } from "../gsap/titles";
+import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { ease } from "../timing";
 
@@ -9,44 +12,85 @@ export const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </svg>
 );
 
-export const Title: React.FC<{ y: number; size: number; p: number; color?: string; children: React.ReactNode; weight?: number }> = ({
-  y,
-  size,
-  p,
-  color = C.red,
-  weight = 800,
-  children,
-}) => (
-  <div
-    style={{
-      position: "absolute",
-      left: 60,
-      right: 60,
-      top: y,
-      textAlign: "center",
-      fontFamily,
-      fontSize: size,
-      fontWeight: weight,
-      lineHeight: 1.1,
-      color,
-      // A halo of the page colour around every letter, so a backdrop drawn behind the title (a string of
-      // lanterns, a washing line) stops short of the letters instead of running through them.
-      WebkitTextStroke: `${Math.max(6, Math.round(size * 0.14))}px ${C.paper}`,
-      paintOrder: "stroke fill",
-      textShadow: `0 0 ${Math.round(size * 0.18)}px ${C.paper}`,
-      opacity: Math.min(1, p * 1.5),
-      scale: 0.8 + 0.2 * p,
-    }}
-  >
-    {children}
-  </div>
+export const Title: React.FC<{
+  y: number;
+  size: number;
+  /** Pop-in progress, for the "pop" style. */
+  p: number;
+  /** Frame of the scene the title starts coming in, for the split styles; without it the title pops. */
+  at?: number;
+  color?: string;
+  children: React.ReactNode;
+  weight?: number;
+  mark?: Mark;
+}> = ({ y, size: wanted, p, at, color = C.red, weight = 800, children, mark }) => {
+  // The project's title style. A marked title keeps popping in whole: the mark is drawn around the whole text.
+  const style = useTitleStyle();
+  const frame = useCurrentFrame();
+  const split = style !== "pop" && at !== undefined && !mark && typeof children === "string";
+  // A title may wrap, but no single word may be wider than the 960-wide line. A marked title is one line (the
+  // mark is drawn around one box), so all of it has to fit, with room left for the mark.
+  const size = typeof children !== "string" ? wanted : mark ? fitOneLine(children, wanted, roomForMark(960, wanted), weight) : fitLongestWord(children, wanted, 960, weight);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 60,
+        right: 60,
+        top: y,
+        textAlign: "center",
+        fontFamily,
+        fontSize: size,
+        fontWeight: weight,
+        lineHeight: 1.1,
+        color,
+        // A halo of the page colour around every letter, so a backdrop drawn behind the title (a string of
+        // lanterns, a washing line) stops short of the letters instead of running through them.
+        WebkitTextStroke: `${Math.max(6, Math.round(size * 0.14))}px ${C.paper}`,
+        paintOrder: "stroke fill",
+        textShadow: `0 0 ${Math.round(size * 0.18)}px ${C.paper}`,
+        ...(split ? {} : { opacity: Math.min(1, p * 1.5), scale: 0.8 + 0.2 * p }),
+      }}
+    >
+      {split && style === "rise-lines" ? (
+        <RiseLines lines={breakLines(children.normalize("NFC"), size, 960, weight)} at={at} frame={frame} />
+      ) : split ? (
+        <SplitTitle text={children} at={at} />
+      ) : (
+        <Marked mark={mark} size={size} stroke={C.red}>
+          {children}
+        </Marked>
+      )}
+    </div>
+  );
+};
+
+/**
+ * A title revealed line by line: each line rises into place from behind its own mask, one after another. The mask
+ * reaches 0.25em above and below the line, so stacked Vietnamese diacritics (Ở, Ỗ) and descenders are never cut.
+ */
+const RiseLines: React.FC<{ lines: string[]; at: number; frame: number }> = ({ lines, at, frame }) => (
+  <>
+    {lines.map((line, i) => {
+      const t = interpolate(frame, [at + i * 5, at + i * 5 + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+      return (
+        <div key={i} style={{ overflow: "hidden", padding: "0.25em 0", margin: "-0.25em 0" }}>
+          <div style={{ translate: `0 ${(1 - t) * 140}%` }}>{line}</div>
+        </div>
+      );
+    })}
+  </>
 );
 
 /** Red rubber-stamp word that slams in. */
-export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number }> = ({ x, y, word, at, size: wanted = 150 }) => {
+export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number; mark?: Mark }> = ({ x, y, word, at, size: wanted = 150, mark }) => {
   const frame = useCurrentFrame();
   // One line, inside its card: a longer word is set smaller instead of wrapping.
-  const size = Math.min(wanted, Math.floor(1080 / Math.max(word.length, 1)));
+  // Measured as well, because wide letters can still overflow: the word, its padding (0.56 × size) and its
+  // border (20) stay inside the 780-wide card.
+  const guess = Math.min(wanted, Math.floor(1080 / Math.max(word.length, 1)));
+  // A marked stamp leaves room for the mark inside the card as well.
+  const size = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px");
   if (frame < at) return null;
   const p = ease(frame, at, 9);
   return (
@@ -72,7 +116,9 @@ export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; s
         background: `${C.card}D1`,
       }}
     >
-      {word}
+      <Marked mark={mark} size={size} stroke={C.ink}>
+        {word}
+      </Marked>
     </div>
   );
 };

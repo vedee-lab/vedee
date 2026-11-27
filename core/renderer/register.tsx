@@ -11,9 +11,10 @@ import {
   type SvgArt,
 } from "./registry";
 import { coreScenes } from "./scenes/core";
+import { PaperSheet } from "./paper";
 import { ArtSheet, sheetSize } from "./sheet";
 import { applyTheme } from "./theme";
-import { buildSchedule } from "./timing";
+import { applyFeel, buildSchedule } from "./timing";
 import type {
   ChannelConfig,
   Extension,
@@ -59,6 +60,7 @@ export const createRoot = (input: {
   stage?: VideoProps["stage"];
 }) => {
   applyTheme(input.channel.theme, input.channelExt.fontUrl);
+  applyFeel(input.channel.vfx.feel);
   registerExtension({
     scenes: coreScenes,
     sceneSfx: { stamp: { at: "stamp" } },
@@ -83,6 +85,7 @@ export const createRoot = (input: {
   registerExtension(input.projectExt);
   const Root: React.FC = () => (
     <>
+      <Composition id="PaperSheet" component={PaperSheet} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{ kind: "paper" as const, seed: 6 }} />
       <Composition
         id="ArtSheet"
         component={ArtSheet}

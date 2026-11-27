@@ -1,5 +1,7 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { continueRender, delayRender } from "remotion";
+import { prepareDrawing } from "./draw";
+import { C } from "./theme";
 import type { ArtComponent, Extension } from "./types";
 
 // Illustrations made for this project (files in its art/ folder), for the review sheet.
@@ -36,8 +38,11 @@ export const getScene = (type: string, sceneId: string) => {
   return Scene;
 };
 
-/** Draw a registered illustration by name. */
-export const Art: React.FC<{ name: string; x: number; y: number; scale?: number }> = ({ name, ...rest }) => {
+/**
+ * Draw a registered illustration by name. `draw` (0 to 1) is how far it has been drawn on, when the direction
+ * asks for that; only illustrators' SVG art is drawn on, code-drawn art (such as the map) always shows whole.
+ */
+export const Art: React.FC<{ name: string; x: number; y: number; scale?: number; draw?: number }> = ({ name, ...rest }) => {
   const Comp = art[name];
   if (!Comp) throw new Error(`Unknown art "${name}". Known: ${Object.keys(art).join(", ")}`);
   return <Comp {...rest} />;
@@ -57,13 +62,20 @@ export const registerRasterArt = (images: Record<string, string>) => {
     img.src = url;
     art[name] = ({ x, y, scale = 1 }) => (
       <g transform={`translate(${x} ${y}) scale(${scale})`}>
-        <image href={url} x={-200} y={-200} width={400} height={400} preserveAspectRatio="xMidYMid meet" />
+        {/* A painted picture has its own flat background, so it is shown as a card, not a bare square. */}
+        <image href={url} x={-190} y={-190} width={380} height={380} preserveAspectRatio="xMidYMid slice" style={{ clipPath: "inset(0 round 28px) fill-box" }} />
+        <rect x={-190} y={-190} width={380} height={380} rx={28} fill="none" stroke={C.ink} strokeWidth={4} />
       </g>
     );
   }
 };
 
 export type SvgArt = Record<string, { viewBox: string; inner: string }>;
+
+// The markup of each SVG illustration, for scenes that work on the drawing itself (a morph).
+const svgSources: SvgArt = {};
+/** An SVG illustration's markup, or null for raster and code-drawn art. */
+export const getSvgArt = (name: string) => svgSources[name] ?? null;
 
 // A project's own background pattern, when its art director asked for one.
 let backgroundTile: { viewBox: string; inner: string } | null = null;
@@ -88,10 +100,27 @@ export const registerSvgArt = (svgs: SvgArt) => {
       continue;
     }
     projectArt.add(name);
-    art[name] = ({ x, y, scale = 1 }) => (
-      <g transform={`translate(${x} ${y}) scale(${scale})`}>
-        <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: inner }} />
-      </g>
-    );
+    svgSources[name] = { viewBox, inner };
+    art[name] = ({ x, y, scale = 1, draw }) => <SvgArtView name={name} viewBox={viewBox} inner={inner} x={x} y={y} scale={scale} draw={draw} />;
   }
+};
+
+/** Whether illustrations are drawn on as they appear (the direction's motion.drawOn). */
+export const DrawContext = createContext({ on: false });
+
+// One prepared drawing per illustration, made the first time it is drawn on.
+const drawings = new Map<string, (progress: number) => string>();
+
+const SvgArtView: React.FC<{ name: string; viewBox: string; inner: string; x: number; y: number; scale: number; draw?: number }> = ({ name, viewBox, inner, x, y, scale, draw }) => {
+  const { on } = useContext(DrawContext);
+  let markup = inner;
+  if (on && draw !== undefined && draw < 1) {
+    if (!drawings.has(name)) drawings.set(name, prepareDrawing(inner));
+    markup = drawings.get(name)!(draw);
+  }
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: markup }} />
+    </g>
+  );
 };

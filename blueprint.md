@@ -16,8 +16,8 @@ quy tắc làm việc cho các phiên sau ở `CLAUDE.md`.
 | Cổng duyệt của người | 3 | Góc kể, kịch bản, video |
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
-| Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 3 phép xử lý |
-| Luật ghi nhớ | 9 | `channels/vedee/laws.json` |
+| Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 5 phép xử lý |
+| Luật ghi nhớ | 11 | `channels/vedee/laws.json` |
 
 ## Luồng
 
@@ -30,7 +30,7 @@ từ khoá
     ├ 9 âm thanh          ├ ba nhánh chạy song song
     └ 10 giọng đọc        ┘
   → 11 dựng video → 12 nghiệm thu → ◆ CỔNG 3 (bạn duyệt video)
-  → video + bài đăng
+  → video + bài đăng + phụ đề .srt + ảnh bìa
 ```
 
 | # | Pha | File ghi ra | Ai làm | Ai nghiệm thu |
@@ -45,8 +45,8 @@ từ khoá
 | 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng 3 |
 | 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
-| 11 | `render` | `out/<id>.mp4` | mã (Remotion) | máy (âm lượng, đỉnh) |
-| 12 | `review` | `review.json` | Đạo diễn | bạn (cổng 3) |
+| 11 | `render` | `out/<id>.mp4`, `.publish.txt`, `.srt`; `media/paper-*.png` một lần nếu có giấy | mã (Remotion) | máy (âm lượng, đỉnh) |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn (kể cả chọn cảnh làm bìa) | bạn (cổng 3) |
 
 ## Tám vai tác nhân
 
@@ -73,7 +73,8 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
 2. **Làm.** Một vai, một việc, chỉ với ngữ cảnh việc đó cần. Không tác nhân nào đọc dự án khác.
 3. **Máy kiểm.** Khuôn dữ liệu, luật, độ tương phản, mốc theo lời.
 4. **Người giao nghiệm thu.** Biên tập trưởng mở nguồn và đọc kịch bản; Đạo diễn nhìn bảng minh hoạ và
-   nhìn mỗi cảnh một khung hình. Chỉ trả lại lỗi thật, kèm ghi chú làm được ngay.
+   nhìn mỗi cảnh một khung hình, cộng một khung giữa mỗi chuyển cảnh có chuyển động. Chỉ trả lại lỗi thật,
+   kèm ghi chú làm được ngay.
 
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
 `work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
@@ -90,12 +91,14 @@ Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → đ�
 | 4 | Cảnh: minh hoạ, nhãn, tiêu đề | theo cảnh | Dựng cảnh | Hoạ sĩ |
 | 5 | Khung chương | theo chương | kênh | mã |
 | 6 | Phụ đề | theo câu | kênh | mã |
-| 7 | Vân hoàn thiện | cả video | Đạo diễn | mã |
+| 7 | Vân hoàn thiện: hạt giấy, giấy WebGL (vẽ một lần ra PNG) | cả video | Đạo diễn | mã |
 | 8 | Giọng đọc | theo chương | kênh | mã |
 | 9 | Nhạc nền | cả video | Đạo diễn | Âm thanh |
 | 10 | Tiếng động | theo mốc | Đạo diễn | Âm thanh |
 
-Ba phép xử lý áp lên lớp 4, không phải lớp riêng: chuyển cảnh, chuyển động máy quay, hiệu ứng phủ.
+Năm phép xử lý áp lên lớp 4, không phải lớp riêng: chuyển cảnh, chuyển động máy quay, hiệu ứng phủ, nhấn
+chữ, nét vẽ hiện dần. Dựng cảnh chọn chữ nào được nhấn và nhấn kiểu gì; Đạo diễn chọn độ thô của nét và có vẽ
+minh hoạ hiện dần hay không (chỉ minh hoạ SVG của Hoạ sĩ, không bao giờ là bản đồ của kênh: luật L-001).
 
 ## Cấu trúc chung, sáng tạo riêng
 
@@ -104,7 +107,7 @@ Ba phép xử lý áp lên lớp 4, không phải lớp riêng: chuyển cảnh,
 | Giọng đọc, ngôn ngữ, giọng văn | Bảng màu |
 | Khổ hình, vùng an toàn | Chất liệu nền, phông cảnh, không khí |
 | Cấu trúc hook → các chương → CTA | Nét vẽ |
-| Phụ đề, khung chương | Chuyển cảnh, máy quay, vân |
+| Phụ đề, khung chương | Chuyển cảnh, máy quay, vân, kiểu hiện tiêu đề, chất chuyển động |
 | Luật, quy tắc dẫn nguồn, mức âm lượng | Nhạc nền, chất tiếng động |
 
 Chống lặp: Đạo diễn được xem định hướng của các dự án trước như danh sách cấm lặp, và máy từ chối bảng
@@ -120,8 +123,11 @@ màu quá gần một dự án đã có.
 
 ## Chưa có
 
-- Bố cục cảnh vẫn chọn từ 8 mẫu; đây là chỗ các video còn giống nhau nhất.
+- Bố cục cảnh vẫn chọn từ 13 mẫu (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh
+  biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
+- Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
 - Chưa hỗ trợ khổ hình khác 9:16.
-- Ảnh raster cần công cụ tạo hình bên ngoài, khai báo trong `vedee.tools.json`; chưa thử với công cụ thật.
+- Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
+  `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.
 - Chưa đóng gói để chạy theo lịch trên máy chủ.

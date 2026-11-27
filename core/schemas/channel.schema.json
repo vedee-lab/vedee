@@ -230,6 +230,50 @@
         },
         "grain": {
           "type": "number"
+        },
+        "markRoughness": {
+          "type": "number"
+        },
+        "paper": {
+          "type": "object",
+          "required": [
+            "kind",
+            "amount",
+            "seed"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "none",
+                "paper",
+                "crumpled"
+              ]
+            },
+            "amount": {
+              "type": "number"
+            },
+            "seed": {
+              "type": "number"
+            }
+          }
+        },
+        "drawOn": {
+          "type": "boolean"
+        },
+        "titleStyle": {
+          "enum": [
+            "pop",
+            "rise-words",
+            "rise-lines"
+          ]
+        },
+        "feel": {
+          "enum": [
+            "smooth",
+            "bouncy",
+            "snappy",
+            "soft"
+          ]
         }
       }
     }

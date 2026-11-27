@@ -2,12 +2,17 @@ import React, { useMemo } from "react";
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
-import { getScene, getSceneVfx } from "./registry";
+import { DrawContext, getScene, getSceneVfx } from "./registry";
+import { focusScale } from "./gsap/focus";
+import { TitleStyleContext } from "./gsap/titles";
+import { MarkContext } from "./marks";
+import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { buildSchedule, ease, SceneContext, type SceneSlot } from "./timing";
+import { buildSchedule, ease, findCue, SceneContext, type SceneSlot } from "./timing";
+import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
-import { Effects, Grain, motionStyle, MOTIONS, resolveEffects, shakeOffset, TRANSITION_FRAMES, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
+import { Effects, Grain, motionStyle, MOTIONS, TARGETS, resolveEffects, shakeOffset, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
 const oneOf = <T extends string>(names: readonly T[], value: string, what: string, sceneId: string): T => {
   if (!names.includes(value as T)) throw new Error(`Scene "${sceneId}": unknown ${what} "${value}". Known: ${names.join(", ")}`);
@@ -16,28 +21,43 @@ const oneOf = <T extends string>(names: readonly T[], value: string, what: strin
 
 /**
  * The picture of one scene: its content, camera move, effects and the way it arrives.
- * It stays mounted for TRANSITION_FRAMES after the scene ends, fading out under the next one.
+ * It stays mounted for `leave.frames` after the scene ends, while the next scene arrives over it: fading out,
+ * or held as it is when the next scene's transition needs it.
  */
-const SceneVisual: React.FC<{ slot: SceneSlot; transition: Transition; motion: Motion; chapterId: string; stage: VideoProps["stage"] }> = ({
+const SceneVisual: React.FC<{
+  slot: SceneSlot;
+  transition: Transition;
+  motion: Motion;
+  chapterId: string;
+  stage: VideoProps["stage"];
+  leave: { frames: number; holds: boolean };
+}> = ({
   slot,
   // eslint-disable-next-line @remotion/non-pure-animation -- a prop name, not a CSS transition
   transition,
   motion,
   chapterId,
   stage,
+  leave,
 }) => {
   const frame = useCurrentFrame();
   const Scene = getScene(slot.spec.type, slot.spec.id);
   const effects = useMemo(() => resolveEffects(slot, getSceneVfx(slot.spec.type)), [slot]);
   const hits = effects.filter((e) => e.type === "shake").map((e) => e.frame);
   const { style, covers } = transitionStyle(transition, frame);
-  const leaving = 1 - ease(frame, slot.duration, TRANSITION_FRAMES);
+  const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration, leave.frames);
+  // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
+  const focus = slot.spec.focus;
+  const [fx, fy] = focus ? TARGETS[focus.target as keyof typeof TARGETS] ?? TARGETS.center : [540, 806];
+  const camera: React.CSSProperties = focus
+    ? { scale: focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom), transformOrigin: `${(fx / 1080) * 100}% ${(fy / 1920) * 100}%` }
+    : { ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" };
   return (
     <SceneContext.Provider value={slot}>
       <AbsoluteFill style={{ ...style, opacity: (typeof style.opacity === "number" ? style.opacity : 1) * leaving }}>
         {/* A scene that slides in brings the whole stage with it, so what it covers and what it shows match. */}
         {covers ? <Stage spec={stage} chapterId={chapterId} absFrame={slot.from + frame} /> : null}
-        <AbsoluteFill style={{ ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" }}>
+        <AbsoluteFill style={camera}>
           <AbsoluteFill style={{ translate: shakeOffset(frame, hits) }}>
             <Scene {...slot.spec.props} />
             <Effects slot={slot} effects={effects} />
@@ -54,16 +74,24 @@ const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number 
   return <Backdrop name={name} absFrame={from + frame} opacity={Math.min(ease(frame, 0, 14), 1 - ease(frame, duration, 14))} />;
 };
 
-export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline, channel, stage }) => {
+export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline, channel, stage, still = false }) => {
   const frame = useCurrentFrame();
+  const fontReady = useFontReady();
   const { chapters, durationInFrames } = useMemo(
     () => buildSchedule(script, storyboard, timeline, channel.format.fps, channel.pacing),
     [script, storyboard, timeline, channel],
   );
+  if (!fontReady) return null;
   const { vfx, audio } = channel;
-  // Scenes in playing order, each with the transition and camera move it resolves to.
+  const marks = { roughness: vfx.markRoughness ?? 1.5 };
+  const drawing = { on: vfx.drawOn === true };
+  // Scenes in playing order, each with the transition it arrives with.
   const scenes = chapters.flatMap((ch, ci) =>
-    ch.scenes.map((slot, si) => ({ slot, first: ci === 0 && si === 0, opensChapter: si === 0, chapterId: ch.spec.id })),
+    ch.scenes.map((slot, si) => {
+      const first = ci === 0 && si === 0;
+      const name = first ? "fade" : (slot.spec.transition ?? (si === 0 ? vfx.transition.chapter : vfx.transition.scene));
+      return { slot, chapterId: ch.spec.id, arrival: oneOf(TRANSITIONS, name, "transition", slot.spec.id) };
+    }),
   );
   return (
     <AbsoluteFill>
@@ -78,18 +106,27 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       <Music chapters={chapters} total={durationInFrames} cfg={audio.music} />
 
       {/* Pictures. Later scenes sit above earlier ones, so an arriving scene covers the one leaving. */}
-      {scenes.map(({ slot, first, opensChapter, chapterId }, n) => {
-        const transition = first ? "fade" : (slot.spec.transition ?? (opensChapter ? vfx.transition.chapter : vfx.transition.scene));
+      {scenes.map(({ slot, chapterId, arrival }, n) => {
         const motion = slot.spec.motion ?? (vfx.motion === "auto" ? (n % 2 ? "pull-out" : "push-in") : vfx.motion);
+        // The next scene's transition decides how long this one stays underneath it, and whether it fades.
+        const next = scenes[n + 1]?.arrival ?? "fade";
+        const leave = { frames: transitionFrames(next), holds: transitionHolds(next) };
         return (
-          <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + TRANSITION_FRAMES} name={slot.spec.id}>
-            <SceneVisual
-              slot={slot}
-              transition={oneOf(TRANSITIONS, transition, "transition", slot.spec.id)}
-              motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
-              chapterId={chapterId}
-              stage={stage}
-            />
+          <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
+            <MarkContext.Provider value={marks}>
+              <DrawContext.Provider value={drawing}>
+              <TitleStyleContext.Provider value={vfx.titleStyle ?? "pop"}>
+                  <SceneVisual
+                    slot={slot}
+                    transition={arrival}
+                    motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
+                    chapterId={chapterId}
+                    stage={stage}
+                    leave={leave}
+                  />
+              </TitleStyleContext.Provider>
+              </DrawContext.Provider>
+            </MarkContext.Provider>
           </Sequence>
         );
       })}
@@ -100,13 +137,13 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
         const sameQuestion = i > 0 && chapters[i - 1].spec.question === ch.spec.question;
         return (
           <Sequence key={ch.spec.id} from={ch.from} durationInFrames={ch.duration} name={ch.spec.label || ch.spec.id}>
-            <ChapterChip label={ch.spec.label} />
+            {still ? null : <ChapterChip label={ch.spec.label} />}
             <Sequence from={ch.audio.from} durationInFrames={ch.audio.duration + 4} layout="none" name="voice">
               <Audio src={staticFile(ch.audio.file)} />
             </Sequence>
             {i > 0 && audio.sfx.onChapter ? <Sfx events={[{ frame: 0, sound: audio.sfx.onChapter }]} volume={audio.sfx.volume * 0.7} /> : null}
             <Sequence from={sameQuestion ? -30 : 0} layout="none">
-              <QuestionPill text={ch.spec.question} />
+              {still ? null : <QuestionPill text={ch.spec.question} />}
             </Sequence>
           </Sequence>
         );
@@ -116,12 +153,13 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {scenes.map(({ slot }) => (
         <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration} name={`${slot.spec.id} captions`}>
           <SceneContext.Provider value={slot}>
-            <Caption mode={channel.captions.mode} />
+            {still ? null : <Caption mode={channel.captions.mode} />}
             <Sfx events={sceneSfxEvents(slot, audio.sfx)} volume={audio.sfx.volume} />
           </SceneContext.Provider>
         </Sequence>
       ))}
 
+      <PaperFinish kind={vfx.paper?.kind} amount={vfx.paper?.amount} seed={vfx.paper?.seed} />
       <Grain amount={vfx.grain} />
     </AbsoluteFill>
   );

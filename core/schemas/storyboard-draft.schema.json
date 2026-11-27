@@ -20,7 +20,9 @@
           "sfx",
           "transition",
           "motion",
-          "effects"
+          "effects",
+          "marks",
+          "focus"
         ],
         "properties": {
           "id": {
@@ -79,6 +81,59 @@
                 },
                 "target": {
                   "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target",
+                "style",
+                "at"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string"
+                },
+                "style": {
+                  "enum": [
+                    "circle",
+                    "underline",
+                    "highlight",
+                    "strike",
+                    "box"
+                  ]
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "focus": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target",
+                "zoom",
+                "at"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string"
+                },
+                "zoom": {
+                  "type": "number"
                 },
                 "at": {
                   "type": "string"
