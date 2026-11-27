@@ -62,7 +62,8 @@
               "awaiting_approval",
               "done",
               "skipped",
-              "failed"
+              "failed",
+              "waiting"
             ]
           },
           "note": {

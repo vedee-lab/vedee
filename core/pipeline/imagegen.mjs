@@ -14,6 +14,14 @@
 //
 // "{prompt}", "{out}" (absolute path) and "{outDir}" (its folder) are replaced per image. When no tool is detected, the illustration is drawn as
 // a vector instead, so a project never fails for lack of an image tool.
+//
+// An entry can instead name a satellite: a platform with no command line (an assistant in a chat) that reads the
+// requests from `vedee next` and hands pictures in with `vedee submit` (docs/satellites.md):
+//
+//       { "name": "muse", "satellite": true, "waitMinutes": 30 }
+//
+// It needs no detection: declaring it is the promise that someone will paint. The art phase waits for it at most
+// waitMinutes (default 30) from the first request, then draws what is missing as vector.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +34,7 @@ export const loadImageTools = (workspace) => {
 /** The first configured tool that is actually installed, or null. */
 export const detectImageTool = (workspace) =>
   loadImageTools(workspace).find((t) => {
+    if (t.satellite) return true;
     try {
       return spawnSync(t.detect[0], t.detect.slice(1), { stdio: "ignore", timeout: 15000 }).status === 0;
     } catch {

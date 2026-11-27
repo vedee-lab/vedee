@@ -13,6 +13,7 @@ import { videoSrt } from "../pipeline/captions.mjs";
 import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import { PHASE_INFO, probeEnvironment, pythonCandidates } from "../pipeline/satellites.mjs";
+import { checkRasterImage, imageFormat } from "../pipeline/raster.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
@@ -41,6 +42,11 @@ import {
   usableClaimsOf,
   checkSilhouette,
   criteriaFor,
+  artStyleOf,
+  logWork,
+  rasterItems,
+  rasterPrompt,
+  rasterRequests,
   readOwnerNotes,
   classifyReview,
   scriptAsText,
@@ -512,6 +518,13 @@ const runPhase = async (id, phase, extra = {}, { holdGate = false } = {}) => {
     console.error(GATE_AFTER[phase] ? `Fix the file and run "vedee approve ${id} ${GATE_AFTER[phase]}", or re-run "vedee ${phase} ${id}".` : `Re-run "vedee ${phase} ${id}", or fix the file and run "vedee check ${id}".`);
     return false;
   }
+  if (result.waiting?.length) {
+    // Not a failure: a satellite is painting. The next run picks the phase up again.
+    setPhase(dir, phase, "waiting", `chờ vệ tinh: ${result.waiting.join(", ")}`, result.usage);
+    console.log(`\n${id}: waiting for ${result.waiting.length} picture(s) from a satellite: ${result.waiting.join(", ")}`);
+    console.log(`  what to paint:  vedee next ${id} --json\n  hand one in:    vedee submit ${id} art/<name> <file> --provider <name> --model <name>\n  then:           vedee run ${id}`);
+    return false;
+  }
   record(id, phase);
   // A lead's review comes between the work and the owner's gate; the caller closes the gate after it.
   if (holdGate) return true;
@@ -601,7 +614,7 @@ const commands = {
 
   status() {
     const ids = fs.readdirSync(projectsPath(WORKSPACE)).filter((id) => fs.existsSync(projectsPath(WORKSPACE, id, "project.json")));
-    const mark = { done: "✓", skipped: "–", pending: "·", awaiting_approval: "?", failed: "✗" };
+    const mark = { done: "✓", skipped: "–", pending: "·", awaiting_approval: "?", failed: "✗", waiting: "…" };
     console.log(`${"project".padEnd(28)} ${"channel".padEnd(10)} ${PHASES.map((p) => p.slice(0, 6).padEnd(7)).join("")}`);
     for (const id of ids) {
       const p = read(projectsPath(WORKSPACE, id, "project.json"));
@@ -615,7 +628,7 @@ const commands = {
       };
       console.log(`${p.id.padEnd(28)} ${p.channel.padEnd(10)} ${PHASES.map((ph) => cell(ph).padEnd(7)).join("")}`);
     }
-    console.log("\n✓ done   ~ done but out of date   ○ video not on this machine   – skipped   · pending   ? awaiting approval   ✗ failed");
+    console.log("\n✓ done   ~ done but out of date   ○ video not on this machine   – skipped   · pending   ? awaiting approval   … waiting for a satellite   ✗ failed");
   },
 
   check(id) {
@@ -705,6 +718,7 @@ const commands = {
     if (!image) console.log('                 Illustrations marked "raster" are drawn as vector until one is available.');
     if (sub !== "test") return;
     if (!image) fail("no image tool to test: install one and list it in vedee.tools.json");
+    if (image.satellite) fail(`${image.name} is a satellite: it paints outside Vedee and hands pictures in with \`vedee submit\`, so there is nothing to run from here`);
     // One harmless picture, written to a scratch folder, to prove the tool really produces a file here.
     const dir = path.join(WORKSPACE, ".vedee", "tool-test");
     fs.rmSync(dir, { recursive: true, force: true });
@@ -758,6 +772,7 @@ const commands = {
       if (state === "skipped") return null;
       const gate = GATE_AFTER[phase];
       if (state === "awaiting_approval") return { state: "awaiting-approval", gate };
+      if (state === "waiting") return { state: "waiting-for-satellite" };
       if (state !== "done") return { state: state === "failed" ? "failed" : "pending" };
       let changed = staleInputs(id, phase);
       if (PHASE_FN[phase]) changed = changed.filter((k) => !k.startsWith("channel.") && k !== "scene catalog");
@@ -771,6 +786,10 @@ const commands = {
     const order = (phase, p) => {
       const info = PHASE_INFO[phase];
       const ownerActs = ["awaiting-approval", "approved-but-out-of-date", "edited-after-approval"].includes(p.state);
+      // Raster illustrations a satellite paints: what to paint, and how to hand each in.
+      const imageTool = detectImageTool(WORKSPACE);
+      const requests = phase === "art" && imageTool?.satellite ? rasterRequests({ workspace: WORKSPACE, dir, project, channel, artHashes: readLock(dir).art ?? {}, waitMinutes: imageTool.waitMinutes ?? 30 }) : [];
+      const satelliteActs = p.state === "waiting-for-satellite" && requests.length > 0;
       const approve = `vedee approve ${id} ${p.gate}${p.gate === "angle" ? " --pick <id>" : ""}`;
       const missing = env.filter((c) => !c.ok && info.needs.includes(c.key)).map((c) => ({ key: c.key, fix: c.fix, fallback: c.fallback }));
       const criteria = CRITERIA_ROLE[phase] ? criteriaFor(dir, CRITERIA_ROLE[phase]) : [];
@@ -787,13 +806,14 @@ const commands = {
         inputs: Object.keys(inputsOf(id, phase)).filter((k) => /\.json$/.test(k) && fs.existsSync(path.join(dir, k))).map((k) => rel(path.join(dir, k))),
         laws: laws.filter((l) => l.applies.includes(phase)).map((l) => ({ id: l.id, rule: l.rule, check: l.check ?? null })),
         criteria,
-        who: ownerActs ? "owner" : "vedee",
+        who: ownerActs ? "owner" : satelliteActs ? "satellite" : "vedee",
         command: ownerActs
           ? p.state === "approved-but-out-of-date" ? [`vedee redo ${id} ${phase}`, approve] : [approve]
-          : [`vedee run ${id}`],
+          : satelliteActs ? [...requests.map((r) => r.submit), `vedee run ${id}`] : [`vedee run ${id}`],
         missing,
-        // Delivering the work from outside (`vedee submit`) comes in a later step of docs/satellites.md.
-        satellite: info.satellite ? "planned" : "never",
+        // Which phases a satellite can hand work in for today (`vedee submit`), may later, or never will.
+        satellite: phase === "art" ? "raster" : info.satellite ? "planned" : "never",
+        ...(requests.length ? { requests } : {}),
       };
     };
 
@@ -827,8 +847,69 @@ const commands = {
       if (it.changed) console.log(`  đã đổi:      ${it.changed.join(", ")}`);
       if (it.note) console.log(`  ghi chú:     ${it.note}`);
       for (const m of it.missing) console.log(`  thiếu ${m.key}: ${m.fallback ?? m.fix}`);
+      for (const r of it.requests ?? []) console.log(`  ảnh cần vẽ:  ${r.name}${r.waitUntil ? ` (chờ tới ${r.waitUntil})` : ""}${r.directorNote ? `, đạo diễn trả lại: ${r.directorNote}` : ""}`);
       console.log(`  lệnh:        ${it.command.join("  &&  ")}\n`);
     }
+  },
+
+  /**
+   * A raster illustration painted outside Vedee, by a satellite (docs/satellites.md, stage 2):
+   * `vedee submit <project> art/<name> <file> --provider <name> --model <name> [--snapshot <id>] [--prompt-file <file>]`.
+   * The picture passes the same machine checks as one from an image tool, or nothing is written and the problems
+   * are printed for the satellite to fix. Once in, it is fingerprinted like any illustration, and who painted it is
+   * kept in art/manifest.json. A picture handed in after the art phase finished opens that phase again (only it:
+   * the voice is never redone for a picture), so the director looks at it before it reaches a video.
+   */
+  submit(id, item, file, ...flags) {
+    const usage = "usage: vedee submit <project> art/<name> <file> --provider <name> --model <name> [--snapshot <id>] [--prompt-file <file>]";
+    if ([id, item, file].some((a) => !a || a.startsWith("--"))) fail(usage);
+    const flag = (name) => {
+      const v = flags.includes(name) ? flags[flags.indexOf(name) + 1] : undefined;
+      if (flags.includes(name) && (!v || v.startsWith("--"))) fail(`${name} needs a value. ${usage}`);
+      return v;
+    };
+    const provider = flag("--provider");
+    const model = flag("--model");
+    if (!provider || !model) fail(`--provider and --model are required: they are how a picture is traced back. ${usage}`);
+    const m = /^art\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(item);
+    if (!m) fail(`"${item}": only raster illustrations can be handed in, as art/<name>`);
+    const name = m[1];
+    const { dir, project, channel } = load(id);
+    const items = rasterItems(dir, channel);
+    const a = items.find((x) => x.name === name);
+    if (!a) fail(`${id}: the art brief has no raster illustration "${name}" (raster: ${items.map((x) => x.name).join(", ") || "none"})`);
+    const lock = readLock(dir);
+    if (name in rasterArt(dir) && lock.art?.[name] === a.fingerprint)
+      fail(`${id}: art/${name} is already painted for this description and style. A new picture follows a director's note or a changed description.`);
+    const src = path.resolve(file);
+    if (!fs.existsSync(src)) fail(`no file ${file}`);
+    const problems = checkRasterImage(name, src, { aspect: "square", paper: a.paper });
+    if (problems.length) fail(`${id}: art/${name} was not accepted; nothing was written:\n  - ${problems.join("\n  - ")}`);
+    const promptFile = flag("--prompt-file");
+    if (promptFile && !fs.existsSync(promptFile)) fail(`no file ${promptFile}`);
+    const prompt = promptFile ? fs.readFileSync(promptFile, "utf8") : rasterPrompt(a.description, a.style, a.paper);
+
+    const artDir = path.join(dir, "art");
+    fs.mkdirSync(artDir, { recursive: true });
+    for (const ext of [".png", ".jpg", ".jpeg", ".webp", ".svg"]) fs.rmSync(path.join(artDir, `${name}${ext}`), { force: true });
+    const format = imageFormat(src);
+    fs.copyFileSync(src, path.join(artDir, `${name}.${format}`));
+    lock.art = { ...(lock.art ?? {}), [name]: a.fingerprint };
+    const reopen = project.phases.art.status === "done";
+    if (reopen) delete lock.phases.art;
+    saveLock(dir, lock);
+    const manifestFile = path.join(artDir, "manifest.json");
+    const manifest = fs.existsSync(manifestFile) ? read(manifestFile) : { style: artStyleOf(dir, channel).styleHash, art: {} };
+    manifest.art[name] = a.fingerprint;
+    const snapshot = flag("--snapshot");
+    manifest.provenance = {
+      ...(manifest.provenance ?? {}),
+      [name]: { provider, model, ...(snapshot ? { snapshotId: snapshot } : {}), promptHash: sha(prompt), references: [], at: new Date().toISOString() },
+    };
+    write(manifestFile, manifest);
+    if (reopen) setPhase(dir, "art", "pending", `art/${name} handed in by ${provider}: the director looks at it again`);
+    logWork(dir, "submit", { item, provider, model, ...(snapshot ? { snapshotId: snapshot } : {}), format, promptHash: sha(prompt) });
+    console.log(`${id}: art/${name} accepted (${format}, ${provider} ${model})${reopen ? "; the art phase is open again for the director's review" : ""}. Continue with: vedee run ${id}`);
   },
 
   /** Record the project's current files as the baseline, e.g. after migrating or hand-writing them. */
@@ -1508,6 +1589,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee doctor [--json]                     what this machine has, what each missing thing stops, and the way around it
   vedee next <project> [--json]             the work the project waits for now, as work orders any agent can follow
+  vedee submit <project> art/<name> <file> --provider <name> --model <name> [--snapshot <id>] [--prompt-file <file>]
+                                            hand in a raster illustration painted by a satellite
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
   vedee channel show|trim [channel]         the channel's settings over Vedee's base; trim keeps only what differs
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);

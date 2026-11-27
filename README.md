@@ -243,6 +243,31 @@ back to a vector drawing when no tool is installed or a call fails. A painted pi
 (no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
 as drawn ones.
 
+Every painted picture passes the same machine checks (`core/pipeline/raster.mjs`): PNG or JPEG, the shorter side at
+least 1024 px, square, the edges the page colour, something in the middle. A picture that fails is dropped and that
+illustration is drawn as vector. Who painted each one is kept in `art/manifest.json` (`provenance`).
+
+#### A satellite: an assistant with no command line
+
+An AI platform that runs in a chat (Muse, ChatGPT, Gemini…) can paint the raster illustrations without a command
+line (docs/satellites.md, stage 2). Declare it in `vedee.tools.json`:
+
+```json
+{ "image": [ { "name": "muse", "satellite": true, "waitMinutes": 30 } ] }
+```
+
+Then the `art` phase draws the vector illustrations and waits (`…` in `vedee status`). The satellite reads what to
+paint and hands each picture in:
+
+```bash
+npm run vedee -- next <project> --json     # "requests": prompt, style, page colour, laws, the submit command
+npm run vedee -- submit <project> art/<name> <file> --provider muse --model <model> [--snapshot <id>]
+npm run vedee -- run <project>             # the art phase finishes; the director reviews as usual
+```
+
+A picture that fails the checks is refused with the reasons and nothing is written. After `waitMinutes` from the
+first request, whatever was not handed in is drawn as vector, so nothing hangs.
+
 ```bash
 npm run vedee -- tools        # which image tool is detected
 npm run vedee -- tools test   # ask it for one picture and report what came back

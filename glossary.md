@@ -39,6 +39,8 @@ Phụ thuộc một chiều: dự án → kênh → core.
 | **Backend** | — | Cách gọi Claude: `cli` (Claude CLI, gói subscription) hoặc `api` (khoá API). |
 | **Satellite** | vệ tinh | Một nền tảng AI làm việc cho Vedee (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…). Vệ tinh quyết cách làm; Vedee giữ phiếu giao việc, kiểm tra, khoá và cổng duyệt. Xem `docs/satellites.md`. |
 | **Push / pull** | đẩy / kéo | Đẩy: Vedee tự gọi vệ tinh có dòng lệnh hoặc API. Kéo: vệ tinh hỏi Vedee việc kế tiếp (`vedee next`) rồi nộp lại. |
+| **Submit** | nộp | Lệnh `vedee submit`: vệ tinh nộp một sản phẩm (hiện là ảnh raster); Vedee kiểm tra máy, đóng băng và ghi ai đã làm (`provenance`). Hỏng thì không ghi gì. |
+| **Provenance** | nguồn gốc | Ai làm một sản phẩm: provider, model, dấu vân tay prompt. Với ảnh raster nằm trong `art/manifest.json`. |
 | **Doctor** | khám máy | Lệnh `vedee doctor`: máy có gì, thiếu gì, mỗi thứ thiếu chặn pha nào và Vedee làm gì thay. |
 
 Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh rồi vẽ, âm thanh, giọng đọc.

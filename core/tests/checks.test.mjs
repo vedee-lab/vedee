@@ -1,3 +1,4 @@
+/* global Buffer */
 /* eslint-disable @remotion/non-pure-animation -- "transition" here is storyboard data under test; nothing in this file animates */
 // `npm test`: the machine checks that enforce the laws (core's base laws and the channel's own), each fed cases
 // that must pass and cases that must fail. A check that quietly stops catching its fault would let that fault back
@@ -10,6 +11,8 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
+import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
+import { makePng, subjectOn } from "./make-png.mjs";
 import { checkArtBrief, checkDirection, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -325,5 +328,62 @@ describe("voice-over-music (law L-012)", () => {
   test("no music or a silent bed has nothing to check", () => {
     assert.deepEqual(checkVoiceOverMusic({ voice: -20, music: null, volume: 0.22 }), []);
     assert.deepEqual(checkVoiceOverMusic({ voice: -20, music: -20, volume: 0 }), []);
+  });
+});
+
+describe("raster-image (a painted illustration, from an image tool or a satellite)", () => {
+  const PAPER = "#f7f0e3";
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-raster-"));
+  // A 64×64 sample: the page colour everywhere, with an optional subject in the middle.
+  const sample = (paper, subject) => {
+    const px = Buffer.alloc(SAMPLE * SAMPLE * 3);
+    const rgb = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16));
+    for (let y = 0; y < SAMPLE; y++)
+      for (let x = 0; x < SAMPLE; x++) {
+        const inside = subject && Math.hypot(x - 32, y - 32) < 18;
+        px.set(rgb(inside ? ((x >> 2) & 1 ? subject : "#222222") : paper), (y * SAMPLE + x) * 3);
+      }
+    return px;
+  };
+
+  test("passes: a large square picture of a subject on the page colour", () => {
+    assert.deepEqual(checkRasterPixels("a", { width: 1200, height: 1200, pixels: sample(PAPER, "#c0392b") }, { paper: PAPER }), []);
+    // A slightly different paper (JPEG, a painter's own white) is within the tolerance.
+    assert.deepEqual(checkRasterPixels("a", { width: 1024, height: 1030, pixels: sample("#f4eee0", "#c0392b") }, { paper: PAPER }), []);
+    // A subject of one flat colour is a subject, not an empty page.
+    const flat = sample(PAPER, null);
+    for (let y = 20; y < 44; y++) for (let x = 20; x < 44; x++) flat.set([192, 57, 43], (y * SAMPLE + x) * 3);
+    assert.deepEqual(checkRasterPixels("a", { width: 1200, height: 1200, pixels: flat }, { paper: PAPER }), []);
+  });
+
+  test("fails: too small, not square, the wrong background, or nothing on the page", () => {
+    const ok = sample(PAPER, "#c0392b");
+    assert.match(checkRasterPixels("a", { width: 800, height: 800, pixels: ok }, { paper: PAPER })[0], /too small/);
+    assert.match(checkRasterPixels("a", { width: 1920, height: 1080, pixels: ok }, { paper: PAPER })[0], /not square/);
+    assert.match(checkRasterPixels("a", { width: 1200, height: 1200, pixels: sample("#ffffff", "#c0392b") }, { paper: "#222222" })[0], /page colour/);
+    assert.match(checkRasterPixels("a", { width: 1200, height: 1200, pixels: sample(PAPER, null) }, { paper: PAPER })[0], /empty/);
+    assert.equal(RASTER_RULES.minSide, 1024);
+  });
+
+  test("reads a real PNG and JPEG file with Remotion's ffmpeg, the same on every machine", () => {
+    const dir = tmp();
+    const png = subjectOn(path.join(dir, "a.png"), PAPER);
+    assert.deepEqual(checkRasterImage("a", png, { paper: PAPER }), []);
+    assert.ok(checkRasterImage("a", png, { paper: "#222222" }).some((p) => p.includes("page colour")));
+    const small = subjectOn(path.join(dir, "s.png"), PAPER, { width: 600, height: 600 });
+    assert.ok(checkRasterImage("s", small, { paper: PAPER }).some((p) => p.includes("too small")));
+    // The file's content decides its format, not its name; anything but PNG and JPEG is refused.
+    fs.writeFileSync(path.join(dir, "x.png"), "RIFF0000WEBPVP8 not really");
+    assert.match(checkRasterImage("x", path.join(dir, "x.png"), { paper: PAPER })[0], /not a PNG or JPEG/);
+  });
+
+  test("decodes every PNG row filter", () => {
+    // ffmpeg's encoder picks filters per row; a picture written with each filter type must come back exact.
+    const colour = (x, y) => `#${[x * 37 + y * 11, x * 5 + y * 53, (x ^ y) * 29].map((v) => (v & 255).toString(16).padStart(2, "0")).join("")}`;
+    const file = makePng(path.join(tmp(), "f.png"), 7, 10, colour, { filters: true });
+    const { width, height, pixels } = decodeRgbPng(fs.readFileSync(file));
+    assert.deepEqual([width, height], [7, 10]);
+    for (let y = 0; y < 10; y++)
+      for (let x = 0; x < 7; x++) assert.equal(`#${[...pixels.subarray((y * 7 + x) * 3, (y * 7 + x) * 3 + 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`, colour(x, y), `${x},${y}`);
   });
 });
