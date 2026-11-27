@@ -1,0 +1,40 @@
+# Working in a Vedee workspace
+
+This folder is a Vedee workspace: your channels (`channels/<id>/`) and your videos (`projects/<id>/`). Vedee itself
+(the pipeline, the renderer, the base laws, the map of Vietnam) is installed separately and is not edited from
+here. Run it with `npx vedee …` (or `VEDEE_WORKSPACE=<this folder> npm run vedee -- …` from a Vedee checkout).
+
+## Laws come first
+
+Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
+creative freedom and any brief. Two layers, listed together by `vedee law list`:
+
+- **Base laws** come with Vedee and hold for every channel: L-001 and L-002 (any picture of the whole of Vietnam
+  includes the Hoàng Sa and Trường Sa archipelagos; the country is drawn only through Vedee's own `map` scene and
+  `vietnam` art, never by an illustrator or a map library), and the rules that keep every video readable and true.
+  A channel cannot drop or replace them.
+- **Channel laws** in `channels/<id>/laws.json`: the channel's own. `vedee law add "<rule>" --why "<reason>"
+  --applies <phases>` writes one, with the incident in `origin`.
+
+- Before changing a channel's scenes, art or settings, read the laws (`vedee law list`).
+- When the owner reports a serious problem (sovereignty, a factual or legal risk, something offensive, a defect that
+  makes a video look broken), fixing that one video is not enough: add a channel law in the same change, and say
+  that it has no machine check (`"check": null`) unless Vedee gains one.
+- Never weaken or delete a law without the owner asking for exactly that.
+
+## Who checks what
+
+- The owner approves three gates only: angle (`vedee approve <id> angle --pick <a>`), script, video.
+- Two leads assign and accept: the editor for words (sources, script), the director for picture and sound. A maker
+  never accepts its own work.
+- `vedee run <project>` advances a video until it finishes, a check fails, or a gate waits for the owner.
+
+## Conventions
+
+- A channel's and a project's own code imports only `@vedee/core`, `react`, `remotion` and its own files, never a
+  map library. `vedee check` refuses a render otherwise; `vedee lint` checks the whole workspace.
+- Generated files are frozen and fingerprinted in each `project.lock.json`; never hand-edit `timeline.json`. After
+  upgrading Vedee, a finished video either stays as approved (`vedee lock <project>`) or is re-rendered.
+- User-facing text and field values are Vietnamese.
+- Rendered videos (`projects/*/out/`) are not kept in git: download them after each approval. Keep `media/` and
+  `art/`: the voice cannot be re-synthesised identically.

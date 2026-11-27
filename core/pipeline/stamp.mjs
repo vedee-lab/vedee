@@ -16,9 +16,13 @@ const filesUnder = (dir) =>
     .flatMap((e) => (e.isDirectory() ? filesUnder(path.join(dir, e.name)) : [path.join(dir, e.name)]))
     .sort();
 
+// The packages that take part in drawing a frame: Remotion and its packages, React, GSAP. Tools the pipeline only
+// runs around the render (ESLint, TypeScript, the Claude SDK, Ajv) do not change a picture.
+const drawsPicture = (name) => name === "remotion" || name === "gsap" || name === "react" || name === "react-dom" || (name.startsWith("@remotion/") && name !== "@remotion/eslint-config-flat");
+
 /**
  * A fingerprint of everything that decides what the renderer draws: every file under core/renderer/, the Remotion
- * config (concurrency, colour space) and the exact versions of the packages the renderer runs on.
+ * config (concurrency, colour space) and the exact versions of the packages that draw (drawsPicture).
  */
 export const rendererFingerprint = () => {
   const hash = crypto.createHash("sha1");
@@ -28,7 +32,7 @@ export const rendererFingerprint = () => {
   }
   hash.update(fs.readFileSync(path.join(CORE_ROOT, "remotion.config.ts")));
   const pkg = JSON.parse(fs.readFileSync(path.join(CORE_ROOT, "package.json"), "utf8"));
-  hash.update(JSON.stringify(Object.entries(pkg.dependencies ?? {}).sort()));
+  hash.update(JSON.stringify(Object.entries(pkg.dependencies ?? {}).filter(([name]) => drawsPicture(name)).sort()));
   return hash.digest("hex").slice(0, 16);
 };
 

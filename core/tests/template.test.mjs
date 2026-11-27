@@ -26,6 +26,10 @@ test("the template channel has its font and every sound its catalog names", () =
   for (const name of Object.keys(read(path.join(ch, "catalog.json")).sounds)) assert.ok(fs.existsSync(path.join(ch, "audio/sfx", `${name}.wav`)), name);
 });
 
+test("the template gives a new workspace its working rules", () => {
+  assert.ok(fs.readFileSync(path.join(TEMPLATE, "CLAUDE.md"), "utf8").includes("Hoàng Sa"));
+});
+
 test("the template channel answers to the base laws without replacing one", () => {
   const ids = loadLaws(TEMPLATE, "mau").map((l) => l.id);
   for (const id of ["L-001", "L-002"]) assert.ok(ids.includes(id), id);
