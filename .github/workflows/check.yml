@@ -126,4 +126,4 @@ jobs:
       - if: steps.changed.outputs.needed == 'true'
         run: npm run test:e2e
       - if: steps.changed.outputs.needed != 'true'
-        run: echo "No change to the command, the pipeline, the template or the dependencies: test:e2e not needed."
+        run: echo "No change to the command, the pipeline, the template or the dependencies, so test:e2e is not needed."
