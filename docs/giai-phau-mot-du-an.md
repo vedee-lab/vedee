@@ -96,7 +96,7 @@ Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `vo
   từng hình (nét vẽ cộng mô tả), nên lần chạy sau chỉ vẽ lại hình có đề bài hay nét vẽ đổi. Đạo diễn xem bảng minh hoạ (`out/art-sheet.png`)
   và trả lại hình hỏng, tối đa hai lần. Cà phê trứng: 16 hình trong `manifest.json`.
 - **`music.json`, `sfx.json`**: một tác nhân viết nốt nhạc nền tám ô nhịp (nhịp độ, thang âm, nhạc cụ, hợp âm,
-  giai điệu) và năm thông số tiếng động (chất liệu, cao độ, độ sáng, độ ngân). `soundkit.py` tổng hợp chúng thành
+  giai điệu) và bốn thông số tiếng động (chất liệu, cao độ, độ sáng, độ ngân). `soundkit.py` tổng hợp chúng thành
   `media/kit/music/bed.wav` và `media/kit/sfx/{pop,tick,whoosh,stamp,ding}.wav`. Không tác nhân nào nghe được.
 - **`timeline.json`** và **`media/audio/<chương>.wav`**: VieNeu đọc mỗi chương một take, Whisper nghe lại để lấy
   mốc từng từ. `clips` có, cho mỗi chương, file, `hash` (giọng + lời), độ dài, điểm khớp (`match`) và các từ đã
@@ -130,15 +130,15 @@ Claude, tìm kiếm web và giọng đọc không tất định, nên Vedee sinh
 - `phases.<pha>`: dấu vân tay (12 ký tự đầu của SHA-1) của **từng đầu vào** pha đã đọc và của **file nó ghi**,
   cùng thời điểm ghi. Đầu vào là file của pha trước (`4-script.json`…), phần cài đặt kênh liên quan
   (`channel.editorial`, `channel.voice`…), danh mục cảnh, và với `render`: kịch bản, storyboard, timeline, định
-  hướng, `media/`, `art/`, mã của dự án và kênh, `channel.json` và **phiên bản core**. File không có thì ghi
-  `missing` (cà phê trứng: video không lưu trong git, nên `render` ghi `missing`).
+  hướng, `media/`, `art/`, mã của dự án và kênh, `channel.json` và **phiên bản core**; với `review`: chính video
+  `out/<id>.mp4`. File không có thì ghi `missing`.
 - `approvals.<cổng>`: dấu vân tay của đúng thứ bạn đã duyệt (`angle` → `2-angles.json` kèm `pick`, `script` →
   `4-script.json`, `video` → `review.json`) và lúc duyệt.
 - `art`: dấu vân tay đề bài của từng minh hoạ, như trong `art/manifest.json`.
 - `core`: phiên bản Vedee đã ghi file khoá lần cuối.
 
-`vedee run` so dấu vân tay hiện tại với file khoá. File của pha trước đổi thì pha được làm lại cùng mọi pha sau
-nó; chỉ cài đặt kênh hay danh mục cảnh đổi thì pha gọi Claude chỉ được báo (`vedee redo` để áp dụng). Nếu thứ đã
+`vedee run` so dấu vân tay hiện tại với file khoá. File của pha trước đổi thì pha được làm lại, rồi tới các pha
+đọc file nó vừa ghi; chỉ cài đặt kênh hay danh mục cảnh đổi thì pha gọi Claude chỉ được báo (`vedee redo` để áp dụng). Nếu thứ đã
 lỗi thời đã được bạn duyệt, không gì được sinh lại: Vedee nói cái gì đã đổi và bạn chọn `vedee redo <id> <pha>`
 hoặc `vedee approve` (giữ).
 
@@ -150,13 +150,16 @@ hoặc `vedee approve` (giữ).
 ## Sau khi nâng cấp Vedee: `vedee lock` hay dựng lại
 
 Phiên bản core là một đầu vào của `render`, và nó tăng mỗi khi thứ bộ dựng vẽ ra có thể đổi. Sau khi nâng cấp,
-`vedee run` sẽ thấy `render` lỗi thời và dựng lại, rồi Đạo diễn xem lại, rồi cổng video hỏi bạn lần nữa. Với mỗi
-video đã xong, chọn một trong hai:
+`vedee run` thấy `render` lỗi thời và dựng lại video (pha này không có cổng). Video mới đổi đầu vào của `review`,
+mà video cũ đã được bạn duyệt, nên `vedee run` dừng ở đó và hỏi bạn: `vedee redo <id> review` (Đạo diễn xem lại
+rồi cổng video hỏi bạn) hay `vedee approve <id> video` (giữ). Với mỗi video đã xong, nên chọn trước khi chạy:
 
 - **Giữ như đã duyệt:** `vedee lock <id>` ghi lại dấu vân tay của mọi pha đã xong theo file hiện có và phiên bản
-  mới; các lần duyệt giữ nguyên. Trong cà phê trứng, mọi `phases.*.at` cùng một thời điểm dưới core `0.2.16`, còn
-  `approvals` vẫn mang giờ duyệt gốc: dấu của một lần `vedee lock`.
-- **Dựng lại:** `vedee run <id>` (hoặc `vedee redo <id> render`), rồi xem và duyệt video mới. Giữ `media/` và
-  `art/` thì dựng lại ra đúng giọng và hình đã có; giọng đọc không tổng hợp lại y hệt được.
+  mới; các lần duyệt giữ nguyên. `vedee lock` lấy dấu vân tay của `out/<id>.mp4` (đầu ra của `render`, đầu vào
+  của `review`), nên phải chạy trên máy có video đã duyệt trong `out/`. Chạy ở máy khác (thư mục `out/` không lưu
+  trong git), nó ghi `missing`, và khi video trở lại, cổng video mở lại.
+- **Dựng lại:** `vedee redo <id> render`, rồi `vedee run <id>`: dựng lại, Đạo diễn xem lại, rồi bạn xem và duyệt
+  video mới. Giữ `media/` và `art/` thì dựng lại ra đúng giọng và hình đã có; giọng đọc không tổng hợp lại y hệt
+  được.
 
 Sau đó chạy `vedee check` trên mọi dự án: một kiểm tra máy mới thường tìm ra lỗi cũ ở nơi khác.
