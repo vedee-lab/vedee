@@ -61,7 +61,9 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
 | **Brand lock** | khoá thương hiệu | Những thứ mọi video của kênh phải giữ: giọng đọc, khổ hình, cấu trúc, phụ đề đọc được, khung chương, và các điều luật trong `laws.json`. |
-| **Law** | luật ghi nhớ | Quy tắc ghi lại sau một lỗi nghiêm trọng để nó không tái diễn. Mỗi luật có nội dung, lý do, pha áp dụng, sự cố gốc và tên kiểm tra máy nếu có. `channels/<id>/laws.json`; lệnh `vedee law list`, `vedee law add`. |
+| **Law** | luật ghi nhớ | Quy tắc ghi lại sau một lỗi nghiêm trọng để nó không tái diễn. Mỗi luật có nội dung, lý do, pha áp dụng, sự cố gốc và tên kiểm tra máy nếu có. Có hai lớp: luật nền và luật kênh. Lệnh `vedee law list`, `vedee law add`. |
+| **Base law** | luật nền | Luật đi cùng Vedee, mọi kênh đều có và không bỏ hay thay được: chủ quyền (L-001, L-002) và những luật giữ cho video nào cũng đọc được, đúng sự thật. `core/laws.json`. |
+| **Channel law** | luật kênh | Luật riêng của một kênh, thêm vào luật nền. `channels/<id>/laws.json`; `vedee law add` ghi vào đây. |
 | **Structural guarantee** | bảo đảm bằng cấu trúc | Cách chặn lỗi mạnh nhất: mã được viết sao cho không thể làm sai. Ví dụ L-001: hình Việt Nam chỉ được vẽ qua một component luôn có Hoàng Sa và Trường Sa. |
 | **Creative direction** | định hướng sáng tạo | Quyết định riêng cho một video: ý tưởng, bảng màu, nền, nét vẽ, chuyển động, đề bài nhạc và tiếng động. `5-direction.json`. |
 | **Lead** | người giao và duyệt | Vai vừa giao việc vừa nghiệm thu cho một nửa của video. Có hai: biên tập trưởng (chữ) và đạo diễn (hình và tiếng). |

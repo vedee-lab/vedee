@@ -1,0 +1,121 @@
+import React from "react";
+import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { Chip } from "../chrome";
+import { Art } from "../registry";
+import { Svg } from "../scenes/parts";
+import { C, fontFamily } from "../theme";
+import { ease, pop, useScene } from "../timing";
+import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
+
+
+type Marker = { name: string; lon: number; lat: number; at?: string };
+
+export const MapScene: React.FC<{
+  view: MapView;
+  markers?: Marker[];
+  river?: { label: string; at?: string };
+  icons?: { art: string; lon: number; lat: number; at?: string }[];
+  route?: { from: number; to: number; at?: string; until?: string; art?: string };
+}> = ({ view, markers = [], river, icons = [], route }) => {
+  const frame = useCurrentFrame();
+  const { cue, slot } = useScene();
+  const proj = makeProjection(view, { x: 90, y: 230, w: 900, h: 960 });
+  const land = ease(frame, 0, 14);
+  const framed = view !== "vietnam";
+  const riverAt = river ? cue(river.at) : 0;
+  let routeEl: React.ReactNode = null;
+  if (route) {
+    const [ax, ay] = proj(markers[route.from].lon, markers[route.from].lat);
+    const [bx, by] = proj(markers[route.to].lon, markers[route.to].lat);
+    // The route reaches its marker by the scene's last spoken word, so a route cued late is drawn faster rather
+    // than cut off by the next scene half way to where it is going.
+    const lastWord = slot.words.length ? slot.words[slot.words.length - 1].end : slot.duration;
+    const end = Math.min(cue(route.until, cue(route.at) + 30), Math.max(lastWord, cue(route.at) + 12));
+    const start = Math.min(cue(route.at), end - 12);
+    const t = interpolate(frame, [start, end], [0, 1], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+    const d = `M${ax},${ay} Q${(ax + bx) / 2 + 300},${(ay + by) / 2} ${bx},${by}`;
+    // Point on the quadratic curve at t, for the travelling bowl.
+    const cx = (ax + bx) / 2 + 300;
+    const cy = (ay + by) / 2;
+    const px = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx;
+    const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by;
+    routeEl = (
+      <g>
+        <path d={d} fill="none" stroke={C.red} strokeWidth={8} strokeLinecap="round" pathLength={1} strokeDasharray={`${t} 1`} />
+        {t > 0 && route.art ? <Art name={route.art} x={px} y={py - 20} scale={0.28} /> : null}
+      </g>
+    );
+  }
+  return (
+    <AbsoluteFill>
+      <Svg>
+        <clipPath id="map-frame">
+          <rect x={80} y={230} width={920} height={960} rx={28} />
+        </clipPath>
+        {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill={`${C.blue}2E`} opacity={land} /> : null}
+        <g opacity={land} clipPath={framed ? "url(#map-frame)" : undefined}>
+          {/* Law L-001: the country is always drawn through VietnamShape, which includes Hoàng Sa and Trường Sa. */}
+          <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} labels={{ fontFamily, fontSize: 30, fill: C.ink }} />
+          {river ? (
+            <path
+              d={riverPath(proj)}
+              fill="none"
+              stroke={C.blue}
+              strokeWidth={9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={1}
+              strokeDasharray={`${ease(frame, riverAt - 8, 30)} 1`}
+              strokeDashoffset={-(1 - ease(frame, riverAt - 8, 30))}
+            />
+          ) : null}
+          {icons.map((ic, i) => {
+            const [x, y] = clearOfMarkers(proj(ic.lon, ic.lat), markers.map((m) => proj(m.lon, m.lat)));
+            const s = pop(frame, cue(ic.at) + (i % 3) * 3);
+            if (s <= 0) return null;
+            // Art fills a 400×400 box at scale 1; a map icon is about 110px.
+            return <Art key={i} name={ic.art} x={x} y={y} scale={s * 0.42} />;
+          })}
+          {routeEl}
+          {markers.map((m, i) => {
+            const [x, y] = proj(m.lon, m.lat);
+            const s = pop(frame, cue(m.at, 10));
+            return <circle key={i} cx={x} cy={y} r={15 * s} fill={C.red} stroke={C.card} strokeWidth={6} />;
+          })}
+        </g>
+        {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill="none" stroke={C.ink} strokeWidth={5} opacity={land} /> : null}
+      </Svg>
+      {river ? (
+        <Chip {...at(proj(104.75, 21.75))} p={pop(frame, riverAt)} tone="paper" rotate={-4} size={38}>
+          {river.label}
+        </Chip>
+      ) : null}
+      {markers.map((m, i) => {
+        const [x, y] = proj(m.lon, m.lat);
+        return (
+          <Chip key={i} x={x - 150} y={y - 6} p={pop(frame, cue(m.at, 10) + 3)} size={40}>
+            {m.name}
+          </Chip>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+const at = ([x, y]: [number, number]) => ({ x, y });
+
+// A map icon is about 110px across; a marker is a pin with its name on a chip to its left (x - 150 … x + 20,
+// y - 25 … y + 60). An icon placed on that is moved below and to the right of the marker: the name is on the left
+// and a route arrives from the upper right (its curve bows east), so that corner is the one left free.
+const ICON = 55;
+export const clearOfMarkers = ([x, y]: [number, number], markers: [number, number][]): [number, number] => {
+  for (const [mx, my] of markers) {
+    const overlaps = x + ICON > mx - 170 && x - ICON < mx + 30 && y + ICON > my - 35 && y - ICON < my + 70;
+    if (overlaps) return [mx + 30 + ICON, my + 70 + ICON];
+  }
+  return [x, y];
+};
+

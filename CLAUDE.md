@@ -6,8 +6,10 @@ the same change.
 
 ## Laws come first
 
-`channels/<id>/laws.json` holds the channel's laws: rules written down after something went seriously wrong
-in a published or reviewed video. They outrank creative freedom and any brief.
+Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
+creative freedom and any brief. Two layers: **base laws** in `core/laws.json` hold for every channel (sovereignty
+and what keeps any video readable and true) and a channel cannot drop or replace them; a channel's own laws are in
+`channels/<id>/laws.json`. `vedee law add` writes a channel law; a base law is added by editing `core/laws.json`.
 
 - Before changing prompts, scenes, shared art or checks, read the laws (`npm run vedee -- law list`).
 - **When the owner reports a serious problem** (sovereignty, a factual or legal risk, something offensive, a
@@ -23,8 +25,9 @@ in a published or reviewed video. They outrank creative freedom and any brief.
 ### Standing example: L-001
 
 Any picture of the whole of Vietnam includes the Hoàng Sa and Trường Sa archipelagos. The country's shape is
-drawn only through `VietnamShape` in `channels/vedee/art/VietnamMap.tsx`; do not export or draw the bare land
-outline, and do not let an illustrator agent draw a map (L-002).
+drawn only through `VietnamShape` in `core/renderer/vietnam/VietnamMap.tsx`; do not export or draw the bare land
+outline, and do not let an illustrator agent draw a map (L-002). The map belongs to core so that every channel has
+it and none can draw the country another way.
 
 ## Who checks what
 
@@ -35,7 +38,9 @@ outline, and do not let an illustrator agent draw a map (L-002).
 
 ## Conventions
 
-- Dependencies point one way: project → channel → core. Core never names a topic.
+- Dependencies point one way: project → channel → core. Core never names a topic. One exception, by the owner's
+  decision: the map of Vietnam and laws L-001/L-002 are in core (`core/renderer/vietnam/`, `core/laws.json`),
+  because sovereignty is not a channel's choice.
 - The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
 - Any change to what the renderer draws (`core/renderer/`, `remotion.config.ts`, a dependency version) raises
