@@ -12,6 +12,7 @@ import Ajv from "ajv";
 import { videoSrt } from "../pipeline/captions.mjs";
 import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
+import { PHASE_INFO, probeEnvironment, pythonCandidates } from "../pipeline/satellites.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
@@ -39,6 +40,7 @@ import {
   reviewVideo,
   usableClaimsOf,
   checkSilhouette,
+  criteriaFor,
   readOwnerNotes,
   classifyReview,
   scriptAsText,
@@ -134,8 +136,7 @@ const run = (cmd, args) => spawnSync(cmd, args, { cwd: CORE_ROOT, env: toolEnv, 
 const runAsync = (cmd, args) => new Promise((resolve) => spawn(cmd, args, { cwd: CORE_ROOT, env: toolEnv, stdio: "inherit" }).on("close", (code) => resolve(code === 0)));
 
 const python = () => {
-  const candidates = [process.env.VEDEE_PYTHON, path.join(WORKSPACE, ".venv/bin/python"), path.join(CORE_ROOT, ".venv/bin/python"), path.join(CORE_ROOT, "../.venv-vieneu/bin/python")];
-  const found = candidates.find((c) => c && fs.existsSync(c));
+  const found = pythonCandidates(WORKSPACE, CORE_ROOT).find((c) => fs.existsSync(c));
   if (!found) fail("no Python with VieNeu found. Create .venv from core/pipeline/requirements.txt or set VEDEE_PYTHON.");
   return found;
 };
@@ -713,6 +714,121 @@ const commands = {
     const { file, error } = await generateImage(image, "A single red apple on a wooden table, flat illustration, plain cream background.", path.join(dir, "test"));
     if (error) fail(`image tool test failed: ${error}`);
     console.log(`OK: ${path.relative(WORKSPACE, file)}  (${Math.round(fs.statSync(file).size / 1024)} KB, ${path.extname(file).slice(1)}, ${Math.round((Date.now() - started) / 1000)}s)`);
+  },
+
+  /**
+   * What this machine offers Vedee, and for each missing thing: the phases it stops, how to get it, and what Vedee
+   * does instead. `--json` is for agents (docs/satellites.md). Exits with an error only when the workspace itself is
+   * missing; a missing tool is reported, not fatal, since another machine or a satellite may cover it.
+   */
+  doctor(...flags) {
+    const env = probeEnvironment({ workspace: WORKSPACE, coreRoot: CORE_ROOT });
+    const report = { core: CORE_VERSION, workspace: WORKSPACE, node: process.versions.node, capabilities: env };
+    if (flags.includes("--json")) console.log(JSON.stringify(report, null, 2));
+    else {
+      console.log(`vedee ${CORE_VERSION}, workspace ${WORKSPACE}, node ${process.versions.node}\n`);
+      for (const c of env) {
+        console.log(`${c.ok ? "✓" : "✗"} ${c.key.padEnd(11)} ${c.found}`);
+        if (c.ok) continue;
+        console.log(`  cần cho:   ${c.neededBy.join(", ")}`);
+        console.log(`  cách có:   ${c.fix}`);
+        console.log(`  nếu thiếu: ${c.fallback ?? "các pha trên không chạy được trên máy này"}`);
+      }
+    }
+    if (!env.find((c) => c.key === "workspace").ok) process.exitCode = 1;
+  },
+
+  /**
+   * The work a project waits for now, as work orders any agent can follow: `vedee next <project> [--json]`.
+   * Read-only. Lists the first phase that is not done and current, or one per line of work where the lines run
+   * side by side. Each item says who acts (the owner at a gate, otherwise Vedee through `vedee run`), what is
+   * made, from which files, against which schema, laws and criteria, and what this machine lacks for it.
+   */
+  next(id, ...flags) {
+    if (!id || id.startsWith("--")) fail("usage: vedee next <project> [--json]");
+    const { dir, project, channel } = load(id);
+    const env = probeEnvironment({ workspace: WORKSPACE, coreRoot: CORE_ROOT });
+    const laws = loadLaws(WORKSPACE, project.channel);
+    const CRITERIA_ROLE = { research: "research", script: "script", storyboard: "storyboard", art: "art", sound: "sound", review: "video" };
+    const rel = (p) => path.relative(WORKSPACE, p);
+
+    // The same reading of a phase as `step`, without acting on it.
+    const pending = (phase) => {
+      const state = project.phases[phase].status;
+      if (state === "skipped") return null;
+      const gate = GATE_AFTER[phase];
+      if (state === "awaiting_approval") return { state: "awaiting-approval", gate };
+      if (state !== "done") return { state: state === "failed" ? "failed" : "pending" };
+      let changed = staleInputs(id, phase);
+      if (PHASE_FN[phase]) changed = changed.filter((k) => !k.startsWith("channel.") && k !== "scene catalog");
+      if (phase === "review" && changed.length === 1 && changed[0] === "video" && !fs.existsSync(path.join(dir, "out", `${id}.mp4`))) return null;
+      const approval = gate ? approvalOf(id, gate) : null;
+      if (changed.length) return { state: approval ? "approved-but-out-of-date" : "out-of-date", changed, gate };
+      if (approval && approval.output !== outputHash(id, phase)) return { state: "edited-after-approval", gate };
+      return null;
+    };
+
+    const order = (phase, p) => {
+      const info = PHASE_INFO[phase];
+      const ownerActs = ["awaiting-approval", "approved-but-out-of-date", "edited-after-approval"].includes(p.state);
+      const approve = `vedee approve ${id} ${p.gate}${p.gate === "angle" ? " --pick <id>" : ""}`;
+      const missing = env.filter((c) => !c.ok && info.needs.includes(c.key)).map((c) => ({ key: c.key, fix: c.fix, fallback: c.fallback }));
+      const criteria = CRITERIA_ROLE[phase] ? criteriaFor(dir, CRITERIA_ROLE[phase]) : [];
+      return {
+        phase,
+        state: p.state,
+        ...(p.changed ? { changed: p.changed } : {}),
+        ...(project.phases[phase].note ? { note: project.phases[phase].note } : {}),
+        maker: info.maker,
+        acceptor: info.acceptor,
+        deliverable: info.deliverable,
+        output: rel(path.join(dir, outputOf(dir, id, phase))),
+        schema: info.schema ? `core/schemas/${info.schema}.schema.json` : null,
+        inputs: Object.keys(inputsOf(id, phase)).filter((k) => /\.json$/.test(k) && fs.existsSync(path.join(dir, k))).map((k) => rel(path.join(dir, k))),
+        laws: laws.filter((l) => l.applies.includes(phase)).map((l) => ({ id: l.id, rule: l.rule, check: l.check ?? null })),
+        criteria,
+        who: ownerActs ? "owner" : "vedee",
+        command: ownerActs
+          ? p.state === "approved-but-out-of-date" ? [`vedee redo ${id} ${phase}`, approve] : [approve]
+          : [`vedee run ${id}`],
+        missing,
+        // Delivering the work from outside (`vedee submit`) comes in a later step of docs/satellites.md.
+        satellite: info.satellite ? "planned" : "never",
+      };
+    };
+
+    const items = [];
+    const grouped = new Set(PARALLEL.flat());
+    for (const phase of PHASES) {
+      if (grouped.has(phase)) {
+        if (phase !== PARALLEL[0][0]) continue;
+        for (const line of PARALLEL) {
+          const first = line.map((ph) => [ph, pending(ph)]).find(([, p]) => p);
+          if (first) items.push(order(...first));
+        }
+        if (items.length) break;
+        continue;
+      }
+      const p = pending(phase);
+      if (p) {
+        items.push(order(phase, p));
+        break;
+      }
+    }
+    const result = { project: id, channel: channel.id, core: CORE_VERSION, finished: items.length === 0, items };
+    if (flags.includes("--json")) return console.log(JSON.stringify(result, null, 2));
+    if (!items.length) return console.log(`${id}: xong, không còn việc nào chờ`);
+    for (const it of items) {
+      console.log(`${id}: ${it.phase} (${it.state}) — ${it.deliverable}`);
+      console.log(`  ai làm:      ${it.who === "owner" ? "chủ kênh" : `${it.maker}, nghiệm thu: ${it.acceptor}`}`);
+      console.log(`  ghi ra:      ${it.output}${it.schema ? `  (schema ${it.schema})` : ""}`);
+      if (it.inputs.length) console.log(`  đọc từ:      ${it.inputs.join(", ")}`);
+      if (it.laws.length) console.log(`  luật:        ${it.laws.map((l) => l.id).join(", ")}`);
+      if (it.changed) console.log(`  đã đổi:      ${it.changed.join(", ")}`);
+      if (it.note) console.log(`  ghi chú:     ${it.note}`);
+      for (const m of it.missing) console.log(`  thiếu ${m.key}: ${m.fallback ?? m.fix}`);
+      console.log(`  lệnh:        ${it.command.join("  &&  ")}\n`);
+    }
   },
 
   /** Record the project's current files as the baseline, e.g. after migrating or hand-writing them. */
@@ -1390,6 +1506,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);
                                             --picture: this version changes videos without a renderer change
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
+  vedee doctor [--json]                     what this machine has, what each missing thing stops, and the way around it
+  vedee next <project> [--json]             the work the project waits for now, as work orders any agent can follow
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
   vedee channel show|trim [channel]         the channel's settings over Vedee's base; trim keeps only what differs
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);

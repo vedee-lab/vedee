@@ -120,6 +120,15 @@ minh hoạ hiện dần hay không (chỉ minh hoạ SVG của Hoạ sĩ, không
 Chống lặp: Đạo diễn được xem định hướng của các dự án trước như danh sách cấm lặp, và máy từ chối bảng
 màu quá gần một dự án đã có.
 
+## Vệ tinh
+
+Vedee đứng ở giữa; các nền tảng AI (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…) là vệ tinh. Vedee giữ
+cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, ba cổng duyệt. Vệ tinh tự quyết
+làm thế nào. Vedee tự gọi vệ tinh có dòng lệnh hoặc API (đẩy); vệ tinh trong chat hỏi Vedee việc kế tiếp (kéo).
+`vedee doctor` cho biết máy có gì, thiếu gì và Vedee làm gì thay; `vedee next` cho phiếu giao việc kế tiếp dưới
+dạng dữ liệu (`core/pipeline/satellites.mjs`). Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ giao cho
+vệ tinh. Quyết định và kế hoạch theo giai đoạn: [docs/satellites.md](docs/satellites.md).
+
 ## Luật và tái lập
 
 - **Luật** là trí nhớ về các lỗi nghiêm trọng. Mỗi lỗi nghiêm trọng được báo phải dẫn tới ba việc cùng
@@ -137,4 +146,6 @@ màu quá gần một dự án đã có.
 - Chưa hỗ trợ khổ hình khác 9:16.
 - Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
   `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.
+- Vệ tinh chưa nộp được việc vào dự án (`vedee submit`); `vedee next` mới chỉ chỉ đường. Xem
+  [docs/satellites.md](docs/satellites.md), giai đoạn 2 trở đi.
 - Chưa đóng gói để chạy theo lịch trên máy chủ.
