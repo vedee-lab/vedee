@@ -88,18 +88,26 @@ Work is returned at most twice; after that the lead accepts what stands and the 
 (`work/*.json`, `review.json`). **Nothing in this loop waits for a person.** You approve three gates: the
 angle, the script, the video. At the video gate, `vedee show <project> review` prints the director's notes.
 
+The director does not accept a video with a blocker still open, whoever would have to fix it. A blocker no maker
+can reach (the renderer's own code draws it wrong) is marked `fix: "code"`: it is not returned, but it stays open,
+the review phase notes it, and the video gate says plainly that the director has not accepted the video. With
+`gates.video: "auto"` there is no person to decide, so such a video fails the review phase instead of passing.
+`vedee run` exits with an error when a phase it ran failed, so a scheduler cannot take a broken run for one waiting
+at a gate; a failure left from an earlier run, beyond the gate where this one stopped, is not reported again.
+
 Sound is the exception: no agent can listen, so music and effects are judged only by measurements, and your ear
 at the video gate.
 
 ## Same structure, different video
 
-A channel fixes the **brand**: voice, language and tone, format, the hook → chapters → closing-question
+A channel fixes the **brand**: its narrators, language and tone, format, the hook → chapters → closing-question
 structure, caption legibility, the chapter label and question pill, sourcing rules, and its laws
 (`laws.json`). Everything else is decided **per project** by the art director from the topic itself:
 
 | Fixed by the channel | Decided per project (`5-direction.json`) |
 |---|---|
-| voice, pacing, captions | palette (8 colours by role) |
+| the narrators to choose from (`voices`, one per region), pacing, captions | which narrator reads this video (`voice`): the accent of the region the story lives in |
+| | palette (8 colours by role) |
 | format and safe areas | background texture, backdrops, ambience |
 | structure and gates | illustration style |
 | laws, loudness | transitions, camera, grain |
@@ -234,7 +242,7 @@ Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures n
 
 | Layer | File | Owns | Written by |
 |---|---|---|---|
-| Constants | `channels/<id>/channel.json` | format, voice, pauses, caption mode, pronunciations, theme, gates | you |
+| Constants | `channels/<id>/channel.json` | format, default voice and allowed `voices`, pauses, caption mode, pronunciations, theme, gates | you |
 | Editorial | `4-script.json` | chapters → beats: `text` (caption), `say` (voice, when different), `highlights`, `breath`, `claimIds`; `publish`; `pronunciations` | script phase, approved by you |
 | Presentation | `6-storyboard.json` | scenes: which beat ids each covers, scene `type` + `props`, cues | storyboard phase |
 | Measured | `timeline.json` | one narration take per chapter; caption word times per beat | voice step, never by hand |

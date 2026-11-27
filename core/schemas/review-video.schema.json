@@ -43,6 +43,7 @@
             "enum": [
               "storyboard",
               "art",
+              "code",
               "none"
             ]
           },

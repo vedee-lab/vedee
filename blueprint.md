@@ -78,6 +78,9 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
 
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
 `work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
+Còn lỗi chặn thì đạo diễn không chấp nhận video, kể cả lỗi không ai trong vòng sửa được vì nằm trong code dựng
+hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở, và cổng video ghi rõ là đạo diễn chưa chấp nhận.
+Nếu cổng video để `auto` (không có người duyệt), video còn lỗi chặn làm bước review hỏng chứ không được cho qua.
 
 Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → định hướng → lựa chọn của người làm.
 
@@ -104,7 +107,8 @@ minh hoạ hiện dần hay không (chỉ minh hoạ SVG của Hoạ sĩ, không
 
 | Khoá ở kênh | Mỗi dự án tự quyết (`5-direction.json`) |
 |---|---|
-| Giọng đọc, ngôn ngữ, giọng văn | Bảng màu |
+| Danh sách giọng đọc được dùng (mỗi miền một giọng), ngôn ngữ, giọng văn | Giọng đọc của video này (giọng miền của câu chuyện) |
+| | Bảng màu |
 | Khổ hình, vùng an toàn | Chất liệu nền, phông cảnh, không khí |
 | Cấu trúc hook → các chương → CTA | Nét vẽ |
 | Phụ đề, khung chương | Chuyển cảnh, máy quay, vân, kiểu hiện tiêu đề, chất chuyển động |

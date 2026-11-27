@@ -22,6 +22,7 @@ import {
   loadCatalog,
   loadLaws,
   PHASE_FN,
+  projectVoice,
   rasterArt,
   readDirection,
   readVerification,
@@ -31,6 +32,7 @@ import {
   usableClaimsOf,
   checkSilhouette,
   readOwnerNotes,
+  classifyReview,
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
@@ -53,6 +55,8 @@ const fail = (msg) => {
   console.error(`vedee: ${msg}`);
   process.exit(1);
 };
+// Phases a command actually started in this process, as "<project>/<phase>".
+const attempted = new Set();
 const today = () => new Date().toISOString().slice(0, 10);
 const sha = (data) => crypto.createHash("sha1").update(data).digest("hex").slice(0, 12);
 const shaOf = (value) => sha(JSON.stringify(value));
@@ -186,7 +190,8 @@ const inputsOf = (id, phase) => {
     case "sound":
       return { ...f("5-direction.json") };
     case "voice":
-      return { ...f("4-script.json"), "channel.voice": shaOf([channel.voice, channel.speech.pauses, channel.pronunciations]) };
+      // The narrator, not the whole direction: a new palette must not cost a new reading.
+      return { ...f("4-script.json"), "channel.voice": shaOf([projectVoice(dir, channel), channel.speech.pauses, channel.pronunciations]) };
     case "render":
       return {
         ...f("4-script.json"),
@@ -198,7 +203,9 @@ const inputsOf = (id, phase) => {
         "media/paper": dirHash(path.join(dir, "media"), [".png"]),
         "art": dirHash(path.join(dir, "art"), [".svg", ".png", ".jpg", ".jpeg", ".webp"]),
         "project code": shaOf([shaFile(path.join(dir, "index.tsx")), dirHash(path.join(dir, "art"), [".tsx", ".ts"]), dirHash(path.join(dir, "scenes"), [".tsx", ".ts"])]),
-        "channel.json": shaOf(channel),
+        // The list of narrators to choose from does not touch the picture or the mix; the chosen voice reaches the
+        // render through timeline.json and media/audio.
+        "channel.json": shaOf({ ...channel, voices: undefined }),
         "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(path.join(ROOT, "channels", project.channel, "audio", d), [".wav", ".mp3"]))),
         core: CORE_VERSION,
       };
@@ -770,10 +777,11 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
       console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
       for (const x of flagged) console.log(`    ${x.severity === "blocker" ? "✗" : "·"} ${x.id} [${x.fix}]: ${x.note}`);
-      return { blockers: r.scenes.filter((x) => !x.ok && x.severity === "blocker" && x.fix !== "none"), scenes };
+      const { returned, open } = classifyReview(r.scenes);
+      return { blockers: returned, open, scenes };
     };
     try {
-      let { blockers, scenes } = await watch();
+      let { blockers, open: openBlockers, scenes } = await watch();
       // Only a project the pipeline staged itself can be re-staged; a hand-made storyboard is never overwritten.
       const canFix = readDirection(dir) && project.phases.storyboard.status === "done" && fs.existsSync(path.join(dir, "6-art-brief.json"));
       if (blockers.length && canFix) {
@@ -789,20 +797,34 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
         if (!(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
         commands.render(id);
-        ({ blockers } = await watch());
+        ({ open: openBlockers } = await watch());
       }
       const last = rounds[rounds.length - 1];
       write(path.join(dir, "review.json"), { rounds, open: last.scenes.filter((x) => !x.ok && x.severity !== "none"), cover: last.cover });
       record(id, "review");
       commands.cover(id);
-      const open = blockers.length;
-      console.log(open ? `  ${open} blocker(s) remain after the director's fixes; they are listed in review.json` : "  the director accepts the video");
+      const open = openBlockers.length;
+      const inCode = classifyReview(openBlockers).inCode.length;
+      const note = open ? `${open} blocker(s) still open` : undefined;
+      // The owner reads this at the video gate, so it is in the channel's language.
+      console.log(
+        open
+          ? `  Đạo diễn CHƯA chấp nhận video: còn ${open} lỗi chặn${inCode ? `, trong đó ${inCode} lỗi nằm trong code dựng hình, không ai trong vòng sửa được` : ""} (vedee show ${id} review)`
+          : "  Đạo diễn chấp nhận video",
+      );
       if (channel.gates.video === "manual") {
-        setPhase(dir, "review", "awaiting_approval", open ? `${open} blocker(s) still open` : undefined);
+        setPhase(dir, "review", "awaiting_approval", note);
         console.log(`${id}: watch projects/${id}/out/${id}.mp4 (the director's notes: vedee show ${id} review), then: vedee approve ${id} video`);
         return false;
       }
-      setPhase(dir, "review", "done", open ? `${open} blocker(s) still open` : undefined);
+      // With no person at the gate, a video the director did not accept must not pass as finished.
+      if (open) {
+        setPhase(dir, "review", "failed", note);
+        process.exitCode = 1;
+        console.error(`${id}: the director did not accept the video and the video gate is automatic: nothing is published (vedee show ${id} review)`);
+        return false;
+      }
+      setPhase(dir, "review", "done");
       return true;
     } catch (e) {
       setPhase(dir, "review", "failed", e.message);
@@ -810,7 +832,6 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     }
   },
 
-  /** Write the post text (title, description, hashtags, sources) next to the video. */
   /**
    * The cover picture for posting: one scene at the moment everything in it has appeared, without captions,
    * chapter label or question pill. The scene is the one named, else the director's pick from the review, else
@@ -833,6 +854,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     return out;
   },
 
+  /** Write the post text (title, description, hashtags, sources) next to the video. */
   publish(id) {
     const { dir, channel } = load(id);
     const s = read(path.join(dir, "4-script.json"));
@@ -948,7 +970,9 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       const r = read(file);
       r.rounds.forEach((round, i) => console.log(`Lần xem ${i + 1}: ${round.summary}`));
       console.log(r.open.length ? "\nCòn mở:" : "\nKhông còn ghi chú nào mở.");
-      for (const x of r.open) console.log(`  ${x.severity === "blocker" ? "✗" : "·"} ${x.id}: ${x.note}`);
+      const blockers = r.open.filter((x) => x.severity === "blocker");
+      if (blockers.length) console.log(`\nĐạo diễn CHƯA chấp nhận video: còn ${blockers.length} lỗi chặn.`);
+      for (const x of r.open) console.log(`  ${x.severity === "blocker" ? "✗" : "·"} ${x.id}${x.fix === "code" || (x.severity === "blocker" && x.fix === "none") ? " [lỗi trong code dựng hình]" : ""}: ${x.note}`);
       return;
     }
     if (what === "angle") {
@@ -1036,6 +1060,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       console.log(`${id}: waiting for your approval of "${gate}" (vedee approve ${id} ${gate})`);
       return false;
     }
+    attempted.add(`${id}/${phase}`);
     if (phase === "verify") return commands.verifyChecked(id);
     if (phase === "script") return commands.scriptReviewed(id);
     if (phase === "art") return commands.artReviewed(id);
@@ -1052,8 +1077,23 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     return true;
   },
 
-  /** Advance a project until it finishes, fails a check, or needs your approval. */
+  /**
+   * Advance a project as far as it can go. Stopping at a gate is a normal end; a phase that failed is not, and
+   * the command exits with an error, so a scheduler (`plan tick`) cannot mistake a broken run for a waiting one.
+   */
   async run(id) {
+    const ok = await commands.advance(id);
+    // Only what this run tried and saw fail. A phase that failed in an earlier run, beyond the gate this run
+    // stopped at, is not news: `vedee status` shows it, and it is retried once the run gets that far.
+    const failed = Object.entries(load(id).project.phases).filter(([name, p]) => p.status === "failed" && attempted.has(`${id}/${name}`));
+    if (failed.length) {
+      process.exitCode = 1;
+      console.error(`${id}: failed at ${failed.map(([name, p]) => `${name}${p.note ? ` (${p.note})` : ""}`).join(", ")}`);
+    }
+    return ok;
+  },
+
+  async advance(id) {
     const grouped = new Set(PARALLEL.flat());
     for (const phase of PHASES) {
       if (grouped.has(phase)) {
@@ -1089,7 +1129,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
 };
 
 const [cmd, ...args] = process.argv.slice(2);
-if (!cmd || !commands[cmd] || cmd === "entry") {
+if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   let llm = "none";
   try {
     llm = backend();

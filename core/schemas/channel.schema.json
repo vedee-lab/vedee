@@ -26,7 +26,22 @@
       "type": "string"
     },
     "voice": {
-      "type": "string"
+      "type": "string",
+      "description": "The default narrator: used when a project has no direction, and the fallback when its choice is not allowed."
+    },
+    "voices": {
+      "type": "array",
+      "description": "The narrators the art director may choose from for one video, each with the region its accent belongs to. The default voice must be among them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "region", "note"],
+        "properties": {
+          "name": { "type": "string" },
+          "region": { "type": "string", "enum": ["Bắc", "Trung", "Nam"] },
+          "note": { "type": "string" }
+        }
+      }
     },
     "format": {
       "type": "object",

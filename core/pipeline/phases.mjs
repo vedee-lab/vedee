@@ -788,10 +788,27 @@ export const checkSilhouette = (name, svg) => {
 };
 
 /** Generated SVG must be self-contained drawing markup and nothing else. */
+/**
+ * What an illustrator returned, reduced to the <svg> element itself: an XML declaration, a doctype or comments
+ * around it are dropped, since they say nothing about the drawing.
+ */
+export const cleanSvg = (svg) =>
+  svg
+    .replace(/^\s*<\?xml[^>]*\?>/i, "")
+    .replace(/^\s*<!DOCTYPE[^>]*>/i, "")
+    .replace(/^(\s*<!--[\s\S]*?-->)+/, "")
+    .replace(/(<!--[\s\S]*?-->\s*)+$/, "")
+    .trim();
+
+/** A viewBox as four numbers; "0,0,400,400" and "0 0 400.0 400" are the same box as "0 0 400 400". */
+const boxOf = (v) => v.trim().split(/[\s,]+/).map(Number);
+
 export function checkSvg(name, svg, viewBox = "0 0 400 400") {
   const problems = [];
-  const m = svg.match(/^\s*<svg[^>]*\bviewBox="([\d ]+)"[^>]*>([\s\S]*)<\/svg>\s*$/);
-  if (!m || m[1] !== viewBox) return [`art "${name}": must be a single <svg viewBox="${viewBox}"> element`];
+  const m = cleanSvg(svg).match(/^<svg[^>]*\bviewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>$/);
+  const want = boxOf(viewBox);
+  const got = m ? boxOf(m[1]) : [];
+  if (!m || got.length !== 4 || got.some((n, i) => n !== want[i])) return [`art "${name}": must be a single <svg viewBox="${viewBox}"> element`];
   m[1] = m[2];
   for (const [bad, why] of [
     [/<script|<foreignObject|<iframe|<image|<use|<style|<text/i, "uses a forbidden element (script, foreignObject, image, use, style, text)"],
@@ -952,6 +969,18 @@ How to build it:
 const DIRECTION_FILE = "5-direction.json";
 export const readDirection = (dir) => (fs.existsSync(path.join(dir, DIRECTION_FILE)) ? read(path.join(dir, DIRECTION_FILE)) : null);
 
+/** The narrators a channel allows; a channel that lists none allows only its default voice. */
+export const channelVoices = (channel) => channel.voices ?? [{ name: channel.voice, region: "", note: "" }];
+
+/**
+ * Who narrates this project: the art director's choice when the channel allows it, else the channel's default.
+ * core/pipeline/voice.py resolves it the same way.
+ */
+export const projectVoice = (dir, channel) => {
+  const chosen = readDirection(dir)?.voice;
+  return chosen && channelVoices(channel).some((v) => v.name === chosen) ? chosen : channel.voice;
+};
+
 const hex = (c) => /^#[0-9a-f]{6}$/i.test(c);
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const luminance = (c) => {
@@ -988,8 +1017,13 @@ export function directionLedger(root, channelId, exceptId) {
     }));
 }
 
-export function checkDirection(d, catalog, ledger, script) {
+export function checkDirection(d, catalog, ledger, script, channel) {
   const problems = [];
+  // The narrator is one of the channel's voices: the brand allows a regional accent, not any voice.
+  if (channel) {
+    const allowed = channelVoices(channel).map((v) => v.name);
+    if (!allowed.includes(d.voice)) problems.push(`voice "${d.voice}" is not one of the channel's narrators (${allowed.join(", ")})`);
+  }
   // Background and backdrops.
   if (!(d.background.ambience in catalog.ambience)) problems.push(`background.ambience "${d.background.ambience}" is not one of ${Object.keys(catalog.ambience).join(", ")}`);
   if (d.background.ambienceAmount < 0 || d.background.ambienceAmount > 1) problems.push("background.ambienceAmount must be between 0 and 1");
@@ -1068,7 +1102,7 @@ export async function direction({ root, dir, project, channel }) {
 The video:
 ${JSON.stringify({ title: s.title, brief: b ? { intent: b.intent, goal: b.goal, tone: b.tone } : undefined, narration: s.chapters.map((c) => ({ chapter: c.label || c.id, text: c.beats.map((x) => x.text).join(" ") })) }, null, 2)}
 
-What is fixed by the channel and not yours to change: the narrator's voice, the vertical format, the structure
+What is fixed by the channel and not yours to change: the vertical format, the structure
 (hook, chapters, a closing question), the caption style, the chapter label and question pill.
 ${lawsFor(root, channel, "direction")}
 
@@ -1115,11 +1149,16 @@ Fill in:
 - music: a brief for a composer who writes a short looping instrumental bed: tempo feel, mood, the character of
   the lead instrument, how busy. No lyrics, nothing that fights a speaking voice.
 - sound: a brief for a sound designer: what the small interface sounds (a label appearing, a stamp, a swish, a
-  chime) should feel like they are made of.`;
+  chime) should feel like they are made of.
+- voice: the narrator for this video, by name, one of the channel's voices:
+${JSON.stringify(channelVoices(channel), null, 2)}
+  Choose by where the story lives: a dish, a custom or a place of the South is told in a southern accent, of the
+  North in a northern one, of the Centre in a central one. When the story is the whole country or no region in
+  particular, take the channel's default, ${channel.voice}.`;
 
   let res = await ask({ call: "direction", system: system(channel), schema, effort: "high", user: base });
   let usage = res.usage;
-  let problems = checkDirection(res.data, catalog, ledger, s);
+  let problems = checkDirection(res.data, catalog, ledger, s, channel);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
       call: "direction",
@@ -1129,7 +1168,7 @@ Fill in:
       user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Keep the idea, fix them, and return the full direction:\n- ${problems.join("\n- ")}`,
     });
     usage = addUsage(usage, res.usage);
-    problems = checkDirection(res.data, catalog, ledger, s);
+    problems = checkDirection(res.data, catalog, ledger, s, channel);
   }
   write(path.join(dir, DIRECTION_FILE), res.data);
   return { problems, usage, summary: `${res.data.concept}\npalette: ${Object.values(res.data.palette).join(" ")}  |  ambience ${res.data.background.ambience}, ${res.data.backdrops.length} backdrop(s)  |  ${res.data.motion.sceneTransition}/${res.data.motion.chapterTransition}, camera ${res.data.motion.camera}` };
@@ -1235,7 +1274,9 @@ Style brief: ${style}
 ${lawsFor(root, channel, "art")}
 ${JSON.stringify(todo, null, 2)}
 
-For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"> element.
+For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/svg" viewBox="…"> element, with the
+viewBox given in the item's "viewBox" field, or "0 0 400 400" when it has none. The <svg> element is the whole answer:
+no XML declaration, comment or anything else before or after it.
 - An object is centred and about 300 to 360 units across, with nothing outside the viewBox and no background
   rectangle; the page shows through.
 - Build shapes from path, ellipse, circle, rect, line, polygon and g with plain fill and stroke attributes. No
@@ -1250,9 +1291,15 @@ For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/sv
         const want = todo.find((t) => t.name === a.name);
         if (!want) continue;
         const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
-        if (bad.length) problems.push(...bad);
+        if (bad.length) {
+          problems.push(...bad);
+          fs.mkdirSync(path.join(dir, "work", "rejected-art"), { recursive: true });
+          fs.writeFileSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), a.svg);
+        }
         else {
-          fs.writeFileSync(path.join(artDir, `${a.name}.svg`), a.svg.trim() + "\n");
+          fs.writeFileSync(path.join(artDir, `${a.name}.svg`), cleanSvg(a.svg) + "\n");
+          // An earlier reject of this drawing is no longer the story: the drawing now stands.
+          fs.rmSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), { force: true });
           artHashes[a.name] = fingerprint(want);
           delete notes[a.name];
         }
@@ -1396,6 +1443,16 @@ Return one entry per illustration and backdrop on the sheet. Set ok to false onl
 }
 
 /** Reviews one frame per scene of the rendered video. Each scene comes back ok, or with what to fix and who fixes it. */
+/**
+ * What the director's notes on a video mean. Every blocker keeps the video from being accepted; only those a maker
+ * can act on (the scene designer: "storyboard", the illustrators: "art") are sent back. A blocker in the renderer's
+ * code ("code", or a blocker wrongly marked "none") is not returned, but stays open.
+ */
+export function classifyReview(scenes) {
+  const open = scenes.filter((x) => !x.ok && x.severity === "blocker");
+  return { open, returned: open.filter((x) => x.fix === "storyboard" || x.fix === "art"), inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art") };
+}
+
 export async function reviewVideo({ root, dir, channel, sheets, scenes, transitions = [] }) {
   const res = await ask({
     call: "review-video",
@@ -1417,7 +1474,8 @@ Look closely for the defects that slip through: text overlapping other text or a
 
 Return one entry per scene id.
 - severity "blocker": a viewer would see it as a mistake, or a law is broken. "minor": noticeable only on a second look. "none": fine.
-- fix: who has to act on it. "storyboard" when the staging is wrong (which scene type, what is placed where, a label's wording or length, too many elements). "art" when one illustration itself is wrong; name it in the note. "none" when nothing needs doing, or when it is a matter for the renderer's code rather than this video.
+- fix: who has to act on it. "storyboard" when the staging is wrong (which scene type, what is placed where, a label's wording or length, too many elements). "art" when one illustration itself is wrong; name it in the note. "code" when no maker can fix it because the renderer itself draws it wrong (a layer over text, a clipped
+  title); it stays open and the owner sees it at the video gate. "none" only when nothing needs doing.
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`,

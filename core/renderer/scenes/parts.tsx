@@ -44,6 +44,11 @@ export const Title: React.FC<{
         fontWeight: weight,
         lineHeight: 1.1,
         color,
+        // A halo of the page colour around every letter, so a backdrop drawn behind the title (a string of
+        // lanterns, a washing line) stops short of the letters instead of running through them.
+        WebkitTextStroke: `${Math.max(6, Math.round(size * 0.14))}px ${C.paper}`,
+        paintOrder: "stroke fill",
+        textShadow: `0 0 ${Math.round(size * 0.18)}px ${C.paper}`,
         ...(split ? {} : { opacity: Math.min(1, p * 1.5), scale: 0.8 + 0.2 * p }),
       }}
     >
