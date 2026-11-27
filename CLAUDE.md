@@ -52,6 +52,8 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 - After a change, `npx tsc && npx eslint core channels projects`, `npm test`, then `vedee check <project>` for each
   project. `npm test` (`core/tests/checks.test.mjs`) feeds every law's machine check cases that must pass and
   cases that must fail; when you add or change a check, add its cases there in the same change.
+- After changing the `vedee` command, the template channel (`core/workspace/template`) or how a workspace is read,
+  run `npm run test:e2e`: a new workspace, a project on the test fixtures, a rendered video.
 - GSAP lives only in `core/renderer/gsap/` (eslint enforces it). After changing anything there, or upgrading
   `remotion`, `@remotion/gsap` or `gsap`, run `npm run test:render`: Remotion does not officially support GSAP
   plugins, and that test proves everything GSAP animates still renders identically and still moves.

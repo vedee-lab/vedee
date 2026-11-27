@@ -38,6 +38,7 @@
     "lint": "eslint core channels projects && tsc",
     "test": "node --test \"core/tests/**/*.test.mjs\"",
     "test:render": "node core/tests/render-determinism.mjs",
+    "test:e2e": "node core/tests/e2e-workspace.mjs",
     "upgrade": "remotion upgrade"
   },
   "allowScripts": {

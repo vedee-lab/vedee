@@ -227,6 +227,23 @@ What is known and what is not:
 To add another tool, append an entry with `detect` (exits 0 when usable) and `run` (must write an image to
 `{out}`; `{prompt}` and `{outDir}` are also replaced). The first detected entry is used.
 
+## A new workspace
+
+`vedee init <folder> [--channel <id>] [--name "<Tên kênh>"]` makes a workspace for a new channel, outside this
+repository if you like:
+
+- `channels/<id>/` from the template (`core/workspace/template`): a neutral palette and editorial profile to
+  rewrite, the Lexend font (SIL Open Font License), a sound kit synthesised from code by `soundkit.py`, and the
+  template's channel laws (brand rules, L-005 to L-008) to keep, change or extend;
+- empty `projects/` and `plan/`, and a `.gitignore` for the build folder and rendered videos.
+
+Base laws and the map of Vietnam are not copied: they come with Vedee. Work in it with `VEDEE_WORKSPACE`:
+
+```bash
+npm run vedee -- init ~/kenh-cua-toi --channel kenh-cua-toi --name "Kênh của tôi"
+VEDEE_WORKSPACE=~/kenh-cua-toi npm run vedee -- new "cà phê muối"
+```
+
 ## Commands
 
 ```bash
@@ -366,6 +383,13 @@ stay identical.
   checks) gets cases that must pass and cases that must fail, plus the reading of Vietnamese numbers. Each check
   was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
   change.
+- `npm test` also checks the base and channel laws (`laws.test.mjs`), the import rules (`imports.test.mjs`), that
+  the core version names the renderer (`version.test.mjs`) and that the template channel is valid
+  (`template.test.mjs`).
+- `npm run test:e2e` (about 3 min, needs the Python voice) does what a new user does without Claude: `vedee init`
+  a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the two first gates
+  approved, a rendered video, `vedee check` and `vedee lint`. Run it after changing the CLI, the template or how
+  the workspace is read.
 - `npm run test:render` (about 40 s) renders everything GSAP animates and fails unless each frame is identical
   on repeat and in a parallel render, and moves. Run it after touching `core/renderer/gsap/` or upgrading
   Remotion or GSAP.

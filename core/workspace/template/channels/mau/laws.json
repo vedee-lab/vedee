@@ -1,0 +1,56 @@
+{
+  "laws": [
+    {
+      "id": "L-005",
+      "rule": "Không vẽ chân dung người thật; người chỉ vẽ dạng hình đơn giản, không rõ mặt.",
+      "why": "Quy tắc thương hiệu ban đầu của kênh.",
+      "applies": [
+        "direction",
+        "storyboard",
+        "art",
+        "sound"
+      ],
+      "check": null,
+      "origin": "Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không."
+    },
+    {
+      "id": "L-006",
+      "rule": "Không dùng logo, nhân vật hay hình ảnh có bản quyền của bên khác.",
+      "why": "Quy tắc thương hiệu ban đầu của kênh.",
+      "applies": [
+        "direction",
+        "storyboard",
+        "art",
+        "sound"
+      ],
+      "check": null,
+      "origin": "Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không."
+    },
+    {
+      "id": "L-007",
+      "rule": "Không dùng hình ảnh hay âm thanh chế giễu một vùng miền hay nhóm người.",
+      "why": "Quy tắc thương hiệu ban đầu của kênh.",
+      "applies": [
+        "direction",
+        "storyboard",
+        "art",
+        "sound"
+      ],
+      "check": null,
+      "origin": "Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không."
+    },
+    {
+      "id": "L-008",
+      "rule": "Nhạc và tiếng động phải nhường giọng đọc: không có lời hát, không có tiếng chói gắt.",
+      "why": "Quy tắc thương hiệu ban đầu của kênh.",
+      "applies": [
+        "direction",
+        "storyboard",
+        "art",
+        "sound"
+      ],
+      "check": null,
+      "origin": "Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không."
+    }
+  ]
+}
