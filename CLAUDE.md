@@ -48,10 +48,13 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 
 The owner decided (27/11/2026): merge small changes into `main` without asking, tag only at milestones.
 
-- Work on a branch and open a pull request. When CI (`Check`: `check`, and `npm run test:render` when it runs) is
-  green and the change follows this file, merge it into `main` yourself and delete the branch. Do not wait for the
-  owner. Never merge on red or pending CI, never skip or disable a test to get green, never push to `main` directly
-  or rewrite its history.
+- Work on a branch and open a pull request. When CI (`Check`: `check` on Ubuntu and Windows, and
+  `npm run test:render` and `npm run test:e2e` when they run) is green and the change follows this file, merge it
+  into `main` yourself and delete the branch. Do not wait for the owner. Never merge on red or pending CI, never
+  skip or disable a test to get green, never push to `main` directly or rewrite its history.
+- Each session works in its own git worktree (`git worktree add ../vedee-<topic> -b <branch> origin/main`), never
+  in a checkout another session may be using: switching branches or committing there mixes two people's work
+  (27/11/2026, a renderer change in progress sat uncommitted in the checkout another session merged from).
 - `core/VERSION` (and `package.json`, which must match) still goes up in the same pull request as any change to
   what the renderer draws, and `vedee stamp` records it: that is what a frozen video compares, not the tag.
   Several versions may pass between two tags. The stamp's `picture` is the last version that changed videos; a
@@ -61,6 +64,8 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   Tag only:
   - at once, for a new or changed law or check after a serious incident (then `vedee check` every project in
     every workspace), or for a change a workspace must act on to keep working (a schema or field change);
+  - at once, for a fix without which a workspace cannot run on its machine (the owner's Windows machine needed
+    three pinned commits on 27/11/2026 before this rule);
   - at a milestone: when the owner asks, or when a finished set of renderer or pipeline changes is something a
     channel needs, and say why in the tag message.
   - Never for documentation, tests or CI alone.
