@@ -24,7 +24,7 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
   2. make it impossible or machine-checked where you can: a structural guarantee in code, or a check in
      `core/pipeline/phases.mjs` (`checkStoryboard`, `checkArtBrief`, `checkDirection`, `checkScript`), and
      record the check's name in the law's `check` field;
-  3. release it (raise the version, tag it), then in each workspace that uses Vedee run `vedee check` on every
+  3. release it at once (raise the version, tag it; see Shipping), then in each workspace that uses Vedee run `vedee check` on every
      project, because the new check often finds the same fault elsewhere.
 - A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.
 - Never weaken or delete a law without the owner asking for exactly that.
@@ -43,6 +43,27 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 - Two leads assign and accept: the editor for words (sources, script), the director for picture and sound.
   A maker never accepts its own work. Do not add a role unless it has its own deliverable and its own context.
 - Every creative item follows the same loop: work order → make → machine check → director's review by eye.
+
+## Shipping
+
+The owner decided (27/11/2026): merge small changes into `main` without asking, tag only at milestones.
+
+- Work on a branch and open a pull request. When CI (`Check`: `check`, and `npm run test:render` when it runs) is
+  green and the change follows this file, merge it into `main` yourself and delete the branch. Do not wait for the
+  owner. Never merge on red or pending CI, never skip or disable a test to get green, never push to `main` directly
+  or rewrite its history.
+- `core/VERSION` (and `package.json`, which must match) still goes up in the same pull request as any change to
+  what the renderer draws, and `vedee stamp` records it: that is what a frozen video compares, not the tag.
+  Several versions may pass between two tags.
+- A tag (`v` + the current version, on a commit of `main` with green CI) is a release that workspaces install.
+  Tag only:
+  - at once, for a new or changed law or check after a serious incident (then `vedee check` every project in
+    every workspace), or for a change a workspace must act on to keep working (a schema or field change);
+  - at a milestone: when the owner asks, or when a finished set of renderer or pipeline changes is something a
+    channel needs, and say why in the tag message.
+  - Never for documentation, tests or CI alone.
+- A workspace that needs a fix before the next tag may pin the commit (`github:vedee-lab/vedee#<sha>`) and move
+  back to a tag at the next release.
 
 ## Conventions
 
