@@ -1,0 +1,40 @@
+# Quyết định kiến trúc (ADR)
+
+Mỗi file ghi một quyết định: bối cảnh, các phương án đã cân nhắc, quyết định, hệ quả. ADR không viết lại. Khi đổi
+hướng, viết ADR mới và ghi "Thay bởi ADR xxxx" vào trạng thái của ADR cũ.
+
+Viết ADR khi một quyết định chọn giữa nhiều hướng, khó đảo ngược, hoặc ảnh hưởng nhiều phần của Vedee (renderer,
+pipeline, luật, phát hành). Quyết định nhỏ ghi trong mô tả pull request là đủ. Các quyết định trước ngày 27/11/2026
+nằm ở [satellites.md](../satellites.md) mục 1 và [host-mode.md](../host-mode.md) mục 3 (D1–D14).
+
+## Danh sách
+
+| # | Quyết định | Trạng thái |
+|---|---|---|
+| [0001](0001-one-roadmap.md) | Một lộ trình hợp nhất, ít việc dở dang | Đề xuất |
+| [0002](0002-tableau-scene.md) | Cảnh `tableau` thay cho track vật xuyên cả video | Đề xuất |
+| [0003](0003-animation-after-quality.md) | Hình động làm sau vòng chất lượng, thí điểm trong một dự án trước | Đã chốt |
+| [0004](0004-keep-l010-l011.md) | Giữ nguyên L-010 và L-011 cho hình động | Đã chốt |
+| [0005](0005-defer-render-infra.md) | Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn | Đề xuất |
+
+## Mẫu
+
+```markdown
+# NNNN. <Quyết định, một câu>
+
+Trạng thái: đề xuất | đã chốt (ngày, ai) | thay bởi NNNN
+Ngày: DD/MM/YYYY
+
+## Bối cảnh
+Vấn đề, bằng chứng (file:dòng, số liệu), ràng buộc.
+
+## Các phương án
+| Phương án | Được | Mất |
+|---|---|---|
+
+## Quyết định
+Chọn gì, một đoạn.
+
+## Hệ quả
+Điều trở nên dễ hơn, khó hơn; việc phải làm; khi nào xem lại.
+```

@@ -588,6 +588,9 @@ illustration by the centre of a 400×400 box.
 
 - The `api` backend has not been run live yet (the `cli` backend has).
 
+What comes next, and in what order, is in [docs/roadmap.md](docs/roadmap.md) (in Vietnamese); the direction behind
+it is in [docs/vision.md](docs/vision.md), and every document is listed in [docs/README.md](docs/README.md).
+
 ## Credits
 
 Map outline: Natural Earth (public domain). Font: Lexend (OFL).

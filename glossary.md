@@ -176,6 +176,10 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |
 | **Paper texture** | giấy WebGL | Vân giấy vẽ bằng shader WebGL, phủ lên toàn khung: `paper` (thớ sợi), `crumpled` (giấy nhàu). Trường `motion.paper` trong định hướng. Shader chỉ chạy **một lần** mỗi dự án (`vedee paper`), ra `media/paper-<style>-<seed>.png` lưu cùng dự án; video chỉ phủ ảnh này nên dựng nhanh và tái lập được. |
 | **Safe area** | vùng an toàn | Vùng không bị giao diện của nền tảng che; nội dung chính phải nằm trong đó. |
+| **Tableau** | cảnh biến hoá | Kế hoạch (`docs/animation.md`): một cảnh trải nhiều câu trong một chương, trong đó đồ vật của đề tài đổi bố cục theo lời đọc. Kiểu cảnh `tableau`. |
+| **Cast** | dàn vật | Các vật trong một `tableau`: hình do Họa sĩ vẽ (`art`) hoặc hình vẽ bằng code (`token`). Trường `cast`. |
+| **Step** | bước | Một lần đổi bố cục trong `tableau`, gắn với một cụm từ của lời đọc (`at`). Trường `steps`. |
+| **Count**, **tally** | số vật, số đếm | `count`: số vật để trang trí, không mang nghĩa số liệu. `tally`: một con số đếm có nghĩa, kèm `claim`, đi qua luật L-010. |
 
 Lưu ý về chữ SFX: trong nghề phim, SFX có thể chỉ **practical effects** (hiệu ứng thật lúc quay) hoặc **sound effects**. Vedee không quay phim nên không có practical effects; trong dự án, `sfx` luôn nghĩa là sound effects.
 
@@ -251,3 +255,18 @@ viết tiếng Việt. Không trộn hai thứ tiếng trong cùng một loại 
 
 Mã dự án là ngoại lệ duy nhất: từ khoá là chữ của chủ kênh, không dịch. Minh hoạ đã vẽ trong các video đã khoá giữ
 tên cũ (đổi tên thì phải dựng lại video).
+
+## 11. Kế hoạch và đo lường
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Roadmap** | lộ trình | Thứ tự làm việc duy nhất của Vedee, trong `docs/roadmap.md`. |
+| **Stage** (of the roadmap) | giai đoạn | Một khối việc trong lộ trình, có mã: `0`, `0b`, `N`, `Q`, `P1`, `P2`, `H1`–`H5`, `G`, `C`. Khác **stage** (sân khấu) ở mục 6. |
+| **Stage gate** | cổng giai đoạn | Điều kiện để bắt đầu giai đoạn sau. Khác **approval gate** (cổng duyệt video của chủ kênh). |
+| **WIP limit** | giới hạn việc dở dang | Tối đa hai luồng code và một luồng nội dung cùng lúc, mỗi luồng một worktree. |
+| **Pilot** | thí điểm | Thử một kỹ thuật mới trong một dự án trước khi đưa lên kênh hoặc core. |
+| **Spike** | chạy thử | Việc nghiên cứu ngắn trong worktree tạm, không gộp, để trả lời một câu hỏi kỹ thuật. |
+| **Kill rule** | luật dừng | Điều kiện để dừng một hướng đã thử, ghi trước khi thử. |
+| **Metric** | chỉ số | Một số đo có định nghĩa, nguồn dữ liệu, mốc và mục tiêu, trong `docs/metrics.md`. |
+| **Baseline** | mốc | Giá trị của chỉ số trước khi đổi, để so sau khi đổi. |
+| **ADR** (architecture decision record) | quyết định kiến trúc | Một file trong `docs/adr/` ghi một quyết định: bối cảnh, phương án, lựa chọn, hệ quả. Không viết lại; đổi hướng thì viết ADR mới. |

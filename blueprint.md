@@ -5,7 +5,8 @@ dựng ra video 10 lớp có cấu trúc chung của kênh và diện mạo riê
 
 Tài liệu này là bản chuẩn về cấu trúc. Chi tiết vận hành ở `README.md`, từ vựng ở `glossary.md`,
 quy tắc làm việc cho các phiên sau ở `CLAUDE.md`. Một thư mục dự án đi qua từng file, theo từng pha, ở
-[docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md).
+[docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md). Mục lục mọi tài liệu ở [docs/README.md](docs/README.md);
+thứ tự làm việc ở [docs/roadmap.md](docs/roadmap.md).
 
 ## Các con số
 
@@ -140,8 +141,11 @@ vệ tinh. Quyết định và kế hoạch theo giai đoạn: [docs/satellites.
 
 ## Chưa có
 
+Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/roadmap.md).
+
 - Bố cục cảnh vẫn chọn từ 13 mẫu (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh
-  biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất.
+  biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất. Kế hoạch: cảnh `tableau`, trong đó đồ vật của đề
+  tài biến đổi theo lời đọc ([docs/animation.md](docs/animation.md)).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
 - Chưa hỗ trợ khổ hình khác 9:16.
