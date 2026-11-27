@@ -6,7 +6,7 @@
     "type": "git",
     "url": "git+https://github.com/vedee-lab/vedee.git"
   },
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
   },
@@ -21,7 +21,8 @@
     "remotion.config.ts",
     "tsconfig.json",
     "README.md",
-    "THIRD_PARTY.md"
+    "THIRD_PARTY.md",
+    "LICENSE"
   ],
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
