@@ -14,7 +14,7 @@ import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imag
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
-import { STAMP_FILE, coreVersion, readStamp, rendererFingerprint } from "../pipeline/stamp.mjs";
+import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
   checkArtBrief,
@@ -244,12 +244,19 @@ const record = (id, phase) => {
   saveLock(dir, lock);
 };
 
+/**
+ * Whether one recorded input still holds. The core version is the exception to "equal or changed": a render
+ * recorded under an older core is still current when no version since then changed the picture (the stamp's
+ * `picture`, core/pipeline/stamp.mjs).
+ */
+const inputHolds = (key, recorded, now) => recorded === now || (key === "core" && renderStillCurrent(recorded, readStamp()));
+
 /** Names of the inputs that changed since the phase last ran. Empty when up to date or never recorded. */
 const staleInputs = (id, phase) => {
   const rec = readLock(projectDir(id)).phases[phase];
   if (!rec) return [];
   const now = inputsOf(id, phase);
-  return Object.keys({ ...rec.inputs, ...now }).filter((k) => rec.inputs[k] !== now[k]);
+  return Object.keys({ ...rec.inputs, ...now }).filter((k) => !inputHolds(k, rec.inputs[k], now[k]));
 };
 
 const approvalOf = (id, gate) => readLock(projectDir(id)).approvals[gate];
@@ -585,10 +592,17 @@ const commands = {
     console.log(`${"project".padEnd(28)} ${"channel".padEnd(10)} ${PHASES.map((p) => p.slice(0, 6).padEnd(7)).join("")}`);
     for (const id of ids) {
       const p = read(projectsPath(WORKSPACE, id, "project.json"));
-      const cell = (ph) => (p.phases[ph]?.status === "done" && staleInputs(id, ph).length ? "~" : (mark[p.phases[ph]?.status] ?? " "));
+      const cell = (ph) => {
+        if (p.phases[ph]?.status !== "done") return mark[p.phases[ph]?.status] ?? " ";
+        const stale = staleInputs(id, ph);
+        // The video is not kept in git: on a machine without it, the review cannot be compared, which is not the
+        // same as out of date.
+        if (ph === "review" && stale.length === 1 && stale[0] === "video" && !fs.existsSync(path.join(projectDir(id), "out", `${id}.mp4`))) return "○";
+        return stale.length ? "~" : "✓";
+      };
       console.log(`${p.id.padEnd(28)} ${p.channel.padEnd(10)} ${PHASES.map((ph) => cell(ph).padEnd(7)).join("")}`);
     }
-    console.log("\n✓ done   ~ done but out of date   – skipped   · pending   ? awaiting approval   ✗ failed");
+    console.log("\n✓ done   ~ done but out of date   ○ video not on this machine   – skipped   · pending   ? awaiting approval   ✗ failed");
   },
 
   check(id) {
@@ -692,7 +706,26 @@ const commands = {
   /** Record the project's current files as the baseline, e.g. after migrating or hand-writing them. */
   lock(id) {
     const { dir, project } = load(id);
+    const before = readLock(dir);
+    const video = path.join(dir, "out", `${id}.mp4`);
+    // The rendered video is not kept in git, so a machine without it can still keep an approved video as it is,
+    // but only for a new core: the approved video's fingerprint is carried over, never replaced by "missing".
+    // Anything else that changed since the render means the video on the owner's machine no longer matches;
+    // that needs the video (re-render, or lock where it is).
+    const carry = !fs.existsSync(video) && before.phases.render && before.phases.review;
+    if (carry) {
+      const changed = staleInputs(id, "render").filter((k) => k !== "core");
+      if (changed.length)
+        fail(`${id}: ${changed.join(", ")} changed since the render, and ${path.relative(WORKSPACE, video)} is not on this machine. Lock on the machine that has the approved video, or re-render.`);
+    }
     for (const phase of PHASES) if (project.phases[phase].status === "done") record(id, phase);
+    if (carry) {
+      const lock = readLock(dir);
+      lock.phases.render.output = before.phases.render.output;
+      lock.phases.review = before.phases.review;
+      saveLock(dir, lock);
+      console.log(`${id}: ${path.relative(WORKSPACE, video)} is not on this machine; kept the approved video's fingerprint from the last lock`);
+    }
     console.log(`${id}: recorded ${Object.keys(readLock(dir).phases).length} phases in project.lock.json`);
   },
 
@@ -705,14 +738,18 @@ const commands = {
   },
 
   /** Record that core/VERSION names the renderer as it is now. Refuses when the renderer changed and the version did not. */
-  stamp() {
+  stamp(...flags) {
+    const picture = flags.includes("--picture");
     const stamp = readStamp();
     const version = coreVersion();
     const fingerprint = rendererFingerprint();
-    if (stamp?.version === version && stamp.fingerprint === fingerprint) return console.log(`core ${version}: the stamp is up to date`);
-    if (stamp?.version === version) fail(`the renderer changed since core ${version} was stamped: raise core/VERSION first, so frozen videos notice`);
-    write(STAMP_FILE, { version, fingerprint });
-    console.log(`core ${version}: stamped (${fingerprint})`);
+    if (stamp?.version === version && stamp.fingerprint === fingerprint && stamp.picture && (!picture || stamp.picture === version))
+      return console.log(`core ${version}: the stamp is up to date (videos change at ${stamp.picture})`);
+    if (stamp?.version === version && stamp.fingerprint !== fingerprint) fail(`the renderer changed since core ${version} was stamped: raise core/VERSION first, so frozen videos notice`);
+    if (stamp?.version === version && picture && stamp.picture !== version) fail(`core ${version} is already stamped: raise core/VERSION first, then \`vedee stamp --picture\``);
+    const next = nextStamp(stamp, version, fingerprint, picture);
+    write(STAMP_FILE, next);
+    console.log(`core ${version}: stamped (${fingerprint}); videos ${next.picture === version ? "change with this version" : `change at ${next.picture}, as before`}`);
   },
 
   async voice(id, ...flags) {
@@ -1214,6 +1251,11 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         if (soft.length === changed.length) console.log(`${id}: note: ${phase} predates a change in ${soft.join(", ")} (apply with: vedee redo ${id} ${phase})`);
         changed = changed.filter((k) => !soft.includes(k));
       }
+      if (phase === "review" && changed.length === 1 && changed[0] === "video" && !fs.existsSync(path.join(dir, "out", `${id}.mp4`))) {
+        // The video is not kept in git. Its absence is not a change: nothing to redo, and nothing to approve again.
+        console.log(`${id}: the approved video is not on this machine (out/${id}.mp4); its review is kept as it was`);
+        return true;
+      }
       const approval = gate ? approvalOf(id, gate) : null;
       if (changed.length && approval) {
         // Never silently replace something a person approved.
@@ -1333,7 +1375,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects
-  vedee stamp                               record that core/VERSION names the current renderer (after raising it)
+  vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);
+                                            --picture: this version changes videos without a renderer change
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
   vedee channel show|trim [channel]         the channel's settings over Vedee's base; trim keeps only what differs

@@ -54,7 +54,9 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   or rewrite its history.
 - `core/VERSION` (and `package.json`, which must match) still goes up in the same pull request as any change to
   what the renderer draws, and `vedee stamp` records it: that is what a frozen video compares, not the tag.
-  Several versions may pass between two tags.
+  Several versions may pass between two tags. The stamp's `picture` is the last version that changed videos; a
+  version raised for anything else leaves finished videos current. A change that alters videos from outside
+  `core/renderer/` (how the CLI builds a video's settings, the mix) is stamped with `vedee stamp --picture`.
 - A tag (`v` + the current version, on a commit of `main` with green CI) is a release that workspaces install.
   Tag only:
   - at once, for a new or changed law or check after a serious incident (then `vedee check` every project in
@@ -74,12 +76,16 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   A channel's `channel.json` holds only what differs from `core/channel-defaults.json`, plus `id`, `name` and
   `editorial`; read a channel's settings through `readChannel` (`core/pipeline/channel.mjs`, and
   `channel_settings.py` for Python), never the raw file. Raising a default changes every channel that did not set
-  it, so treat it like a renderer change: say so in the release, and the workspaces decide per finished video.
+  it, so treat it like a renderer change: say so in the release, and the workspaces decide per finished video
+  (a finished video notices it through its `channel.json` fingerprint).
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
 - Any change to what the renderer draws (`core/renderer/`, `remotion.config.ts`, a dependency version) raises
   `core/VERSION` and is recorded with `vedee stamp`; `npm test` fails until it is. The version is how a frozen video
-  notices that it would come out differently. In each workspace that upgrades, decide for each finished project:
-  `vedee lock` (keep the approved video) or re-render.
+  notices that it would come out differently: a render recorded under a version older than the stamp's `picture` is
+  out of date. In each workspace that upgrades, decide for each finished project: `vedee lock` (keep the approved
+  video) or re-render. `vedee lock` works without the video in `out/` (it is not kept in git) when only the core
+  changed: it carries the approved video's fingerprint over, and refuses when anything else changed since the
+  render.
 - User-facing text and field values are Vietnamese; code, comments and prompts are English.
 - Names are English, words are Vietnamese. Everything a machine reads as a name is English kebab-case (or the
   camelCase of a JSON key): folder and file names, channel ids (the template channel is `example`), art and backdrop
