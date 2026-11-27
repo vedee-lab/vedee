@@ -803,6 +803,23 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
 }
 
 /**
+ * Check "voice-over-music" (law L-012): while the voice speaks, the music bed sits at least VOICE_OVER_MUSIC_DB
+ * under it, so every word is heard. Loudness in LUFS: the narration as a whole, the music bed as synthesised, and
+ * the volume the renderer plays it at under speech (channel.audio.music.volume, core/renderer/sound.tsx).
+ */
+export const VOICE_OVER_MUSIC_DB = 12;
+export const checkVoiceOverMusic = ({ voice, music, volume }) => {
+  if (voice == null || music == null || !(volume > 0)) return [];
+  const under = music + 20 * Math.log10(volume);
+  const gap = voice - under;
+  return gap >= VOICE_OVER_MUSIC_DB
+    ? []
+    : [
+        `law L-012 (voice-over-music): under the voice the music is ${under.toFixed(1)} LUFS, only ${gap.toFixed(1)} dB below the voice (${voice.toFixed(1)} LUFS); it needs ${VOICE_OVER_MUSIC_DB} dB: lower audio.music.volume (now ${volume}) to at most ${(volume * 10 ** ((gap - VOICE_OVER_MUSIC_DB) / 20)).toFixed(2)}`,
+      ];
+};
+
+/**
  * Check "core-map" (laws L-001, L-002): the scene and the art that draw the country are core's
  * (core/renderer/vietnam/owned.json). A channel, a project or an illustration registered under one of these names
  * would replace the map that always includes the Hoàng Sa and Trường Sa archipelagos; the renderer refuses it too.

@@ -36,7 +36,7 @@
     {
       "id": "L-004",
       "rule": "Chữ phải luôn đọc được: màu chữ (ink) và nền (paper, card) tương phản mạnh.",
-      "why": "Quy tắc thương hiệu ban đầu của kênh.",
+      "why": "Chữ khó đọc thì người xem không theo kịp video: phụ đề, nhãn và tiêu đề là thứ được đọc suốt video, trên mọi kênh.",
       "applies": [
         "direction",
         "storyboard",
@@ -77,6 +77,16 @@
       ],
       "check": "calm-motion",
       "origin": "2026-11-26, chủ kênh xem video thử tính năng (phở): lật trang (page-turn) mỗi chương, nan (blinds) mỗi cảnh, chất chuyển động wobbly. Đã bỏ page-turn, blinds, whip, clock, wobbly, wave, type-chars khỏi danh mục."
+    },
+    {
+      "id": "L-012",
+      "rule": "Khi có lời đọc, nhạc nền phải nhỏ hơn giọng đọc ít nhất 12 dB (đo độ to LUFS), để người xem nghe rõ từng chữ.",
+      "why": "Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ. Kênh Vedee đã có luật L-008 \"nhạc nhường giọng đọc\" nhưng không có máy kiểm tra; phần đo được của luật đó nay áp dụng cho mọi kênh.",
+      "applies": [
+        "sound"
+      ],
+      "check": "voice-over-music",
+      "origin": "2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt (phở, hủ tiếu, cà phê trứng): nhạc dưới giọng khoảng 17 dB, đạt."
     }
   ]
 }
