@@ -1,0 +1,69 @@
+# Checks every pull request and every push to main the way CLAUDE.md asks after a change:
+# `npx tsc`, `npx eslint core` and `npm test`. `npm test` includes core/tests/version.test.mjs, which fails when the
+# renderer changed without raising core/VERSION; two earlier pull requests slipped through because nothing ran it.
+# The "render" job runs `npm run test:render` (GSAP renders identically and still moves) only when GSAP code, the
+# dependencies or remotion.config.ts changed, since it is slow. No token is needed: it only checks this repository.
+name: Kiểm tra
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc
+      - run: npx eslint core
+      - run: npm test
+
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Có cần test:render không?
+        id: changed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths="core/renderer/gsap package.json package-lock.json remotion.config.ts"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "Không tìm thấy commit gốc ('$BASE'): chạy test:render."
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE" HEAD -- $paths; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Đã đổi so với $BASE:"
+            git diff --name-only "$BASE" HEAD -- $paths
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.needed == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.changed.outputs.needed == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.changed.outputs.needed == 'true'
+        run: npm run test:render
+      - if: steps.changed.outputs.needed != 'true'
+        run: |
+          echo "Không đổi core/renderer/gsap, package.json, package-lock.json hay remotion.config.ts: không cần test:render."
