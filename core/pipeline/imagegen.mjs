@@ -18,14 +18,14 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-export const loadImageTools = (root) => {
-  const file = path.join(root, "vedee.tools.json");
+export const loadImageTools = (workspace) => {
+  const file = path.join(workspace, "vedee.tools.json");
   return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")).image ?? []) : [];
 };
 
 /** The first configured tool that is actually installed, or null. */
-export const detectImageTool = (root) =>
-  loadImageTools(root).find((t) => {
+export const detectImageTool = (workspace) =>
+  loadImageTools(workspace).find((t) => {
     try {
       return spawnSync(t.detect[0], t.detect.slice(1), { stdio: "ignore", timeout: 15000 }).status === 0;
     } catch {
