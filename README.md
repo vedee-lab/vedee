@@ -4,6 +4,47 @@ Storyboard-driven explainer videos: Remotion (visuals) + VieNeu TTS (voice).
 
 Project vocabulary (Vietnamese): [glossary.md](glossary.md).
 
+## Bắt đầu nhanh (cho người dùng)
+
+Vedee là một công cụ dòng lệnh: bạn đưa một từ khoá, nó nghiên cứu, viết kịch bản, vẽ minh hoạ, lồng tiếng và dựng
+thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Trước khi dùng cho một công ty hay đơn vị từ 4
+người trở lên, đọc phần giấy phép trong [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Cần có: Node.js 20.19+ (hoặc 22.13+), `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
+bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
+
+1. Tạo thư mục làm việc và cài Vedee vào đó (bản phát hành là một tag trên GitHub):
+
+   ```bash
+   mkdir kenh-cua-toi && cd kenh-cua-toi && npm init -y
+   npm install github:<chủ-repo>/vedee#v0.2.15
+   ```
+
+2. Cài giọng đọc (một lần), trong thư mục làm việc:
+
+   ```bash
+   python3 -m venv .venv && .venv/bin/pip install -r node_modules/vedee/core/pipeline/requirements.txt
+   ```
+
+3. Tạo kênh từ kênh mẫu, rồi sửa `channels/<kênh>/channel.json` (tên, người xem, giọng văn, màu):
+
+   ```bash
+   npx vedee init . --channel kenh-cua-toi --name "Kênh của tôi"
+   ```
+
+4. Làm video đầu tiên. `vedee run` chạy tới khi cần bạn duyệt, và in ra lệnh duyệt tiếp theo:
+
+   ```bash
+   npx vedee new "cà phê muối"
+   npx vedee run <mã-dự-án>
+   ```
+
+Thử toàn bộ quy trình mà không tốn lượt gọi Claude: đặt `VEDEE_LLM_FIXTURES=node_modules/vedee/core/pipeline/test-fixtures`
+trước các lệnh trên (nội dung là dữ liệu giả, chỉ để xem máy chạy). Luật nền và bản đồ Việt Nam đi cùng Vedee: mọi
+hình thể hiện toàn bộ Việt Nam đều có Hoàng Sa và Trường Sa, và không kênh nào bỏ được luật này.
+
+The rest of this file describes how Vedee works, for whoever develops it.
+
 ## Three layers
 
 | Layer | Folder | Holds | Changes |
@@ -25,7 +66,8 @@ Rules:
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.
 6. Two roots (`core/pipeline/paths.mjs`): Vedee itself (`core/`, `remotion.config.ts`, `node_modules`) and the
    **workspace** holding `channels/`, `projects/`, `plan/`, `vedee.tools.json` and the `.vedee/` build folder.
-   They are this one folder unless `VEDEE_WORKSPACE` names another, e.g.
+   `VEDEE_WORKSPACE` names the workspace; without it, it is the folder the command runs in when Vedee is installed
+   as a package (`npx vedee …`), and this folder in a checkout of Vedee, e.g.
    `VEDEE_WORKSPACE=~/my-channel npm run vedee -- status`.
 
 ```

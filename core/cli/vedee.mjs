@@ -373,7 +373,9 @@ const workspaceTsconfig = () => {
       paths: { "@vedee/core": [corePath("renderer", "kit.ts")], "*": [path.join(modules, "@types", "*"), path.join(modules, "*")] },
       typeRoots: [path.join(modules, "@types")],
     },
-    include: [path.join(WORKSPACE, "channels"), path.join(WORKSPACE, "projects"), corePath("renderer", "asset-types.d.ts")],
+    // Listed under files, not include: installed, Vedee sits inside the workspace's node_modules, which is excluded.
+    files: [corePath("renderer", "asset-types.d.ts")],
+    include: [path.join(WORKSPACE, "channels"), path.join(WORKSPACE, "projects")],
     exclude: [path.join(WORKSPACE, "**", "node_modules")],
   });
   return file;
@@ -529,6 +531,8 @@ const commands = {
     copy(path.join(template, "plan"), path.join(target, "plan"));
     // Stored without its dot so packaging keeps it.
     if (!fs.existsSync(path.join(target, ".gitignore"))) fs.copyFileSync(path.join(template, "gitignore"), path.join(target, ".gitignore"));
+    // How to work in the workspace, for whoever (or whichever agent) opens it next.
+    if (!fs.existsSync(path.join(target, "CLAUDE.md"))) fs.copyFileSync(path.join(template, "CLAUDE.md"), path.join(target, "CLAUDE.md"));
     const chFile = path.join(target, "channels", id, "channel.json");
     const ch = read(chFile);
     write(chFile, { ...ch, id, name: name ?? ch.name });
@@ -780,7 +784,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     }
     const out = path.join(dir, "out", `${id}.mp4`);
     commands.paper(id);
-    const ok = run("npx", ["remotion", "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...flags]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...flags]);
     setPhase(dir, "render", ok ? "done" : "failed");
     if (!ok) fail("render failed");
     record(id, "render");
@@ -847,7 +851,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     const { dir } = load(id);
     const out = path.join(dir, "out", "art-sheet.png");
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const ok = run("npx", ["remotion", "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
     if (!ok) fail("could not render the illustration sheet");
     return out;
   },
@@ -989,7 +993,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     commands.paper(id);
     const out = path.join(dir, "out", `${id}.cover.png`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const ok = run("npx", ["remotion", "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error"]);
     if (!ok) fail("could not render the cover");
     console.log(`cover: ${path.relative(WORKSPACE, out)} (scene ${scene})`);
     return out;
@@ -1026,7 +1030,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     if (!sheet) return null;
     const out = path.join(dir, "media", sheet.file);
     if (fs.existsSync(out)) return out;
-    const ok = run("npx", ["remotion", "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error"]);
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error"]);
     if (!ok) fail("could not draw the paper sheet");
     console.log(`paper: ${path.relative(WORKSPACE, out)} (drawn once, kept with the project)`);
     return out;
@@ -1035,7 +1039,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   studio(id) {
     const { dir } = load(id);
     commands.paper(id);
-    run("npx", ["remotion", "studio", commands.entry(id), `--public-dir=${path.join(dir, "media")}`]);
+    run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "studio", commands.entry(id), `--public-dir=${path.join(dir, "media")}`]);
   },
 
   /** Phase 1. `--ask` puts the model's open questions to you in the terminal. */

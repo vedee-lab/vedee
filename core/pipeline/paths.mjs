@@ -4,11 +4,15 @@ import { fileURLToPath } from "node:url";
 
 // Two roots. CORE_ROOT is where Vedee itself is installed: core/ (pipeline, renderer, schemas, the scene catalog,
 // VERSION), remotion.config.ts and node_modules. WORKSPACE is where a user's own work lives: channels/, projects/,
-// plan/, vedee.tools.json and the .vedee/ build folder. They are the same folder unless VEDEE_WORKSPACE names
-// another one. Core code reads its own files from CORE_ROOT and everything a user made from WORKSPACE.
+// plan/, vedee.tools.json and the .vedee/ build folder. VEDEE_WORKSPACE names it; otherwise it is the folder the
+// command runs in when Vedee is installed as a package, and Vedee's own folder in a checkout. Core code reads its
+// own files from CORE_ROOT and everything a user made from WORKSPACE.
 
 export const CORE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const WORKSPACE = process.env.VEDEE_WORKSPACE ? path.resolve(process.env.VEDEE_WORKSPACE) : CORE_ROOT;
+// Installed as a package (inside node_modules), Vedee works in the folder it is run from; run from its own
+// checkout, in that checkout.
+const INSTALLED = CORE_ROOT.split(path.sep).includes("node_modules");
+export const WORKSPACE = process.env.VEDEE_WORKSPACE ? path.resolve(process.env.VEDEE_WORKSPACE) : INSTALLED ? process.cwd() : CORE_ROOT;
 
 /** A file of Vedee itself, e.g. corePath("schemas", "brief.schema.json"). */
 export const corePath = (...parts) => path.join(CORE_ROOT, "core", ...parts);

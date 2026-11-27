@@ -4,6 +4,10 @@ Read `blueprint.md` for the structure on one page, `README.md` for how it runs, 
 project's vocabulary (Vietnamese). Keep `blueprint.md` true: when a phase, role or layer changes, update it in
 the same change.
 
+This file is for working on Vedee itself (core). A workspace a user makes with `vedee init` gets its own
+`CLAUDE.md` from `core/workspace/template/CLAUDE.md` (laws, gates, conventions for channels and videos); keep the
+two consistent when a rule they share changes.
+
 ## Laws come first
 
 Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank

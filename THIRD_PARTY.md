@@ -1,12 +1,37 @@
 # Mã và thư viện bên thứ ba
 
-Vedee dựng hình bằng Remotion. Remotion miễn phí cho cá nhân và công ty tối đa 3 người; đơn vị lớn hơn cần
-giấy phép công ty của Remotion (https://www.remotion.dev/docs/license).
+## Giấy phép khi phát hành Vedee cho người khác dùng
 
-**Tình trạng (27/11/2026):** chủ kênh làm một mình, nên Vedee dùng giấy phép miễn phí; không cần đăng ký hay khoá
-giấy phép. Khi đơn vị có từ 4 người trở lên, pipeline này (gọi `npx remotion render` tự động) phải mua gói
-"Remotion for Automators": $0,01 mỗi lần dựng, tối thiểu $100 mỗi tháng (theo trang giá của Remotion lúc ghi).
-Ảnh tĩnh (`npx remotion still`: ảnh bìa, bảng minh hoạ, tấm giấy) không tính là lần dựng.
+Đọc trực tiếp từ trang của từng bên ngày 27/11/2026. Đây là tóm tắt, không phải ý kiến pháp lý; những điểm ghi
+**chưa rõ** cần hỏi thẳng bên cấp phép trước khi phát hành rộng.
+
+| Thành phần | Giấy phép | Với người dùng Vedee |
+|---|---|---|
+| Remotion 4.0.547 | Giấy phép riêng của Remotion: miễn phí cho cá nhân và tổ chức có tối đa 3 người | Mỗi cá nhân hay đơn vị tự dựng video là một "bên liên quan". Đơn vị từ 4 người (tính mọi nhân sự, kể cả người không dùng Remotion) phải tự mua giấy phép công ty, gói "Remotion for Automators" ($0,01 mỗi lần dựng, tối thiểu $100/tháng; ảnh tĩnh không tính) |
+| GSAP 3.15.1 và plugin | "Standard No Charge License" của Webflow, không phải mã nguồn mở | Miễn phí, kể cả dùng thương mại; SplitText, MorphSVG, MotionPath được nêu rõ |
+| VieNeu 3.8.5 (giọng đọc) | Apache-2.0 cho mã và trọng số v3 | Thẻ mô hình cho phép dùng thương mại giọng mẫu và âm thanh tạo ra |
+| Lexend (font kênh mẫu) | SIL Open Font License | Kèm `OFL.txt` trong kênh mẫu |
+| Âm thanh kênh mẫu | Tổng hợp từ code (`soundkit.py`) | Không có bản quyền bên ngoài |
+
+**Chưa rõ, cần hỏi trước khi phát hành rộng:**
+
+1. **Remotion: phân phối một công cụ dòng lệnh.** Điều khoản cho phép phân phối ứng dụng dùng Remotion nếu có
+   "lớp trừu tượng" để người dùng cuối không sửa hay tải lên mã Remotion. Nhưng người dùng Vedee có thể viết cảnh
+   và hình riêng bằng TSX trong kênh và dự án, tức là có viết mã Remotion. Khi đó họ phải có giấy phép của riêng
+   mình (miễn phí nếu là cá nhân hoặc đơn vị tối đa 3 người). Điều khoản cũng không nói rõ một công cụ dòng lệnh có
+   tính là "ứng dụng phân phối" hay không. Hỏi Remotion (https://www.remotion.dev/contact).
+2. **Remotion 5.0** sẽ đổi giấy phép và điều khoản. Đọc lại trước khi nâng cấp.
+3. **GSAP:** phần cấp phép nói về dùng GSAP "trên website, ứng dụng web hoặc giao diện số", không nói video dựng
+   ra có tính là "giao diện số" không. Cũng không có điều khoản về đóng gói GSAP trong một công cụ khác. Phần cấm
+   chỉ nhắm vào công cụ dựng hoạt hình không cần viết mã cạnh tranh với Webflow, mà Vedee không phải loại đó.
+   CustomEase, CustomBounce, ExpoScaleEase không được nêu tên riêng, chỉ nằm trong câu "toàn bộ GSAP". Hỏi GSAP qua
+   trang https://gsap.com/licensing/. GSAP chỉ nằm trong `core/renderer/gsap/`, nên bỏ được ở một chỗ.
+4. **VieNeu:** thẻ mô hình nói mô hình "huấn luyện từ đầu", nhưng ghi chú cài đặt nhắc tới "Qwen3 backbone" và
+   bộ `sea-g2p` chưa ghi giấy phép. Kiểm giấy phép của hai thành phần này. Không nhân bản giọng người thật khi chưa
+   được họ đồng ý. Không dùng VieNeu v4 (đóng, chỉ qua API của họ).
+
+**Tình trạng của chủ kênh Vedee:** làm một mình, nên dùng giấy phép miễn phí của Remotion; không cần đăng ký hay
+khoá giấy phép.
 
 ## Mã được chép vào Vedee
 
@@ -52,4 +77,4 @@ hoặc vẽ sai đường biên, nên trái luật L-001 và L-002. Bản đồ 
 - remocn: `dot-map`, `dot-globe`, và mọi thành phần khác dùng dữ liệu bản đồ.
 - Skill `remotion-maps` (Mapbox, MapLibre, MapTiler, CesiumJS): không dùng cho Vedee.
 
-`eslint.config.mjs` chặn các thư viện bản đồ này (kiểm `no-map-libraries`).
+`core/workspace/restrictions.mjs` chặn các thư viện bản đồ này trong core, kênh và dự án (kiểm `no-map-libraries`).
