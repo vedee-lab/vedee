@@ -95,7 +95,8 @@ const Steam: React.FC<{ x: number; y: number; from: number }> = ({ x, y, from })
   const on = ease(frame, from, 14);
   if (on <= 0) return null;
   return (
-    <g opacity={on}>
+    // The fade is multiplied into each wisp, not set on the group: no SVG opacity inside another (see Svg in parts.tsx).
+    <g>
       {[-90, 0, 90].map((dx, i) => {
         const t = ((frame + i * 19) % 56) / 56;
         return (
@@ -107,7 +108,7 @@ const Steam: React.FC<{ x: number; y: number; from: number }> = ({ x, y, from })
             stroke="#FFFFFF"
             strokeWidth={10}
             strokeLinecap="round"
-            opacity={0.8 * Math.sin(t * Math.PI)}
+            opacity={on * 0.8 * Math.sin(t * Math.PI)}
           />
         );
       })}

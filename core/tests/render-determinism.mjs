@@ -1,15 +1,22 @@
-/* global console, process */
+/* global console, process, setTimeout, URL, window */
 // `npm run test:render`: what GSAP animates (titles, journeys) must render the same frame identically every time,
 // whether a frame is rendered on its own or inside a parallel render, and must actually move. Remotion does not
 // officially support GSAP plugins (SplitText, MotionPath, MorphSVG...), so run this after every upgrade of remotion,
 // @remotion/gsap or gsap.
+//
+// Nothing may be drawn on a compositor layer of its own, either. Chrome promotes an element to its own layer for a 3D
+// transform (GSAP writes one mid-tween unless force3D is off) or for an SVG opacity inside another one, and a frame
+// drawn from several layers does not always come out the same: 2026-11-ca-phe-trung's last chapter differed from
+// one render to the next only when the machine was busy (27/11/2026), which a test cannot count on. The layers are
+// counted instead, through Chrome's DevTools protocol, which finds the cause on every run.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
-import { renderFrames, renderStill, selectComposition } from "@remotion/renderer";
+import http from "node:http";
+import { openBrowser, renderFrames, renderStill, selectComposition } from "@remotion/renderer";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-render-test-"));
@@ -29,7 +36,59 @@ const CASES = [
   { id: "Units", frames: [4, 14, 24, 45, 80], moving: [4, 24, 80], what: "the unit chart (GSAP utils.distribute)" },
   { id: "Morph", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph (GSAP MorphSVG)" },
   { id: "Focus", frames: [5, 18, 30, 46, 58], moving: [5, 30, 58], what: "the focus move (GSAP ExpoScaleEase)" },
+  { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
 ];
+
+// The page Remotion renders in, opened in Remotion's own browser and driven frame by frame over the DevTools
+// protocol, to see which layers Chrome composites each frame from.
+const server = http.createServer((req, res) => {
+  const file = path.join(serveUrl, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (!file.startsWith(serveUrl) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+  res.end(fs.readFileSync(file));
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const browser = await openBrowser("chrome");
+const page = await browser.newPage({ context: () => null, logLevel: "error", indent: false, pageIndex: 0, onBrowserLog: null, onLog: () => {} });
+await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+const client = page._client();
+// Remotion's DevTools session wraps each reply: { value, size }.
+const cdp = { send: async (method, params) => (await client.send(method, params)).value, on: (event, fn) => client.on(event, fn) };
+const evaluate = async (expression) => {
+  const { result, exceptionDetails } = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (exceptionDetails) throw new Error(`in the test page: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+  return result.value;
+};
+const waitUntil = async (expression) => {
+  for (let i = 0; i < 600; i++) {
+    if (await evaluate(expression)) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error(`timed out waiting for ${expression}`);
+};
+await page.evaluateOnNewDocument(() => {
+  Object.assign(window, { remotion_isMainTab: true, remotion_inputProps: "{}", remotion_initialFrame: 0, remotion_attempt: 1, remotion_audioEnabled: false, remotion_videoEnabled: true, remotion_logLevel: "error" });
+  window.process = { env: { NODE_ENV: "production" } };
+});
+await page.goto({ url: `http://127.0.0.1:${server.address().port}/index.html`, timeout: 60000 });
+await waitUntil("typeof window.remotion_setBundleMode === 'function'");
+let layers = [];
+cdp.on("LayerTree.layerTreeDidChange", (e) => {
+  if (e.layers) layers = e.layers;
+});
+await cdp.send("LayerTree.enable");
+await cdp.send("DOM.enable");
+/** Elements Chrome draws on a layer of their own at a frame of a composition (the document itself not counted). */
+const compositedAt = async (composition, frame) => {
+  await evaluate(`window.remotion_setFrame(${frame}, ${JSON.stringify(composition.id)}, 1)`);
+  await waitUntil("window.remotion_renderReady === true");
+  await cdp.send("Page.captureScreenshot", { format: "png" });
+  const found = [];
+  for (const l of layers.filter((x) => x.drawsContent && x.backendNodeId)) {
+    const { node } = await cdp.send("DOM.describeNode", { backendNodeId: l.backendNodeId });
+    if (node.nodeName !== "#document") found.push(`<${node.nodeName.toLowerCase()} ${(node.attributes ?? []).join(" ").slice(0, 80)}>`);
+  }
+  return found;
+};
 
 for (const c of CASES) {
   // inputProps is required from Remotion 5.0; these compositions take none.
@@ -50,11 +109,23 @@ for (const c of CASES) {
   const seq = Object.fromEntries(fs.readdirSync(seqDir).map((f) => [Number(f.match(/(\d+)\.png$/)?.[1]), path.join(seqDir, f)]));
   for (const f of c.frames) if (!seq[f] || md5(seq[f]) !== first[f]) problems.push(`${c.id}: frame ${f} differs between a single render and a parallel render`);
   if (new Set(c.moving.map((f) => first[f])).size !== c.moving.length) problems.push(`${c.id}: ${c.what} do not move: GSAP or one of its plugins may have stopped working`);
+  // Every frame from the first to the last one compared, drawn in one layer.
+  await evaluate(`window.remotion_setBundleMode({ type: "composition", compositionName: ${JSON.stringify(c.id)}, serializedResolvedPropsWithSchema: "{}", compositionDurationInFrames: ${composition.durationInFrames}, compositionFps: ${composition.fps}, compositionHeight: ${composition.height}, compositionWidth: ${composition.width}, compositionDefaultCodec: "h264", compositionDefaultOutName: "test", compositionDefaultVideoImageFormat: "png", compositionDefaultPixelFormat: "yuv420p", compositionDefaultProResProfile: null, compositionDefaultSampleRate: 48000 })`);
+  await waitUntil("window.remotion_renderReady === true");
+  for (let f = 0; f <= Math.max(...c.frames); f++) {
+    const found = await compositedAt(composition, f);
+    if (found.length) {
+      problems.push(`${c.id}: frame ${f} is drawn from several compositor layers, which can differ between renders: ${found.slice(0, 3).join(", ")}`);
+      break;
+    }
+  }
 }
+await browser.close({ silent: true });
+server.close();
 
 fs.rmSync(tmp, { recursive: true, force: true });
 if (problems.length) {
   console.error(`render test failed:\n  - ${problems.join("\n  - ")}`);
   process.exit(1);
 }
-console.log(`render test passed: ${CASES.map((c) => c.id).join(", ")}: every frame identical on repeat and in a parallel render, and everything moves`);
+console.log(`render test passed: ${CASES.map((c) => c.id).join(", ")}: every frame identical on repeat and in a parallel render, drawn in one layer, and everything moves`);

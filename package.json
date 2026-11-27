@@ -1,6 +1,6 @@
 {
   "name": "vedee",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "description": "Vedee: storyboard-driven explainer videos (Remotion + VieNeu TTS)",
   "repository": {
     "type": "git",

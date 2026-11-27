@@ -51,12 +51,12 @@ export const MapScene: React.FC<{
   }
   return (
     <AbsoluteFill>
-      <Svg>
+      <Svg opacity={land}>
         <clipPath id="map-frame">
           <rect x={80} y={230} width={920} height={960} rx={28} />
         </clipPath>
-        {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill={`${C.blue}2E`} opacity={land} /> : null}
-        <g opacity={land} clipPath={framed ? "url(#map-frame)" : undefined}>
+        {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill={`${C.blue}2E`} /> : null}
+        <g clipPath={framed ? "url(#map-frame)" : undefined}>
           {/* Law L-001: the country is always drawn through VietnamShape, which includes Hoàng Sa and Trường Sa. */}
           <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} labels={{ fontFamily, fontSize: 30, fill: C.ink }} />
           {river ? (
@@ -86,7 +86,7 @@ export const MapScene: React.FC<{
             return <circle key={i} cx={x} cy={y} r={15 * s} fill={C.red} stroke={C.card} strokeWidth={6} />;
           })}
         </g>
-        {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill="none" stroke={C.ink} strokeWidth={5} opacity={land} /> : null}
+        {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill="none" stroke={C.ink} strokeWidth={5} /> : null}
       </Svg>
       {river ? (
         <Chip {...at(proj(104.75, 21.75))} p={pop(frame, riverAt)} tone="paper" rotate={-4} size={38}>

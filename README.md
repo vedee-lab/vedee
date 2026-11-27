@@ -434,9 +434,10 @@ stay identical.
   a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the two first gates
   approved, a rendered video, `vedee check` and `vedee lint`. Run it after changing the CLI, the template or how
   the workspace is read.
-- `npm run test:render` (about 40 s) renders everything GSAP animates and fails unless each frame is identical
-  on repeat and in a parallel render, and moves. Run it after touching `core/renderer/gsap/` or upgrading
-  Remotion or GSAP.
+- `npm run test:render` (about 90 s) renders everything GSAP animates and a poll fading in under a rising title
+  (`core/tests/outro.tsx`), and fails unless each frame is identical on repeat and in a parallel render, moves,
+  and is drawn in one compositor layer (counted through Chrome's DevTools protocol). Run it after touching
+  `core/renderer/` or upgrading Remotion or GSAP.
 
 ## Upgrading to Remotion 5.0
 
@@ -471,6 +472,13 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
 - Rendering is deterministic: the same script, storyboard, timeline, audio, art, channel and core version give
   the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
+- Every frame is drawn in a single compositor layer. Chrome moves an element onto a layer of its own for a 3D
+  transform or for an SVG opacity inside another one, and a frame drawn from several layers can differ in a few
+  pixels between renders, more often on a busy machine (the last chapter of `2026-11-ca-phe-trung`, 27/11/2026).
+  So GSAP runs with `force3D` off (`core/renderer/gsap/gsap.ts`), scenes fade a drawing with `<Svg opacity>`
+  (CSS opacity on the `<svg>`) rather than an SVG `<g opacity>`, and an illustration's nested opacities are
+  flattened when it is registered (`core/renderer/opacity.ts`; shapes that overlap inside such a group then show
+  through each other a little more). `npm run test:render` counts the layers.
 - The number of frames rendered at once is fixed at 4 in `remotion.config.ts`: the encoded video differs with it,
   and Remotion's default (half the machine's CPU threads) would make the same project give a different file on
   another machine. A render machine needs at least 4 CPU threads.

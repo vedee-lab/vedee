@@ -1,12 +1,13 @@
 // Test compositions for `npm run test:render`: every split title style, in composed and decomposed Vietnamese,
-// a journey scene (journey.tsx), a chip arriving on each feel's curve (feels.tsx), and a unit chart, a morph and a
-// focus move (scenes.tsx).
+// a journey scene (journey.tsx), a chip arriving on each feel's curve (feels.tsx), a unit chart, a morph and a
+// focus move (scenes.tsx), and a poll fading in under a rising title (outro.tsx).
 import React from "react";
 import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
 import { FeelsTest } from "./feels";
 import { JourneyTest } from "./journey";
+import { OutroTest } from "./outro";
 import { FocusTest, MorphTest, UnitsTest } from "./scenes";
 
 const TEXT = "Phở gánh Hà Nội, đầu thế kỷ 20";
@@ -37,5 +38,6 @@ registerRoot(() => (
     <Composition id="Units" component={UnitsTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Morph" component={MorphTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Focus" component={FocusTest} durationInFrames={60} fps={30} width={1080} height={1920} />
+    <Composition id="Outro" component={OutroTest} durationInFrames={50} fps={30} width={1080} height={1920} />
   </>
 ));

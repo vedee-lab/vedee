@@ -1,5 +1,5 @@
 import React from "react";
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { useMarks } from "../marks";
 import { formatFigure } from "../scenes/data";
