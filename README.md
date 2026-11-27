@@ -18,7 +18,7 @@ bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
 
    ```bash
    mkdir my-channel && cd my-channel && npm init -y
-   npm install github:vedee-lab/vedee#v0.2.15
+   npm install github:vedee-lab/vedee#v0.2.16
    ```
 
 2. Cài giọng đọc (một lần), trong thư mục làm việc:
@@ -104,6 +104,9 @@ projects/2026-11-ca-phe-trung/   one video that went through all 12 phases (id: 
 plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
 ```
 
+One project folder, file by file and phase by phase, with who makes and accepts each file and what the lock
+records: [docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md) (Vietnamese).
+
 ## The pipeline
 
 | # | Phase | Writes | Who does it |
@@ -184,7 +187,7 @@ structure, caption legibility, the chapter label and question pill, sourcing rul
 - Brand limits are checked by machine, not left to taste: contrast of text on every surface it sits on, valid
   transition and motion names, grain range.
 - The channel's own theme, sound kit and `vfx` settings are now only the fallback for a project without a
-  direction (the hand-made bún riêu project).
+  direction (one whose files were written by hand rather than by the pipeline).
 
 ### The stage: background and backdrops
 
@@ -504,8 +507,9 @@ the map scene), `units` (a unit chart, e.g. 13 of 40 shops: one mark per unit co
 by GSAP's `utils.distribute`, then the counted ones turning to the accent; both figures held to law L-010) and
 `morph` (one silhouette becomes another with GSAP MorphSVG; both illustrations must be single-path silhouettes,
 check `morph-silhouette`, asked of the illustrator and checked as the art is drawn and in `vedee check`; at most
-one per video); channel `vedee` adds `map`; the bún riêu project adds
-`bowl` and `steps`.
+one per video); `map` is core's own (the map of Vietnam, laws L-001 and L-002). A channel adds scenes through its `index` and
+`catalog.json`, and the storyboard phase can then pick them; a scene a project registers in its own `index` is
+not in any catalog, so only a hand-made storyboard uses it.
 
 Figures on screen are held to law L-010 (check `numbers-from-claims`): the catalog lists, under `figures`, each
 number property of a scene and the property naming the claim it comes from. The claim must be one the editor
