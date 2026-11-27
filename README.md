@@ -212,7 +212,7 @@ Laws are the memory of serious mistakes. Each law has the rule, the reason, the 
 it came from, and the name of its machine check if it has one. Two layers:
 
 - **Base laws**, `core/laws.json`: come with Vedee and hold for every channel (L-001, L-002 sovereignty; L-003,
-  L-004, L-009, L-010, L-011 readability, truth and calm motion). A channel cannot drop or replace them; a
+  L-004, L-009, L-010, L-011, L-012 readability, truth, calm motion and a voice the music never covers). A channel cannot drop or replace them; a
   channel law using a base law's id is refused.
 - **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
   `vedee law add` writes here, numbered from L-101. `vedee law list` shows both.
@@ -369,7 +369,9 @@ A channel owns a sound kit in `channels/<id>/audio/`: `music/bed.wav` (a loopabl
 a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names are what matters.
 
 - **Music** runs under the whole video at `audio.music.volume`, rises to `openVolume` where the voice is
-  silent, and fades at both ends.
+  silent, and fades at both ends. Under the voice it must stay at least 12 dB quieter than the voice (law L-012,
+  check `voice-over-music`): `vedee check` measures both with ffmpeg (EBU R128 loudness) and says how low to set
+  the volume when it is too loud.
 - **Routine effects are automatic**: every element that appears on a cue plays `audio.sfx.onCue`, every chapter
   change plays `onChapter`, and a scene type can name its own sound for a prop (the stamp thuds, a map route
   whooshes). Sounds closer than 5 frames are thinned out.

@@ -10,7 +10,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
-import { checkArtBrief, checkDirection, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkArtBrief, checkDirection, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -305,5 +305,25 @@ describe("core-map (laws L-001, L-002)", () => {
     const c = loadCatalog(ws, "demo");
     assert.deepEqual(c.scenes.map, coreCatalog.scenes.map);
     assert.equal(c.art.vietnam, coreCatalog.art.vietnam);
+  });
+});
+
+describe("voice-over-music (law L-012)", () => {
+  test("music 17 dB under the voice passes (the channel's approved videos)", () => {
+    assert.deepEqual(checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: 0.22 }), []);
+  });
+  test("music raised to half volume under the voice fails, and says how low to set it", () => {
+    const [p] = checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: 0.5 });
+    assert.match(p, /L-012/);
+    const max = Number(p.match(/at most ([\d.]+)/)[1]);
+    assert.deepEqual(checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: max - 0.005 }), []);
+  });
+  test("exactly the margin passes; just under it fails", () => {
+    assert.deepEqual(checkVoiceOverMusic({ voice: -20, music: -32, volume: 1 }), []);
+    assert.equal(checkVoiceOverMusic({ voice: -20, music: -31.9, volume: 1 }).length, 1);
+  });
+  test("no music or a silent bed has nothing to check", () => {
+    assert.deepEqual(checkVoiceOverMusic({ voice: -20, music: null, volume: 0.22 }), []);
+    assert.deepEqual(checkVoiceOverMusic({ voice: -20, music: -20, volume: 0 }), []);
   });
 });

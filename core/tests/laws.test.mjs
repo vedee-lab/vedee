@@ -34,8 +34,8 @@ test("a channel without laws of its own still answers to every base law", () => 
 });
 
 test("a channel's laws are added to the base laws, in id order", () => {
-  const ids = loadLaws(workspaceWith([own("L-005"), own("L-012")]), "demo").map((l) => l.id);
-  assert.ok(ids.includes("L-001") && ids.includes("L-005") && ids.includes("L-012"));
+  const ids = loadLaws(workspaceWith([own("L-005"), own("L-105")]), "demo").map((l) => l.id);
+  assert.ok(ids.includes("L-001") && ids.includes("L-005") && ids.includes("L-105"));
   assert.deepEqual(ids, [...ids].sort());
 });
 

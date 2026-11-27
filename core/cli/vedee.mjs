@@ -14,6 +14,7 @@ import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imag
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
+import { integratedLoudness } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
@@ -22,6 +23,7 @@ import {
   checkResearch,
   checkScript,
   checkStoryboard,
+  checkVoiceOverMusic,
   hasArtifact,
   loadCatalog,
   loadBaseLaws,
@@ -469,6 +471,16 @@ const check = (id) => {
   const total = speech + (script.chapters.length * (lead + gap)) / fps;
   if (total < durationSec[0] || total > durationSec[1])
     problems.push(`video would be ${total.toFixed(1)}s, channel allows ${durationSec[0]}–${durationSec[1]}s`);
+  // Check "voice-over-music" (law L-012). The music the renderer plays: the project's own bed, else the channel's.
+  const voiceFiles = script.chapters.map((ch) => tl.clips?.[ch.id] && path.join(dir, "media", tl.clips[ch.id].file)).filter((f) => f && fs.existsSync(f));
+  const channelMusic = channelPath(WORKSPACE, project.channel, "audio", "music");
+  const bed = [path.join(dir, "media", "kit", "music", "bed.wav"), ...(fs.existsSync(channelMusic) ? fs.readdirSync(channelMusic).sort().filter((n) => /\.(wav|mp3)$/.test(n)).map((n) => path.join(channelMusic, n)) : [])].find((f) => fs.existsSync(f));
+  if (bed && voiceFiles.length) {
+    const voice = integratedLoudness(voiceFiles);
+    const music = integratedLoudness([bed]);
+    if (voice == null || music == null) problems.push("law L-012 (voice-over-music): could not measure the voice and music loudness (is ffmpeg installed?)");
+    else problems.push(...checkVoiceOverMusic({ voice, music, volume: channel.audio.music.volume }));
+  }
   return problems;
 };
 
