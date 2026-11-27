@@ -3,7 +3,7 @@
 # renderer changed without raising core/VERSION; two earlier pull requests slipped through because nothing ran it.
 # The "npm run test:render" job runs only when the renderer, its render test, the dependencies or remotion.config.ts
 # changed, since it is slow. No token is needed: it only checks this repository.
-name: Kiểm tra
+name: Check
 
 on:
   pull_request:

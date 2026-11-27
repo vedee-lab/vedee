@@ -38,7 +38,7 @@
         "required": ["name", "region", "note"],
         "properties": {
           "name": { "type": "string" },
-          "region": { "type": "string", "enum": ["Bắc", "Trung", "Nam"] },
+          "region": { "type": "string", "enum": ["north", "central", "south"] },
           "note": { "type": "string" }
         }
       }

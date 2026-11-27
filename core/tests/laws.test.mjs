@@ -44,7 +44,7 @@ test("a channel cannot replace a base law", () => {
 });
 
 test("base laws stay below L-100 and off the template channel's ids, so a new one never clashes with a channel's", () => {
-  const template = JSON.parse(fs.readFileSync(path.join(ROOT, "core/workspace/template/channels/mau/laws.json"), "utf8")).laws.map((l) => l.id);
+  const template = JSON.parse(fs.readFileSync(path.join(ROOT, "core/workspace/template/channels/example/laws.json"), "utf8")).laws.map((l) => l.id);
   for (const { id } of loadBaseLaws()) {
     assert.ok(Number(id.slice(2)) < BASE_LAW_LIMIT, `${id} must be below L-${BASE_LAW_LIMIT}`);
     assert.ok(!template.includes(id), `${id} is a template channel law`);

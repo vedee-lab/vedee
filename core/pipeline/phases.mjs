@@ -942,7 +942,8 @@ How to build it:
   and their kind; a kind allows only some styles: ${JSON.stringify(catalog.markKinds)}. A mark gives the text
   by its path in propsJson ("title", "left.note", array items by position from 0 such as "chips.1.text"), a
   style, and an "at" cue spoken after that text has appeared. Leave "marks" empty otherwise.
-- Ask for the illustrations this video needs. List each in newArt with a kebab-case ASCII name and a description an
+- Ask for the illustrations this video needs. List each in newArt with an English kebab-case name ("egg-coffee-cup",
+  never unaccented Vietnamese such as "ca-phe-trung"; a proper name keeps its own spelling) and a description an
   illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
   recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
@@ -976,7 +977,7 @@ How to build it:
         };
       }),
     };
-    for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be kebab-case ASCII`);
+    for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be English kebab-case ASCII`);
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
     return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims })] };
@@ -1073,7 +1074,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   const chapterIds = new Set(script.chapters.map((c) => c.id));
   const taken = new Set();
   for (const b of d.backdrops) {
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.name)) problems.push(`backdrop name "${b.name}" must be kebab-case ASCII`);
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.name)) problems.push(`backdrop name "${b.name}" must be English kebab-case ASCII`);
     for (const c of b.chapters) {
       if (!chapterIds.has(c)) problems.push(`backdrop "${b.name}" names chapter "${c}", which the script does not have (${[...chapterIds].join(", ")})`);
       if (taken.has(c)) problems.push(`chapter "${c}" has two backdrops; a chapter gets at most one`);
@@ -1165,7 +1166,8 @@ Fill in:
   it stays faint. ambience = slow movement in the air that makes the setting alive, one of
   ${JSON.stringify(catalog.ambience)}; ambienceAmount from 0 (barely there) to 1 (rich).
 - backdrops: up to three pieces of scenery that say where we are, each for the chapters it belongs to (chapter
-  ids: ${JSON.stringify(s.chapters.map((c) => c.id))}); a chapter not listed has none. A backdrop is a tall
+  ids: ${JSON.stringify(s.chapters.map((c) => c.id))}); a chapter not listed has none. Name each in English
+  kebab-case ("backdrop-hanoi-old-quarter-night", never unaccented Vietnamese such as "backdrop-pho-co-dem"). A backdrop is a tall
   1080×1920 frame described for an illustrator: skylines, rooftops, shop fronts, landscape, sky, hanging things.
   It sits behind the main illustrations and behind text, so describe silhouettes and large quiet shapes in
   colours close to the background, with at most a few small points of light; the middle band of the frame is
