@@ -3,6 +3,11 @@
 Vedee dựng hình bằng Remotion. Remotion miễn phí cho cá nhân và công ty tối đa 3 người; đơn vị lớn hơn cần
 giấy phép công ty của Remotion (https://www.remotion.dev/docs/license).
 
+**Tình trạng (27/11/2026):** chủ kênh làm một mình, nên Vedee dùng giấy phép miễn phí; không cần đăng ký hay khoá
+giấy phép. Khi đơn vị có từ 4 người trở lên, pipeline này (gọi `npx remotion render` tự động) phải mua gói
+"Remotion for Automators": $0,01 mỗi lần dựng, tối thiểu $100 mỗi tháng (theo trang giá của Remotion lúc ghi).
+Ảnh tĩnh (`npx remotion still`: ảnh bìa, bảng minh hoạ, tấm giấy) không tính là lần dựng.
+
 ## Mã được chép vào Vedee
 
 Mã lấy từ thư viện element (remocn, Remotion Elements) được viết lại cho khổ 1080×1920 và đặt trong

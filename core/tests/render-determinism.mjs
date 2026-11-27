@@ -32,7 +32,8 @@ const CASES = [
 ];
 
 for (const c of CASES) {
-  const composition = await selectComposition({ serveUrl, id: c.id });
+  // inputProps is required from Remotion 5.0; these compositions take none.
+  const composition = await selectComposition({ serveUrl, id: c.id, inputProps: {} });
   const still = async (frame, name) => {
     const output = path.join(tmp, `${c.id}-${name}-${frame}.png`);
     await renderStill({ serveUrl, composition, frame, output, scale: 0.5 });

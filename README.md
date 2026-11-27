@@ -341,6 +341,21 @@ stay identical.
   on repeat and in a parallel render, and moves. Run it after touching `core/renderer/gsap/` or upgrading
   Remotion or GSAP.
 
+## Upgrading to Remotion 5.0
+
+Remotion 5.0 changes some defaults. What Vedee does about each:
+
+- **Colour space** becomes `bt709` by default. `remotion.config.ts` pins `Config.setColorSpace("default")`, what
+  Vedee has always rendered with, so an upgrade does not change any video's colours. Moving to `bt709` is a
+  deliberate change of its own: every re-rendered video would differ.
+- **`--gl`** becomes `angle` by default. Videos use no WebGL (the paper sheet is drawn once with an explicit
+  `--gl`), but the setting can change how Chrome draws a frame: after upgrading, render the stills of an existing
+  project and compare them with the previous version, and run `npm run test:render`.
+- **`inputProps`** becomes required for `selectComposition()` and `getCompositions()`; the render test passes it.
+- `@remotion/light-leaks` and `@remotion/starburst` are no longer published; Vedee uses neither.
+- Upgrade with `npm run upgrade` (`remotion upgrade`), then the full routine in `CLAUDE.md`: `tsc`, `eslint`,
+  `npm test`, `npm run test:render`, `vedee check` for each project.
+
 ## Reproducibility
 
 Claude, web search and the TTS voice are not deterministic, so the rule is: **generate once, freeze, then
