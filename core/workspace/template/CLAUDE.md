@@ -29,6 +29,15 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
   never accepts its own work.
 - `vedee run <project>` advances a video until it finishes, a check fails, or a gate waits for the owner.
 
+## Shipping
+
+- Work on a branch and open a pull request. When `vedee check` passes on every project and `vedee lint` passes,
+  merge it into `main` yourself and delete the branch; do not wait for the owner. The owner's three gates are not
+  part of this: never approve one in their place.
+- Run `vedee lock` only on the machine that has the approved video in `projects/<id>/out/`: run elsewhere it
+  records the video as `missing`, and the video gate opens again once the video is back.
+- This workspace does not tag. It moves to a new Vedee tag when Vedee releases one, in its own pull request.
+
 ## Conventions
 
 - A channel's and a project's own code imports only `@vedee/core`, `react`, `remotion` and its own files, never a
