@@ -4,6 +4,7 @@
 // every change (CLAUDE.md). Run with node's own test runner: node --test.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, test } from "node:test";
@@ -256,7 +257,7 @@ describe("the narrator", () => {
     assert.equal(voiceProblems("").length, 1);
   });
   test("a project narrates in the director's choice, else in the channel's default", () => {
-    const dir = fs.mkdtempSync(path.join(ROOT, ".vedee", "voice-test-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-voice-test-"));
     try {
       assert.equal(projectVoice(dir, channel), channel.voice);
       fs.writeFileSync(path.join(dir, "5-direction.json"), JSON.stringify({ voice: "Thiện Minh" }));
