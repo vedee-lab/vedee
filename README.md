@@ -19,6 +19,10 @@ Rules:
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.
+6. Two roots (`core/pipeline/paths.mjs`): Vedee itself (`core/`, `remotion.config.ts`, `node_modules`) and the
+   **workspace** holding `channels/`, `projects/`, `plan/`, `vedee.tools.json` and the `.vedee/` build folder.
+   They are this one folder unless `VEDEE_WORKSPACE` names another, e.g.
+   `VEDEE_WORKSPACE=~/my-channel npm run vedee -- status`.
 
 ```
 core/

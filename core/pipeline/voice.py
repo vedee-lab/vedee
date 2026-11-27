@@ -7,6 +7,7 @@ Usage: python core/pipeline/voice.py <project-id> [--force]
 """
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -17,7 +18,9 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+# The workspace holding channels/ and projects/: VEDEE_WORKSPACE when the vedee command sets it, otherwise the
+# folder Vedee is installed in (core/pipeline/paths.mjs explains the two roots).
+WORKSPACE = Path(os.environ.get("VEDEE_WORKSPACE") or Path(__file__).resolve().parent.parent.parent).resolve()
 SR_OUT = 48000
 PAD = 0.06  # seconds of silence kept on each side of a clip
 
@@ -174,13 +177,13 @@ def tighten(wav: np.ndarray, sr: int, words: list, caps: dict, breath_after: dic
 
 
 def main():
-    proj = ROOT / "projects" / sys.argv[1]
+    proj = WORKSPACE / "projects" / sys.argv[1]
     force = "--force" in sys.argv
     read = lambda p: json.loads(p.read_text(encoding="utf-8"))
     script = read(proj / "4-script.json")
     # Pauses and the shared pronunciation dictionary belong to the channel. The narrator is the art director's
     # choice among the channel's voices, else the channel's default (as projectVoice in phases.mjs).
-    channel = read(ROOT / "channels" / read(proj / "project.json")["channel"] / "channel.json")
+    channel = read(WORKSPACE / "channels" / read(proj / "project.json")["channel"] / "channel.json")
     allowed = [v["name"] for v in channel.get("voices", [])] or [channel["voice"]]
     direction = read(proj / "5-direction.json") if (proj / "5-direction.json").exists() else {}
     voice = direction["voice"] if direction.get("voice") in allowed else channel["voice"]
@@ -248,7 +251,7 @@ def main():
     tl_path.write_text(json.dumps({"voice": voice, "clips": clips, "beats": beats}, ensure_ascii=False, indent=1), encoding="utf-8")
     total = sum(v["duration"] for v in clips.values())
     low = [k for k, v in clips.items() if v["match"] < 0.9]
-    print(f"\n{len(clips)} takes, {len(beats)} beats, {total:.1f}s of speech -> {tl_path.relative_to(ROOT)}")
+    print(f"\n{len(clips)} takes, {len(beats)} beats, {total:.1f}s of speech -> {tl_path.relative_to(WORKSPACE)}")
     if low:
         print("CHECK BY EAR (alignment below 0.9):", ", ".join(low))
 

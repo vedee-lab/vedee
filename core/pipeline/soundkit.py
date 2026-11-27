@@ -7,13 +7,16 @@ Usage: python core/pipeline/soundkit.py <channel-id>            the channel's de
        python core/pipeline/soundkit.py --project <project-id>  a project's own kit, from music.json + sfx.json
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+# The workspace holding channels/ and projects/: VEDEE_WORKSPACE when the vedee command sets it, otherwise the
+# folder Vedee is installed in (core/pipeline/paths.mjs explains the two roots).
+WORKSPACE = Path(os.environ.get("VEDEE_WORKSPACE") or Path(__file__).resolve().parent.parent.parent).resolve()
 SR = 48000
 rng = np.random.default_rng(7)
 
@@ -314,12 +317,12 @@ def write_kit(target: Path, bed: np.ndarray, effects: dict) -> None:
 def main():
     if sys.argv[1] == "--project":
         # A project's own kit, from its composer's score (music.json) and sound designer's settings (sfx.json).
-        proj = ROOT / "projects" / sys.argv[2]
+        proj = WORKSPACE / "projects" / sys.argv[2]
         score = json.loads((proj / "music.json").read_text(encoding="utf-8"))
         spec = json.loads((proj / "sfx.json").read_text(encoding="utf-8"))
         write_kit(proj / "media" / "kit", score_bed(score), shaped_sfx(spec))
         return
-    channel_dir = ROOT / "channels" / sys.argv[1]
+    channel_dir = WORKSPACE / "channels" / sys.argv[1]
     cfg = json.loads((channel_dir / "channel.json").read_text(encoding="utf-8")).get("audio", {}).get("music", {})
     write_kit(channel_dir / "audio", music_bed(cfg.get("tempo", 92), cfg.get("transpose", 0)), sfx())
 

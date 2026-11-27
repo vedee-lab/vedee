@@ -11,6 +11,7 @@ quy tắc làm việc cho các phiên sau ở `CLAUDE.md`.
 | Hạng mục | Số | Nội dung |
 |---|---|---|
 | Tầng mã nguồn | 3 | Core, kênh, dự án; phụ thuộc một chiều |
+| Thư mục gốc | 2 | Nơi cài Vedee (core) và workspace (kênh, dự án); trùng nhau trừ khi đặt `VEDEE_WORKSPACE` |
 | Lớp dữ liệu | 4 | Hằng số kênh, kịch bản, storyboard, số đo; nối bằng mã beat |
 | Pha | 12 | Xem mục "Luồng" |
 | Cổng duyệt của người | 3 | Góc kể, kịch bản, video |

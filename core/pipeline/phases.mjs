@@ -9,15 +9,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { detectImageTool, generateImage } from "./imagegen.mjs";
 import { ask } from "./llm.mjs";
+import { channelPath, corePath, projectsPath } from "./paths.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
 const SCHEMA = { brief: "brief", angle: "angles", research: "research", script: "script" };
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const write = (p, data) => fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
-const schemaOf = (root, phase) => {
+const schemaOf = (phase) => {
   // Structured outputs take the bare schema; "$id" is only for our own validator.
-  const schema = read(path.join(root, "core/schemas", `${SCHEMA[phase]}.schema.json`));
+  const schema = read(corePath("schemas", `${SCHEMA[phase]}.schema.json`));
   delete schema.$id;
   return schema;
 };
@@ -35,13 +36,13 @@ const need = (dir, phase) => {
  * Every agent a law applies to is told it, with the reason. Where a law has a machine check, the check
  * enforces it; the wording is for the agent, the check is the guarantee.
  */
-export const loadLaws = (root, channelId) => {
-  const file = path.join(root, "channels", channelId, "laws.json");
+export const loadLaws = (workspace, channelId) => {
+  const file = channelPath(workspace, channelId, "laws.json");
   return fs.existsSync(file) ? read(file).laws : [];
 };
 
-const lawsFor = (root, channel, phase) => {
-  const laws = loadLaws(root, channel.id).filter((l) => l.applies.includes(phase));
+const lawsFor = (workspace, channel, phase) => {
+  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes(phase));
   if (!laws.length) return "";
   return `\nLaws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:\n${laws.map((l) => `- [${l.id}] ${l.rule} (${l.why})`).join("\n")}\n`;
 };
@@ -109,12 +110,12 @@ comes from; when you are unsure, say so in the field meant for doubts instead of
 
 // ------------------------------------------------------------------ 1. brief
 
-export async function brief({ root, dir, project, channel, answers }) {
+export async function brief({ dir, project, channel, answers }) {
   const [min, max] = channel.format.durationSec;
   const res = await ask({
     call: "brief",
     system: system(channel),
-    schema: schemaOf(root, "brief"),
+    schema: schemaOf("brief"),
     effort: "low",
     user: `The channel owner typed one keyword for a new video: "${project.keyword}".
 
@@ -137,7 +138,7 @@ Work out what video they most likely want and write the brief.
 
 // ------------------------------------------------------------------ 2. angles
 
-export async function angle({ root, dir, channel }) {
+export async function angle({ dir, channel }) {
   const b = need(dir, "brief");
   const notes = await ask({
     call: "angle.notes",
@@ -154,7 +155,7 @@ solid. Write your findings as notes, with the URL next to each point you might r
   const res = await ask({
     call: "angle",
     system: system(channel),
-    schema: schemaOf(root, "angle"),
+    schema: schemaOf("angle"),
     effort: "high",
     user: `Brief:\n${JSON.stringify(b, null, 2)}\n\nScouting notes:\n${notes.text}
 
@@ -189,7 +190,7 @@ Use ids a1, a2, … and set "recommended" to the id you would pick, weighing int
 export const OWNER_NOTES_FILE = "owner-notes.json";
 export const readOwnerNotes = (dir) => (fs.existsSync(path.join(dir, OWNER_NOTES_FILE)) ? read(path.join(dir, OWNER_NOTES_FILE)).research ?? [] : []);
 
-export async function research({ root, dir, project, channel, editorNotes = [] }) {
+export async function research({ dir, project, channel, editorNotes = [] }) {
   const b = need(dir, "brief");
   // Read on every round, so an editor's return to research never drops what the owner asked for.
   const ownerNotes = readOwnerNotes(dir);
@@ -222,7 +223,7 @@ with extra care and report them as uncertain when you cannot find a solid source
   const res = await ask({
     call: "research",
     system: system(channel),
-    schema: schemaOf(root, "research"),
+    schema: schemaOf("research"),
     effort: "medium",
     user: `Turn these research notes into the structured research file. Do not add facts that are not in the notes.
 
@@ -337,7 +338,7 @@ export const usableClaimsOf = (dir) => {
     .map((c) => ({ ...c, editor: verdict.has(c.id) ? { verdict: verdict.get(c.id).verdict, note: verdict.get(c.id).note } : undefined }));
 };
 
-export async function script({ root, dir, project, channel, notes = [] }) {
+export async function script({ dir, project, channel, notes = [] }) {
   const b = need(dir, "brief");
   const angles = need(dir, "angle");
   const r = need(dir, "research");
@@ -393,7 +394,7 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 
-  let res = await ask({ call: "script", system: system(channel), schema: schemaOf(root, "script"), effort: "high", user: base });
+  let res = await ask({ call: "script", system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
   let usage = res.usage;
   let problems = checkScript(res.data, r, channel, verification);
   // One self-correction round: hand the machine check's findings back.
@@ -401,7 +402,7 @@ Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
     res = await ask({
       call: "script",
       system: system(channel),
-      schema: schemaOf(root, "script"),
+      schema: schemaOf("script"),
       effort: "high",
       user: `${base}\n\nYour previous draft:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Fix them and return the full corrected script:\n- ${problems.join("\n- ")}`,
     });
@@ -419,7 +420,7 @@ Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 // out, and it accepts them. It opens the sources itself, because "has a source" is not "the source says so".
 
 /** The editor opens each source and checks every usable claim against it. */
-export async function verify({ root, dir, channel }) {
+export async function verify({ dir, channel }) {
   const r = need(dir, "research");
   const toCheck = r.claims.filter((c) => c.confidence !== "low");
   const sources = r.sources.filter((x) => toCheck.some((c) => c.sourceIds.includes(x.id)));
@@ -441,7 +442,7 @@ Open each source page and read what it actually says. For every claim, decide:
 - unverified: you could not open or read the source.
 Quote or closely paraphrase the passage you relied on. A claim's wording matters: "the first", "always", a year, a number and a named person each have to be in the source. Search only to find a page that has moved; do not go looking for new facts. Write your findings as notes, one claim at a time.`,
   });
-  const schema = read(path.join(root, "core/schemas/verification.schema.json"));
+  const schema = read(corePath("schemas", "verification.schema.json"));
   delete schema.$id;
   const res = await ask({
     call: "verification",
@@ -464,9 +465,9 @@ Notes:\n${notes.text}`,
 }
 
 /** The editor reads the script against the confirmed claims. Returns the beats to rewrite, each with a note. */
-export async function reviewScript({ root, dir, channel }) {
+export async function reviewScript({ dir, channel }) {
   const s = need(dir, "script");
-  const schema = read(path.join(root, "core/schemas/review-script.schema.json"));
+  const schema = read(corePath("schemas", "review-script.schema.json"));
   delete schema.$id;
   const res = await ask({
     call: "review-script",
@@ -523,9 +524,9 @@ const isCueKey = (k) => k === "at" || k === "until" || k.endsWith("At");
 const isArtKey = (k) => k === "art" || k === "emblem";
 
 /** Scenes and ready-made art a project may use: core + its channel. */
-export function loadCatalog(root, channelId) {
-  const core = read(path.join(root, "core/renderer/scenes/catalog.json"));
-  const chPath = path.join(root, "channels", channelId, "catalog.json");
+export function loadCatalog(workspace, channelId) {
+  const core = read(corePath("renderer", "scenes", "catalog.json"));
+  const chPath = channelPath(workspace, channelId, "catalog.json");
   const ch = fs.existsSync(chPath) ? read(chPath) : { scenes: {}, art: {} };
   return {
     conventions: core.conventions,
@@ -834,10 +835,10 @@ export const rasterArt = (dir) =>
       .map((f) => [f.slice(0, -path.extname(f).length), f]),
   );
 
-export async function storyboard({ root, dir, channel, validateProps, notes = [] }) {
+export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
-  const catalog = loadCatalog(root, channel.id);
-  const draftSchema = read(path.join(root, "core/schemas/storyboard-draft.schema.json"));
+  const catalog = loadCatalog(workspace, channel.id);
+  const draftSchema = read(corePath("schemas", "storyboard-draft.schema.json"));
   delete draftSchema.$id;
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
   // every time; the art phase decides what is already drawn in the current style and what must be redrawn.
@@ -868,7 +869,7 @@ Conventions: ${catalog.conventions}
 
 Illustrations that already exist: ${JSON.stringify(existingArt)}
 
-${lawsFor(root, channel, "storyboard")}
+${lawsFor(workspace, channel, "storyboard")}
 How to build it:
 - Return a flat list of scenes. A scene covers one or more consecutive beats of one chapter, listed by id in
   "beats"; every beat of the script is covered exactly once, in order. Each chapter gets 1 or 2 scenes: hold a
@@ -998,12 +999,12 @@ const multiply = (base, top) => `#${rgb(base).map((v, i) => Math.round((v * rgb(
 const mix = (base, top, alpha) => `#${rgb(base).map((v, i) => Math.round(v * (1 - alpha) + rgb(top)[i] * alpha).toString(16).padStart(2, "0")).join("")}`;
 
 /** Directions already used by this channel's other projects: shown to the art director as things not to repeat. */
-export function directionLedger(root, channelId, exceptId) {
-  const base = path.join(root, "projects");
+export function directionLedger(workspace, channelId, exceptId) {
+  const base = projectsPath(workspace);
   const ids = fs.readdirSync(base).filter((id) => id !== exceptId && fs.existsSync(path.join(base, id, "project.json")) && read(path.join(base, id, "project.json")).channel === channelId);
   // Projects made without a direction all wear the channel's default look, so that look is taken too.
   const usesDefault = ids.filter((id) => !fs.existsSync(path.join(base, id, DIRECTION_FILE)));
-  const channel = read(path.join(root, "channels", channelId, "channel.json"));
+  const channel = read(channelPath(workspace, channelId, "channel.json"));
   const house = usesDefault.length
     ? [{ project: `channel default look (${usesDefault.join(", ")})`, concept: "The channel's default look.", palette: channel.theme.colors, background: "faint wavy lines on cream paper", artStyle: channel.editorial.artStyle, motion: { sceneTransition: channel.vfx.transition.scene, chapterTransition: channel.vfx.transition.chapter, camera: channel.vfx.motion, grain: channel.vfx.grain }, music: "plucked zither melody in a major pentatonic at 92 bpm over a warm pad, woodblock" }]
     : [];
@@ -1089,12 +1090,12 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   return problems;
 }
 
-export async function direction({ root, dir, project, channel }) {
+export async function direction({ workspace, dir, project, channel }) {
   const s = need(dir, "script");
   const b = hasArtifact(dir, "brief") ? need(dir, "brief") : null;
-  const catalog = loadCatalog(root, channel.id);
-  const ledger = directionLedger(root, channel.id, project.id);
-  const schema = read(path.join(root, "core/schemas/direction.schema.json"));
+  const catalog = loadCatalog(workspace, channel.id);
+  const ledger = directionLedger(workspace, channel.id, project.id);
+  const schema = read(corePath("schemas", "direction.schema.json"));
   delete schema.$id;
 
   const base = `You are the art director for one video. Decide how this particular video looks, moves and sounds.
@@ -1104,7 +1105,7 @@ ${JSON.stringify({ title: s.title, brief: b ? { intent: b.intent, goal: b.goal, 
 
 What is fixed by the channel and not yours to change: the vertical format, the structure
 (hook, chapters, a closing question), the caption style, the chapter label and question pill.
-${lawsFor(root, channel, "direction")}
+${lawsFor(workspace, channel, "direction")}
 
 Everything else is yours, and it should come from this topic, not from a house style: its era, its place, its
 materials, its mood. A video about a street food from the 1910s and one about a mountain festival should not be
@@ -1209,7 +1210,7 @@ const artUsage = (dir) => {
   return usage;
 };
 
-export async function art({ root, dir, channel, artHashes = {}, notes = {} }) {
+export async function art({ workspace, dir, channel, artHashes = {}, notes = {} }) {
   const d = readDirection(dir);
   const wanted = [...read(path.join(dir, "6-art-brief.json")).art];
   if (d)
@@ -1224,7 +1225,7 @@ export async function art({ root, dir, channel, artHashes = {}, notes = {} }) {
     ? `${d.artStyle}\nPalette: ${JSON.stringify(d.palette)} (ink for outlines; do not introduce colours far from these).\nConcept of the video: ${d.concept}`
     : channel.editorial.artStyle;
   const styleHash = crypto.createHash("sha1").update(style).digest("hex").slice(0, 8);
-  const artSchema = read(path.join(root, "core/schemas/art.schema.json"));
+  const artSchema = read(corePath("schemas", "art.schema.json"));
   delete artSchema.$id;
   const artDir = path.join(dir, "art");
   fs.mkdirSync(artDir, { recursive: true });
@@ -1240,7 +1241,7 @@ export async function art({ root, dir, channel, artHashes = {}, notes = {} }) {
   }
 
   // Subjects marked "raster" go to an image tool when one is installed; whatever it cannot do is drawn as vector.
-  const tool = detectImageTool(root);
+  const tool = detectImageTool(workspace);
   const painted = [];
   const paintProblems = [];
   if (tool) {
@@ -1271,7 +1272,7 @@ export async function art({ root, dir, channel, artHashes = {}, notes = {} }) {
 Draw these illustrations as SVG. They belong to one video and are drawn by several illustrators at once, so follow the style brief closely: it is what makes them one set.
 
 Style brief: ${style}
-${lawsFor(root, channel, "art")}
+${lawsFor(workspace, channel, "art")}
 ${JSON.stringify(todo, null, 2)}
 
 For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/svg" viewBox="…"> element, with the
@@ -1344,10 +1345,10 @@ export function checkMusic(m) {
 }
 
 /** One sound role writes both the music bed's notes and the settings of the effects, so they belong together. */
-export async function sound({ root, dir, channel }) {
+export async function sound({ workspace, dir, channel }) {
   const d = readDirection(dir);
   if (!d) throw new Error("no creative direction yet: run the direction phase first");
-  const schema = read(path.join(root, "core/schemas/sound.schema.json"));
+  const schema = read(corePath("schemas", "sound.schema.json"));
   delete schema.$id;
   const base = `${workOrder(dir, "sound", { deliverable: "the score of an eight-bar looping music bed, and the settings of the five interface sounds", purpose: "the music plays under the narrator for the whole video; the sounds mark labels appearing, chapter changes and special moments" })}
 You are the composer and sound designer for one short narrated video. Write both so they sound like one world.
@@ -1355,7 +1356,7 @@ You are the composer and sound designer for one short narrated video. Write both
 The video's concept: ${d.concept}
 The director's music brief: ${d.music}
 The director's sound brief: ${d.sound}
-${lawsFor(root, channel, "sound")}
+${lawsFor(workspace, channel, "sound")}
 MUSIC. A synthesiser plays what you write, so give exact notes:
 - tempo in beats per minute (60–132), and rootMidi, the MIDI note of the scale's root in the bass-to-middle
   register (45–64).
@@ -1404,30 +1405,30 @@ Each part has a reason: one sentence on how it serves the brief.`;
 // The director looks at the work with its own eyes: a sheet of the illustrations after they are drawn,
 // and one frame per scene after the video is rendered. Only real defects are returned; taste is not.
 
-const reviewSchema = (root, name) => {
-  const sc = read(path.join(root, "core/schemas", `${name}.schema.json`));
+const reviewSchema = (name) => {
+  const sc = read(corePath("schemas", `${name}.schema.json`));
   delete sc.$id;
   return sc;
 };
 
-const directorIntro = (root, dir, channel, phase) => {
+const directorIntro = (workspace, dir, channel, phase) => {
   const d = readDirection(dir);
   return `You are the director of this video. You set its direction, you handed out the work, and now you accept or return it.
 ${d ? `Your concept: ${d.concept}\nYour style brief: ${d.artStyle}\nYour palette: ${JSON.stringify(d.palette)}` : "This project has no creative direction of its own; it uses the channel's default look."}
-${lawsFor(root, channel, phase)}`;
+${lawsFor(workspace, channel, phase)}`;
 };
 
 /** Reviews the sheet of illustrations. Returns the items to redraw, each with a note for its illustrator. */
-export async function reviewArt({ root, dir, channel, sheet }) {
+export async function reviewArt({ workspace, dir, channel, sheet }) {
   const brief = read(path.join(dir, "6-art-brief.json")).art;
   const usage = artUsage(dir);
   const res = await ask({
     call: "review-art",
     system: system(channel),
-    schema: reviewSchema(root, "review-art"),
+    schema: reviewSchema("review-art"),
     effort: "medium",
     images: [sheet],
-    user: `${directorIntro(root, dir, channel, "art")}
+    user: `${directorIntro(workspace, dir, channel, "art")}
 The image is a sheet of every illustration drawn for the video, each with its name underneath, on the video's real background. Backdrops, if any, are the tall frames at the bottom.
 
 What was ordered:
@@ -1453,14 +1454,14 @@ export function classifyReview(scenes) {
   return { open, returned: open.filter((x) => x.fix === "storyboard" || x.fix === "art"), inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art") };
 }
 
-export async function reviewVideo({ root, dir, channel, sheets, scenes, transitions = [] }) {
+export async function reviewVideo({ workspace, dir, channel, sheets, scenes, transitions = [] }) {
   const res = await ask({
     call: "review-video",
     system: system(channel),
-    schema: reviewSchema(root, "review-video"),
+    schema: reviewSchema("review-video"),
     effort: "high",
     images: sheets,
-    user: `${directorIntro(root, dir, channel, "storyboard")}
+    user: `${directorIntro(workspace, dir, channel, "storyboard")}
 The images are frames of the finished video, one per scene, each taken at the moment everything in the scene has appeared. The scene id is printed in the corner of each frame. In order:
 ${JSON.stringify(scenes, null, 2)}
 ${transitions.length ? `
