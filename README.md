@@ -329,6 +329,8 @@ npm run vedee -- editor <project>                # the editor's reading of the c
 npm run vedee -- show <project> direction        # this video's concept, palette, music
 npm run vedee -- show <project> art              # HTML sheet of the generated illustrations
 npm run vedee -- tools                           # Claude backend and image tool on this machine
+npm run vedee -- doctor [--json]                 # what this machine has, what is missing, and the way around it
+npm run vedee -- next <project> [--json]         # the work the project waits for, as work orders any agent can follow
 npm run vedee -- approve <project> script
 npm run vedee -- show <project> review           # the director's notes on the finished video
 npm run vedee -- approve <project> video
@@ -341,6 +343,10 @@ npm run vedee -- plan tick                       # scheduler entry point: create
 Single phases: `brief [--ask]`, `angle`, `research`, `verify`, `script`, `direction`, `storyboard`, `art`, `sound`, `review`, `voice [--force]`, `check`, `render`, `studio`.
 
 Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
+
+Vedee is the centre and AI platforms are satellites: `doctor` and `next` let any agent (Claude, ChatGPT, Gemini,
+Grok, Antigravity, Muse…) see what the machine offers and what a project waits for. See
+[docs/satellites.md](docs/satellites.md) for the decision and the plan.
 
 ## Four data layers, one spine
 

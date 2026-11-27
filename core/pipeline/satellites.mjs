@@ -1,0 +1,117 @@
+/* global process */
+// Vedee in the middle, AI platforms around it as satellites (docs/satellites.md).
+//
+// Vedee keeps what is done and whether it passes: the work order, the schema, the laws, the machine checks, the
+// lock and the owner's three gates. A satellite (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…) decides how
+// it does the work. This module describes both sides in data, so any agent can read them:
+//   - PHASE_INFO: for each phase, who makes it, who accepts it, what it writes and what it needs from the machine;
+//   - probeEnvironment(): what this machine has, what each missing thing stops, and what Vedee does instead.
+// `vedee doctor` and `vedee next` print them; neither changes a project.
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { backend } from "./llm.mjs";
+import { detectImageTool, loadImageTools } from "./imagegen.mjs";
+
+/**
+ * Each phase in pipeline order. `maker` and `acceptor` are roles (glossary.md); "code" is Vedee's own code,
+ * "machine" its machine checks, "owner" the owner's gate. `needs` names capabilities from probeEnvironment().
+ * `satellite` says whether the making may one day be done by an outside platform through `vedee submit`
+ * (voice, render and the checks never are: they must come out the same every time).
+ */
+export const PHASE_INFO = {
+  brief: { maker: "strategist", acceptor: "machine", deliverable: "brief của video", output: "1-brief.json", schema: "brief", needs: ["llm"], satellite: true },
+  angle: { maker: "strategist", acceptor: "owner", deliverable: "các góc kể để chủ kênh chọn", output: "2-angles.json", schema: "angles", needs: ["llm"], satellite: true },
+  research: { maker: "researcher", acceptor: "editor", deliverable: "câu hỏi, nguồn, dữ kiện, khoảng trống", output: "3-research.json", schema: "research", needs: ["llm"], satellite: true },
+  verify: { maker: "editor", acceptor: "machine", deliverable: "đối chiếu từng dữ kiện với nguồn", output: "3-verification.json", schema: "verification", needs: ["llm"], satellite: true },
+  script: { maker: "scriptwriter", acceptor: "owner", deliverable: "kịch bản lời đọc", output: "4-script.json", schema: "script", needs: ["llm"], satellite: true },
+  direction: { maker: "director", acceptor: "machine", deliverable: "định hướng hình và tiếng của video", output: "5-direction.json", schema: "direction", needs: ["llm"], satellite: true },
+  storyboard: { maker: "scene-designer", acceptor: "director", deliverable: "storyboard và danh sách minh hoạ", output: "6-storyboard.json", schema: "storyboard", needs: ["llm"], satellite: true },
+  art: { maker: "illustrator", acceptor: "director", deliverable: "minh hoạ, phông cảnh, nền", output: "art/manifest.json", schema: null, needs: ["llm", "image-tool"], satellite: true },
+  sound: { maker: "sound-designer", acceptor: "director", deliverable: "nhạc nền và chất liệu tiếng động", output: "music.json", schema: "music", needs: ["llm", "python"], satellite: true },
+  voice: { maker: "code", acceptor: "machine", deliverable: "giọng đọc và mốc thời gian từng chữ", output: "timeline.json", schema: null, needs: ["python"], satellite: false },
+  render: { maker: "code", acceptor: "machine", deliverable: "video, bài đăng, phụ đề", output: "out/<id>.mp4", schema: null, needs: ["ffmpeg"], satellite: false },
+  review: { maker: "director", acceptor: "owner", deliverable: "nghiệm thu video và chọn ảnh bìa", output: "review.json", schema: null, needs: ["llm"], satellite: true },
+};
+
+/** Where Vedee looks for the Python that has VieNeu, in order. */
+export const pythonCandidates = (workspace, coreRoot) =>
+  [process.env.VEDEE_PYTHON, path.join(workspace, ".venv/bin/python"), path.join(coreRoot, ".venv/bin/python"), path.join(coreRoot, "../.venv-vieneu/bin/python")].filter(Boolean);
+
+const runs = (cmd, args, timeout = 20000) => {
+  try {
+    return spawnSync(cmd, args, { stdio: "ignore", timeout }).status === 0;
+  } catch {
+    return false;
+  }
+};
+
+const phasesNeeding = (cap) => Object.entries(PHASE_INFO).filter(([, p]) => p.needs.includes(cap)).map(([name]) => name);
+
+/**
+ * What this machine offers Vedee. Each entry: key, ok, what was found, the phases that need it, how to get it
+ * (`fix`) and what Vedee does without it (`fallback`, null when the phases cannot run at all).
+ * `probe` replaces the real look-ups in tests.
+ */
+export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
+  // backend() names the way Vedee would try; it is usable only if that way is really there (VEDEE_LLM can force
+  // one that is not).
+  const llm = probe.llm !== undefined ? probe.llm : (() => {
+    try {
+      const b = backend();
+      if (b === "api") return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? b : null;
+      return runs("claude", ["--version"]) ? b : null;
+    } catch {
+      return null;
+    }
+  })();
+  const image = probe.image !== undefined ? probe.image : detectImageTool(workspace)?.name ?? null;
+  const configuredImage = loadImageTools(workspace).map((t) => t.name);
+  const python = probe.python !== undefined ? probe.python : pythonCandidates(workspace, coreRoot).find((c) => fs.existsSync(c)) ?? null;
+  const vieneu = probe.vieneu ?? (python ? runs(python, ["-c", "import vieneu"], 60000) : false);
+  const ffmpeg = probe.ffmpeg ?? runs("ffmpeg", ["-version"]);
+  const channels = fs.existsSync(path.join(workspace, "channels")) ? fs.readdirSync(path.join(workspace, "channels")).filter((c) => fs.existsSync(path.join(workspace, "channels", c, "channel.json"))) : [];
+
+  return [
+    {
+      key: "workspace",
+      ok: channels.length > 0,
+      found: channels.length ? `kênh: ${channels.join(", ")}` : `không có kênh nào trong ${path.join(workspace, "channels")}`,
+      neededBy: Object.keys(PHASE_INFO),
+      fix: "Tạo workspace bằng `vedee init <thư mục>`, hoặc đặt VEDEE_WORKSPACE trỏ tới workspace có sẵn.",
+      fallback: null,
+    },
+    {
+      key: "llm",
+      ok: Boolean(llm),
+      found: llm ? `Claude qua ${llm === "cli" ? "Claude CLI (claude -p)" : "Claude API (ANTHROPIC_API_KEY)"}` : "không gọi được Claude",
+      neededBy: phasesNeeding("llm"),
+      fix: "Cài và đăng nhập Claude CLI (`claude`), hoặc đặt ANTHROPIC_API_KEY. Có thể ép bằng VEDEE_LLM=cli|api.",
+      fallback: null,
+    },
+    {
+      key: "image-tool",
+      ok: Boolean(image),
+      found: image ? `công cụ ảnh: ${image}` : `không có công cụ ảnh nào chạy được${configuredImage.length ? ` (đã khai báo: ${configuredImage.join(", ")})` : " (vedee.tools.json chưa khai báo)"}`,
+      neededBy: phasesNeeding("image-tool"),
+      fix: "Khai báo một công cụ tạo ảnh có dòng lệnh trong vedee.tools.json (README > Raster images), rồi chạy `vedee tools test`.",
+      fallback: 'Minh hoạ "raster" được vẽ bằng vector; video vẫn làm được.',
+    },
+    {
+      key: "python",
+      ok: Boolean(python && vieneu),
+      found: python ? `${python}${vieneu ? " (có VieNeu)" : " (thiếu VieNeu)"}` : "không tìm thấy Python có VieNeu",
+      neededBy: phasesNeeding("python"),
+      fix: "Tạo .venv từ core/pipeline/requirements.txt trong workspace hoặc trong Vedee, hoặc đặt VEDEE_PYTHON.",
+      fallback: null,
+    },
+    {
+      key: "ffmpeg",
+      ok: ffmpeg,
+      found: ffmpeg ? "có ffmpeg" : "không có ffmpeg",
+      neededBy: phasesNeeding("ffmpeg"),
+      fix: "Cài ffmpeg (ví dụ `apt install ffmpeg` hoặc `brew install ffmpeg`).",
+      fallback: null,
+    },
+  ];
+}
