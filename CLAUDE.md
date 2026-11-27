@@ -13,7 +13,8 @@ two consistent when a rule they share changes.
 Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
 creative freedom and any brief. Two layers: **base laws** in `core/laws.json` hold for every channel (sovereignty
 and what keeps any video readable and true) and a channel cannot drop or replace them; a channel's own laws are in
-`channels/<id>/laws.json`. `vedee law add` writes a channel law; a base law is added by editing `core/laws.json`.
+`channels/<id>/laws.json`. `vedee law add` writes a channel law (numbered from L-101); a base law is added by
+editing `core/laws.json`, with a new id below L-100 that no template channel law uses (`laws.test.mjs` checks it).
 
 - Before changing prompts, scenes, shared art or checks, read the laws (`npm run vedee -- law list`).
 - **When the owner reports a serious problem** (sovereignty, a factual or legal risk, something offensive, a

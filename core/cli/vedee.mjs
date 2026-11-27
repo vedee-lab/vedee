@@ -25,6 +25,7 @@ import {
   loadCatalog,
   loadBaseLaws,
   loadLaws,
+  nextChannelLawId,
   PHASE_FN,
   projectVoice,
   rasterArt,
@@ -514,26 +515,32 @@ const commands = {
     if (!folder || folder.startsWith("--")) fail('usage: vedee init <folder> [--channel <id>] [--name "<Tên kênh>"]');
     const flag = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
     const id = flag("--channel") ?? "mau";
-    if (!/^[a-z0-9-]+$/.test(id)) fail(`channel id "${id}": use lowercase letters, digits and dashes`);
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail(`channel id "${id}": use lowercase letters and digits, words joined by single dashes`);
+    const name = flag("--name");
+    if (rest.includes("--name") && (!name || name.startsWith("--"))) fail('--name needs a value: --name "<Tên kênh>"');
     const target = path.resolve(folder);
-    const used = ["channels", "projects"].filter((d) => fs.existsSync(path.join(target, d)) && fs.readdirSync(path.join(target, d)).length);
-    if (used.length) fail(`${target} already has ${used.join(" and ")}: init only makes a new workspace`);
+    // Never write over anything the folder already holds: init only makes a new workspace.
+    const used = ["channels", "projects", "plan"].filter((d) => fs.existsSync(path.join(target, d)) && (!fs.statSync(path.join(target, d)).isDirectory() || fs.readdirSync(path.join(target, d)).length));
+    if (used.length) fail(`${target} already has ${used.join(", ")}: init only makes a new workspace`);
     const template = corePath("workspace", "template");
+    const copy = (from, to) => fs.cpSync(from, to, { recursive: true, force: false, errorOnExist: true });
     fs.mkdirSync(path.join(target, "projects"), { recursive: true });
-    fs.cpSync(path.join(template, "channels", "mau"), path.join(target, "channels", id), { recursive: true });
-    fs.cpSync(path.join(template, "plan"), path.join(target, "plan"), { recursive: true });
+    copy(path.join(template, "channels", "mau"), path.join(target, "channels", id));
+    copy(path.join(template, "plan"), path.join(target, "plan"));
     // Stored without its dot so packaging keeps it.
     if (!fs.existsSync(path.join(target, ".gitignore"))) fs.copyFileSync(path.join(template, "gitignore"), path.join(target, ".gitignore"));
     // How to work in the workspace, for whoever (or whichever agent) opens it next.
     if (!fs.existsSync(path.join(target, "CLAUDE.md"))) fs.copyFileSync(path.join(template, "CLAUDE.md"), path.join(target, "CLAUDE.md"));
     const chFile = path.join(target, "channels", id, "channel.json");
-    write(chFile, { ...read(chFile), id, name: flag("--name") ?? read(chFile).name });
+    const ch = read(chFile);
+    write(chFile, { ...ch, id, name: name ?? ch.name });
     const problems = validateFile("channel", read(chFile));
     if (problems.length) fail(`the new channel.json is not valid: ${problems.join("; ")}`);
+    const ws = JSON.stringify(target);
     console.log(`workspace ready: ${target}
   channel: channels/${id}/  (edit channel.json: name, editorial, theme; laws.json: the channel's own laws)
-  next:    VEDEE_WORKSPACE=${target} npm run vedee -- new "<từ khoá>"
-           VEDEE_WORKSPACE=${target} npm run vedee -- run <project>`);
+  next:    VEDEE_WORKSPACE=${ws} npm run vedee -- new "<từ khoá>"
+           VEDEE_WORKSPACE=${ws} npm run vedee -- run <project>`);
   },
 
   new(keyword, ...flags) {
@@ -610,13 +617,14 @@ const commands = {
       const why = flag("--why");
       if (!rule || rule.startsWith("--") || !why) fail('usage: vedee law add "<rule>" --why "<reason>" [--applies storyboard,art] [--channel <id>]');
       const applies = (flag("--applies") ?? "direction,storyboard,art,sound").split(",");
-      // Numbered after every law the channel answers to, base laws included, so an id is never used twice.
-      const next = Math.max(0, ...loadLaws(WORKSPACE, channel).map((l) => Number(l.id.slice(2)))) + 1;
-      data.laws.push({ id: `L-${String(next).padStart(3, "0")}`, rule, why, applies, check: null, origin: `${today()}, thêm bằng lệnh vedee law add.` });
+      // A channel's new laws are numbered from L-101: base laws stay below L-100, so a later Vedee can add a
+      // base law without taking an id a workspace already uses.
+      const nextId = nextChannelLawId(WORKSPACE, channel);
+      data.laws.push({ id: nextId, rule, why, applies, check: null, origin: `${today()}, thêm bằng lệnh vedee law add.` });
       const problems = validateFile("laws", data);
       if (problems.length) fail(problems.join("; "));
       write(file, data);
-      console.log(`added L-${String(next).padStart(3, "0")} to channels/${channel}/laws.json (no machine check yet: agents are told, nothing verifies it)`);
+      console.log(`added ${nextId} to channels/${channel}/laws.json (no machine check yet: agents are told, nothing verifies it)`);
       return;
     }
     fail('usage: vedee law list [channel] | vedee law add "<rule>" --why "<reason>"');
@@ -1273,7 +1281,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   }
   console.log(`vedee (core ${CORE_VERSION}, Claude backend: ${llm})
 
-  vedee init <folder> [--channel <id>]      create a new workspace with a template channel
+  vedee init <folder> [--channel <id>] [--name "<Tên kênh>"]
+                                            create a new workspace with a template channel
   vedee new "<keyword>" [--channel <id>]   create a project folder
   vedee status                              list projects and their phases
   vedee run <project>                       advance until done, a failed check, or an approval gate
