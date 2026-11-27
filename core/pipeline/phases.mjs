@@ -47,6 +47,16 @@ export const loadChannelLaws = (workspace, channelId) => {
   const file = channelPath(workspace, channelId, "laws.json");
   return fs.existsSync(file) ? read(file).laws : [];
 };
+/**
+ * Law ids: base laws stay below L-100 and never take a number a channel law of the template uses (L-005 to L-008);
+ * a channel's new laws are numbered from L-101. A workspace upgrades Vedee on its own schedule, so the two ranges
+ * keep a new base law from clashing with a law the channel already has.
+ */
+export const BASE_LAW_LIMIT = 100;
+export const nextChannelLawId = (workspace, channelId) => {
+  const n = Math.max(BASE_LAW_LIMIT, ...loadLaws(workspace, channelId).map((l) => Number(l.id.slice(2)))) + 1;
+  return `L-${String(n).padStart(3, "0")}`;
+};
 export const loadLaws = (workspace, channelId) => {
   const base = loadBaseLaws();
   const own = loadChannelLaws(workspace, channelId);

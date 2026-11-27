@@ -156,7 +156,9 @@ it came from, and the name of its machine check if it has one. Two layers:
   L-004, L-009, L-010, L-011 readability, truth and calm motion). A channel cannot drop or replace them; a
   channel law using a base law's id is refused.
 - **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
-  `vedee law add` writes here, numbered after every law the channel answers to. `vedee law list` shows both.
+  `vedee law add` writes here, numbered from L-101. `vedee law list` shows both.
+- Ids: base laws stay below L-100 and never take a template channel law's id (L-005 to L-008), so a workspace that
+  upgrades Vedee later never finds a new base law with the id of a law it already has.
 
 
 - Every agent a law applies to is told it, with the reason, on every run.
