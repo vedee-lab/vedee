@@ -12,6 +12,7 @@ import { videoSrt } from "../pipeline/captions.mjs";
 import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
+import { STAMP_FILE, coreVersion, readStamp, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
   checkArtBrief,
@@ -209,6 +210,8 @@ const inputsOf = (id, phase) => {
         // render through timeline.json and media/audio.
         "channel.json": shaOf({ ...channel, voices: undefined }),
         "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, "audio", d), [".wav", ".mp3"]))),
+        // The channel's own scenes and shared art (the map, the field) draw into every video of the channel.
+        "channel code": shaOf(["", "art", "scenes"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, d), [".tsx", ".ts"]))),
         core: CORE_VERSION,
       };
     case "review":
@@ -542,6 +545,17 @@ const commands = {
     const { dir, project } = load(id);
     for (const phase of PHASES) if (project.phases[phase].status === "done") record(id, phase);
     console.log(`${id}: recorded ${Object.keys(readLock(dir).phases).length} phases in project.lock.json`);
+  },
+
+  /** Record that core/VERSION names the renderer as it is now. Refuses when the renderer changed and the version did not. */
+  stamp() {
+    const stamp = readStamp();
+    const version = coreVersion();
+    const fingerprint = rendererFingerprint();
+    if (stamp?.version === version && stamp.fingerprint === fingerprint) return console.log(`core ${version}: the stamp is up to date`);
+    if (stamp?.version === version) fail(`the renderer changed since core ${version} was stamped: raise core/VERSION first, so frozen videos notice`);
+    write(STAMP_FILE, { version, fingerprint });
+    console.log(`core ${version}: stamped (${fingerprint})`);
   },
 
   async voice(id, ...flags) {
@@ -1159,6 +1173,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
+  vedee stamp                               record that core/VERSION names the current renderer (after raising it)
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);
