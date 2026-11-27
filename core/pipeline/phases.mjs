@@ -1229,7 +1229,9 @@ Style brief: ${style}
 ${lawsFor(root, channel, "art")}
 ${JSON.stringify(todo, null, 2)}
 
-For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"> element.
+For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/svg" viewBox="…"> element, with the
+viewBox given in the item's "viewBox" field, or "0 0 400 400" when it has none. The <svg> element is the whole answer:
+no XML declaration, comment or anything else before or after it.
 - An object is centred and about 300 to 360 units across, with nothing outside the viewBox and no background
   rectangle; the page shows through.
 - Build shapes from path, ellipse, circle, rect, line, polygon and g with plain fill and stroke attributes. No
@@ -1244,7 +1246,11 @@ For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/sv
         const want = todo.find((t) => t.name === a.name);
         if (!want) continue;
         const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
-        if (bad.length) problems.push(...bad);
+        if (bad.length) {
+          problems.push(...bad);
+          fs.mkdirSync(path.join(dir, "work", "rejected-art"), { recursive: true });
+          fs.writeFileSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), a.svg);
+        }
         else {
           fs.writeFileSync(path.join(artDir, `${a.name}.svg`), a.svg.trim() + "\n");
           artHashes[a.name] = fingerprint(want);
@@ -1411,7 +1417,8 @@ Look closely for the defects that slip through: text overlapping other text or a
 
 Return one entry per scene id.
 - severity "blocker": a viewer would see it as a mistake, or a law is broken. "minor": noticeable only on a second look. "none": fine.
-- fix: who has to act on it. "storyboard" when the staging is wrong (which scene type, what is placed where, a label's wording or length, too many elements). "art" when one illustration itself is wrong; name it in the note. "none" when nothing needs doing, or when it is a matter for the renderer's code rather than this video.
+- fix: who has to act on it. "storyboard" when the staging is wrong (which scene type, what is placed where, a label's wording or length, too many elements). "art" when one illustration itself is wrong; name it in the note. "code" when no maker can fix it because the renderer itself draws it wrong (a layer over text, a clipped
+  title); it stays open and the owner sees it at the video gate. "none" only when nothing needs doing.
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`,

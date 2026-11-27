@@ -769,10 +769,13 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
       console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
       for (const x of flagged) console.log(`    ${x.severity === "blocker" ? "✗" : "·"} ${x.id} [${x.fix}]: ${x.note}`);
-      return { blockers: r.scenes.filter((x) => !x.ok && x.severity === "blocker" && x.fix !== "none"), scenes };
+      // Every blocker counts. One no maker can fix (the renderer's code) is not returned, but it stays open: the
+      // director does not accept a video it found broken just because nobody here can repair it.
+      const all = r.scenes.filter((x) => !x.ok && x.severity === "blocker");
+      return { blockers: all.filter((x) => x.fix === "storyboard" || x.fix === "art"), open: all, scenes };
     };
     try {
-      let { blockers, scenes } = await watch();
+      let { blockers, open: openBlockers, scenes } = await watch();
       // Only a project the pipeline staged itself can be re-staged; a hand-made storyboard is never overwritten.
       const canFix = readDirection(dir) && project.phases.storyboard.status === "done" && fs.existsSync(path.join(dir, "6-art-brief.json"));
       if (blockers.length && canFix) {
@@ -788,14 +791,19 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
         if (!(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
         commands.render(id);
-        ({ blockers } = await watch());
+        ({ open: openBlockers } = await watch());
       }
       const last = rounds[rounds.length - 1];
       write(path.join(dir, "review.json"), { rounds, open: last.scenes.filter((x) => !x.ok && x.severity !== "none"), cover: last.cover });
       record(id, "review");
       commands.cover(id);
-      const open = blockers.length;
-      console.log(open ? `  ${open} blocker(s) remain after the director's fixes; they are listed in review.json` : "  the director accepts the video");
+      const open = openBlockers.length;
+      const inCode = openBlockers.filter((x) => x.fix !== "storyboard" && x.fix !== "art").length;
+      console.log(
+        open
+          ? `  the director does not accept the video: ${open} blocker(s) remain${inCode ? `, ${inCode} of them in the renderer's code, which no maker can fix` : ""} (vedee show ${id} review)`
+          : "  the director accepts the video",
+      );
       if (channel.gates.video === "manual") {
         setPhase(dir, "review", "awaiting_approval", open ? `${open} blocker(s) still open` : undefined);
         console.log(`${id}: watch projects/${id}/out/${id}.mp4 (the director's notes: vedee show ${id} review), then: vedee approve ${id} video`);
@@ -934,7 +942,9 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       const r = read(file);
       r.rounds.forEach((round, i) => console.log(`Lần xem ${i + 1}: ${round.summary}`));
       console.log(r.open.length ? "\nCòn mở:" : "\nKhông còn ghi chú nào mở.");
-      for (const x of r.open) console.log(`  ${x.severity === "blocker" ? "✗" : "·"} ${x.id}: ${x.note}`);
+      const blockers = r.open.filter((x) => x.severity === "blocker");
+      if (blockers.length) console.log(`\nĐạo diễn CHƯA chấp nhận video: còn ${blockers.length} lỗi chặn.`);
+      for (const x of r.open) console.log(`  ${x.severity === "blocker" ? "✗" : "·"} ${x.id}${x.fix === "code" || (x.severity === "blocker" && x.fix === "none") ? " [lỗi trong code dựng hình]" : ""}: ${x.note}`);
       return;
     }
     if (what === "angle") {
@@ -1039,7 +1049,21 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   },
 
   /** Advance a project until it finishes, fails a check, or needs your approval. */
+  /**
+   * Advance a project as far as it can go. Stopping at a gate is a normal end; a phase that failed is not, and
+   * the command exits with an error, so a scheduler (`plan tick`) cannot mistake a broken run for a waiting one.
+   */
   async run(id) {
+    const ok = await commands.advance(id);
+    const failed = Object.entries(load(id).project.phases).filter(([, p]) => p.status === "failed");
+    if (failed.length) {
+      process.exitCode = 1;
+      console.error(`${id}: failed at ${failed.map(([name, p]) => `${name}${p.note ? ` (${p.note})` : ""}`).join(", ")}`);
+    }
+    return ok;
+  },
+
+  async advance(id) {
     const grouped = new Set(PARALLEL.flat());
     for (const phase of PHASES) {
       if (grouped.has(phase)) {
@@ -1075,7 +1099,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
 };
 
 const [cmd, ...args] = process.argv.slice(2);
-if (!cmd || !commands[cmd] || cmd === "entry") {
+if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   let llm = "none";
   try {
     llm = backend();
