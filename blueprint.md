@@ -78,6 +78,8 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
 
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
 `work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
+Còn lỗi chặn thì đạo diễn không chấp nhận video, kể cả lỗi không ai trong vòng sửa được vì nằm trong code dựng
+hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở, và cổng video ghi rõ là đạo diễn chưa chấp nhận.
 
 Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → định hướng → lựa chọn của người làm.
 
