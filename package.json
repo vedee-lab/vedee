@@ -2,7 +2,10 @@
   "name": "vedee",
   "version": "0.2.15",
   "description": "Vedee: storyboard-driven explainer videos (Remotion + VieNeu TTS)",
-  "repository": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vedee-lab/vedee.git"
+  },
   "license": "UNLICENSED",
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"

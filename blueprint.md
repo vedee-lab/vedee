@@ -19,7 +19,7 @@ quy tắc làm việc cho các phiên sau ở `CLAUDE.md`.
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
 | Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 5 phép xử lý |
-| Luật ghi nhớ | 11 | 7 luật nền trong `core/laws.json` (mọi kênh), 4 luật kênh trong `channels/vedee/laws.json` |
+| Luật nền | 7 | `core/laws.json`, mọi kênh đều có; luật riêng của từng kênh nằm trong workspace của kênh đó (`channels/<id>/laws.json`) |
 
 ## Luồng
 

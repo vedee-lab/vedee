@@ -3,9 +3,9 @@ node_modules
 .env
 .venv
 
-# Generated and rebuildable: entry files, rendered videos, review sheets
+# Generated and rebuildable: entry files, review sheets. A workspace tried inside a checkout (vedee init .)
+# is not part of Vedee.
 .vedee
-projects/*/out
-
-# projects/*/media (voice takes, sound kit) is kept on purpose: the voice cannot be
-# re-synthesised identically, so an old video can only be rebuilt exactly from these files.
+channels/
+projects/
+plan/

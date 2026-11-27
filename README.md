@@ -17,7 +17,7 @@ bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
 
    ```bash
    mkdir kenh-cua-toi && cd kenh-cua-toi && npm init -y
-   npm install github:<chủ-repo>/vedee#v0.2.15
+   npm install github:vedee-lab/vedee#v0.2.15
    ```
 
 2. Cài giọng đọc (một lần), trong thư mục làm việc:

@@ -4,9 +4,10 @@ Read `blueprint.md` for the structure on one page, `README.md` for how it runs, 
 project's vocabulary (Vietnamese). Keep `blueprint.md` true: when a phase, role or layer changes, update it in
 the same change.
 
-This file is for working on Vedee itself (core). A workspace a user makes with `vedee init` gets its own
-`CLAUDE.md` from `core/workspace/template/CLAUDE.md` (laws, gates, conventions for channels and videos); keep the
-two consistent when a rule they share changes.
+This repository is Vedee itself, the tool. Channels and videos live in workspaces outside it (`vedee init`), each
+with its own `CLAUDE.md` from `core/workspace/template/CLAUDE.md` (laws, gates, conventions for channels and videos);
+keep the two consistent when a rule they share changes. The owner's own channel and videos are in the separate
+`vedee-studio` repository, which installs Vedee by release tag.
 
 ## Laws come first
 
@@ -23,7 +24,8 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
   2. make it impossible or machine-checked where you can: a structural guarantee in code, or a check in
      `core/pipeline/phases.mjs` (`checkStoryboard`, `checkArtBrief`, `checkDirection`, `checkScript`), and
      record the check's name in the law's `check` field;
-  3. run `vedee check` on every existing project, because the new check often finds the same fault elsewhere.
+  3. release it (raise the version, tag it), then in each workspace that uses Vedee run `vedee check` on every
+     project, because the new check often finds the same fault elsewhere.
 - A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.
 - Never weaken or delete a law without the owner asking for exactly that.
 
@@ -51,11 +53,10 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
 - Any change to what the renderer draws (`core/renderer/`, `remotion.config.ts`, a dependency version) raises
   `core/VERSION` and is recorded with `vedee stamp`; `npm test` fails until it is. The version is how a frozen video
-  notices that it would come out differently. Then decide for each existing project: `vedee lock` (keep the approved
-  video) or re-render.
+  notices that it would come out differently. In each workspace that upgrades, decide for each finished project:
+  `vedee lock` (keep the approved video) or re-render.
 - User-facing text and field values are Vietnamese; code, comments and prompts are English.
-- After a change, `npx tsc && npx eslint core channels projects`, `npm test`, then `vedee check <project>` for each
-  project. `npm test` (`core/tests/checks.test.mjs`) feeds every law's machine check cases that must pass and
+- After a change, `npx tsc && npx eslint core`, `npm test`. `npm test` (`core/tests/checks.test.mjs`) feeds every law's machine check cases that must pass and
   cases that must fail; when you add or change a check, add its cases there in the same change.
 - After changing the `vedee` command, the template channel (`core/workspace/template`) or how a workspace is read,
   run `npm run test:e2e`: a new workspace, a project on the test fixtures, a rendered video.
