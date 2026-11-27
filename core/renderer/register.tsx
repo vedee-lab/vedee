@@ -13,6 +13,7 @@ import {
 import { coreScenes } from "./scenes/core";
 import { Field, VietnamBackdrop } from "./vietnam/art";
 import { MapScene } from "./vietnam/MapScene";
+import { mapNameClashes } from "./vietnam/owned";
 import { PaperSheet } from "./paper";
 import { ArtSheet, sheetSize } from "./sheet";
 import { applyTheme } from "./theme";
@@ -61,6 +62,16 @@ export const createRoot = (input: {
   kit?: { music?: string; sfx?: Record<string, string> };
   stage?: VideoProps["stage"];
 }) => {
+  // Laws L-001, L-002 (check "core-map"): nothing registered after core may take the map's names.
+  const keys = (r?: Record<string, unknown>) => Object.keys(r ?? {});
+  const clashes = [
+    ...mapNameClashes(keys(input.channelExt.scenes), keys(input.channelExt.art)).map((c) => `the channel's ${c}`),
+    ...mapNameClashes(keys(input.projectExt.scenes), keys(input.projectExt.art)).map((c) => `the project's ${c}`),
+    ...mapNameClashes([], [...keys(input.svgArt), ...keys(input.rasterArt)]).map((c) => `the illustration ${c}`),
+  ];
+  if (clashes.length) {
+    throw new Error(`${clashes.join(", ")} would replace core's map of Vietnam [law L-001]; the country is drawn only by core's map scene and "vietnam" art. Rename it.`);
+  }
   applyTheme(input.channel.theme, input.channelExt.fontUrl);
   applyFeel(input.channel.vfx.feel);
   registerExtension({

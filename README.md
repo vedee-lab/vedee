@@ -163,7 +163,9 @@ it came from, and the name of its machine check if it has one. Two layers:
 - Where a check exists it is the guarantee: `vedee check` and the storyboard phase reject a violation
   (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
 - L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
-  drawn in exactly one component, which always includes them.
+  drawn in exactly one component, which always includes them. The `map` scene and the `vietnam` art that use it
+  are core's (`core/renderer/vietnam/owned.json`): a channel, project or illustration registered under either name
+  is refused by the renderer and by `vedee check`, and a channel catalog cannot redefine them (check `core-map`).
 - L-002 is also enforced in code: `core/workspace/restrictions.mjs` forbids map libraries, tile services and world datasets
   (maplibre, mapbox, MapTiler, Cesium, Leaflet, d3-geo, world-atlas…) in `core`, `channels` and `projects`
   (check `no-map-libraries`). Map components from Remotion's element libraries are never copied in; see

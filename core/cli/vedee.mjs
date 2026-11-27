@@ -17,6 +17,7 @@ import { STAMP_FILE, coreVersion, readStamp, rendererFingerprint } from "../pipe
 import {
   artifactPath,
   checkArtBrief,
+  checkMapNames,
   checkResearch,
   checkScript,
   checkStoryboard,
@@ -212,7 +213,8 @@ const inputsOf = (id, phase) => {
         // render through timeline.json and media/audio.
         "channel.json": shaOf({ ...channel, voices: undefined }),
         "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, "audio", d), [".wav", ".mp3"]))),
-        // The channel's own scenes and shared art (the map, the field) draw into every video of the channel.
+        // The channel's own scenes and shared art draw into every video of the channel. (The map of Vietnam is
+        // core's, covered by the core version.)
         "channel code": shaOf(["", "art", "scenes"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, d), [".tsx", ".ts"]))),
         core: CORE_VERSION,
       };
@@ -403,6 +405,16 @@ const check = (id) => {
     }
   }
   if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
+  // Check "core-map": neither the channel's catalog nor the project's drawn art may take the map's names.
+  const channelCatalog = channelPath(WORKSPACE, project.channel, "catalog.json");
+  if (fs.existsSync(channelCatalog)) {
+    const c = read(channelCatalog);
+    problems.push(...checkMapNames({ scenes: Object.keys(c.scenes ?? {}), art: Object.keys(c.art ?? {}) }, `channel ${project.channel}:`));
+  }
+  if (fs.existsSync(path.join(dir, "art"))) {
+    const drawn = fs.readdirSync(path.join(dir, "art")).filter((f) => /\.(svg|png|jpe?g|webp)$/i.test(f));
+    problems.push(...checkMapNames({ art: drawn.map((f) => path.parse(f).name) }, "project"));
+  }
   problems.push(...validateFile("laws", { laws: loadBaseLaws() }).map((m) => `core/laws.json: ${m}`));
   const lawsFile = channelPath(WORKSPACE, project.channel, "laws.json");
   if (fs.existsSync(lawsFile)) problems.push(...validateFile("laws", read(lawsFile)));
@@ -582,6 +594,7 @@ const commands = {
     const flag = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
     const channels = fs.readdirSync(path.join(WORKSPACE, "channels"));
     const channel = flag("--channel") ?? (sub === "list" && rest[0] ? rest[0] : channels[0]);
+    if (!channels.includes(channel)) fail(`no channel "${channel}" (channels: ${channels.join(", ")})`);
     const file = channelPath(WORKSPACE, channel, "laws.json");
     const data = fs.existsSync(file) ? read(file) : { laws: [] };
     const baseIds = new Set(loadBaseLaws().map((l) => l.id));
