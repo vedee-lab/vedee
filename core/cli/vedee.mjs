@@ -6,6 +6,7 @@ import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import readline from "node:readline/promises";
 import Ajv from "ajv";
 import { videoSrt } from "../pipeline/captions.mjs";
@@ -323,6 +324,57 @@ const sceneTimes = (dir, channel, script, sb, tl) => {
   return out;
 };
 
+// ------------------------------------------------------------------ the workspace's own code
+//
+// Channels and projects plug scenes and art into the renderer as TypeScript. The rules on what that code may
+// import (core/workspace/restrictions.mjs: no map libraries, laws L-001/L-002; no GSAP; only "@vedee/core",
+// React and Remotion) are applied with Vedee's own ESLint and TypeScript, wherever the workspace is.
+
+const coreRequire = createRequire(corePath("cli", "vedee.mjs"));
+const binOf = (pkg, bin) => path.join(path.dirname(coreRequire.resolve(`${pkg}/package.json`)), bin);
+
+/** Runs ESLint with the workspace rules on paths relative to the workspace. */
+const eslintOn = (paths, json) =>
+  spawnSync(process.execPath, [binOf("eslint", "bin/eslint.js"), "--config", corePath("workspace", "eslint.config.mjs"), "--no-warn-ignored", ...(json ? ["--format", "json"] : []), ...paths], {
+    cwd: WORKSPACE,
+    encoding: "utf8",
+    stdio: json ? "pipe" : "inherit",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+
+/** Check "no-map-libraries" and the kit rule on a channel's and a project's code: one message per forbidden import. */
+const importProblems = (dirs) => {
+  const paths = dirs.filter((d) => fs.existsSync(d)).map((d) => path.relative(WORKSPACE, d) || ".");
+  const r = eslintOn(paths, true);
+  let results;
+  try {
+    results = JSON.parse(r.stdout);
+  } catch {
+    return [`could not check the imports of ${paths.join(", ")}: ${(r.stderr || r.stdout || "").trim().split("\n")[0]}`];
+  }
+  return results.flatMap((f) => f.messages.filter((m) => m.ruleId === "no-restricted-imports").map((m) => `${path.relative(WORKSPACE, f.filePath)}:${m.line}: ${m.message}`));
+};
+
+/** A tsconfig for the workspace's code, written to .vedee/: Vedee's compiler settings, "@vedee/core", and Vedee's
+ * own installed packages for anything the workspace does not install itself. */
+const workspaceTsconfig = () => {
+  const base = read(path.join(CORE_ROOT, "tsconfig.json")).compilerOptions;
+  const modules = path.dirname(path.dirname(coreRequire.resolve("typescript/package.json")));
+  const file = path.join(WORKSPACE, ".vedee", "tsconfig.json");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  write(file, {
+    compilerOptions: {
+      ...base,
+      baseUrl: WORKSPACE,
+      paths: { "@vedee/core": [corePath("renderer", "kit.ts")], "*": [path.join(modules, "@types", "*"), path.join(modules, "*")] },
+      typeRoots: [path.join(modules, "@types")],
+    },
+    include: [path.join(WORKSPACE, "channels"), path.join(WORKSPACE, "projects"), corePath("renderer", "asset-types.d.ts")],
+    exclude: [path.join(WORKSPACE, "**", "node_modules")],
+  });
+  return file;
+};
+
 /** Machine checks that must pass before a render. Returns a list of problems. */
 const check = (id) => {
   const { dir, project, channel } = load(id);
@@ -352,6 +404,7 @@ const check = (id) => {
   if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
   const lawsFile = channelPath(WORKSPACE, project.channel, "laws.json");
   if (fs.existsSync(lawsFile)) problems.push(...validateFile("laws", read(lawsFile)));
+  problems.push(...importProblems([channelPath(WORKSPACE, project.channel), dir]));
 
   const tlPath = path.join(dir, "timeline.json");
   if (!fs.existsSync(tlPath)) return [...problems, "no voice yet (timeline.json missing): run vedee voice"];
@@ -545,6 +598,14 @@ const commands = {
     const { dir, project } = load(id);
     for (const phase of PHASES) if (project.phases[phase].status === "done") record(id, phase);
     console.log(`${id}: recorded ${Object.keys(readLock(dir).phases).length} phases in project.lock.json`);
+  },
+
+  /** ESLint and TypeScript over the workspace's own code (channels and projects), with Vedee's rules. */
+  lint() {
+    const es = eslintOn(["channels", "projects"].filter((d) => fs.existsSync(path.join(WORKSPACE, d))), false);
+    const ts = spawnSync(process.execPath, [binOf("typescript", "bin/tsc"), "-p", workspaceTsconfig()], { cwd: WORKSPACE, stdio: "inherit" });
+    if (es.status !== 0 || ts.status !== 0) fail(`the workspace's code has problems (${[es.status !== 0 && "ESLint", ts.status !== 0 && "TypeScript"].filter(Boolean).join(", ")})`);
+    console.log("lint: channels and projects pass ESLint and TypeScript");
   },
 
   /** Record that core/VERSION names the renderer as it is now. Refuses when the renderer changed and the version did not. */
@@ -1173,6 +1234,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
+  vedee lint                                ESLint and TypeScript over the workspace's channels and projects
   vedee stamp                               record that core/VERSION names the current renderer (after raising it)
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again

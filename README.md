@@ -15,7 +15,9 @@ Project vocabulary (Vietnamese): [glossary.md](glossary.md).
 Rules:
 
 1. Dependencies point one way: project → channel → core. Core never names a topic.
-2. Channels and projects import only from `@vedee/core` (`core/renderer/kit.ts`).
+2. Channels and projects import only from `@vedee/core` (`core/renderer/kit.ts`), React and Remotion, and never a map
+   library (laws L-001, L-002). `vedee check` refuses a render otherwise, and `vedee lint` runs ESLint and TypeScript
+   over a workspace's channels and projects with these rules (`core/workspace/`), wherever the workspace is.
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.
@@ -235,6 +237,7 @@ npm run vedee -- show <project> review           # the director's notes on the f
 npm run vedee -- approve <project> video
 npm run vedee -- redo <project> <phase>          # reset a phase and everything after it
 npm run vedee -- status
+npm run vedee -- lint                            # ESLint + TypeScript over the workspace's channels and projects
 npm run vedee -- plan tick                       # scheduler entry point: create due projects, advance all
 ```
 
