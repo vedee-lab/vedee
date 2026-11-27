@@ -290,7 +290,10 @@ phase can use them:
 - **Focus**: a scene may carry `"focus": { "target": "center", "zoom": 1.5, "at": "cái nồi" }`: on the cue, the
   camera closes in on that point (an effect target) to 1.2–2 times over about a second, then holds, in place of
   the scene's slow camera move. The approach is paced by GSAP's ExpoScaleEase, used as a plain ease function. At
-  most two per video (law L-011, check `calm-motion`).
+  most two per video (law L-011, check `calm-motion`). The scene's title does not zoom with it: it is scaled back
+  about the same point (`CameraContext`), since a frame-wide title pushed in would run off both edges.
+- **Map scene**: an icon placed on a marker's pin or name is moved to the marker's lower right, and a route is
+  drawn faster when needed so it reaches its marker by the scene's last spoken word.
 - **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
   `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set `"motion"`.
 - **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with

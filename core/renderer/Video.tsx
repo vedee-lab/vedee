@@ -9,7 +9,7 @@ import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { buildSchedule, ease, findCue, SceneContext, type SceneSlot } from "./timing";
+import { buildSchedule, CameraContext, ease, findCue, SceneContext, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
 import { Effects, Grain, motionStyle, MOTIONS, TARGETS, resolveEffects, shakeOffset, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
@@ -49,11 +49,13 @@ const SceneVisual: React.FC<{
   // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
   const focus = slot.spec.focus;
   const [fx, fy] = focus ? TARGETS[focus.target as keyof typeof TARGETS] ?? TARGETS.center : [540, 806];
+  const zoom = focus ? focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom) : 1;
   const camera: React.CSSProperties = focus
-    ? { scale: focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom), transformOrigin: `${(fx / 1080) * 100}% ${(fy / 1920) * 100}%` }
+    ? { scale: zoom, transformOrigin: `${(fx / 1080) * 100}% ${(fy / 1920) * 100}%` }
     : { ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" };
   return (
     <SceneContext.Provider value={slot}>
+      <CameraContext.Provider value={{ scale: zoom, x: fx, y: fy }}>
       <AbsoluteFill style={{ ...style, opacity: (typeof style.opacity === "number" ? style.opacity : 1) * leaving }}>
         {/* A scene that slides in brings the whole stage with it, so what it covers and what it shows match. */}
         {covers ? <Stage spec={stage} chapterId={chapterId} absFrame={slot.from + frame} /> : null}
@@ -64,6 +66,7 @@ const SceneVisual: React.FC<{
           </AbsoluteFill>
         </AbsoluteFill>
       </AbsoluteFill>
+      </CameraContext.Provider>
     </SceneContext.Provider>
   );
 };
