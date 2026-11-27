@@ -7,6 +7,11 @@ import { CORE_ROOT, corePath } from "./paths.mjs";
 // learns that the renderer drawing it has changed. That only works if the version goes up whenever what the
 // renderer draws can change. core/renderer.stamp.json records which renderer the current version names; npm test
 // fails when the renderer changed and the version did not, and `vedee stamp` records a new version.
+//
+// Not every new version changes the picture. The stamp also records `picture`: the last version whose videos come
+// out differently (the renderer changed, or `vedee stamp --picture` said so for a change outside core/renderer,
+// such as how the CLI builds a video's settings). A video recorded at that version or later is up to date; a
+// version raised for anything else (a check, a phase, the docs) leaves finished videos alone.
 
 export const STAMP_FILE = corePath("renderer.stamp.json");
 
@@ -39,9 +44,32 @@ export const rendererFingerprint = () => {
 export const coreVersion = () => fs.readFileSync(corePath("VERSION"), "utf8").trim();
 export const readStamp = () => (fs.existsSync(STAMP_FILE) ? JSON.parse(fs.readFileSync(STAMP_FILE, "utf8")) : null);
 
+/** Compare two versions "a.b.c": negative when a is older than b. */
+export const compareVersions = (a, b) => {
+  const pa = String(a).split(".").map(Number);
+  const pb = String(b).split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
+};
+
+/**
+ * The stamp to record for `version` with the renderer as `fingerprint` now. The picture version moves to `version`
+ * when the renderer changed or when `picture` is asked for; otherwise it stays where it was.
+ */
+export const nextStamp = (stamp, version, fingerprint, picture = false) => ({
+  version,
+  fingerprint,
+  picture: picture || !stamp?.picture || stamp.fingerprint !== fingerprint ? version : stamp.picture,
+});
+
+/** Whether a render recorded under core `recorded` would come out the same under the current stamp. */
+export const renderStillCurrent = (recorded, stamp) => Boolean(recorded && stamp?.picture) && compareVersions(recorded, stamp.picture) >= 0;
+
 /** What is wrong with a stamp, given the current version and renderer fingerprint; null when they agree. */
 export const judgeStamp = (stamp, version, now) => {
   if (!stamp) return "core/renderer.stamp.json is missing: run `npm run vedee -- stamp`";
+  if (!stamp.picture || compareVersions(stamp.picture, stamp.version) > 0)
+    return "core/renderer.stamp.json has no valid picture version: run `npm run vedee -- stamp`";
   if (stamp.fingerprint !== now && stamp.version === version)
     return `the renderer changed but core/VERSION is still ${version}: raise core/VERSION, then run \`npm run vedee -- stamp\``;
   if (stamp.fingerprint !== now || stamp.version !== version) return `core/renderer.stamp.json is out of date: run \`npm run vedee -- stamp\``;

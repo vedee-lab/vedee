@@ -492,8 +492,14 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
 - `vedee status` shows `~` for a phase that is done but out of date.
 - The core version is part of every render fingerprint, so it goes up whenever what the renderer draws can
   change: `core/renderer.stamp.json` records which renderer the version names, `npm test` fails when the renderer
-  changed and the version did not, and `vedee stamp` records a raised version. The channel's own scenes and art
-  (`channels/<id>/*.ts(x)`) are part of the fingerprint too.
+  changed and the version did not, and `vedee stamp` records a raised version. The stamp's `picture` is the last
+  version that changed videos: a render recorded at that version or later stays current, so a version raised for
+  a check or a phase does not touch finished videos. A change that alters videos from outside `core/renderer/` is
+  stamped with `vedee stamp --picture`. The channel's own scenes and art (`channels/<id>/*.ts(x)`) and its
+  settings are part of the fingerprint too.
+- Rendered videos are not kept in git. `vedee lock` on a machine without `out/<id>.mp4` keeps the approved video's
+  fingerprint when only the core changed since the render, and refuses otherwise. `vedee status` shows `○` for a
+  review whose video is not on this machine, and `vedee run` leaves it as it is.
 - Rendering is deterministic: the same script, storyboard, timeline, audio, art, channel and core version give
   the same picture and sound (checked by rendering twice; only container metadata differs). To rebuild an old
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.

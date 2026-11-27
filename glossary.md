@@ -209,6 +209,7 @@ Một video có 3 audio track:
 | **Freeze** | đóng băng | Sinh một lần rồi giữ nguyên file, không sinh lại nếu đầu vào không đổi. |
 | **Content hash** | dấu vân tay | Mã rút gọn từ nội dung một file; nội dung đổi thì mã đổi. |
 | **Lock file** | file khoá | `project.lock.json`: ghi dấu vân tay của đầu vào từng stage và của nội dung đã duyệt. |
+| **Picture version** (`picture`) | phiên bản đổi hình | Trong `core/renderer.stamp.json`: phiên bản Vedee gần nhất làm video ra khác đi. Video dựng từ phiên bản đó trở về sau vẫn còn mới; nâng phiên bản vì việc khác không bắt khoá lại video. |
 | **Stale** | đã cũ | Một artifact có đầu vào đã thay đổi sau khi nó được sinh. Hiện dấu `~` trong `vedee status`. |
 | **Cache** | bộ nhớ đệm | Kết quả giữ lại để khỏi làm lại, ví dụ take của chương chưa đổi lời. |
 | **Idempotent** | chạy lại an toàn | Chạy một lệnh nhiều lần không sinh trùng hay làm hỏng. |

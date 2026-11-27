@@ -37,8 +37,10 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
 - Work on a branch and open a pull request. When `vedee check` passes on every project and `vedee lint` passes,
   merge it into `main` yourself and delete the branch; do not wait for the owner. The owner's three gates are not
   part of this: never approve one in their place.
-- Run `vedee lock` only on the machine that has the approved video in `projects/<id>/out/`: run elsewhere it
-  records the video as `missing`, and the video gate opens again once the video is back.
+- `vedee lock` keeps an approved video as it is after a Vedee upgrade. Without the video in `projects/<id>/out/`
+  it keeps the approved video's fingerprint, and refuses when more than Vedee changed since the render: then lock
+  on the machine that has the video, or re-render. In `vedee status`, `○` means the video is not on this machine,
+  not that it is out of date.
 - This workspace does not tag. It moves to a new Vedee tag when Vedee releases one, in its own pull request.
 
 ## Conventions
