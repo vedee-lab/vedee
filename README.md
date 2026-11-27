@@ -298,6 +298,14 @@ repository if you like:
   template's channel laws (brand rules, L-005 to L-008) to keep, change or extend;
 - empty `projects/` and `plan/`, and a `.gitignore` for the build folder and rendered videos.
 
+The new `channel.json` holds only what makes the channel its own: `id`, `name`, `editorial` and `theme`. Every
+other setting (format, pacing, voices, speech, gates, captions, audio, effects) comes from Vedee's base,
+`core/channel-defaults.json`, until the channel sets it: Vedee paints channel.json over the base (objects key by
+key; arrays and plain values replace) and checks the result against the schema on every project command. A
+default Vedee adds or improves later then reaches every channel that did not set it. `vedee channel show` prints
+the settings a channel works with; `vedee channel trim` rewrites a channel.json made before 0.2.18 to only what
+differs from the base, without changing a setting (the fingerprints in `project.lock.json` stay the same).
+
 Base laws and the map of Vietnam are not copied: they come with Vedee. Work in it with `VEDEE_WORKSPACE`:
 
 ```bash
@@ -338,7 +346,7 @@ Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures n
 
 | Layer | File | Owns | Written by |
 |---|---|---|---|
-| Constants | `channels/<id>/channel.json` | format, default voice and allowed `voices`, pauses, caption mode, pronunciations, theme, gates | you |
+| Constants | `core/channel-defaults.json`, under `channels/<id>/channel.json` | format, default voice and allowed `voices`, pauses, caption mode, pronunciations, theme, gates: Vedee's base, then what the channel changes | Vedee, then you |
 | Editorial | `4-script.json` | chapters → beats: `text` (caption), `say` (voice, when different), `highlights`, `breath`, `claimIds`; `publish`; `pronunciations` | script phase, approved by you |
 | Presentation | `6-storyboard.json` | scenes: which beat ids each covers, scene `type` + `props`, cues | storyboard phase |
 | Measured | `timeline.json` | one narration take per chapter; caption word times per beat | voice step, never by hand |

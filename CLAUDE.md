@@ -71,6 +71,10 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   decision: the map of Vietnam and laws L-001/L-002 are in core (`core/renderer/vietnam/`, `core/laws.json`),
   because sovereignty is not a channel's choice.
 - The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
+  A channel's `channel.json` holds only what differs from `core/channel-defaults.json`, plus `id`, `name` and
+  `editorial`; read a channel's settings through `readChannel` (`core/pipeline/channel.mjs`, and
+  `channel_settings.py` for Python), never the raw file. Raising a default changes every channel that did not set
+  it, so treat it like a renderer change: say so in the release, and the workspaces decide per finished video.
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
 - Any change to what the renderer draws (`core/renderer/`, `remotion.config.ts`, a dependency version) raises
   `core/VERSION` and is recorded with `vedee stamp`; `npm test` fails until it is. The version is how a frozen video

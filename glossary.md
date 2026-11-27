@@ -21,6 +21,7 @@ Phụ thuộc một chiều: dự án → kênh → core.
 |---|---|---|
 | **Core** | lõi, corebase | Mã ít thay đổi: pipeline, bộ dựng, kiểu cảnh chung, schema, lệnh `vedee`. Thư mục `core/`, có số phiên bản trong `core/VERSION`. |
 | **Channel** | kênh | Bộ nhận diện dùng chung cho mọi video của một kênh (brand kit): giọng, màu, phông, nhịp, bộ âm thanh, hiệu ứng mặc định. Thư mục `channels/<id>/`. |
+| **Channel defaults** | nền chuẩn của kênh | Thiết lập Vedee đặt sẵn cho mọi kênh (`core/channel-defaults.json`): khổ hình, nhịp, giọng đọc, phụ đề, âm thanh, hiệu ứng. `channel.json` của kênh chỉ ghi phần khác nền chuẩn, cộng `id`, `name`, `editorial`; `vedee channel show` in ra thiết lập sau khi gộp. |
 | **Project** | dự án | Một video: dữ liệu, minh hoạ riêng, file sinh ra. Thư mục `projects/<id>/`. |
 | **Extension** | phần mở rộng | Thứ kênh hoặc dự án cắm vào bộ dựng (cảnh, minh hoạ, âm thanh) qua file `index`. |
 | **Promotion rule** | quy tắc thăng cấp | Dùng ở hai dự án thì chuyển lên kênh; dùng ở hai kênh thì chuyển lên core. |

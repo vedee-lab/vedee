@@ -111,32 +111,6 @@
         }
       }
     },
-    "editorial": {
-      "type": "object",
-      "required": [
-        "language",
-        "audience",
-        "tone",
-        "format"
-      ],
-      "additionalProperties": {
-        "type": "string"
-      }
-    },
-    "gates": {
-      "type": "object",
-      "required": [
-        "angle",
-        "script",
-        "video"
-      ],
-      "additionalProperties": {
-        "enum": [
-          "manual",
-          "auto"
-        ]
-      }
-    },
     "speech": {
       "type": "object",
       "required": [
@@ -174,6 +148,32 @@
             }
           }
         }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "required": [
+        "angle",
+        "script",
+        "video"
+      ],
+      "additionalProperties": {
+        "enum": [
+          "manual",
+          "auto"
+        ]
+      }
+    },
+    "editorial": {
+      "type": "object",
+      "required": [
+        "language",
+        "audience",
+        "tone",
+        "format"
+      ],
+      "additionalProperties": {
+        "type": "string"
       }
     },
     "captions": {

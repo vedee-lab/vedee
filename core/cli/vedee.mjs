@@ -12,6 +12,7 @@ import Ajv from "ajv";
 import { videoSrt } from "../pipeline/captions.mjs";
 import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
+import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { STAMP_FILE, coreVersion, readStamp, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
@@ -88,9 +89,10 @@ const load = (id) => {
   const project = read(path.join(dir, "project.json"));
   const channelDir = channelPath(WORKSPACE, project.channel);
   if (!fs.existsSync(path.join(channelDir, "channel.json"))) fail(`project "${id}" names unknown channel "${project.channel}"`);
-  const channel = read(path.join(channelDir, "channel.json"));
-  // Checked on every load, not only at init: a channel written for an older Vedee (such as a voice region in
-  // Vietnamese, before 0.2.17) must stop with the field to fix, not reach the prompts half-understood.
+  // The channel's own channel.json over Vedee's base (core/channel-defaults.json), checked on every load, not only
+  // at init: a channel written for an older Vedee (such as a voice region in Vietnamese, before 0.2.17) must stop
+  // with the field to fix, not reach the prompts half-understood.
+  const channel = readChannel(WORKSPACE, project.channel);
   const problems = validateFile("channel", channel);
   if (problems.length) fail(`channels/${project.channel}/channel.json is not valid: ${problems.join("; ")}`);
   return { dir, project, channelDir, channel };
@@ -541,7 +543,7 @@ const commands = {
     const chFile = path.join(target, "channels", id, "channel.json");
     const ch = read(chFile);
     write(chFile, { ...ch, id, name: name ?? ch.name });
-    const problems = validateFile("channel", read(chFile));
+    const problems = validateFile("channel", resolveChannel(read(chFile)));
     if (problems.length) fail(`the new channel.json is not valid: ${problems.join("; ")}`);
     const ws = JSON.stringify(target);
     console.log(`workspace ready: ${target}
@@ -635,6 +637,30 @@ const commands = {
       return;
     }
     fail('usage: vedee law list [channel] | vedee law add "<rule>" --why "<reason>"');
+  },
+
+  /**
+   * A channel's settings. `show` prints what the channel works with (its channel.json over Vedee's base,
+   * core/channel-defaults.json); `trim` rewrites channel.json to only what differs from the base, so that later
+   * defaults reach it. Trimming never changes the settings: it checks that they resolve the same before writing.
+   */
+  channel(sub, id) {
+    const channels = fs.readdirSync(path.join(WORKSPACE, "channels"));
+    const channel = id ?? channels[0];
+    if (!["show", "trim"].includes(sub)) fail("usage: vedee channel show|trim [channel]");
+    if (!channels.includes(channel)) fail(`no channel "${channel}" (channels: ${channels.join(", ")})`);
+    const file = channelPath(WORKSPACE, channel, "channel.json");
+    const resolved = readChannel(WORKSPACE, channel);
+    const problems = validateFile("channel", resolved);
+    if (problems.length) fail(`channels/${channel}/channel.json is not valid: ${problems.join("; ")}`);
+    if (sub === "show") return console.log(JSON.stringify(resolved, null, 2));
+    // id, name and editorial are the channel's own: always written, even if they happen to match the base.
+    const own = Object.fromEntries(["id", "name", "editorial"].map((k) => [k, resolved[k]]));
+    const trimmed = { ...own, ...settingsDiff(channelDefaults(), resolved) };
+    if (JSON.stringify(resolveChannel(trimmed)) !== JSON.stringify(resolved)) fail("trimming would change the settings; channel.json left as it is");
+    write(file, trimmed);
+    const kept = Object.keys(trimmed).filter((k) => !(k in own));
+    console.log(`channels/${channel}/channel.json: keeps id, name, editorial${kept.length ? ` and what differs from Vedee's base: ${kept.join(", ")}` : ""}`);
   },
 
   /** Show which outside tools Vedee can use on this machine. `vedee tools test` asks the image tool for one picture. */
@@ -1310,6 +1336,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee stamp                               record that core/VERSION names the current renderer (after raising it)
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
+  vedee channel show|trim [channel]         the channel's settings over Vedee's base; trim keeps only what differs
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);
   process.exit(cmd ? 1 : 0);
 }

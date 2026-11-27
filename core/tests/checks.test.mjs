@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { resolveChannel } from "../pipeline/channel.mjs";
 import { checkArtBrief, checkDirection, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -248,7 +249,7 @@ describe("the director's verdict on a video", () => {
 });
 
 describe("the narrator", () => {
-  const channel = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8"));
+  const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
   const voiceProblems = (voice) => checkDirection({ ...fixtureDirection, backdrops: [], voice }, catalog, [], script, channel).filter((p) => p.startsWith("voice"));
   test("the channel's default is one of its voices", () => {
     assert.ok(channel.voices.some((v) => v.name === channel.voice));

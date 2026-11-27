@@ -17,6 +17,9 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
   --applies <phases>` writes one, with the incident in `origin`.
 
 - Before changing a channel's scenes, art or settings, read the laws (`vedee law list`).
+- A channel's `channel.json` holds only what differs from Vedee's base (`core/channel-defaults.json` in Vedee), plus
+  `id`, `name` and `editorial`. `vedee channel show` prints the settings it works with; change a setting by adding
+  just that key, and leave the rest to the base so later defaults reach the channel.
 - When the owner reports a serious problem (sovereignty, a factual or legal risk, something offensive, a defect that
   makes a video look broken), fixing that one video is not enough: add a channel law in the same change, and say
   that it has no machine check (`"check": null`) unless Vedee gains one.

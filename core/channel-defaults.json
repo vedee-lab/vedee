@@ -1,0 +1,88 @@
+{
+  "voice": "Thái Sơn",
+  "voices": [
+    {
+      "name": "Thái Sơn",
+      "region": "south",
+      "note": "Nam, giọng miền Nam, kể chuyện"
+    },
+    {
+      "name": "Thiện Minh",
+      "region": "north",
+      "note": "Nam, giọng miền Bắc, kể chuyện"
+    },
+    {
+      "name": "Quang Sơn",
+      "region": "central",
+      "note": "Nam, giọng miền Trung, tự nhiên"
+    }
+  ],
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationSec": [45, 90]
+  },
+  "pacing": {
+    "lead": 4,
+    "gap": 9,
+    "tail": 45
+  },
+  "theme": {
+    "font": {
+      "family": "Lexend"
+    },
+    "colors": {
+      "paper": "#F2EEE4",
+      "paperDark": "#E3DCCB",
+      "card": "#FBF9F4",
+      "ink": "#22303C",
+      "red": "#C8553D",
+      "green": "#4F7C6B",
+      "blue": "#3D6A9C",
+      "tan": "#D8B26E"
+    }
+  },
+  "speech": {
+    "wordsPerSec": 4,
+    "pauses": {
+      "comma": 0.12,
+      "other": 0.1,
+      "breath": {
+        "none": 0.15,
+        "short": 0.42,
+        "long": 0.7
+      }
+    }
+  },
+  "gates": {
+    "angle": "manual",
+    "script": "manual",
+    "video": "manual"
+  },
+  "captions": {
+    "mode": "karaoke"
+  },
+  "pronunciations": [],
+  "audio": {
+    "music": {
+      "volume": 0.22,
+      "openVolume": 0.5,
+      "tempo": 96,
+      "transpose": 2
+    },
+    "sfx": {
+      "volume": 0.4,
+      "onCue": "pop",
+      "onChapter": "whoosh"
+    }
+  },
+  "vfx": {
+    "transition": {
+      "scene": "fade",
+      "chapter": "push-left"
+    },
+    "motion": "auto",
+    "grain": 0.07
+  }
+}
