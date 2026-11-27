@@ -963,6 +963,18 @@ How to build it:
 const DIRECTION_FILE = "5-direction.json";
 export const readDirection = (dir) => (fs.existsSync(path.join(dir, DIRECTION_FILE)) ? read(path.join(dir, DIRECTION_FILE)) : null);
 
+/** The narrators a channel allows; a channel that lists none allows only its default voice. */
+export const channelVoices = (channel) => channel.voices ?? [{ name: channel.voice, region: "", note: "" }];
+
+/**
+ * Who narrates this project: the art director's choice when the channel allows it, else the channel's default.
+ * core/pipeline/voice.py resolves it the same way.
+ */
+export const projectVoice = (dir, channel) => {
+  const chosen = readDirection(dir)?.voice;
+  return chosen && channelVoices(channel).some((v) => v.name === chosen) ? chosen : channel.voice;
+};
+
 const hex = (c) => /^#[0-9a-f]{6}$/i.test(c);
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const luminance = (c) => {
@@ -999,8 +1011,13 @@ export function directionLedger(root, channelId, exceptId) {
     }));
 }
 
-export function checkDirection(d, catalog, ledger, script) {
+export function checkDirection(d, catalog, ledger, script, channel) {
   const problems = [];
+  // The narrator is one of the channel's voices: the brand allows a regional accent, not any voice.
+  if (channel) {
+    const allowed = channelVoices(channel).map((v) => v.name);
+    if (!allowed.includes(d.voice)) problems.push(`voice "${d.voice}" is not one of the channel's narrators (${allowed.join(", ")})`);
+  }
   // Background and backdrops.
   if (!(d.background.ambience in catalog.ambience)) problems.push(`background.ambience "${d.background.ambience}" is not one of ${Object.keys(catalog.ambience).join(", ")}`);
   if (d.background.ambienceAmount < 0 || d.background.ambienceAmount > 1) problems.push("background.ambienceAmount must be between 0 and 1");
@@ -1079,7 +1096,7 @@ export async function direction({ root, dir, project, channel }) {
 The video:
 ${JSON.stringify({ title: s.title, brief: b ? { intent: b.intent, goal: b.goal, tone: b.tone } : undefined, narration: s.chapters.map((c) => ({ chapter: c.label || c.id, text: c.beats.map((x) => x.text).join(" ") })) }, null, 2)}
 
-What is fixed by the channel and not yours to change: the narrator's voice, the vertical format, the structure
+What is fixed by the channel and not yours to change: the vertical format, the structure
 (hook, chapters, a closing question), the caption style, the chapter label and question pill.
 ${lawsFor(root, channel, "direction")}
 
@@ -1126,11 +1143,16 @@ Fill in:
 - music: a brief for a composer who writes a short looping instrumental bed: tempo feel, mood, the character of
   the lead instrument, how busy. No lyrics, nothing that fights a speaking voice.
 - sound: a brief for a sound designer: what the small interface sounds (a label appearing, a stamp, a swish, a
-  chime) should feel like they are made of.`;
+  chime) should feel like they are made of.
+- voice: the narrator for this video, by name, one of the channel's voices:
+${JSON.stringify(channelVoices(channel), null, 2)}
+  Choose by where the story lives: a dish, a custom or a place of the South is told in a southern accent, of the
+  North in a northern one, of the Centre in a central one. When the story is the whole country or no region in
+  particular, take the channel's default, ${channel.voice}.`;
 
   let res = await ask({ call: "direction", system: system(channel), schema, effort: "high", user: base });
   let usage = res.usage;
-  let problems = checkDirection(res.data, catalog, ledger, s);
+  let problems = checkDirection(res.data, catalog, ledger, s, channel);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
       call: "direction",
@@ -1140,7 +1162,7 @@ Fill in:
       user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Keep the idea, fix them, and return the full direction:\n- ${problems.join("\n- ")}`,
     });
     usage = addUsage(usage, res.usage);
-    problems = checkDirection(res.data, catalog, ledger, s);
+    problems = checkDirection(res.data, catalog, ledger, s, channel);
   }
   write(path.join(dir, DIRECTION_FILE), res.data);
   return { problems, usage, summary: `${res.data.concept}\npalette: ${Object.values(res.data.palette).join(" ")}  |  ambience ${res.data.background.ambience}, ${res.data.backdrops.length} backdrop(s)  |  ${res.data.motion.sceneTransition}/${res.data.motion.chapterTransition}, camera ${res.data.motion.camera}` };
