@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from "react";
 import { useGsapTimeline } from "@remotion/gsap";
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { SplitText } from "gsap/SplitText";
 import { useVideoConfig } from "remotion";
 

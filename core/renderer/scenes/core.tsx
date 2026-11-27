@@ -39,13 +39,11 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
       <Title y={506} size={50} p={ease(frame, 10)} at={10} color={C.ink} weight={500} mark={mark("tagline")}>
         {p.tagline}
       </Title>
-      <Svg>
-        {sides.map((s) => (
-          <g key={s.x} opacity={ease(frame, s.from, 10)}>
-            <Art name={s.art} x={s.x} y={860 + (1 - ease(frame, s.from, 14)) * 60} scale={1.12} draw={drawIn(frame, s.from)} />
-          </g>
-        ))}
-      </Svg>
+      {sides.map((s) => (
+        <Svg key={s.x} opacity={ease(frame, s.from, 10)}>
+          <Art name={s.art} x={s.x} y={860 + (1 - ease(frame, s.from, 14)) * 60} scale={1.12} draw={drawIn(frame, s.from)} />
+        </Svg>
+      ))}
       {sides.map((s, i) => (
         <React.Fragment key={s.x}>
           <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2} maxWidth={COLUMN[2]} mark={mark(`${s.side}.tag`)}>
@@ -119,11 +117,9 @@ export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) =>
       <Title y={330} size={130} p={pop(frame, cue(p.at))} at={cue(p.at)} mark={mark("word")}>
         {p.word}
       </Title>
-      <Svg>
-        <g opacity={ease(frame, 0, 10)}>
-          <ellipse cx={540} cy={1110} rx={300} ry={22} fill="rgba(59,42,29,0.12)" />
-          <Art name={p.art} x={540} y={800} scale={1.5} draw={drawIn(frame, 0)} />
-        </g>
+      <Svg opacity={ease(frame, 0, 10)}>
+        <ellipse cx={540} cy={1110} rx={300} ry={22} fill="rgba(59,42,29,0.12)" />
+        <Art name={p.art} x={540} y={800} scale={1.5} draw={drawIn(frame, 0)} />
       </Svg>
     </AbsoluteFill>
   );
@@ -144,22 +140,20 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
       <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))} at={cue(p.titleAt, 4)} mark={mark("title")}>
         {p.title}
       </Title>
-      <Svg>
-        <g opacity={enter}>
-          <path d="M505,640 L575,640 L610,1130 L470,1130 Z" fill={C.tan} stroke={C.ink} strokeWidth={5} strokeLinejoin="round" />
-          <rect x={400} y={1120} width={280} height={30} rx={10} fill={C.tan} stroke={C.ink} strokeWidth={5} />
-          <g transform={`rotate(${tilt} 540 640)`}>
-            <rect x={190} y={628} width={700} height={24} rx={12} fill={C.tan} stroke={C.ink} strokeWidth={5} />
-          </g>
-          <circle cx={540} cy={640} r={24} fill={C.card} stroke={C.ink} strokeWidth={5} />
-          {pans.map((pan, i) => (
-            <g key={i}>
-              <path d={`M${pan.x},${pan.y} L${pan.x - 120},${pan.y + 230} M${pan.x},${pan.y} L${pan.x + 120},${pan.y + 230}`} stroke={C.ink} strokeWidth={4} />
-              <ellipse cx={pan.x} cy={pan.y + 232} rx={150} ry={20} fill={C.card} stroke={C.ink} strokeWidth={5} />
-              <Art name={i ? p.right.art : p.left.art} x={pan.x} y={pan.y + 130} scale={0.6} draw={drawIn(frame, 0)} />
-            </g>
-          ))}
+      <Svg opacity={enter}>
+        <path d="M505,640 L575,640 L610,1130 L470,1130 Z" fill={C.tan} stroke={C.ink} strokeWidth={5} strokeLinejoin="round" />
+        <rect x={400} y={1120} width={280} height={30} rx={10} fill={C.tan} stroke={C.ink} strokeWidth={5} />
+        <g transform={`rotate(${tilt} 540 640)`}>
+          <rect x={190} y={628} width={700} height={24} rx={12} fill={C.tan} stroke={C.ink} strokeWidth={5} />
         </g>
+        <circle cx={540} cy={640} r={24} fill={C.card} stroke={C.ink} strokeWidth={5} />
+        {pans.map((pan, i) => (
+          <g key={i}>
+            <path d={`M${pan.x},${pan.y} L${pan.x - 120},${pan.y + 230} M${pan.x},${pan.y} L${pan.x + 120},${pan.y + 230}`} stroke={C.ink} strokeWidth={4} />
+            <ellipse cx={pan.x} cy={pan.y + 232} rx={150} ry={20} fill={C.card} stroke={C.ink} strokeWidth={5} />
+            <Art name={i ? p.right.art : p.left.art} x={pan.x} y={pan.y + 130} scale={0.6} draw={drawIn(frame, 0)} />
+          </g>
+        ))}
       </Svg>
       <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={44} rotate={-2} maxWidth={COLUMN[2]} mark={mark("left.note")}>
         {p.left.note}
@@ -189,18 +183,16 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
       <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
         {p.title}
       </Title>
-      <Svg>
-        {p.emblem ? (
-          <g opacity={ease(frame, 0, 14)}>
-            <Art name={p.emblem} x={540} y={545} scale={0.42} draw={drawIn(frame, 0)} />
-          </g>
-        ) : null}
-        {sides.map((s, i) => (
-          <g key={i} opacity={ease(frame, 6 + i * 5, 10)}>
-            <Art name={s.art} x={s.x} y={y + (1 - ease(frame, 6 + i * 5, 14)) * 60} scale={scale} draw={drawIn(frame, 6 + i * 5)} />
-          </g>
-        ))}
-      </Svg>
+      {p.emblem ? (
+        <Svg opacity={ease(frame, 0, 14)}>
+          <Art name={p.emblem} x={540} y={545} scale={0.42} draw={drawIn(frame, 0)} />
+        </Svg>
+      ) : null}
+      {sides.map((s, i) => (
+        <Svg key={i} opacity={ease(frame, 6 + i * 5, 10)}>
+          <Art name={s.art} x={s.x} y={y + (1 - ease(frame, 6 + i * 5, 14)) * 60} scale={scale} draw={drawIn(frame, 6 + i * 5)} />
+        </Svg>
+      ))}
       {sides.map((s, i) => {
         const a = cue(s.at);
         const pulse = 1 + 0.07 * Math.sin(Math.max(0, frame - a) / 4) * (frame >= a ? 1 : 0);
@@ -232,10 +224,8 @@ export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: st
   const enter = ease(frame, 0, 12);
   return (
     <AbsoluteFill>
-      <Svg>
-        <g opacity={enter}>
-          <Art name={p.art} x={540} y={780 + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={1.5} draw={drawIn(frame, 0)} />
-        </g>
+      <Svg opacity={enter}>
+        <Art name={p.art} x={540} y={780 + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={1.5} draw={drawIn(frame, 0)} />
       </Svg>
       {p.callouts.map((c, i) => {
         const [x, y] = CALLOUT_SLOTS[i % CALLOUT_SLOTS.length];

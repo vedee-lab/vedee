@@ -35,6 +35,10 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
   map library. `vedee check` refuses a render otherwise; `vedee lint` checks the whole workspace.
 - Generated files are frozen and fingerprinted in each `project.lock.json`; never hand-edit `timeline.json`. After
   upgrading Vedee, a finished video either stays as approved (`vedee lock <project>`) or is re-rendered.
+- In a channel's or project's own scenes, fade a drawing with `<Svg opacity={…}>` from `@vedee/core`, not with
+  `opacity` on an SVG `<g>`: an SVG opacity inside another one (an illustration's shapes often have their own) makes
+  Chrome draw that part on a layer of its own, and the video then comes out a little differently from one render
+  to the next.
 - User-facing text and field values are Vietnamese.
 - Rendered videos (`projects/*/out/`) are not kept in git: download them after each approval. Keep `media/` and
   `art/`: the voice cannot be re-synthesised identically.

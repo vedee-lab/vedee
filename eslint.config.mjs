@@ -16,6 +16,17 @@ export default [
     rules: { "no-restricted-imports": ["error", restrictions({ gsap: true })] },
   },
   {
+    // GSAP itself comes configured from gsap/gsap.ts (force3D off, so frames render identically every time).
+    files: ["core/renderer/gsap/**"],
+    ignores: ["core/renderer/gsap/gsap.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { ...restrictions({ gsap: true }), paths: [...restrictions({ gsap: true }).paths, { name: "gsap", message: "Import gsap from ./gsap: it is configured there for rendering." }] },
+      ],
+    },
+  },
+  {
     files: ["channels/**", "projects/**"],
     rules: { "no-restricted-imports": ["error", restrictions({ kitOnly: true })] },
   },
