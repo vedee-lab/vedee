@@ -1168,10 +1168,16 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.mkdirSync(tmp, { recursive: true });
     const video = path.join(dir, "out", `${id}.mp4`);
+    // drawtext is given a font file: without one it asks fontconfig, which has no config on Windows builds of
+    // ffmpeg, and ffmpeg crashes. The file is named relative to the font's folder (ffmpeg runs there), because a
+    // Windows path's drive colon would have to be escaped inside a filter.
+    const fontDir = corePath("workspace", "template", "channels", "example", "fonts");
+    const labelled = (at, label, out) =>
+      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=fontfile=Lexend.ttf:text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, out], { cwd: fontDir });
     const scenes = sb.scenes.map((sc, i) => {
       const frame = settled[sc.id];
       const label = sc.id.replace(/[^a-z0-9-]/g, "");
-      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", (frame / fps).toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, path.join(tmp, `f_${String(i + 1).padStart(3, "0")}.png`)]);
+      labelled((frame / fps).toFixed(3), label, path.join(tmp, `f_${String(i + 1).padStart(3, "0")}.png`));
       return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), illustrations: [...new Set(JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? [])] };
     });
     spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
@@ -1182,7 +1188,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     transitions.forEach((sc, i) => {
       const at = sc.from + Math.floor(frames[sc.transition] / 2);
       const label = `${sc.id.replace(/[^a-z0-9-]/g, "")} ~ ${sc.transition}`;
-      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", (at / fps).toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, path.join(tmp, `t_${String(i + 1).padStart(3, "0")}.png`)]);
+      labelled((at / fps).toFixed(3), label, path.join(tmp, `t_${String(i + 1).padStart(3, "0")}.png`));
     });
     if (transitions.length) spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "t_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "transit_%02d.png")]);
     const sheets = fs.readdirSync(tmp).filter((f) => f.startsWith("sheet_") || f.startsWith("transit_")).sort((a, b) => (a[0] === b[0] ? a.localeCompare(b) : a.startsWith("sheet_") ? -1 : 1)).map((f) => path.join(tmp, f));
