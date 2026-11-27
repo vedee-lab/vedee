@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { backend } from "./llm.mjs";
+import { commandLine } from "./command.mjs";
 import { detectImageTool, loadImageTools } from "./imagegen.mjs";
 
 /**
@@ -35,8 +36,11 @@ export const PHASE_INFO = {
 };
 
 /** Where Vedee looks for the Python that has VieNeu, in order. */
-export const pythonCandidates = (workspace, coreRoot) =>
-  [process.env.VEDEE_PYTHON, path.join(workspace, ".venv/bin/python"), path.join(coreRoot, ".venv/bin/python"), path.join(coreRoot, "../.venv-vieneu/bin/python")].filter(Boolean);
+export const pythonCandidates = (workspace, coreRoot, platform = process.platform) => {
+  // A venv keeps its Python in bin/ on Linux and macOS, in Scripts\ on Windows.
+  const inVenv = (venv) => (platform === "win32" ? path.join(venv, "Scripts", "python.exe") : path.join(venv, "bin", "python"));
+  return [process.env.VEDEE_PYTHON, inVenv(path.join(workspace, ".venv")), inVenv(path.join(coreRoot, ".venv")), inVenv(path.join(coreRoot, "../.venv-vieneu"))].filter(Boolean);
+};
 
 const runs = (cmd, args, timeout = 20000) => {
   try {
@@ -60,7 +64,7 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
     try {
       const b = backend();
       if (b === "api") return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? b : null;
-      return runs("claude", ["--version"]) ? b : null;
+      return runs(...commandLine("claude", ["--version"])) ? b : null;
     } catch {
       return null;
     }

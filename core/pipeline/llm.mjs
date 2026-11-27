@@ -10,11 +10,12 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
+import { commandLine } from "./command.mjs";
 
 const API_MODEL = process.env.VEDEE_MODEL || "claude-opus-5-5";
 let client;
 
-const hasCli = () => spawnSync("claude", ["--version"], { stdio: "ignore" }).status === 0;
+const hasCli = () => spawnSync(...commandLine("claude", ["--version"]), { stdio: "ignore" }).status === 0;
 const hasKey = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
 export const backend = () => {
@@ -79,7 +80,7 @@ function askCli({ call, system, user, schema, search, effort, images }) {
 
   return new Promise((resolve, reject) => {
     // A neutral working directory, so no project CLAUDE.md or settings leak into the call.
-    const child = spawn("claude", args, { cwd: os.tmpdir(), stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(...commandLine("claude", args), { cwd: os.tmpdir(), stdio: ["pipe", "pipe", "pipe"] });
     const timer = setTimeout(() => child.kill(), 20 * 60 * 1000);
     const urls = new Set();
     let searches = 0;

@@ -25,6 +25,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { commandLine } from "./command.mjs";
 
 export const loadImageTools = (workspace) => {
   const file = path.join(workspace, "vedee.tools.json");
@@ -36,7 +37,7 @@ export const detectImageTool = (workspace) =>
   loadImageTools(workspace).find((t) => {
     if (t.satellite) return true;
     try {
-      return spawnSync(t.detect[0], t.detect.slice(1), { stdio: "ignore", timeout: 15000 }).status === 0;
+      return spawnSync(...commandLine(t.detect[0], t.detect.slice(1)), { stdio: "ignore", timeout: 15000 }).status === 0;
     } catch {
       return false;
     }
@@ -67,7 +68,7 @@ export const generateImage = (tool, prompt, base) =>
     const fill = (a) => a.replaceAll("{prompt}", prompt).replaceAll("{outDir}", path.dirname(out)).replaceAll("{out}", out);
     const args = tool.run.map(fill);
     // stdin is closed on purpose: some agent CLIs wait on an open stdin and hang.
-    const child = spawn(args[0], args.slice(1), { cwd: path.dirname(out), stdio: ["ignore", "ignore", "pipe"], env: process.env });
+    const child = spawn(...commandLine(args[0], args.slice(1)), { cwd: path.dirname(out), stdio: ["ignore", "ignore", "pipe"], env: process.env });
     let stderr = "";
     child.stderr.on("data", (c) => (stderr += c));
     const timer = setTimeout(() => child.kill(), (tool.timeoutMinutes ?? 10) * 60 * 1000);
