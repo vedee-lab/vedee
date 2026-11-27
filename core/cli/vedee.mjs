@@ -454,7 +454,8 @@ const check = (id) => {
   const tlPath = path.join(dir, "timeline.json");
   if (!fs.existsSync(tlPath)) return [...problems, "no voice yet (timeline.json missing): run vedee voice"];
   const tl = read(tlPath);
-  if (tl.voice !== channel.voice) problems.push(`voice is "${tl.voice}" but channel wants "${channel.voice}": run vedee voice`);
+  const voice = projectVoice(dir, channel);
+  if (tl.voice !== voice) problems.push(`voice is "${tl.voice}" but this project wants "${voice}": run vedee voice`);
   let speech = 0;
   for (const ch of script.chapters) {
     const clip = tl.clips?.[ch.id];
@@ -571,6 +572,8 @@ const commands = {
     copy(path.join(template, "plan"), path.join(target, "plan"));
     // Stored without its dot so packaging keeps it.
     if (!fs.existsSync(path.join(target, ".gitignore"))) fs.copyFileSync(path.join(template, "gitignore"), path.join(target, ".gitignore"));
+    // LF on every checkout: the lock fingerprints files by their bytes.
+    if (!fs.existsSync(path.join(target, ".gitattributes"))) fs.copyFileSync(path.join(template, "gitattributes"), path.join(target, ".gitattributes"));
     // How to work in the workspace, for whoever (or whichever agent) opens it next.
     if (!fs.existsSync(path.join(target, "CLAUDE.md"))) fs.copyFileSync(path.join(template, "CLAUDE.md"), path.join(target, "CLAUDE.md"));
     const chFile = path.join(target, "channels", id, "channel.json");

@@ -24,7 +24,7 @@ test("init makes a workspace with the template channel under the given id and na
   const ch = read(path.join(ws, "channels/channel-a/channel.json"));
   assert.equal(ch.id, "channel-a");
   assert.equal(ch.name, "Kênh A");
-  for (const f of ["channels/channel-a/laws.json", "channels/channel-a/index.ts", "channels/channel-a/fonts/Lexend.ttf", "plan/calendar.json", ".gitignore"]) assert.ok(fs.existsSync(path.join(ws, f)), f);
+  for (const f of ["channels/channel-a/laws.json", "channels/channel-a/index.ts", "channels/channel-a/fonts/Lexend.ttf", "plan/calendar.json", ".gitignore", ".gitattributes"]) assert.ok(fs.existsSync(path.join(ws, f)), f);
   assert.ok(fs.statSync(path.join(ws, "projects")).isDirectory());
 });
 

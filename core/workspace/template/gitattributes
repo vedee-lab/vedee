@@ -1,0 +1,12 @@
+# Vedee fingerprints the files of a video by their bytes (project.lock.json), so every checkout must have the same
+# line endings: LF everywhere, also on Windows with core.autocrlf=true.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.wav binary
+*.mp3 binary
+*.mp4 binary
+*.ttf binary
+*.woff binary
+*.woff2 binary

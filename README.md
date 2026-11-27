@@ -27,6 +27,16 @@ bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
    python3 -m venv .venv && .venv/bin/pip install -r node_modules/vedee/core/pipeline/requirements.txt
    ```
 
+   Trên Windows (PowerShell), Python của venv nằm trong `Scripts\`; Vedee tự tìm ở đó:
+
+   ```powershell
+   py -m venv .venv; .venv\Scripts\pip install -r node_modules\vedee\core\pipeline\requirements.txt
+   ```
+
+   Workspace có `.gitattributes` để mọi máy lấy file với xuống dòng LF: lock so dấu vân tay theo từng byte, nên
+   một bản checkout CRLF (Windows với `core.autocrlf=true`) sẽ trông như đã sửa. Workspace tạo bằng bản Vedee cũ
+   hơn thì chép `.gitattributes` từ `node_modules/vedee/core/workspace/template/gitattributes`.
+
 3. Tạo kênh từ kênh mẫu, rồi sửa `channels/<id>/channel.json` (tên, người xem, giọng văn, màu):
 
    ```bash
