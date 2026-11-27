@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkDirection, checkSilhouette, checkStoryboard, checkSvg, classifyReview, cleanSvg, figuresIn, loadCatalog } from "../pipeline/phases.mjs";
+import { checkDirection, checkSilhouette, checkStoryboard, checkSvg, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -240,6 +240,31 @@ describe("the director's verdict on a video", () => {
       assert.equal(r.returned.length, 0);
       assert.equal(r.open.length, 1);
       assert.equal(r.inCode.length, 1);
+    }
+  });
+});
+
+describe("the narrator", () => {
+  const channel = JSON.parse(fs.readFileSync(path.join(ROOT, "channels/vedee/channel.json"), "utf8"));
+  const voiceProblems = (voice) => checkDirection({ ...fixtureDirection, backdrops: [], voice }, catalog, [], script, channel).filter((p) => p.startsWith("voice"));
+  test("the channel's default is one of its voices", () => {
+    assert.ok(channel.voices.some((v) => v.name === channel.voice));
+  });
+  test("the director may pick any of the channel's voices, and nothing else", () => {
+    for (const v of channel.voices) assert.deepEqual(voiceProblems(v.name), []);
+    assert.equal(voiceProblems("Mai Anh").length, 1);
+    assert.equal(voiceProblems("").length, 1);
+  });
+  test("a project narrates in the director's choice, else in the channel's default", () => {
+    const dir = fs.mkdtempSync(path.join(ROOT, ".vedee", "voice-test-"));
+    try {
+      assert.equal(projectVoice(dir, channel), channel.voice);
+      fs.writeFileSync(path.join(dir, "5-direction.json"), JSON.stringify({ voice: "Thiện Minh" }));
+      assert.equal(projectVoice(dir, channel), "Thiện Minh");
+      fs.writeFileSync(path.join(dir, "5-direction.json"), JSON.stringify({ voice: "Mai Anh" }));
+      assert.equal(projectVoice(dir, channel), channel.voice);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 });

@@ -22,6 +22,7 @@ import {
   loadCatalog,
   loadLaws,
   PHASE_FN,
+  projectVoice,
   rasterArt,
   readDirection,
   readVerification,
@@ -188,7 +189,8 @@ const inputsOf = (id, phase) => {
     case "sound":
       return { ...f("5-direction.json") };
     case "voice":
-      return { ...f("4-script.json"), "channel.voice": shaOf([channel.voice, channel.speech.pauses, channel.pronunciations]) };
+      // The narrator, not the whole direction: a new palette must not cost a new reading.
+      return { ...f("4-script.json"), "channel.voice": shaOf([projectVoice(dir, channel), channel.speech.pauses, channel.pronunciations]) };
     case "render":
       return {
         ...f("4-script.json"),
@@ -200,7 +202,9 @@ const inputsOf = (id, phase) => {
         "media/paper": dirHash(path.join(dir, "media"), [".png"]),
         "art": dirHash(path.join(dir, "art"), [".svg", ".png", ".jpg", ".jpeg", ".webp"]),
         "project code": shaOf([shaFile(path.join(dir, "index.tsx")), dirHash(path.join(dir, "art"), [".tsx", ".ts"]), dirHash(path.join(dir, "scenes"), [".tsx", ".ts"])]),
-        "channel.json": shaOf(channel),
+        // The list of narrators to choose from does not touch the picture or the mix; the chosen voice reaches the
+        // render through timeline.json and media/audio.
+        "channel.json": shaOf({ ...channel, voices: undefined }),
         "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(path.join(ROOT, "channels", project.channel, "audio", d), [".wav", ".mp3"]))),
         core: CORE_VERSION,
       };

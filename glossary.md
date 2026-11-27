@@ -177,7 +177,7 @@ Một video có 3 audio track:
 
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
-| **VO** (voice-over), narration | giọng đọc | Sinh bằng VieNeu TTS, giọng lấy từ kênh. |
+| **VO** (voice-over), narration | giọng đọc | Sinh bằng VieNeu TTS. Kênh đưa danh sách giọng (mỗi miền một giọng), Đạo diễn chọn một giọng cho từng video. |
 | **Music bed**, BGM | nhạc nền | Vòng lặp chạy suốt video. `channels/<id>/audio/music/bed.wav`. |
 | **Sound effects** (`sfx`) | tiếng động | `pop`, `tick`, `whoosh`, `stamp`, `ding`. Phần lớn tự động theo cue và đổi chương. |
 

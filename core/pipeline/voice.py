@@ -178,9 +178,12 @@ def main():
     force = "--force" in sys.argv
     read = lambda p: json.loads(p.read_text(encoding="utf-8"))
     script = read(proj / "4-script.json")
-    # Voice, pauses and the shared pronunciation dictionary belong to the channel.
+    # Pauses and the shared pronunciation dictionary belong to the channel. The narrator is the art director's
+    # choice among the channel's voices, else the channel's default (as projectVoice in phases.mjs).
     channel = read(ROOT / "channels" / read(proj / "project.json")["channel"] / "channel.json")
-    voice = channel["voice"]
+    allowed = [v["name"] for v in channel.get("voices", [])] or [channel["voice"]]
+    direction = read(proj / "5-direction.json") if (proj / "5-direction.json").exists() else {}
+    voice = direction["voice"] if direction.get("voice") in allowed else channel["voice"]
     caps = channel["speech"]["pauses"]
     pron = script.get("pronunciations", []) + channel.get("pronunciations", [])
     out_dir = proj / "media" / "audio"

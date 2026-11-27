@@ -12,6 +12,7 @@
     "motion",
     "music",
     "sound",
+    "voice",
     "acceptance"
   ],
   "properties": {
@@ -158,6 +159,9 @@
       "type": "string"
     },
     "sound": {
+      "type": "string"
+    },
+    "voice": {
       "type": "string"
     },
     "backdrops": {

@@ -107,7 +107,8 @@ minh hoạ hiện dần hay không (chỉ minh hoạ SVG của Hoạ sĩ, không
 
 | Khoá ở kênh | Mỗi dự án tự quyết (`5-direction.json`) |
 |---|---|
-| Giọng đọc, ngôn ngữ, giọng văn | Bảng màu |
+| Danh sách giọng đọc được dùng (mỗi miền một giọng), ngôn ngữ, giọng văn | Giọng đọc của video này (giọng miền của câu chuyện) |
+| | Bảng màu |
 | Khổ hình, vùng an toàn | Chất liệu nền, phông cảnh, không khí |
 | Cấu trúc hook → các chương → CTA | Nét vẽ |
 | Phụ đề, khung chương | Chuyển cảnh, máy quay, vân, kiểu hiện tiêu đề, chất chuyển động |
