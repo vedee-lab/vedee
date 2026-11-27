@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { resolveChannel } from "../pipeline/channel.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-init-"));
@@ -52,7 +53,7 @@ test("init refuses a channel id that is not kebab-case, and --name without a val
 test("init without --channel names the template channel example, with English voice regions", () => {
   const ws = tmp();
   assert.ok(init(ws).ok);
-  const ch = read(path.join(ws, "channels/example/channel.json"));
+  const ch = resolveChannel(read(path.join(ws, "channels/example/channel.json")));
   assert.equal(ch.id, "example");
   assert.deepEqual(ch.voices.map((v) => v.region).sort(), ["central", "north", "south"]);
 });
@@ -61,8 +62,7 @@ test("a channel.json that breaks its schema stops a project command, naming the 
   const ws = tmp();
   assert.ok(init(ws).ok);
   const file = path.join(ws, "channels/example/channel.json");
-  const ch = read(file);
-  ch.voices[0].region = "Nam"; // the Vietnamese value used before 0.2.17
+  const ch = { ...read(file), voices: [{ name: "Thái Sơn", region: "Nam", note: "" }] }; // the Vietnamese value used before 0.2.17
   fs.writeFileSync(file, JSON.stringify(ch));
   const vedee = (...args) => spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, encoding: "utf8", env: { ...process.env, VEDEE_WORKSPACE: ws } });
   assert.equal(vedee("new", "cà phê muối").status, 0);

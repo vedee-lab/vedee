@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from channel_settings import read_channel
 
 # The workspace holding channels/ and projects/: VEDEE_WORKSPACE when the vedee command sets it, otherwise the
 # folder Vedee is installed in (core/pipeline/paths.mjs explains the two roots).
@@ -183,7 +184,7 @@ def main():
     script = read(proj / "4-script.json")
     # Pauses and the shared pronunciation dictionary belong to the channel. The narrator is the art director's
     # choice among the channel's voices, else the channel's default (as projectVoice in phases.mjs).
-    channel = read(WORKSPACE / "channels" / read(proj / "project.json")["channel"] / "channel.json")
+    channel = read_channel(WORKSPACE / "channels" / read(proj / "project.json")["channel"])
     allowed = [v["name"] for v in channel.get("voices", [])] or [channel["voice"]]
     direction = read(proj / "5-direction.json") if (proj / "5-direction.json").exists() else {}
     voice = direction["voice"] if direction.get("voice") in allowed else channel["voice"]

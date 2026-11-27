@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
+import { resolveChannel } from "../pipeline/channel.mjs";
 import { loadLaws } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -15,7 +16,7 @@ const schema = (name) => read(path.join(ROOT, "core/schemas", `${name}.schema.js
 
 test("the template channel is valid", () => {
   const ajv = new Ajv({ allErrors: true });
-  assert.ok(ajv.validate(schema("channel"), read(path.join(TEMPLATE, "channels/example/channel.json"))), JSON.stringify(ajv.errors));
+  assert.ok(ajv.validate(schema("channel"), resolveChannel(read(path.join(TEMPLATE, "channels/example/channel.json")))), JSON.stringify(ajv.errors));
   assert.ok(ajv.validate(schema("laws"), read(path.join(TEMPLATE, "channels/example/laws.json"))), JSON.stringify(ajv.errors));
 });
 

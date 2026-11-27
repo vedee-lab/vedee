@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from channel_settings import read_channel
 
 # The workspace holding channels/ and projects/: VEDEE_WORKSPACE when the vedee command sets it, otherwise the
 # folder Vedee is installed in (core/pipeline/paths.mjs explains the two roots).
@@ -323,7 +324,7 @@ def main():
         write_kit(proj / "media" / "kit", score_bed(score), shaped_sfx(spec))
         return
     channel_dir = WORKSPACE / "channels" / sys.argv[1]
-    cfg = json.loads((channel_dir / "channel.json").read_text(encoding="utf-8")).get("audio", {}).get("music", {})
+    cfg = read_channel(channel_dir).get("audio", {}).get("music", {})
     write_kit(channel_dir / "audio", music_bed(cfg.get("tempo", 92), cfg.get("transpose", 0)), sfx())
 
 

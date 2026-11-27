@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { detectImageTool, generateImage } from "./imagegen.mjs";
 import { ask } from "./llm.mjs";
+import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
@@ -1046,7 +1047,7 @@ export function directionLedger(workspace, channelId, exceptId) {
   const ids = fs.readdirSync(base).filter((id) => id !== exceptId && fs.existsSync(path.join(base, id, "project.json")) && read(path.join(base, id, "project.json")).channel === channelId);
   // Projects made without a direction all wear the channel's default look, so that look is taken too.
   const usesDefault = ids.filter((id) => !fs.existsSync(path.join(base, id, DIRECTION_FILE)));
-  const channel = read(channelPath(workspace, channelId, "channel.json"));
+  const channel = readChannel(workspace, channelId);
   const house = usesDefault.length
     ? [{ project: `channel default look (${usesDefault.join(", ")})`, concept: "The channel's default look.", palette: channel.theme.colors, background: "faint wavy lines on cream paper", artStyle: channel.editorial.artStyle, motion: { sceneTransition: channel.vfx.transition.scene, chapterTransition: channel.vfx.transition.chapter, camera: channel.vfx.motion, grain: channel.vfx.grain }, music: "plucked zither melody in a major pentatonic at 92 bpm over a warm pad, woodblock" }]
     : [];
