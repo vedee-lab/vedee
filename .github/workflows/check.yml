@@ -124,6 +124,9 @@ jobs:
           python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
           npm ci --no-audit --no-fund
       - if: steps.changed.outputs.needed == 'true'
+        # The runner has 2 CPU threads; remotion.config.ts asks for 4 (see VEDEE_CONCURRENCY in core/cli/vedee.mjs).
+        env:
+          VEDEE_CONCURRENCY: "2"
         run: npm run test:e2e
       - if: steps.changed.outputs.needed != 'true'
         run: echo "No change to the command, the pipeline, the template or the dependencies, so test:e2e is not needed."
