@@ -9,8 +9,8 @@
         "storyboard",
         "art"
       ],
-      "check": "vietnam-shape",
-      "origin": "2026-11-26, video phở: hình nền Việt Nam ở cảnh kết thiếu hai quần đảo. Bổ sung cùng ngày: có mặt nhưng bị hình khác che cũng là vi phạm. Ngày 2026-11-27, theo duyệt của chủ kênh: thành luật nền của core, mọi kênh đều có và không bỏ được."
+      "check": "vietnam-shape, core-map",
+      "origin": "2026-11-26, video phở: hình nền Việt Nam ở cảnh kết thiếu hai quần đảo. Bổ sung cùng ngày: có mặt nhưng bị hình khác che cũng là vi phạm. Ngày 2026-11-27, theo duyệt của chủ kênh: thành luật nền của core, mọi kênh đều có và không bỏ được. Cùng ngày, khi duyệt PR #21: kênh, dự án hay hình minh hoạ đăng ký trùng tên cảnh `map` hoặc hình `vietnam` sẽ thay mất bản đồ của core, nên renderer từ chối và vedee check báo lỗi (core-map)."
     },
     {
       "id": "L-002",

@@ -27,7 +27,8 @@ and what keeps any video readable and true) and a channel cannot drop or replace
 Any picture of the whole of Vietnam includes the Hoàng Sa and Trường Sa archipelagos. The country's shape is
 drawn only through `VietnamShape` in `core/renderer/vietnam/VietnamMap.tsx`; do not export or draw the bare land
 outline, and do not let an illustrator agent draw a map (L-002). The map belongs to core so that every channel has
-it and none can draw the country another way.
+it and none can draw the country another way: the names `map` (scene) and `vietnam` (art) are reserved for it
+(`core/renderer/vietnam/owned.json`, check `core-map`).
 
 ## Who checks what
 
