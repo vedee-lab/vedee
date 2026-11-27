@@ -4,7 +4,8 @@ Vedee là một pipeline 12 pha với 3 cổng duyệt, nơi 8 vai tác nhân l�
 dựng ra video 10 lớp có cấu trúc chung của kênh và diện mạo riêng của từng đề tài.
 
 Tài liệu này là bản chuẩn về cấu trúc. Chi tiết vận hành ở `README.md`, từ vựng ở `glossary.md`,
-quy tắc làm việc cho các phiên sau ở `CLAUDE.md`.
+quy tắc làm việc cho các phiên sau ở `CLAUDE.md`. Một thư mục dự án đi qua từng file, theo từng pha, ở
+[docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md).
 
 ## Các con số
 
