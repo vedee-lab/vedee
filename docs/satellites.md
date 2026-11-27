@@ -54,9 +54,9 @@ Rút ra từ đề xuất của Muse:
 | # | Giai đoạn | Trạng thái | Phát hành |
 |---|---|---|---|
 | 0 | Quyết định kiến trúc, tài liệu này, `blueprint.md` | xong | không tag (chỉ tài liệu) |
-| 1 | `vedee doctor`, `vedee next` (chỉ đọc) | xong | không tag; vào tag kế tiếp |
-| 2 | `vedee submit` cho ảnh raster, hồ sơ nguồn gốc, chờ vệ tinh | tiếp theo | **tag**: workspace phải biết lệnh và khai báo mới |
-| 3 | Hướng dẫn cho vệ tinh, chạy thử với Muse | sau 2 | không tag |
+| 1 | `vedee doctor`, `vedee next` (chỉ đọc) | xong | vào `v0.2.21` |
+| 2 | `vedee submit` cho ảnh raster, hồ sơ nguồn gốc, chờ vệ tinh | xong (core 0.2.21) | **tag `v0.2.21`**: lệnh và khai báo mới |
+| 3 | Hướng dẫn cho vệ tinh, chạy thử với Muse | tiếp theo | không tag |
 | 4 | Ảnh khoá phong cách cho raster | sau 3 | gộp vào mốc |
 | 5 | `next`/`submit` cho các pha chữ, khoá provider theo dự án | sau 3, từng pha một | tag mỗi pha |
 | 6 | Đo đạc và so sánh provider | chạy song song từ 3 | không tag |
@@ -85,82 +85,84 @@ Mục tiêu: agent nào cũng đọc được máy này có gì và dự án đa
   - `state` là một trong `pending`, `failed`, `out-of-date`, `awaiting-approval`, `approved-but-out-of-date`,
     `edited-after-approval`.
   - `who` là `owner` ở cổng duyệt, còn lại là `vedee`.
-  - `satellite` là `planned` hoặc `never`.
+  - `satellite` là `raster` (pha `art`: vệ tinh nộp được ảnh raster từ giai đoạn 2), `planned` hoặc `never`.
 - Test: `core/tests/satellites.test.mjs`.
 
-### Giai đoạn 2: nộp ảnh raster từ vệ tinh
+### Giai đoạn 2: nộp ảnh raster từ vệ tinh (xong, core 0.2.21)
 
 Mục tiêu: một vệ tinh không có dòng lệnh (Muse, ChatGPT, Gemini trong chat) vẽ được các minh hoạ `raster`, và
-Vedee kiểm tra, đóng băng, truy vết như ảnh do `agy` vẽ.
+Vedee kiểm tra, đóng băng, truy vết như ảnh do một công cụ dòng lệnh vẽ.
 
-**Phiếu yêu cầu ảnh.** `vedee next` ở pha `art` thêm `requests`: mỗi minh hoạ `raster` chưa hiện hành có một
-phiếu.
-
-```json
-{
-  "item": "art/salt-coffee-cup",
-  "kind": "subject",
-  "aspect": "square",
-  "prompt": "…",
-  "style": { "artStyle": "…", "palette": { "paper": "…", "paperDark": "…", "tan": "…", "red": "…", "ink": "…" } },
-  "forbidden": ["text", "watermark", "map", "country-outline", "real-face"],
-  "references": [],
-  "fingerprint": "a1b2c3d4e5f6",
-  "submit": "vedee submit <project> art/salt-coffee-cup <file> --provider <name> --model <name>"
-}
-```
-
-- `prompt` dựng bằng đúng hàm mà pha `art` dùng cho công cụ dòng lệnh. Tách nó thành `rasterPrompt()` trong
-  `phases.mjs`, để hai đường không bao giờ lệch nhau.
-- `forbidden` sinh từ các luật áp cho pha `art`, không viết tay.
-- `kind` lúc này chỉ có `subject`; `style-key` (giai đoạn 4) và `backdrop` (giai đoạn 7) thêm sau.
-- Schema: `core/schemas/image-request.schema.json`, có `version: 1`.
-
-**`vedee submit <project> art/<name> <file> --provider <p> --model <m> [--snapshot <id>] [--prompt-file <f>]`**
-
-1. Từ chối khi tên không có trong `6-art-brief.json` với `medium: "raster"`, hoặc khi phiếu đã có hình hiện hành
-   (muốn vẽ lại thì đạo diễn trả lại, hoặc `vedee redo`).
-2. Kiểm tra máy, tất định, chỉ dùng ffmpeg/ffprobe vốn đã cần (không thêm phụ thuộc):
-   - định dạng PNG, JPEG hoặc WebP theo nội dung thật (`formatOf` có sẵn);
-   - cạnh ngắn ít nhất 1024 px;
-   - tỉ lệ khung đúng `aspect`, sai lệch tối đa 2%;
-   - viền ảnh (dải 4% quanh mép, thu nhỏ còn 64×64) lệch màu `paper` tối đa ΔE 8;
-   - ảnh không trống (độ lệch chuẩn độ sáng vùng giữa trên ngưỡng).
-
-   Mỗi kiểm tra có ca phải qua và ca phải hỏng trong `checks.test.mjs`.
-3. Qua thì chép vào `art/<name>.<đuôi thật>`, ghi `lock.art[name]` bằng đúng dấu vân tay mà pha `art` tính, và
-   ghi hồ sơ nguồn gốc. Lần chạy `vedee run` sau, pha `art` thấy hình đã hiện hành nên không vẽ lại (`isCurrent`
-   có sẵn).
-4. Hỏng thì không ghi gì vào dự án, và in danh sách lỗi cụ thể để vệ tinh tự sửa rồi nộp lại.
-
-**Hồ sơ nguồn gốc.** `art/manifest.json` thêm khoá `provenance`, giữ nguyên `style` và `art`, để file khoá và
-code cũ đọc như trước:
-
-```json
-{ "style": "…", "art": { "salt-coffee-cup": "a1b2c3d4e5f6" },
-  "provenance": { "salt-coffee-cup": { "provider": "muse", "model": "muse-image", "snapshotId": "…", "promptHash": "…", "references": [], "submittedAt": "2026-12-01T09:00:00Z" } } }
-```
-
-Công cụ dòng lệnh (`agy`) cũng ghi `provenance`, với `provider` là tên công cụ trong `vedee.tools.json`. Dấu vân
-tay của hình **không** chứa provider, để đổi provider không làm vẽ lại video đã khoá.
-
-**Chờ vệ tinh.** `vedee.tools.json` nhận thêm một kiểu mục, tương thích ngược với mục dòng lệnh hiện có:
+**Khai báo vệ tinh** trong `vedee.tools.json` của workspace. Đây là kiểu mục mới; các mục dòng lệnh cũ chạy y nguyên:
 
 ```json
 { "image": [ { "name": "muse", "satellite": true, "waitMinutes": 30 } ] }
 ```
 
-- Khi mục đầu tiên dùng được là vệ tinh, và còn hình `raster` chưa nộp, pha `art` vẫn vẽ hết hình vector, rồi
-  dừng ở trạng thái `waiting` (không phải `failed`). `vedee run` kết thúc bình thường, `vedee next` liệt kê phiếu.
-- Quá `waitMinutes` kể từ lần đầu ghi phiếu (ghi trong `work/`), pha `art` vẽ phần còn thiếu bằng vector và đi
+Mục đầu tiên dùng được trong danh sách quyết định chế độ: mục dòng lệnh thì Vedee tự gọi (đẩy), mục vệ tinh thì
+Vedee chờ vệ tinh nộp ảnh (kéo). Mục vệ tinh không cần lệnh `detect`: khai báo nó là lời hứa sẽ có người vẽ.
+
+**Vòng làm việc của vệ tinh:**
+
+1. `vedee run <project>`: pha `art` vẽ mọi hình vector, ghi lại thời điểm hỏi từng hình raster vào
+   `work/image-requests.json`, rồi dừng ở trạng thái `waiting` (`…` trong `vedee status`). Đây không phải lỗi;
+   `vedee run` kết thúc bình thường.
+2. `vedee next <project> --json`: ở pha `art` có `requests`, mỗi hình raster chưa hiện hành một phiếu, theo
+   `core/schemas/image-request.schema.json`. Một phiếu gồm:
+   - `prompt`, dựng bằng đúng hàm `rasterPrompt()` mà đường đẩy dùng, nên hai đường không bao giờ lệch nhau;
+   - `style` (`artStyle`, `palette`, `concept`) và `paper`;
+   - `minSide` (1024) và `formats` (`png`, `jpg`);
+   - `forbidden` (danh sách cố định trong core: chữ, watermark, mặt người thật, bản đồ, đường biên quốc gia),
+     kèm `laws`: các luật áp cho pha `art`, nguyên văn;
+   - `fingerprint`, `askedAt`, `waitUntil`; `directorNote` khi đạo diễn trả lại;
+   - `submit`: lệnh nộp đã điền sẵn.
+3. Vệ tinh vẽ theo cách của nó, rồi nộp:
+   `vedee submit <project> art/<name> <file> --provider <name> --model <name> [--snapshot <id>] [--prompt-file <file>]`.
+4. `vedee run <project>` lần nữa: hình đã hiện hành nên không bị vẽ lại, pha `art` xong, đạo diễn nghiệm thu bảng
+   minh hoạ như mọi khi.
+
+**Kiểm tra máy** (`core/pipeline/raster.mjs`), áp cho cả ảnh nộp lẫn ảnh từ công cụ dòng lệnh:
+
+- định dạng PNG hoặc JPEG, xét theo nội dung file chứ không theo tên. WebP không được nhận, vì bản ffmpeg kèm
+  Remotion không đọc được nó;
+- cạnh ngắn ít nhất 1024 px;
+- vuông, sai lệch tối đa 2%;
+- dải viền (3/64 mỗi cạnh) có màu trung bình lệch màu `paper` tối đa ΔE 8 (CIE76);
+- ảnh không trống: phần giữa không được vừa phẳng vừa cùng màu giấy. Chủ thể một màu phẳng vẫn được nhận.
+
+Ảnh được đọc bằng ffmpeg và ffprobe kèm Remotion, không dùng bản cài trên máy, nên cùng một file cho cùng một kết
+quả trên mọi máy, và không cần thêm phụ thuộc mới. Ảnh hỏng thì `submit` không ghi gì vào dự án và in lỗi cụ thể để
+vệ tinh tự sửa. Ảnh hỏng từ công cụ dòng lệnh thì bị xoá, và hình đó được vẽ bằng vector.
+
+**Nộp thành công:**
+
+- ảnh được chép vào `art/<name>.png` hoặc `.jpg`, xoá các bản cũ cùng tên kể cả `.svg`;
+- `project.lock.json` ghi `art[name]` bằng đúng dấu vân tay mà pha `art` tính (`artFingerprint`);
+- `art/manifest.json` thêm `provenance[name]`: `provider`, `model`, `snapshotId`, `promptHash`, `references`, `at`.
+  Pha `art` giữ hồ sơ này chừng nào hình còn hiện hành;
+- `work/submit.json` ghi lại lần nộp.
+
+Dấu vân tay không chứa provider, nên đổi provider không làm vẽ lại video đã khoá. Cách tính dấu vân tay giữ nguyên
+như trước bản này, nên video đã khoá ở các workspace không bị coi là phải vẽ lại.
+
+**Quy tắc giữ hệ thống không vỡ:**
+
+- Hình đã hiện hành thì không nộp đè được. Muốn thay thì phải có ghi chú của đạo diễn, hoặc đổi mô tả.
+- Ảnh nộp sau khi pha `art` đã xong mở lại **riêng** pha `art`, để đạo diễn xem ảnh trước khi nó vào video. Giọng
+  đọc và âm thanh không bị làm lại. Render và cổng video tự nhận ra thư mục `art` đã đổi, như mọi thay đổi khác.
+- Đạo diễn trả lại một hình raster thì phiếu mới mang `directorNote`. Mỗi hình bị trả lại tối đa hai lần; sau đó
+  hình đang có được nhận, như mọi hạng mục khác.
+- Quá `waitMinutes` (mặc định 30) kể từ lần hỏi đầu mà vệ tinh chưa nộp, pha `art` vẽ hình đó bằng vector và đi
   tiếp. Không có gì treo, `plan tick` vẫn chạy được không người trông.
-- `vedee status` có thêm ký hiệu cho `waiting`; `vedee doctor` báo vệ tinh đã khai báo.
+- `vedee doctor` báo vệ tinh đã khai báo; `vedee tools test` từ chối thử một vệ tinh, vì không có lệnh nào để chạy.
 
-**Phát hành:** nâng `core/VERSION` (lệnh và khai báo mới, renderer không đổi nên `picture` giữ nguyên), tag.
-Ở vedee-studio: chuyển tag, `vedee check` mọi dự án.
+**Test:** `core/tests/satellites.test.mjs` (phiếu đúng schema; nộp hỏng không ghi gì; nộp tốt có hồ sơ; chờ rồi
+xong; quá hạn thì vẽ vector; nộp muộn mở lại riêng pha `art`; công cụ dòng lệnh qua cùng kiểm tra) và
+`core/tests/checks.test.mjs` (`raster-image`: ca phải qua, ca phải hỏng, file PNG và JPEG thật, mọi bộ lọc PNG).
 
-**Xong khi:** e2e có một "vệ tinh giả" (script nộp một ảnh mẫu) đi trọn một dự án trên fixtures; ảnh hỏng bị từ
-chối với lỗi cụ thể; hết `waitMinutes` thì vẽ vector.
+**Phát hành:** core 0.2.21, tag `v0.2.21`. Renderer không đổi, nên `picture` giữ 0.2.16 và video đã duyệt vẫn hiện
+hành. Ở workspace: chuyển tag, `npm install`, `vedee check` mọi dự án; khai báo vệ tinh trong `vedee.tools.json`
+khi muốn dùng.
 
 ### Giai đoạn 3: hướng dẫn cho vệ tinh, chạy thử với Muse
 

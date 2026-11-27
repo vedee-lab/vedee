@@ -1,0 +1,40 @@
+{
+  "$id": "image-request",
+  "title": "A raster illustration a satellite may paint: one item of `vedee next --json` (docs/satellites.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "item", "name", "kind", "aspect", "prompt", "style", "paper", "minSide", "formats", "forbidden", "laws", "references", "fingerprint", "askedAt", "waitUntil", "submit"],
+  "properties": {
+    "version": { "const": 1 },
+    "project": { "type": "string" },
+    "item": { "type": "string", "pattern": "^art/[a-z0-9]+(-[a-z0-9]+)*$" },
+    "name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "kind": { "enum": ["subject"] },
+    "aspect": { "enum": ["square"] },
+    "prompt": { "type": "string", "minLength": 1 },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artStyle", "palette", "concept"],
+      "properties": {
+        "artStyle": { "type": "string" },
+        "palette": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
+        "concept": { "type": ["string", "null"] }
+      }
+    },
+    "paper": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "minSide": { "type": "integer", "minimum": 1 },
+    "formats": { "type": "array", "items": { "enum": ["png", "jpg"] } },
+    "forbidden": { "type": "array", "items": { "type": "string" } },
+    "laws": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["id", "rule"], "properties": { "id": { "type": "string" }, "rule": { "type": "string" } } }
+    },
+    "references": { "type": "array", "items": { "type": "string" } },
+    "fingerprint": { "type": "string" },
+    "askedAt": { "type": ["string", "null"] },
+    "waitUntil": { "type": ["string", "null"] },
+    "directorNote": { "type": "string" },
+    "submit": { "type": "string" }
+  }
+}

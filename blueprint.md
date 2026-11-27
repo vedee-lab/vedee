@@ -126,7 +126,8 @@ Vedee đứng ở giữa; các nền tảng AI (Claude, ChatGPT, Gemini, Grok, A
 cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, ba cổng duyệt. Vệ tinh tự quyết
 làm thế nào. Vedee tự gọi vệ tinh có dòng lệnh hoặc API (đẩy); vệ tinh trong chat hỏi Vedee việc kế tiếp (kéo).
 `vedee doctor` cho biết máy có gì, thiếu gì và Vedee làm gì thay; `vedee next` cho phiếu giao việc kế tiếp dưới
-dạng dữ liệu (`core/pipeline/satellites.mjs`). Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ giao cho
+dạng dữ liệu (`core/pipeline/satellites.mjs`); vệ tinh nộp ảnh raster bằng `vedee submit`, qua cùng kiểm tra máy
+như ảnh Vedee tự gọi công cụ vẽ (`core/pipeline/raster.mjs`). Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ giao cho
 vệ tinh. Quyết định và kế hoạch theo giai đoạn: [docs/satellites.md](docs/satellites.md).
 
 ## Luật và tái lập
@@ -146,6 +147,6 @@ vệ tinh. Quyết định và kế hoạch theo giai đoạn: [docs/satellites.
 - Chưa hỗ trợ khổ hình khác 9:16.
 - Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
   `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.
-- Vệ tinh chưa nộp được việc vào dự án (`vedee submit`); `vedee next` mới chỉ chỉ đường. Xem
-  [docs/satellites.md](docs/satellites.md), giai đoạn 2 trở đi.
+- Vệ tinh mới nộp được ảnh raster (`vedee submit`); các pha chữ vẫn chỉ do Claude làm. Xem
+  [docs/satellites.md](docs/satellites.md), giai đoạn 3 trở đi.
 - Chưa đóng gói để chạy theo lịch trên máy chủ.

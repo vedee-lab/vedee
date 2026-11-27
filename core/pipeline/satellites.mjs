@@ -65,7 +65,8 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
       return null;
     }
   })();
-  const image = probe.image !== undefined ? probe.image : detectImageTool(workspace)?.name ?? null;
+  const imageTool = probe.image !== undefined ? (probe.image ? { name: probe.image } : null) : detectImageTool(workspace);
+  const image = imageTool?.name ?? null;
   const configuredImage = loadImageTools(workspace).map((t) => t.name);
   const python = probe.python !== undefined ? probe.python : pythonCandidates(workspace, coreRoot).find((c) => fs.existsSync(c)) ?? null;
   const vieneu = probe.vieneu ?? (python ? runs(python, ["-c", "import vieneu"], 60000) : false);
@@ -92,7 +93,7 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
     {
       key: "image-tool",
       ok: Boolean(image),
-      found: image ? `công cụ ảnh: ${image}` : `không có công cụ ảnh nào chạy được${configuredImage.length ? ` (đã khai báo: ${configuredImage.join(", ")})` : " (vedee.tools.json chưa khai báo)"}`,
+      found: image ? (imageTool.satellite ? `vệ tinh vẽ ảnh: ${image} (kéo: vedee next, vedee submit; chờ tối đa ${imageTool.waitMinutes ?? 30} phút)` : `công cụ ảnh: ${image}`) : `không có công cụ ảnh nào chạy được${configuredImage.length ? ` (đã khai báo: ${configuredImage.join(", ")})` : " (vedee.tools.json chưa khai báo)"}`,
       neededBy: phasesNeeding("image-tool"),
       fix: "Khai báo một công cụ tạo ảnh có dòng lệnh trong vedee.tools.json (README > Raster images), rồi chạy `vedee tools test`.",
       fallback: 'Minh hoạ "raster" được vẽ bằng vector; video vẫn làm được.',

@@ -8,7 +8,9 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import Ajv from "ajv";
 import { PHASE_INFO, probeEnvironment } from "../pipeline/satellites.mjs";
+import { subjectOn } from "./make-png.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -115,4 +117,123 @@ test("next says when nothing is left", () => {
   const n = JSON.parse(vedee("next", id, "--json").out);
   assert.equal(n.finished, true);
   assert.deepEqual(n.items, []);
+});
+
+// ------------------------------------------------------------------ stage 2: raster pictures from a satellite
+
+const schemaOf = (name) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas", `${name}.schema.json`), "utf8"));
+const PAPER = "#F2EEE4"; // the template channel's page colour
+
+/** A project at the art phase, with a satellite declared and one raster illustration in its art brief. */
+const atArt = ({ waitMinutes = 30, name = "old-street" } = {}) => {
+  const w = workspace();
+  fs.writeFileSync(path.join(w.ws, "vedee.tools.json"), JSON.stringify({ image: [{ name: "muse", satellite: true, waitMinutes }] }));
+  const dir = path.join(w.ws, "projects", w.id);
+  write(path.join(dir, "6-art-brief.json"), { art: [{ name, description: "A street of old tube houses in morning mist, watercolour.", medium: "raster" }] });
+  w.setPhases({ brief: "done", angle: "done", research: "done", verify: "done", script: "done", direction: "skipped", storyboard: "done" });
+  const picture = (file, opts) => subjectOn(path.join(w.ws, file), PAPER, opts);
+  return { ...w, dir, name, picture };
+};
+
+test("next lists what a satellite should paint, as requests that follow their schema", () => {
+  const { vedee, id, name } = atArt();
+  const n = JSON.parse(vedee("next", id, "--json").out);
+  const art = n.items.find((i) => i.phase === "art");
+  assert.equal(art.satellite, "raster");
+  assert.equal(art.requests.length, 1);
+  const [r] = art.requests;
+  const ajv = new Ajv({ allErrors: true });
+  assert.ok(ajv.validate(schemaOf("image-request"), r), JSON.stringify(ajv.errors));
+  assert.equal(r.item, `art/${name}`);
+  assert.equal(r.paper, PAPER);
+  assert.match(r.prompt, /No map and no outline of a country/);
+  assert.ok(r.laws.some((l) => l.id === "L-002"));
+  assert.match(r.submit, new RegExp(`^vedee submit ${id} art/${name} `));
+});
+
+test("submit refuses a picture that fails the checks, and writes nothing", () => {
+  const { vedee, id, dir, name, picture } = atArt();
+  const wrongPage = subjectOn(path.join(dir, "..", "wrong.png"), "#202020");
+  const r = vedee("submit", id, `art/${name}`, wrongPage, "--provider", "muse", "--model", "muse-image");
+  assert.ok(!r.ok);
+  assert.match(r.err, /page colour/);
+  const small = vedee("submit", id, `art/${name}`, picture("small.png", { width: 512, height: 512 }), "--provider", "muse", "--model", "muse-image");
+  assert.match(small.err, /too small/);
+  assert.deepEqual(fs.readdirSync(path.join(dir, "art")), []);
+  // Who painted it must be said, and only raster items of the art brief are taken.
+  assert.ok(!vedee("submit", id, `art/${name}`, picture("a.png")).ok);
+  assert.match(vedee("submit", id, "art/not-asked", picture("b.png"), "--provider", "muse", "--model", "m").err, /no raster illustration/);
+});
+
+test("submit takes a good picture, fingerprints it and keeps who painted it; the same item twice is refused", () => {
+  const { vedee, id, dir, name, picture } = atArt();
+  const r = vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image", "--snapshot", "snap-1");
+  assert.ok(r.ok, r.err);
+  assert.ok(fs.existsSync(path.join(dir, "art", `${name}.png`)));
+  const lock = read(path.join(dir, "project.lock.json"));
+  const manifest = read(path.join(dir, "art", "manifest.json"));
+  assert.equal(lock.art[name], manifest.art[name]);
+  assert.deepEqual([manifest.provenance[name].provider, manifest.provenance[name].model, manifest.provenance[name].snapshotId], ["muse", "muse-image", "snap-1"]);
+  // Nothing left to paint, and a second picture for the same description is refused.
+  assert.equal(JSON.parse(vedee("next", id, "--json").out).items.find((i) => i.phase === "art").requests, undefined);
+  assert.match(vedee("submit", id, `art/${name}`, picture("again.png"), "--provider", "muse", "--model", "muse-image").err, /already painted/);
+});
+
+test("the art phase waits for the satellite instead of failing, and finishes once the picture is in", () => {
+  const { vedee, id, dir, name, picture } = atArt();
+  const first = vedee("art", id);
+  assert.ok(first.ok, first.err);
+  assert.equal(read(path.join(dir, "project.json")).phases.art.status, "waiting");
+  assert.match(vedee("status").out, /…/);
+  const art = JSON.parse(vedee("next", id, "--json").out).items.find((i) => i.phase === "art");
+  assert.equal(art.state, "waiting-for-satellite");
+  assert.equal(art.who, "satellite");
+  assert.ok(art.requests[0].askedAt && art.requests[0].waitUntil);
+  assert.ok(vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image").ok);
+  assert.ok(vedee("art", id).ok);
+  assert.equal(read(path.join(dir, "project.json")).phases.art.status, "done");
+  assert.equal(read(path.join(dir, "art", "manifest.json")).provenance[name].provider, "muse");
+});
+
+test("past waitMinutes the art phase draws what is missing as vector", () => {
+  // The fixture illustrator draws "test-box", so the fallback can run without Claude.
+  const { ws, id, dir } = atArt({ waitMinutes: 0, name: "test-box" });
+  const r = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), "art", id], { cwd: ROOT, env: { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM_FIXTURES: path.join(ROOT, "core/pipeline/test-fixtures") }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /handed in nothing within 0 minutes/);
+  assert.equal(read(path.join(dir, "project.json")).phases.art.status, "done");
+  assert.ok(fs.existsSync(path.join(dir, "art", "test-box.svg")));
+});
+
+test("a picture handed in after the art phase finished opens that phase again, and only it", () => {
+  const { vedee, id, dir, name, picture, setPhases } = atArt();
+  setPhases({ art: "done", sound: "done", voice: "done" });
+  assert.ok(vedee("submit", id, `art/${name}`, picture("late.png"), "--provider", "muse", "--model", "muse-image").ok);
+  const phases = read(path.join(dir, "project.json")).phases;
+  assert.equal(phases.art.status, "pending");
+  assert.equal(phases.voice.status, "done");
+  assert.equal(phases.sound.status, "done");
+});
+
+test("a picture from an image tool Vedee runs passes the same checks, and is traced to that tool", () => {
+  const fixtures = path.join(ROOT, "core/pipeline/test-fixtures");
+  for (const [page, painted] of [[PAPER, true], ["#202020", false]]) {
+    const { ws, id, dir } = atArt({ name: "test-box" });
+    const made = subjectOn(path.join(ws, "made.png"), page);
+    // A command line image tool that "paints" by copying a ready picture to {out}.
+    const copy = `require("fs").copyFileSync(${JSON.stringify(made)}, process.argv[1])`;
+    fs.writeFileSync(path.join(ws, "vedee.tools.json"), JSON.stringify({ image: [{ name: "fake-painter", detect: [process.execPath, "--version"], run: [process.execPath, "-e", copy, "{out}"] }] }));
+    const r = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), "art", id], { cwd: ROOT, env: { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM_FIXTURES: fixtures }, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    const manifest = read(path.join(dir, "art", "manifest.json"));
+    if (painted) {
+      assert.ok(fs.existsSync(path.join(dir, "art", "test-box.png")));
+      assert.equal(manifest.provenance["test-box"].provider, "fake-painter");
+    } else {
+      // Refused by the checks: drawn as vector instead, and nothing claims a painter.
+      assert.match(r.stdout, /page colour/);
+      assert.ok(fs.existsSync(path.join(dir, "art", "test-box.svg")) && !fs.existsSync(path.join(dir, "art", "test-box.png")));
+      assert.equal(manifest.provenance, undefined);
+    }
+  }
 });

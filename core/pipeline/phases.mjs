@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { detectImageTool, generateImage } from "./imagegen.mjs";
+import { checkRasterImage } from "./raster.mjs";
 import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
@@ -1271,6 +1272,86 @@ const artUsage = (dir) => {
   return usage;
 };
 
+// ------------------------------------------------------------------ raster illustrations (push and pull)
+//
+// The same style, fingerprint and prompt serve an image tool Vedee runs and a satellite that hands a picture in
+// with `vedee submit` (docs/satellites.md), so the two ways can never drift apart.
+
+/** The style brief this video's illustrations follow, its short hash, and the page colour. */
+export const artStyleOf = (dir, channel) => {
+  const d = readDirection(dir);
+  const style = d
+    ? `${d.artStyle}\nPalette: ${JSON.stringify(d.palette)} (ink for outlines; do not introduce colours far from these).\nConcept of the video: ${d.concept}`
+    : channel.editorial.artStyle;
+  return {
+    style,
+    styleHash: crypto.createHash("sha1").update(style).digest("hex").slice(0, 8),
+    paper: d ? d.palette.paper : channel.theme.colors.paper,
+    parts: { artStyle: d ? d.artStyle : channel.editorial.artStyle, palette: d ? d.palette : null, concept: d ? d.concept : null },
+  };
+};
+
+/** An illustration is current when it exists and was drawn from this description in this style. */
+export const artFingerprint = (styleHash, description) => crypto.createHash("sha1").update(`${styleHash}|${description}`).digest("hex").slice(0, 12);
+
+/** What a raster illustration must never show; told to every painter, whoever it is. */
+export const RASTER_FORBIDDEN = ["text", "lettering", "watermark", "real-face", "map", "country-outline"];
+
+export const rasterPrompt = (description, style, paper) =>
+  `${description}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${paper}. No text, no lettering, no watermark, no real person's face. No map and no outline of a country.`;
+
+const IMAGE_REQUESTS = path.join("work", "image-requests.json");
+/** When each raster illustration was first asked of a satellite, for which fingerprint, and any director's note. */
+export const readImageRequests = (dir) => (fs.existsSync(path.join(dir, IMAGE_REQUESTS)) ? read(path.join(dir, IMAGE_REQUESTS)) : {});
+
+/** The raster illustrations of the art brief, with what a painter needs to know about each. */
+export const rasterItems = (dir, channel) => {
+  const file = path.join(dir, "6-art-brief.json");
+  if (!fs.existsSync(file)) return [];
+  const { style, styleHash, paper } = artStyleOf(dir, channel);
+  return read(file)
+    .art.filter((a) => a.medium === "raster")
+    .map((a) => ({ name: a.name, description: a.description, fingerprint: artFingerprint(styleHash, a.description), style, paper }));
+};
+
+/**
+ * Work orders for the raster illustrations a satellite may paint now: those not yet current. Each is what
+ * `vedee next` shows and what `vedee submit` checks against (core/schemas/image-request.schema.json).
+ */
+export const rasterRequests = ({ workspace, dir, project, channel, artHashes, waitMinutes = null }) => {
+  const asked = readImageRequests(dir);
+  const { parts } = artStyleOf(dir, channel);
+  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule }));
+  const present = rasterArt(dir);
+  return rasterItems(dir, channel)
+    .filter((a) => !(a.name in present && artHashes[a.name] === a.fingerprint))
+    .map((a) => {
+      const was = asked[a.name]?.fingerprint === a.fingerprint ? asked[a.name] : null;
+      const note = was?.note ? `\n\nReturned by the director. Fix this: ${was.note}` : "";
+      return {
+        version: 1,
+        project: project.id,
+        item: `art/${a.name}`,
+        name: a.name,
+        kind: "subject",
+        aspect: "square",
+        prompt: rasterPrompt(a.description + note, a.style, a.paper),
+        style: parts,
+        paper: a.paper,
+        minSide: 1024,
+        formats: ["png", "jpg"],
+        forbidden: RASTER_FORBIDDEN,
+        laws,
+        references: [],
+        fingerprint: a.fingerprint,
+        askedAt: was?.askedAt ?? null,
+        waitUntil: was?.askedAt && waitMinutes != null ? new Date(Date.parse(was.askedAt) + waitMinutes * 60000).toISOString() : null,
+        ...(was?.note ? { directorNote: was.note } : {}),
+        submit: `vedee submit ${project.id} art/${a.name} <file> --provider <name> --model <name>`,
+      };
+    });
+};
+
 export async function art({ workspace, dir, channel, artHashes = {}, notes = {} }) {
   const d = readDirection(dir);
   const wanted = [...read(path.join(dir, "6-art-brief.json")).art];
@@ -1282,38 +1363,66 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
         description: `BACKDROP, not an object: scenery filling a tall frame, viewBox "0 0 1080 1920" (not the usual 400×400). ${b.description} It sits behind the main illustrations and behind text. Draw silhouettes and large quiet shapes in colours close to the background ${d.palette.paper} (use ${d.palette.paperDark} and tones between them and ${d.palette.tan}), with at most a few small accents of ${d.palette.red} or ${d.palette.ink} as points of light. Put the interest in the top third (y 0–640) and along the bottom edge (y 1700–1920); the band from y 1040 to 1720 is hidden behind captions, so leave it empty. No frame, no border, no background rectangle.`,
       });
   if (d) wanted.push({ name: BACKGROUND_TILE, description: `BACKGROUND PATTERN TILE, not an object. ${d.background.texture} It must tile seamlessly in both directions (what leaves one edge enters the opposite edge), fill the whole 400×400 box, and stay faint: draw it only with ${d.palette.paperDark} at low contrast, thin strokes, no fills darker than that.` });
-  const style = d
-    ? `${d.artStyle}\nPalette: ${JSON.stringify(d.palette)} (ink for outlines; do not introduce colours far from these).\nConcept of the video: ${d.concept}`
-    : channel.editorial.artStyle;
-  const styleHash = crypto.createHash("sha1").update(style).digest("hex").slice(0, 8);
+  const { style, styleHash, paper } = artStyleOf(dir, channel);
   const artSchema = read(corePath("schemas", "art.schema.json"));
   delete artSchema.$id;
   const artDir = path.join(dir, "art");
   fs.mkdirSync(artDir, { recursive: true });
-  // An illustration is current when it exists and was drawn from this description in this style.
-  const fingerprint = (a) => crypto.createHash("sha1").update(`${styleHash}|${a.description}`).digest("hex").slice(0, 12);
+  const fingerprint = (a) => artFingerprint(styleHash, a.description);
   const exists = (a) => fs.existsSync(path.join(artDir, `${a.name}.svg`)) || a.name in rasterArt(dir);
   // What the director returned is redrawn even though it exists.
   const isCurrent = (a) => exists(a) && artHashes[a.name] === fingerprint(a) && !(a.name in notes);
+  // Subjects marked "raster" go to an image tool when one is available; whatever it cannot do is drawn as vector.
+  // A command line tool is run here (push). A satellite paints them outside and hands them in with `vedee submit`
+  // (pull): the phase draws everything else, then waits for it, at most waitMinutes from the first request.
+  const tool = detectImageTool(workspace);
+  const asked = tool?.satellite ? readImageRequests(dir) : {};
+  if (tool?.satellite)
+    for (const a of wanted.filter((x) => x.medium === "raster" && notes[x.name])) {
+      // Like any item, a painting is returned at most twice; after that what stands is accepted.
+      if ((asked[a.name]?.returns ?? 0) >= 2) delete notes[a.name];
+      else {
+        asked[a.name] = { fingerprint: fingerprint(a), askedAt: new Date().toISOString(), note: notes[a.name], returns: (asked[a.name]?.returns ?? 0) + 1 };
+        delete artHashes[a.name];
+      }
+    }
   const usage = artUsage(dir);
   for (const a of wanted) {
     if (usage[a.name]) a.usedIn = [...new Set(usage[a.name])];
     if (notes[a.name]) a.directorNote = `Returned by the director. Fix this: ${notes[a.name]}`;
   }
 
-  // Subjects marked "raster" go to an image tool when one is installed; whatever it cannot do is drawn as vector.
-  const tool = detectImageTool(workspace);
+  const oldManifest = fs.existsSync(path.join(artDir, "manifest.json")) ? read(path.join(artDir, "manifest.json")) : {};
+  const provenance = { ...(oldManifest.provenance ?? {}) };
   const painted = [];
   const paintProblems = [];
-  if (tool) {
+  const waiting = [];
+  const rasterTodo = wanted.filter((x) => x.medium === "raster" && !isCurrent(x));
+  if (tool?.satellite) {
+    const now = Date.now();
+    for (const a of rasterTodo) {
+      if (asked[a.name]?.fingerprint !== fingerprint(a)) asked[a.name] = { fingerprint: fingerprint(a), askedAt: new Date(now).toISOString() };
+      if (now - Date.parse(asked[a.name].askedAt) < (tool.waitMinutes ?? 30) * 60000) waiting.push(a.name);
+      else paintProblems.push(`${a.name}: ${tool.name} handed in nothing within ${tool.waitMinutes ?? 30} minutes (falling back to a vector drawing)`);
+    }
+    // Only what is still asked for stays on the list.
+    for (const name of Object.keys(asked)) if (!rasterTodo.some((a) => a.name === name)) delete asked[name];
+    fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+    write(path.join(dir, IMAGE_REQUESTS), asked);
+  } else if (tool) {
     // One at a time: an image tool is an agent with its own rate limits, and each call takes about a minute.
-    for (const a of wanted.filter((x) => x.medium === "raster" && !isCurrent(x))) {
-      const prompt = `${a.description}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${d ? d.palette.paper : channel.theme.colors.paper}. No text, no lettering, no watermark, no real person's face. No map and no outline of a country.`;
-      const { error } = await generateImage(tool, prompt, path.join(artDir, a.name));
-      if (error) paintProblems.push(`${a.name}: ${error} (falling back to a vector drawing)`);
-      else {
+    for (const a of rasterTodo) {
+      const prompt = rasterPrompt(a.description, style, paper);
+      const { file, error } = await generateImage(tool, prompt, path.join(artDir, a.name));
+      // The same checks as a picture handed in by a satellite.
+      const bad = error ? [error] : checkRasterImage(a.name, file, { aspect: "square", paper });
+      if (bad.length) {
+        if (file) fs.rmSync(file, { force: true });
+        paintProblems.push(`${a.name}: ${bad.join("; ")} (falling back to a vector drawing)`);
+      } else {
         fs.rmSync(path.join(artDir, `${a.name}.svg`), { force: true });
         artHashes[a.name] = fingerprint(a);
+        provenance[a.name] = { provider: tool.name, model: null, promptHash: crypto.createHash("sha1").update(prompt).digest("hex").slice(0, 12), references: [], at: new Date().toISOString() };
         painted.push(a.name);
       }
     }
@@ -1372,7 +1481,8 @@ no XML declaration, comment or anything else before or after it.
     return { usage, problems: todo.length ? problems : [] };
   };
 
-  const todo = wanted.filter((a) => !isCurrent(a));
+  // What a satellite is still painting is not drawn as vector while it is awaited.
+  const todo = wanted.filter((a) => !isCurrent(a) && !waiting.includes(a.name));
   const batches = [];
   for (let i = 0; i < todo.length; i += ART_BATCH) batches.push(todo.slice(i, i + ART_BATCH));
   const results = await Promise.all(batches.map(drawBatch));
@@ -1380,11 +1490,19 @@ no XML declaration, comment or anything else before or after it.
   for (const name of svgArtNames(dir)) if (!wanted.some((a) => a.name === name)) fs.unlinkSync(path.join(artDir, `${name}.svg`));
   for (const [name, file] of Object.entries(rasterArt(dir))) if (!wanted.some((a) => a.name === name)) fs.unlinkSync(path.join(artDir, file));
   for (const p of paintProblems) console.log(`  note: ${p}`);
-  write(path.join(artDir, "manifest.json"), { style: styleHash, art: Object.fromEntries(wanted.map((a) => [a.name, artHashes[a.name] ?? null])) });
+  // Who painted each raster illustration that stands: kept beside the fingerprints, for as long as the picture is current.
+  const raster = rasterArt(dir);
+  for (const name of Object.keys(provenance)) if (!(name in raster) || !wanted.some((a) => a.name === name && artHashes[name] === fingerprint(a))) delete provenance[name];
+  write(path.join(artDir, "manifest.json"), {
+    style: styleHash,
+    art: Object.fromEntries(wanted.map((a) => [a.name, artHashes[a.name] ?? null])),
+    ...(Object.keys(provenance).length ? { provenance } : {}),
+  });
   return {
     problems: results.flatMap((r) => r.problems),
     usage: results.reduce((u, r) => addUsage(u, r.usage), { input: 0, output: 0, searches: 0 }),
-    summary: `${wanted.length} illustrations (${todo.length} drawn as vector in ${batches.length} parallel batch${batches.length === 1 ? "" : "es"}, ${painted.length} painted by ${tool ? tool.name : "no image tool"})${d ? "" : "; channel default style"}`,
+    waiting,
+    summary: `${wanted.length} illustrations (${todo.length} drawn as vector in ${batches.length} parallel batch${batches.length === 1 ? "" : "es"}, ${painted.length} painted by ${tool && !tool.satellite ? tool.name : "no image tool"}${waiting.length ? `, ${waiting.length} awaited from ${tool.name}` : ""})${d ? "" : "; channel default style"}`,
   };
 }
 

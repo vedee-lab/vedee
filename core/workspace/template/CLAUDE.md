@@ -31,6 +31,9 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
 - Two leads assign and accept: the editor for words (sources, script), the director for picture and sound. A maker
   never accepts its own work.
 - `vedee run <project>` advances a video until it finishes, a check fails, or a gate waits for the owner.
+- Other AI platforms are satellites (Vedee's `docs/satellites.md`): `vedee next <project> --json` says what a
+  project waits for, and a satellite hands work in only through `vedee submit`, never by writing a project's files
+  itself. A satellite never runs `vedee approve` and never accepts its own work.
 
 ## Shipping
 
