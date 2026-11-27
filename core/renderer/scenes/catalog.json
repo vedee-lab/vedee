@@ -684,9 +684,126 @@
         "from.label": "label@from.at",
         "to.label": "tag"
       }
+    },
+    "map": {
+      "use": "Map of Vietnam. view \"vietnam\" shows the whole country; view \"north\" zooms on the Red River delta. Markers are cities (lon/lat), an optional route is drawn from one marker to another (from/to are indexes into markers), icons are small illustrations placed on the map.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "view"
+        ],
+        "properties": {
+          "view": {
+            "enum": [
+              "vietnam",
+              "north"
+            ]
+          },
+          "markers": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "lon",
+                "lat"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 14
+                },
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "river": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 14
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          },
+          "icons": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "art",
+                "lon",
+                "lat"
+              ],
+              "properties": {
+                "art": {
+                  "type": "string"
+                },
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "route": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "integer"
+              },
+              "to": {
+                "type": "integer"
+              },
+              "at": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string"
+              },
+              "art": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   },
-  "art": {},
+  "art": {
+    "field": "small rice-paddy icon, for maps",
+    "vietnam": "the whole of Vietnam including the Hoàng Sa and Trường Sa archipelagos, for use as the poll scene's emblem; the only permitted picture of the country besides the map scene"
+  },
   "transitions": {
     "cut": "instant",
     "fade": "cross-fade; the default inside a chapter",

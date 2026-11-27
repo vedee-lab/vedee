@@ -46,7 +46,7 @@ GSAP chỉ nằm trong `core/renderer/gsap/` để bỏ được ở một chỗ
 ## Không bao giờ chép vào
 
 Những thành phần sau vẽ bản đồ hay quả địa cầu từ dữ liệu bên ngoài. Chúng có thể thiếu Hoàng Sa, Trường Sa
-hoặc vẽ sai đường biên, nên trái luật L-001 và L-002. Bản đồ chỉ vẽ qua `VietnamShape` của kênh.
+hoặc vẽ sai đường biên, nên trái luật L-001 và L-002. Bản đồ chỉ vẽ qua `VietnamShape` của core (`core/renderer/vietnam/`).
 
 - Remotion Elements: A-to-B Map Flyover, Spinning Globe, Watercolor Map.
 - remocn: `dot-map`, `dot-globe`, và mọi thành phần khác dùng dữ liệu bản đồ.

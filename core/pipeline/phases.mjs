@@ -36,9 +36,24 @@ const need = (dir, phase) => {
  * Every agent a law applies to is told it, with the reason. Where a law has a machine check, the check
  * enforces it; the wording is for the agent, the check is the guarantee.
  */
-export const loadLaws = (workspace, channelId) => {
+/**
+ * Two layers of laws. Base laws (core/laws.json) come with Vedee and hold for every channel: sovereignty (L-001,
+ * L-002) and the rules any video must keep to be readable and true. A channel's own laws
+ * (channels/<id>/laws.json) add to them; a channel can neither drop nor reword a base law, and a law id is never
+ * used twice. Listed in id order.
+ */
+export const loadBaseLaws = () => read(corePath("laws.json")).laws;
+export const loadChannelLaws = (workspace, channelId) => {
   const file = channelPath(workspace, channelId, "laws.json");
   return fs.existsSync(file) ? read(file).laws : [];
+};
+export const loadLaws = (workspace, channelId) => {
+  const base = loadBaseLaws();
+  const own = loadChannelLaws(workspace, channelId);
+  const taken = new Set(base.map((l) => l.id));
+  const clash = own.filter((l) => taken.has(l.id)).map((l) => l.id);
+  if (clash.length) throw new Error(`channels/${channelId}/laws.json uses the id of a base law (${clash.join(", ")}): base laws cannot be replaced; give the channel's law a new id`);
+  return [...base, ...own].sort((a, b) => a.id.localeCompare(b.id));
 };
 
 const lawsFor = (workspace, channel, phase) => {

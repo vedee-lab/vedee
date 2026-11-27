@@ -11,6 +11,8 @@ import {
   type SvgArt,
 } from "./registry";
 import { coreScenes } from "./scenes/core";
+import { Field, VietnamBackdrop } from "./vietnam/art";
+import { MapScene } from "./vietnam/MapScene";
 import { PaperSheet } from "./paper";
 import { ArtSheet, sheetSize } from "./sheet";
 import { applyTheme } from "./theme";
@@ -62,8 +64,11 @@ export const createRoot = (input: {
   applyTheme(input.channel.theme, input.channelExt.fontUrl);
   applyFeel(input.channel.vfx.feel);
   registerExtension({
-    scenes: coreScenes,
-    sceneSfx: { stamp: { at: "stamp" } },
+    // The map of Vietnam is core's, so every channel draws the country the one permitted way (laws L-001, L-002).
+    scenes: { ...coreScenes, map: MapScene },
+    art: { field: Field, vietnam: VietnamBackdrop },
+    // On the map, the route being drawn whooshes instead of popping.
+    sceneSfx: { stamp: { at: "stamp" }, map: { "route.at": "whoosh" } },
     sceneVfx: { stamp: { at: "shake" } },
   });
   registerExtension(input.channelExt);

@@ -22,6 +22,7 @@ import {
   checkStoryboard,
   hasArtifact,
   loadCatalog,
+  loadBaseLaws,
   loadLaws,
   PHASE_FN,
   projectVoice,
@@ -402,8 +403,14 @@ const check = (id) => {
     }
   }
   if (fs.existsSync(path.join(dir, "6-art-brief.json"))) problems.push(...checkArtBrief(read(path.join(dir, "6-art-brief.json")).art));
+  problems.push(...validateFile("laws", { laws: loadBaseLaws() }).map((m) => `core/laws.json: ${m}`));
   const lawsFile = channelPath(WORKSPACE, project.channel, "laws.json");
   if (fs.existsSync(lawsFile)) problems.push(...validateFile("laws", read(lawsFile)));
+  try {
+    loadLaws(WORKSPACE, project.channel);
+  } catch (e) {
+    problems.push(e.message);
+  }
   problems.push(...importProblems([channelPath(WORKSPACE, project.channel), dir]));
 
   const tlPath = path.join(dir, "timeline.json");
@@ -536,9 +543,10 @@ const commands = {
   },
 
   /**
-   * The channel's laws: `vedee law list [channel]`, or
+   * The laws a channel answers to, base laws (core/laws.json) and its own: `vedee law list [channel]`, or
    * `vedee law add "<rule>" --why "<reason>" [--applies storyboard,art] [--channel <id>]`.
-   * A law added here is told to every agent it applies to from the next run on. Making a machine check for it
+   * A law added here goes to the channel's own laws.json and is told to every agent it applies to from the next
+   * run on. Base laws are changed in core/laws.json, in Vedee itself. Making a machine check for it
    * is a code change in core/pipeline/phases.mjs.
    */
   law(sub, ...rest) {
@@ -547,8 +555,10 @@ const commands = {
     const channel = flag("--channel") ?? (sub === "list" && rest[0] ? rest[0] : channels[0]);
     const file = channelPath(WORKSPACE, channel, "laws.json");
     const data = fs.existsSync(file) ? read(file) : { laws: [] };
+    const baseIds = new Set(loadBaseLaws().map((l) => l.id));
     if (sub === "list") {
-      for (const l of data.laws) console.log(`${l.id}  ${l.rule}\n       vì: ${l.why}\n       áp dụng: ${l.applies.join(", ")}   kiểm tra máy: ${l.check ?? "chưa có (chỉ nhắc trong lời dặn)"}\n`);
+      for (const l of loadLaws(WORKSPACE, channel))
+        console.log(`${l.id}  ${l.rule}\n       vì: ${l.why}\n       áp dụng: ${l.applies.join(", ")}   kiểm tra máy: ${l.check ?? "chưa có (chỉ nhắc trong lời dặn)"}   ${baseIds.has(l.id) ? "luật nền (core)" : `luật kênh ${channel}`}\n`);
       return;
     }
     if (sub === "add") {
@@ -556,7 +566,8 @@ const commands = {
       const why = flag("--why");
       if (!rule || rule.startsWith("--") || !why) fail('usage: vedee law add "<rule>" --why "<reason>" [--applies storyboard,art] [--channel <id>]');
       const applies = (flag("--applies") ?? "direction,storyboard,art,sound").split(",");
-      const next = Math.max(0, ...data.laws.map((l) => Number(l.id.slice(2)))) + 1;
+      // Numbered after every law the channel answers to, base laws included, so an id is never used twice.
+      const next = Math.max(0, ...loadLaws(WORKSPACE, channel).map((l) => Number(l.id.slice(2)))) + 1;
       data.laws.push({ id: `L-${String(next).padStart(3, "0")}`, rule, why, applies, check: null, origin: `${today()}, thêm bằng lệnh vedee law add.` });
       const problems = validateFile("laws", data);
       if (problems.length) fail(problems.join("; "));

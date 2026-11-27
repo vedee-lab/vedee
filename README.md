@@ -14,7 +14,9 @@ Project vocabulary (Vietnamese): [glossary.md](glossary.md).
 
 Rules:
 
-1. Dependencies point one way: project → channel → core. Core never names a topic.
+1. Dependencies point one way: project → channel → core. Core never names a topic, with one exception: the map of
+   Vietnam (`core/renderer/vietnam/`, the `map` scene and the `vietnam` art), so that every channel draws the
+   country the one permitted way (laws L-001, L-002).
 2. Channels and projects import only from `@vedee/core` (`core/renderer/kit.ts`), React and Remotion, and never a map
    library (laws L-001, L-002). `vedee check` refuses a render otherwise, and `vedee lint` runs ESLint and TypeScript
    over a workspace's channels and projects with these rules (`core/workspace/`), wherever the workspace is.
@@ -147,15 +149,22 @@ not a backdrop.
 
 ### Laws
 
-`channels/<id>/laws.json` is the channel's memory of serious mistakes. Each law has the rule, the reason, the
-phases it applies to, the incident it came from, and the name of its machine check if it has one.
+Laws are the memory of serious mistakes. Each law has the rule, the reason, the phases it applies to, the incident
+it came from, and the name of its machine check if it has one. Two layers:
+
+- **Base laws**, `core/laws.json`: come with Vedee and hold for every channel (L-001, L-002 sovereignty; L-003,
+  L-004, L-009, L-010, L-011 readability, truth and calm motion). A channel cannot drop or replace them; a
+  channel law using a base law's id is refused.
+- **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
+  `vedee law add` writes here, numbered after every law the channel answers to. `vedee law list` shows both.
+
 
 - Every agent a law applies to is told it, with the reason, on every run.
 - Where a check exists it is the guarantee: `vedee check` and the storyboard phase reject a violation
   (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
 - L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
   drawn in exactly one component, which always includes them.
-- L-002 is also enforced in code: `eslint.config.mjs` forbids map libraries, tile services and world datasets
+- L-002 is also enforced in code: `core/workspace/restrictions.mjs` forbids map libraries, tile services and world datasets
   (maplibre, mapbox, MapTiler, Cesium, Leaflet, d3-geo, world-atlas…) in `core`, `channels` and `projects`
   (check `no-map-libraries`). Map components from Remotion's element libraries are never copied in; see
   `THIRD_PARTY.md`.

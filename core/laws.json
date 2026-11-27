@@ -1,0 +1,82 @@
+{
+  "laws": [
+    {
+      "id": "L-001",
+      "rule": "Mọi hình thể hiện toàn bộ lãnh thổ Việt Nam phải có quần đảo Hoàng Sa và Trường Sa, nhìn thấy rõ và không bị thành phần nào khác che lên.",
+      "why": "Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào.",
+      "applies": [
+        "direction",
+        "storyboard",
+        "art"
+      ],
+      "check": "vietnam-shape",
+      "origin": "2026-11-26, video phở: hình nền Việt Nam ở cảnh kết thiếu hai quần đảo. Bổ sung cùng ngày: có mặt nhưng bị hình khác che cũng là vi phạm. Ngày 2026-11-27, theo duyệt của chủ kênh: thành luật nền của core, mọi kênh đều có và không bỏ được."
+    },
+    {
+      "id": "L-002",
+      "rule": "Hoạ sĩ không tự vẽ bản đồ hay hình dáng lãnh thổ Việt Nam. Cần bản đồ thì dùng cảnh `map` hoặc hình dùng chung `vietnam` của Vedee.",
+      "why": "Hình tự vẽ dễ sai đường biên và thiếu đảo; hình của Vedee được dựng từ dữ liệu bản đồ và luôn có đủ hai quần đảo.",
+      "applies": [
+        "storyboard",
+        "art"
+      ],
+      "check": "no-illustrated-maps, no-map-libraries",
+      "origin": "2026-11-26, hệ quả của L-001. Bổ sung cùng ngày, theo duyệt của chủ kênh: eslint chặn mọi thư viện và dữ liệu bản đồ bên ngoài (no-map-libraries trong eslint.config.mjs), trước khi đưa các thư viện element của Remotion vào. Ngày 2026-11-27, theo duyệt của chủ kênh: bản đồ (core/renderer/vietnam/) và luật này chuyển vào core thành luật nền, mọi kênh đều có và không bỏ được."
+    },
+    {
+      "id": "L-003",
+      "rule": "Trong một cảnh, không dùng cùng một minh hoạ cho hai đối tượng khác nhau. Mỗi thứ được gọi tên phải có hình riêng.",
+      "why": "Ba món khác nhau mà cùng một hình thì người xem không phân biệt được và video trông như lỗi.",
+      "applies": [
+        "storyboard"
+      ],
+      "check": "distinct-art-in-scene",
+      "origin": "2026-11-26, video phở: ba giả thuyết nguồn gốc dùng chung một hình bát đậy nắp."
+    },
+    {
+      "id": "L-004",
+      "rule": "Chữ phải luôn đọc được: màu chữ (ink) và nền (paper, card) tương phản mạnh.",
+      "why": "Quy tắc thương hiệu ban đầu của kênh.",
+      "applies": [
+        "direction",
+        "storyboard",
+        "art",
+        "sound"
+      ],
+      "check": "contrast",
+      "origin": "2026-11-26, khởi tạo."
+    },
+    {
+      "id": "L-009",
+      "rule": "Nền, phông cảnh và hiệu ứng không khí không được làm chữ khó đọc: vùng phụ đề và ô câu hỏi luôn phải thoáng.",
+      "why": "Nền càng giàu thì chữ càng dễ chìm; phụ đề là thứ người xem đọc suốt video.",
+      "applies": [
+        "direction",
+        "art"
+      ],
+      "check": "caption-zone-mask",
+      "origin": "2026-11-26, khi thêm phông cảnh và hiệu ứng không khí. Bảo đảm bằng cấu trúc: hai tầng này tự mờ đi ở vùng phụ đề."
+    },
+    {
+      "id": "L-010",
+      "rule": "Mọi con số hiện trên màn hình phải lấy từ một dữ kiện đã được Biên tập trưởng xác nhận, là dữ kiện mà lời đọc của cảnh đó dựa vào, và trùng với con số trong lời đọc.",
+      "why": "Cảnh số liệu do Dựng cảnh điền; một con số tự suy, làm tròn hay lấy nhầm sẽ lên hình mà không ai đối chiếu với nguồn.",
+      "applies": [
+        "storyboard"
+      ],
+      "check": "numbers-from-claims",
+      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng."
+    },
+    {
+      "id": "L-011",
+      "rule": "Chuyển cảnh và chuyển động phải nhẹ, gần như người xem không để ý: không dùng hiệu ứng làm nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật (iris, paper-tear) chỉ dùng cho tối đa một cảnh mỗi video, không bao giờ làm mặc định.",
+      "why": "Video thử có lật trang mỗi chương và nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung, video khó xem.",
+      "applies": [
+        "direction",
+        "storyboard"
+      ],
+      "check": "calm-motion",
+      "origin": "2026-11-26, chủ kênh xem video thử tính năng (phở): lật trang (page-turn) mỗi chương, nan (blinds) mỗi cảnh, chất chuyển động wobbly. Đã bỏ page-turn, blinds, whip, clock, wobbly, wave, type-chars khỏi danh mục."
+    }
+  ]
+}
