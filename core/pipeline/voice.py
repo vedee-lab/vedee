@@ -249,7 +249,8 @@ def main():
     for f in out_dir.glob("*.wav"):
         if f.stem not in clips:
             f.unlink()
-    tl_path.write_text(json.dumps({"voice": voice, "clips": clips, "beats": beats}, ensure_ascii=False, indent=1), encoding="utf-8")
+    # newline="\n": text mode on Windows writes CRLF, and the lock fingerprints this file by its bytes.
+    tl_path.write_text(json.dumps({"voice": voice, "clips": clips, "beats": beats}, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     total = sum(v["duration"] for v in clips.values())
     low = [k for k, v in clips.items() if v["match"] < 0.9]
     print(f"\n{len(clips)} takes, {len(beats)} beats, {total:.1f}s of speech -> {tl_path.relative_to(WORKSPACE)}")
