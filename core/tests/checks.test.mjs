@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkDirection, checkSilhouette, checkStoryboard, figuresIn, loadCatalog } from "../pipeline/phases.mjs";
+import { checkDirection, checkSilhouette, checkStoryboard, checkSvg, classifyReview, cleanSvg, figuresIn, loadCatalog } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -196,5 +196,50 @@ describe("direction checks", () => {
   });
   test("mark roughness is bounded", () => {
     assert.match(directionProblems({ markRoughness: 4 }).join(), /markRoughness must be between 0 and 3/);
+  });
+});
+
+describe("illustration SVG check", () => {
+  const body = `<g>${'<circle cx="200" cy="200" r="120" fill="#F8F6EE" stroke="#102E2A" stroke-width="6"/>'.repeat(2)}</g>`;
+  const svg = (box) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${body}</svg>`;
+  test("a plain drawing in the asked box passes, whatever the number format", () => {
+    assert.deepEqual(checkSvg("a", svg("0 0 400 400")), []);
+    assert.deepEqual(checkSvg("a", svg("0,0,400,400")), []);
+    assert.deepEqual(checkSvg("a", svg("0 0 400.0 400")), []);
+    assert.deepEqual(checkSvg("bd", svg("0 0 1080 1920"), "0 0 1080 1920"), []);
+  });
+  test("an XML declaration, doctype or comments around the drawing are dropped, not fatal", () => {
+    const wrapped = `<?xml version="1.0" encoding="UTF-8"?>\n<!-- drawn for vedee -->\n${svg("0 0 400 400")}\n<!-- end -->`;
+    assert.deepEqual(checkSvg("a", wrapped), []);
+    assert.equal(cleanSvg(wrapped), svg("0 0 400 400"));
+  });
+  test("the wrong box, a second element or forbidden content is caught", () => {
+    assert.equal(checkSvg("bd", svg("0 0 400 400"), "0 0 1080 1920").length, 1);
+    assert.equal(checkSvg("a", `${svg("0 0 400 400")}<p>x</p>`).length, 1);
+    assert.equal(checkSvg("a", svg("0 0 400")).length, 1);
+    assert.ok(checkSvg("a", svg("0 0 400 400").replace("<g>", "<g><text>Hà Nội</text>")).some((p) => p.includes("forbidden")));
+    assert.ok(checkSvg("a", `<svg viewBox="0 0 400 400"><g/></svg>`).some((p) => p.includes("empty")));
+  });
+});
+
+describe("the director's verdict on a video", () => {
+  const scene = (id, severity, fix) => ({ id, ok: severity === "none", severity, fix, note: severity === "none" ? "" : "x" });
+  test("no blocker: accepted, nothing returned", () => {
+    const r = classifyReview([scene("s1", "none", "none"), scene("s2", "minor", "storyboard")]);
+    assert.equal(r.open.length, 0);
+    assert.equal(r.returned.length, 0);
+  });
+  test("blockers a maker can fix are returned and stay open until fixed", () => {
+    const r = classifyReview([scene("s1", "blocker", "storyboard"), scene("s2", "blocker", "art")]);
+    assert.deepEqual(r.returned.map((x) => x.id), ["s1", "s2"]);
+    assert.equal(r.open.length, 2);
+  });
+  test("a blocker in the renderer's code is not returned but keeps the video unaccepted", () => {
+    for (const fix of ["code", "none"]) {
+      const r = classifyReview([scene("s1", "blocker", fix)]);
+      assert.equal(r.returned.length, 0);
+      assert.equal(r.open.length, 1);
+      assert.equal(r.inCode.length, 1);
+    }
   });
 });

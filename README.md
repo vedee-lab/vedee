@@ -90,9 +90,10 @@ angle, the script, the video. At the video gate, `vedee show <project> review` p
 
 The director does not accept a video with a blocker still open, whoever would have to fix it. A blocker no maker
 can reach (the renderer's own code draws it wrong) is marked `fix: "code"`: it is not returned, but it stays open,
-the review phase notes it, and the video gate says plainly that the director has not accepted the video.
-`vedee run` exits with an error when a phase failed, so a scheduler cannot take a broken run for one waiting at
-a gate.
+the review phase notes it, and the video gate says plainly that the director has not accepted the video. With
+`gates.video: "auto"` there is no person to decide, so such a video fails the review phase instead of passing.
+`vedee run` exits with an error when a phase it ran failed, so a scheduler cannot take a broken run for one waiting
+at a gate; a failure left from an earlier run, beyond the gate where this one stopped, is not reported again.
 
 Sound is the exception: no agent can listen, so music and effects are judged only by measurements, and your ear
 at the video gate.

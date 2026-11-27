@@ -782,10 +782,27 @@ export const checkSilhouette = (name, svg) => {
 };
 
 /** Generated SVG must be self-contained drawing markup and nothing else. */
+/**
+ * What an illustrator returned, reduced to the <svg> element itself: an XML declaration, a doctype or comments
+ * around it are dropped, since they say nothing about the drawing.
+ */
+export const cleanSvg = (svg) =>
+  svg
+    .replace(/^\s*<\?xml[^>]*\?>/i, "")
+    .replace(/^\s*<!DOCTYPE[^>]*>/i, "")
+    .replace(/^(\s*<!--[\s\S]*?-->)+/, "")
+    .replace(/(<!--[\s\S]*?-->\s*)+$/, "")
+    .trim();
+
+/** A viewBox as four numbers; "0,0,400,400" and "0 0 400.0 400" are the same box as "0 0 400 400". */
+const boxOf = (v) => v.trim().split(/[\s,]+/).map(Number);
+
 export function checkSvg(name, svg, viewBox = "0 0 400 400") {
   const problems = [];
-  const m = svg.match(/^\s*<svg[^>]*\bviewBox="([\d ]+)"[^>]*>([\s\S]*)<\/svg>\s*$/);
-  if (!m || m[1] !== viewBox) return [`art "${name}": must be a single <svg viewBox="${viewBox}"> element`];
+  const m = cleanSvg(svg).match(/^<svg[^>]*\bviewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>$/);
+  const want = boxOf(viewBox);
+  const got = m ? boxOf(m[1]) : [];
+  if (!m || got.length !== 4 || got.some((n, i) => n !== want[i])) return [`art "${name}": must be a single <svg viewBox="${viewBox}"> element`];
   m[1] = m[2];
   for (const [bad, why] of [
     [/<script|<foreignObject|<iframe|<image|<use|<style|<text/i, "uses a forbidden element (script, foreignObject, image, use, style, text)"],
@@ -1252,7 +1269,9 @@ no XML declaration, comment or anything else before or after it.
           fs.writeFileSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), a.svg);
         }
         else {
-          fs.writeFileSync(path.join(artDir, `${a.name}.svg`), a.svg.trim() + "\n");
+          fs.writeFileSync(path.join(artDir, `${a.name}.svg`), cleanSvg(a.svg) + "\n");
+          // An earlier reject of this drawing is no longer the story: the drawing now stands.
+          fs.rmSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), { force: true });
           artHashes[a.name] = fingerprint(want);
           delete notes[a.name];
         }
@@ -1396,6 +1415,16 @@ Return one entry per illustration and backdrop on the sheet. Set ok to false onl
 }
 
 /** Reviews one frame per scene of the rendered video. Each scene comes back ok, or with what to fix and who fixes it. */
+/**
+ * What the director's notes on a video mean. Every blocker keeps the video from being accepted; only those a maker
+ * can act on (the scene designer: "storyboard", the illustrators: "art") are sent back. A blocker in the renderer's
+ * code ("code", or a blocker wrongly marked "none") is not returned, but stays open.
+ */
+export function classifyReview(scenes) {
+  const open = scenes.filter((x) => !x.ok && x.severity === "blocker");
+  return { open, returned: open.filter((x) => x.fix === "storyboard" || x.fix === "art"), inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art") };
+}
+
 export async function reviewVideo({ root, dir, channel, sheets, scenes, transitions = [] }) {
   const res = await ask({
     call: "review-video",
