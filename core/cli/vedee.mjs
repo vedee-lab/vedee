@@ -796,7 +796,7 @@ const commands = {
     else {
       console.log(`vedee ${CORE_VERSION}, workspace ${WORKSPACE}, node ${process.versions.node}\n`);
       for (const c of env) {
-        console.log(`${c.ok ? "✓" : "✗"} ${c.key.padEnd(11)} ${c.found}`);
+        console.log(`${c.ok ? "✓" : "✗"} ${c.key.padEnd(13)} ${c.found}`);
         if (c.ok) continue;
         console.log(`  cần cho:   ${c.neededBy.join(", ")}`);
         console.log(`  cách có:   ${c.fix}`);

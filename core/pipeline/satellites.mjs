@@ -9,6 +9,7 @@
 // `vedee doctor` and `vedee next` print them; neither changes a project.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { backend } from "./llm.mjs";
 import { commandLine } from "./command.mjs";
@@ -75,6 +76,9 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
   const python = probe.python !== undefined ? probe.python : pythonCandidates(workspace, coreRoot).find((c) => fs.existsSync(c)) ?? null;
   const vieneu = probe.vieneu ?? (python ? runs(python, ["-c", "import vieneu"], 60000) : false);
   const ffmpeg = probe.ffmpeg ?? runs("ffmpeg", ["-version"]);
+  const hfCache = hfHubCache();
+  const missingModels = probe.missingModels ?? VOICE_MODELS.filter((m) => !fs.existsSync(path.join(hfCache, `models--${m.replace("/", "--")}`)));
+  const freeGb = probe.freeGb !== undefined ? probe.freeGb : freeGbOf(workspace);
   const channels = fs.existsSync(path.join(workspace, "channels")) ? fs.readdirSync(path.join(workspace, "channels")).filter((c) => fs.existsSync(path.join(workspace, "channels", c, "channel.json"))) : [];
 
   return [
@@ -118,5 +122,38 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
       fix: "Cài ffmpeg (ví dụ `apt install ffmpeg` hoặc `brew install ffmpeg`).",
       fallback: null,
     },
+    {
+      key: "voice-models",
+      ok: missingModels.length === 0,
+      found: missingModels.length ? `chưa tải: ${missingModels.join(", ")}` : "đã tải các mô hình giọng đọc và căn chữ",
+      neededBy: ["voice"],
+      fix: `Chạy \`vedee voice\` một lần khi có mạng; mô hình được lưu ở ${hfCache}.`,
+      fallback: `Lần chạy voice đầu tiên tự tải về (khoảng ${VOICE_MODELS_GB} GB, cần mạng).`,
+    },
+    {
+      key: "disk",
+      ok: freeGb === null || freeGb >= MIN_FREE_GB,
+      found: freeGb === null ? "không đọc được dung lượng trống" : `còn trống ${freeGb.toFixed(1)} GB`,
+      neededBy: ["voice", "render"],
+      fix: `Giải phóng ổ đĩa của workspace tới ít nhất ${MIN_FREE_GB} GB trống (mô hình giọng đọc, khung hình khi dựng, video).`,
+      fallback: null,
+    },
   ];
 }
+
+// The models voice.py loads: VieNeu (with its audio tokenizer) and faster-whisper "small" for word timings.
+const VOICE_MODELS = ["pnnbao-ump/VieNeu-TTS-v3-Turbo", "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX", "Systran/faster-whisper-small"];
+const VOICE_MODELS_GB = 1;
+const MIN_FREE_GB = 3;
+
+/** Where Hugging Face keeps downloaded models (its own rules: HF_HUB_CACHE, else HF_HOME/hub, else ~/.cache). */
+const hfHubCache = () => process.env.HF_HUB_CACHE || path.join(process.env.HF_HOME || path.join(os.homedir(), ".cache", "huggingface"), "hub");
+
+const freeGbOf = (dir) => {
+  try {
+    const s = fs.statfsSync(dir);
+    return (s.bavail * s.bsize) / 1024 ** 3;
+  } catch {
+    return null;
+  }
+};
