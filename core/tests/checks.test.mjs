@@ -487,6 +487,14 @@ describe("illustration SVG check", () => {
     assert.ok(checkSvg("a", svg("0 0 400 400").replace("<g>", "<g><text>Hà Nội</text>")).some((p) => p.includes("forbidden")));
     assert.ok(checkSvg("a", `<svg viewBox="0 0 400 400"><g/></svg>`).some((p) => p.includes("empty")));
   });
+  test("an illustration that animates itself or moves by a CSS transform is caught (Q8)", () => {
+    for (const smil of ['<animate attributeName="r" values="1;2" dur="1s"/>', '<animateTransform attributeName="transform" type="rotate"/>', '<animateMotion path="M0 0L9 9"/>', '<set attributeName="fill" to="red"/>'])
+      assert.ok(checkSvg("a", svg("0 0 400 400").replace("<g>", `<g>${smil}`)).some((p) => p.includes("SMIL")), smil);
+    assert.ok(checkSvg("a", svg("0 0 400 400").replace("<g>", '<g style="transform: rotate(10deg)">')).some((p) => p.includes("CSS transform")));
+    assert.ok(checkSvg("a", svg("0 0 400 400").replace("<g>", "<g style='fill:red;transform:translateZ(0)'>")).some((p) => p.includes("CSS transform")));
+    // The transform attribute itself is how a drawing places its parts, and stays allowed.
+    assert.deepEqual(checkSvg("a", svg("0 0 400 400").replace("<g>", '<g transform="rotate(10 200 200)" style="fill:red">')), []);
+  });
 });
 
 describe("the director's verdict on a video", () => {
