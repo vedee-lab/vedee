@@ -1,11 +1,11 @@
 # Kế hoạch chuẩn hoá hợp đồng của các tác nhân
 
-Trạng thái: đề xuất, chờ chủ kênh duyệt. Ngày 28/11/2026.
+Trạng thái: đã duyệt (28/11/2026, chủ kênh: Q1, Q2, Q3, Q5, Q6, Q12; các câu còn lại chốt theo đề xuất, mục 10).
 Kế hoạch này xếp việc chuẩn hoá vào [roadmap.md](roadmap.md) mà không dời mục tiêu 19/12 (cổng Q, cổng P1, H1). Nó thực
 hiện hướng của [ADR 0009](adr/0009-asset-kinds-and-one-work-order.md) và của ADR 0010 sẽ viết (Đ2).
 
-Số dòng trong tài liệu lấy theo `origin/main` 0f3d1ab (28/11, sau khi gộp #71). Khi dẫn chỗ trong code, tài liệu ghi
-tên hàm trước. Số dòng chỉ để tìm nhanh, vì nó sẽ lệch ngay khi `host-cli` gộp.
+Chi tiết chỉ viết cho việc gần (W0–W2). Việc ở W3 trở đi chỉ ghi tên và điều kiện; brief của chúng viết khi cửa sổ mở,
+trên code lúc đó. Số dòng trong tài liệu lấy theo `origin/main` 0f3d1ab và sẽ lệch dần; tìm theo tên hàm trước.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -33,7 +33,8 @@ tên hàm trước. Số dòng chỉ để tìm nhanh, vì nó sẽ lệch ngay 
 - Không dùng tên model chưa qua probe (GPT-Image-2.6, Nano Banana 2.1) làm mặc định.
 - Không lên kỷ nguyên 0.3. File dự án chỉ được thêm trường cho tới tag G, trừ khi chủ kênh quyết khác (Q10).
 - Không gỡ `image-request` v1 và Muse trước tag G.
-- Không tiêu tiền API thật (probe ảnh, vẽ qua API) trước khi chủ kênh đặt ngân sách (Q12).
+- Không đặt ngân sách API. Một provider ảnh chỉ cần qua probe là dùng được (chủ kênh, Q12). Probe chỉ chạy bằng
+  `vedee doctor --probe`, không chạy trong CI.
 - Không giao ra ngoài những việc sau: luật, `CHECK_SINCE`, `STRUCTURAL_CHECKS`, renderer, prompt của các vai, những gì
   `vedee check` chặn, việc gộp, tag hay Release, và cổng duyệt.
 
@@ -103,7 +104,7 @@ trong `vedee.mjs`, và khoá `acceptance` trong `5-direction.json` (storyboard, 
 ### Nhánh và pull request (chiều 28/11)
 
 - `main` ở 0f3d1ab, core 0.2.34, `picture` 0.2.33. Tag mới nhất là v0.2.27.
-- #70 và #71 đã gộp. Đang mở: #72 (làn M, adapter chữ OpenAI và Google, probe chữ).
+- #70, #71 và #72 (làn M, adapter chữ OpenAI và Google, probe chữ) đã gộp.
 - Chưa có PR: `claude/host-cli` (trước main 4 commit, sau 39; phần CLI của H1), `claude/motion-strips` (P0b; 1 và
   42), `feat/director-pack` (2 và 111), `claude/kind-franklin-gv63z8` (ADR 0009 nháp; 2 và 24).
 - Đã nằm hết trong main: `claude/host-llm-hook`, `docs/lane-n-data-box`. Nhánh cũ: `claude/host-provider` (bản chủ
@@ -300,40 +301,28 @@ Sau tag G chỉ thêm loại mới vào bảng, không đổi hình dạng phi�
 | I10 | Tên `call` đóng băng | X1 |
 | I11 | Tập lỗi chặn của `vedee check` chỉ đổi qua phiên Claude thợ, có review độc lập, có chạy trên 5 dự án studio. Check mới đi bằng key `CHECK_SINCE` mới mang ngày gộp (sau 28/11). Không sửa key cũ | guard |
 | I12 | Mỗi file có một làn chủ. Tối đa 5 PR mở, mỗi làn một PR. Mỗi lúc chỉ một PR ngoài | điều phối |
-| I13 | Không ghi credential ra bất cứ đâu. Không chạy probe tốn tiền trong CI | test adapter, brief |
+| I13 | Không ghi credential ra bất cứ đâu. Không chạy probe trong CI | test adapter, brief |
 
 ## 5. Lộ trình theo cửa sổ thời gian
 
 | Cửa sổ | Bắt đầu khi | Việc | Ràng buộc |
 |---|---|---|---|
-| W0 · Ngay | 28/11 | Đ1, Đ2, Đ3, M0, K1, K2, P1, N1, S2, X1, X3 | Không chạm `phases.mjs`, `satellites.mjs`, `host/`, `llm.mjs`, `core/cli/` ngoài các nhánh đường găng đang có |
-| W1 · Sau H1 | `host-cli` và `director-pack` đã gộp | P2 (B5p, phải gộp trước 12/12), P4 (guard), X2, X5 | Năng lực review dành trước cho Q, H1, P1 |
-| W2 · Sau bài kiểm tra Q | rubric Q đã chạy trên tag mốc Q | P3 (B0), K3, M3, X4, M1 | B0 đổi prompt, nên không gộp khi dự án đang chạy dở bằng chủ nhà |
-| W3 · H2, trước G3 | sau 19/12 | H1a → P5 → X6 → P6 → P7 → K5 → P8, P9, H1b, M2a, M2b, P10, K4, P11; tag hợp đồng ở cuối | Đi đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` |
-| W4 · Sau G | tag G | Gỡ v1 (`asks[]`, `items[].requests`, `image-request` v1). Chỉ thêm loại vào `kinds.json` | — |
+| W0 · Ngay | 28/11 | Đ1, Đ2, Đ3, M0, K1, K2, P1, N1, S2, L1, X1, X3 | Không chạm `phases.mjs`, `satellites.mjs`, `host/`, `llm.mjs`, `core/cli/` ngoài các nhánh đường găng đang có |
+| W1 · Sau H1 | `host-cli` và `director-pack` đã gộp | P2 (B5p, gộp trước 12/12), P4 (guard), X2, X5 | Năng lực review dành trước cho Q, H1, P1 |
+| W2 · Sau bài kiểm tra Q | rubric Q đã chạy trên tag mốc Q | P3 (B0), K3, M3, X4, M1 | B0 đổi prompt, nên không gộp khi có dự án đang chạy dở bằng chủ nhà |
+| W3 · H2, trước G3 | sau 19/12 | Phong bì và sổ, `kinds.json`, router nối vào pha, adapter ảnh, tag hợp đồng (mục 6, "Sau W2") | Brief viết khi cửa sổ mở |
+| W4 · Sau G | tag G | Gỡ v1; sau đó chỉ thêm loại vào `kinds.json` | — |
 
 ### Giữ mốc 19/12
 
-- **Đường găng có 5 việc**: #72 (M), `motion-strips` (K, P0b), `host-cli` (K, H1), `director-pack` (P), rồi B5p (P).
-  Làn K và làn P mỗi làn có hai việc phải nối tiếp. Trước khi các việc này gộp, không PR chuẩn hoá nào được chạm file
-  của chúng.
-- **Trước 19/12, ChatGPT chỉ nhận việc thêm file mới** (X1, X3, X2, X5), chỉ trong làn X, mỗi lúc một PR.
+- **Đường găng**: `motion-strips` (K, P0b), `host-cli` (K, H1), `director-pack` (P), rồi B5p (P). Trước khi các việc
+  này gộp, không PR chuẩn hoá nào được chạm file của chúng.
+- **Trước 19/12, Codex chỉ nhận việc thêm file mới** (X1, X3, X2, X5), chỉ trong làn X, mỗi lúc một PR.
 - **Điểm dừng 05/12**: nếu tới ngày này `host-cli` hoặc `motion-strips` chưa gộp, làn X dừng nhận việc mới và mọi
   lượt review dồn cho đường găng.
 - **Điểm dừng 12/12**: nếu B5p chưa gộp, B0 (P3) lùi sang sau 19/12.
-- Studio cài Vedee theo tag. B5p phải nằm trong tag mà cơm tấm cài cho P1. Đó là tag mốc Q nếu kịp; nếu không, studio
-  ghim commit (`github:vedee-lab/vedee#<sha>`) theo quy tắc của `CLAUDE.md`.
-
-### Sửa trong `roadmap.md` (Đ3, cùng một PR)
-
-1. Bảng Làn thêm dòng: `X · Hợp đồng | docs/contracts.md, core/tests/contracts.test.mjs, fingerprints.test.mjs,
-   prompts.golden.test.mjs, core/tests/golden/; sau H1: core/schemas/ trừ tools.schema.json và
-   image-request.schema.json (ở lại M) | X1 → X3 → X2 → X5 → X4 → X6`.
-2. Bảng gói thêm các dòng: "B5p · Vật chứa `tableau`" (điều kiện của P1), "B0 · Vòng hình vector",
-   "Hợp đồng H2 (work-order, submission)", "Tag hợp đồng".
-3. Chuỗi việc của làn P: `director-pack → B5p → guard nhận PR ngoài → B0`. Làn K: `P0b → H1 CLI → B0c`.
-4. Mục "Quy tắc vận hành" thêm hai điểm dừng (05/12, 12/12) và quy trình PR ngoài (mục 8.3).
-5. Mục "Mục tiêu đến 19/12" giữ nguyên.
+- Studio cài Vedee theo tag. B5p phải nằm trong tag mà cơm tấm cài cho P1: tag mốc Q nếu kịp, nếu không thì studio ghim
+  commit theo quy tắc của `CLAUDE.md`.
 
 ## 6. Bảng việc
 
@@ -342,43 +331,40 @@ Cột "Gốc" ghi mã đề xuất của hội đồng mà việc này kế th�
 
 | id | Việc | Làn | Người | Cửa sổ | Phụ thuộc | Cỡ | Xong khi | Gốc |
 |---|---|---|---|---|---|---|---|---|
-| Đ1 | Xếp hàng gộp đường găng và đóng băng file nóng (mục 5) | ĐP | ĐP | W0 | — | M | #72, `motion-strips`, `host-cli`, `director-pack` gộp, 4 job Check xanh trên `main` | ops C1 |
-| Đ2 | Rebase ADR 0009 lên `main`, sửa các số liệu sai. Viết ADR 0010 (hai phong bì, phán quyết, sổ `work/asks.json`, quy tắc version, bất biến, mục "Năng lực ảnh"). Cả hai ở trạng thái "đề xuất" | N | ĐP | W0 | — | S | Hai ADR gộp. ADR 0009 không còn dẫn `satellites.md` như tài liệu hiện hành. `blueprint.md` có một dòng về hai phong bì | contracts C1, ops C2, PRV-3 |
-| Đ3 | Sửa `roadmap.md` như mục 5. Thêm phần Hệ quả vào ADR 0007 (PR ngoài, năng lực review, kế hoạch tag) | N | ĐP | W0 | Q1 | S | Roadmap có làn X và các gói. Chủ kênh duyệt kế hoạch tag | ops C10 |
-| Đ4 | Dọn nhánh: xoá `host-llm-hook` và `docs/lane-n-data-box` (đã nằm trong main). Nhánh khác chờ Q15 | ĐP | ĐP | W0 | Q15 | S | Trên origin chỉ còn một nhánh chủ nhà | PRV-1 |
-| M0 | `tools.schema.json` khai `"llm": {"enum": ["cli", "api", "host"]}`; `readToolsConfig` trả về `llm`. Thêm test: `{llm: "host"}` không có problem, `{llm: "gemini"}` có đúng một problem | M | Thợ | W0 | Thêm vào #72 nếu #72 chưa tới lượt gộp, nếu không thì PR ngay sau #72 | S | `vedee doctor` trên workspace có `{"llm": "host"}` không báo problem. Có trong tag mốc Q | PRV-1, ops C1 |
+| Đ1 | Xếp hàng gộp đường găng và đóng băng file nóng (mục 5) | ĐP | ĐP | W0 | — | M | `motion-strips`, `host-cli`, `director-pack` gộp, 4 job Check xanh trên `main` | ops C1 |
+| Đ2 | Rebase ADR 0009 lên `main`, sửa các số liệu sai. Viết ADR 0010 (hai phong bì, phán quyết, sổ `work/asks.json`, quy tắc version, bất biến, mục "Năng lực ảnh"). Ghi cả hai "đã duyệt" (Q4) | N | ĐP | W0 | — | S | Hai ADR gộp. ADR 0009 không còn dẫn `satellites.md` như tài liệu hiện hành. `blueprint.md` có một dòng về hai phong bì | contracts C1, ops C2, PRV-3 |
+| Đ3 | Sửa `roadmap.md` như mục 5. Thêm phần Hệ quả vào ADR 0007 (PR ngoài, năng lực review, kế hoạch tag) | N | ĐP | W0 | — | S | Roadmap có làn X và các gói | ops C10 |
+| Đ4 | Dọn nhánh: xoá `host-llm-hook` và `docs/lane-n-data-box` (đã nằm trong main). Nhánh khác hỏi người mở trước (Q15) | ĐP | ĐP | W0 | — | S | Trên origin chỉ còn một nhánh chủ nhà | PRV-1 |
+| M0 | `tools.schema.json` khai `"llm": {"enum": ["cli", "api", "host"]}`; `readToolsConfig` trả về `llm`. Thêm test: `{llm: "host"}` không có problem, `{llm: "gemini"}` có đúng một problem | M | Thợ | W0 | — (#72 đã gộp mà chưa sửa) | S | `vedee doctor` trên workspace có `{"llm": "host"}` không báo problem. Có trong tag mốc Q | PRV-1, ops C1 |
 | K1 | Rebase `host-cli` lên `main` (bỏ các commit #71 đã có). Thêm `version: 1` vào gốc `next --json`, vào ticket và vào `answers/<id>.json`, không đưa vào `askFingerprint`. Bên đọc nhận câu trả lời không có `version`. Mở PR | K | Thợ | W0 | K2 gộp | M | Ticket id e2e của chủ nhà giống trước. Có ca test cho câu trả lời không có version | contracts C3 |
 | K2 | Mở PR cho `motion-strips` (P0b) | K | Thợ | W0 | — | S | Gộp | ops C1 |
 | P1 | Rebase `director-pack` và mở PR | P | Thợ | W0 | — | M | Gộp | ops C1 |
-| N1 | `AGENTS.md` (8.2), `docs/external-brief.md`, `.github/pull_request_template.md`. Mục Shipping trong `CLAUDE.md` kể đủ làn R, P, K, H, M, N, C, S, X, quy tắc patch từ ChatGPT dạng chat, và quy tắc "guard đỏ trên PR từ fork coi như cần chủ kênh" | N | Thợ | W0 | Q1, Q2 | S | Chủ kênh gộp (vì đổi quy tắc vận hành). Một phiên khác review và trả lời "mergeable" | ops C3, PRV-2 |
+| N1 | `AGENTS.md` (8.2), `docs/external-brief.md`, `.github/pull_request_template.md`. Mục Shipping trong `CLAUDE.md` kể đủ làn R, P, K, H, M, N, C, S, X và quy tắc "chỉ nhận PR ngoài từ nhánh `codex/*` trên chính repo" | N | Thợ | W0 | — | S | Chủ kênh gộp (vì đổi quy tắc vận hành). Một phiên khác review và trả lời "mergeable" | ops C3, PRV-2 |
 | S2 | `AGENTS.md` cho vedee-studio, trỏ về `CLAUDE.md` của studio | S | Thợ | W0 | N1 | S | Gộp vào main của studio | ops C3 |
-| S1 | Tên phông cảnh của cơm tấm: làm theo Q3 | S | Thợ | W0 | Q3 | S | Theo phương án chủ kênh chọn | pipeline B0s |
 | X1 | `core/tests/contracts.test.mjs` (brief 8.4) | X | GPT | W0 | N1 | S | Một file. CI xanh trên Ubuntu và Windows. Review "mergeable" | PRV-4, contracts C4, ops C6 |
 | X3 | `core/tests/fingerprints.test.mjs` (brief 8.5) | X | GPT | W0 | X1 | S | Đổi một ký tự trong mẫu BACKDROP thì test đỏ | contracts C5a, ops C7a |
 | P2 | B5p: `container: true` đòi đủ cặp `-back`/`-front` khi duyệt `knownArt`; `artUsage` có cỡ cho `tableau`; check `container-pair` với key `CHECK_SINCE` mới mang ngày gộp, có ca qua và ca hỏng; ghi vào `docs/animation.md` | P | Thợ | W1 | P1 | S | Bản nháp `tableau` của cơm tấm qua `vedee check`. Gộp trước 12/12. Nằm trong tag cơm tấm cài | pipeline B5p |
-| P4 | Guard: nhánh `codex/*` gắn nhãn "ngoài"; báo đỏ nếu chạm danh sách cấm (8.2); PR từ fork ghi Summary "coi như cần chủ kênh"; trailer `Patch-By:` gắn nhãn "ngoài"; thêm `AGENTS.md` và `CLAUDE.md` vào danh sách sensitive nếu Q11 đồng ý. Có ca test trong `guard.test.mjs` | P | Thợ | W1 | P2, N1 | S | Chủ kênh gộp. Thử bằng hai nhánh: `codex/` chạm `phases.mjs` thì đỏ, `codex/` chỉ chạm `docs/` thì xanh và có nhãn | ops C4 |
+| P4 | Guard: nhánh `codex/*` gắn nhãn "ngoài"; báo đỏ nếu chạm danh sách cấm (8.2); PR từ fork ghi Summary "coi như cần chủ kênh"; thêm `AGENTS.md` và `CLAUDE.md` vào danh sách sensitive (Q11). Có ca test trong `guard.test.mjs` | P | Thợ | W1 | P2, N1 | S | Chủ kênh gộp. Thử bằng hai nhánh: `codex/` chạm `phases.mjs` thì đỏ, `codex/` chỉ chạm `docs/` thì xanh và có nhãn | ops C4 |
 | X2 | `docs/contracts.md` (brief 8.6) | X | GPT | W1 | K1 gộp, X1 | M | Đủ 15 call. Mọi trích dẫn ghi tên hàm kèm SHA commit. Review dò hết | contracts C2, pipeline C1, ops C5 |
 | X5 | Golden prompt cho 15 call (brief 8.7) | X | GPT | W1 | K1, P1 gộp | S | Đổi một chữ trong `ROLE_CRITERIA` thì đỏ. Đổi mô tả trong một schema trả lời thì đỏ | contracts C5b, ops C7, pipeline C2 |
 | P3 | Gói B0 (làn P, cho phép chạm một dòng làn K). **B0a**: hình bị trả lại thì gửi kèm `current` (SVG cũ đã làm sạch), lời dặn chỉ sửa đúng chỗ ghi chú nói, và tối đa 2 SVG hình anh em làm tham chiếu. **B0b**: sửa ví dụ ở `phases.mjs:1580`; `direction()` cắt tiền tố `backdrop-` trước khi ghi; check `backdrop-name` với key `CHECK_SINCE` mới mang ngày gộp; hàm `orderedArt(dir)` dùng chung cho `art()` và `reviewArt` (đơn hàng có cả phông cảnh và hoạ tiết nền). **Phán quyết**: `classifyReview` coi `blocker` đi kèm `fix: none` là lỗi và hỏi lại một lần. **Raster**: `rasterOrderPrompt` dùng chung cho `rasterRequests` và `submit`, để `promptHash` khớp; `rasterRequests` điền `usedIn` vào dữ liệu phiếu, không đổi chữ prompt | P (+K một dòng) | Thợ | W2 | P1, K1, X3, X5 | M | Prompt lượt đầu của item không bị trả không đổi (X5). Vân tay 4 video không đổi (X3). `vedee check` và `vedee metrics` trên 4 video không có lỗi chặn mới. Review độc lập "mergeable" | B0a, B0b, contracts C6, ops C9 |
 | K3 | B0c: `work/art-returns.json` đếm số lần trả lại theo từng hình cho cả video (lượt duyệt hình và lượt duyệt video). Quá 2 lần thì ghi vào `review.json` `open` | K | Thợ | W2 | K1 | S | Đạo diễn giả luôn trả lại: hình bị trả đúng 2 lần, lần thứ 3 nằm trong `open` | B0c |
-| M3 | `image-request.schema.json` thêm `usedIn` (string[], tuỳ chọn), vẫn `version: 1`. `PHASE_INFO.sound.acceptor` thành `"machine"`, deliverable ghi "số đo; tai chủ kênh ở cổng 3". Sửa `satellite-guide.md` | M | Thợ | W2 | #72, K1 gộp | S | Phiếu cũ vẫn hợp schema. `vedee next --json` in đúng người nghiệm thu tiếng | B0d, B0x, PRV-10 |
+| M3 | `image-request.schema.json` thêm `usedIn` (string[], tuỳ chọn), vẫn `version: 1`. `PHASE_INFO.sound.acceptor` thành `"machine"`, deliverable ghi "số đo; tai chủ kênh ở cổng 3". Sửa `satellite-guide.md` | M | Thợ | W2 | K1 gộp | S | Phiếu cũ vẫn hợp schema. `vedee next --json` in đúng người nghiệm thu tiếng | B0d, B0x, PRV-10 |
 | X4 | Schema mô tả: `art-brief`, `art-manifest`, `image-requests`, `review-file`. Chưa nối vào `vedee check` (brief 8.8) | X | GPT | W2 | X1 | S | Phiên review chạy 4 schema trên 5 dự án studio bằng script tạm, không file thật nào bị từ chối | contracts C4, pipeline C3, ops C6b |
-| M1 | Tách năng lực ảnh: `image-generation`, `image-edit`, `image-reference` (brief 8.9) | M | GPT | W2 | #72 gộp, Đ2 | S | Có ca lùi edit → generate → svg. `vedee.tools.json` dạng `image[]` cũ vẫn hợp lệ. `core/VERSION` không đổi | PRV-5 |
-| H1a | `ask()` nhận thêm `{phase, role, stance, item}`, ghi vào ticket và vào request của router, không vào `askFingerprint`. Thêm `core/roles.json` | H | Thợ | W3 | Đ2 duyệt, X5 | S | Golden không đổi | contracts C7 (phần H) |
-| P5 | 15 call site khai báo `phase`, `role`, `stance`, `item`. `ROLE_CRITERIA`, `LEAD`, `CRITERIA_ROLE`, `PHASE_INFO.maker` đọc từ `roles.json` | P (+K, M) | Thợ | W3 | H1a | M | Test assert mỗi call có vai thuộc `roles.json`. Golden không đổi | contracts C7 (phần P) |
-| X6 | `core/schemas/work-order.schema.json` cùng `$defs/asset` (brief 8.10) | X | GPT | W3 | Đ2 duyệt, X1 | S | Ca `edit` có `source` thì qua, thiếu `source` thì hỏng | contracts C11 |
-| P6 | `core/pipeline/orders.mjs`: `buildOrder` trả về phong bì, `renderOrder` trả về `{system, user}` giống từng byte. Làm cùng đợt tách `phases.mjs`. Ticket và `next --json` mang thêm trường `order`, không vào vân tay | P | Thợ | W3 | P5, X6 | L | Golden và vân tay không đổi. Mọi phiếu validate với `work-order.schema.json`. e2e xanh. Review độc lập | contracts C8, H2s, ops C8 |
-| P7 | `makeChecked`: một helper làm, kiểm, làm lại, thay 5 vòng lặp riêng. Số lượt giữ như cũ: script, art, sound 1 lần làm lại; direction, storyboard 2 lần | P | Thợ | W3 | P6 | S | Golden không đổi | H2s |
-| K5 | `submission` v1 và sổ `work/asks.json`; `vedee answer` và `vedee submit` ghi vào sổ; `next --json` v2 có `orders[]`, v1 phát song song; `next` và `submit` validate thật theo schema; router đọc `history` từ sổ | K (+M) | Thợ | W3 | P6, K1 | M | Một vòng e2e: `answer` và `submit` đều để lại bản ghi hợp lệ. Muse vẫn đọc được v1. Một lần `submit` sai schema bị từ chối | contracts C9 |
-| P8 | B1: `core/kinds.json`. Mẫu BACKDROP/TILE chuyển từ `art()` sang danh mục, giữ đúng từng byte | P (+X) | Thợ | W3 | P6, X3 | M | X3 xanh mà không phải sửa bảng ghim | ADR 0009 B1 |
-| P9 | `review-art` thêm `severity`. `review-video` thêm `art[]` trỏ tới hình, bỏ so khớp `note.includes`. Truy vết cảnh → hình ghi vào `work/art-trace.json` | P (+K) | Thợ | W3 | P6 | S | Ghi chú "bat-pho" không trả nhầm `bat-pho-bo`. Ghi chú về phông cảnh tới đúng `backdrop`. Golden đổi có chủ ý, có review độc lập | B4t, contracts C6 |
-| H1b | Một nguồn cho model chữ: `llm.mjs` lấy model qua `registry.mjs`. Gom ba người đọc `vedee.tools.json` về `readToolsConfig` | H (+M) | Thợ | W3 | H1a | S | `grep claude-opus core/pipeline` chỉ còn trong `registry.mjs`. Ticket id e2e không đổi | PRV-9 |
-| M2a | `http.mjs` thêm `requestMultipart`, giữ quy tắc không ghi credential. Có điểm đăng ký probe ảnh, chỉ chạy với `vedee doctor --probe` | M | Thợ | W3 | M1 | S | Test với fetch giả. CI không gọi mạng | PRV-6 |
-| M2b | Adapter ảnh OpenAI và Google, chưa nối vào pha. `paint()` nhận khối `asset` (brief 8.11) | M | GPT | W3 | M2a, X6 | M | Test với fetch giả xanh. Chưa pha nào gọi `paint()` | PRV-6 |
-| P10 | `art()` đi qua `route()`. Khối `asset` có `operation: edit` cho hình raster bị trả lại. Phiếu ảnh v2 chính là `work-order` cộng `asset`, v1 phát song song | P (+M, K) | Thợ | W3 | K5, M2b, Q12 | L | Một dự án thử có một hình raster vẽ qua API, bị trả lại rồi sửa bằng `edit`. Sổ có model, sha nguồn, usage. Video đã khoá không phải migrate. Review độc lập | PRV-8 |
-| K4 | `core/schemas/since.json` thay regex `addedLater`. `allProblems` validate thêm brief, angles, research, verification, sfx, `6-art-brief`. Dự án cũ chỉ bị cảnh báo (Q9) | K (+X) | Thợ | W3 | X4 | M | Tập lỗi chặn trên 5 dự án studio giống hệt trước PR. Review độc lập | contracts C10, pipeline C3k |
-| P11 | Check nhạc `music-motif`, `loop-closure`, `register`, mỗi check một key `CHECK_SINCE` mới | P | Thợ | W3 | Q5 | S | `music.json` của 5 dự án qua, hoặc chỉ bị cảnh báo | S1 |
-| T1 | Tag hợp đồng cuối H2: chỉ thêm trường, không dời `picture`. Studio chỉ cần `vedee check` | ĐP | ĐP | cuối W3 | K5, P8 | S | Release workflow tag được. Studio check 5 dự án sạch | ops C10 |
+| M1 | Tách năng lực ảnh: `image-generation`, `image-edit`, `image-reference` (brief 8.9) | M | GPT | W2 | Đ2 | S | Có ca lùi edit → generate → svg. `vedee.tools.json` dạng `image[]` cũ vẫn hợp lệ. `core/VERSION` không đổi | PRV-5 |
+| L1 | Luật nền mới (Q6): "Hình không chứa chữ; chữ trên màn do ứng dụng dàn", `applies: ["art"]`, `check: null` (nói rõ không có máy kiểm cho raster; vector đã có `checkSvg` cấm `<text>`). Id dưới L-100 mà kênh mẫu chưa dùng. Tag ngay, rồi `vedee check` mọi dự án studio | coordinator | Thợ | W0 | — | S | `npm test` (laws.test.mjs) xanh; chủ kênh gộp; tag; check 5 dự án | Q6 |
+
+### Sau W2 (chỉ ghi tên; brief viết khi tới cửa sổ)
+
+Theo thứ tự, mỗi bước một PR, song song với việc tách `phases.mjs`:
+
+1. **H1a, P5**: `ask()` mang `phase`, `role`, `stance`, `item` (không vào `askFingerprint`); `core/roles.json`.
+2. **X6, P6, P7**: `work-order.schema.json`; `buildOrder`/`renderOrder` cho prompt giống từng byte; `makeChecked`.
+3. **K5**: `submission` v1, sổ `work/asks.json`, `next --json` v2.
+4. **P8, P9**: `core/kinds.json`; phán quyết có `severity`, truy vết cảnh → hình.
+5. **H1b, M2a, M2b, P10**: một nguồn cho model; adapter ảnh OpenAI và Google; `art()` đi qua `route()` với `edit`.
+6. **K4, P11**: `since.json` thay `addedLater`; check nhạc.
+7. **T1**: tag hợp đồng.
 
 ## 7. Phiên Claude điều phối giao việc thế nào
 
@@ -421,7 +407,7 @@ Mỗi lúc chỉ một PR có lượt. Khi tới lượt:
 PR ngoài (`codex/*`) không tự rebase được. Điều phối gọi `PUT /repos/vedee-lab/vedee/pulls/{n}/update-branch`, chờ đủ
 4 job rồi mới gộp. ChatGPT không bao giờ có lượt nâng VERSION.
 
-Thứ tự đề xuất trước 19/12: #72 (kèm M0) → K2 → K1 → P1 → X1 → X3 → P2 → P4 → X2 → X5. Các PR tài liệu của làn N
+Thứ tự đề xuất trước 19/12: M0 → L1 → K2 → K1 → P1 → X1 → X3 → P2 → P4 → X2 → X5. Các PR tài liệu của làn N
 (Đ2, Đ3, N1) chen vào giữa bất kỳ lúc nào, vì không đụng file của ai.
 
 ### 7.4. Review độc lập
@@ -448,9 +434,9 @@ Một PR qua 2 vòng review vẫn còn lỗi thì giao lại cho Claude thợ l�
 | Tag | Nội dung | Studio làm gì |
 |---|---|---|
 | Mốc Q (làn R chủ trì) | dời `picture` một lần; M0, K1 nếu kịp, P1, P2 nếu kịp | `vedee lock` 4 video, `vedee check` mọi dự án |
+| Luật L1 | luật nền mới, tag ngay theo `CLAUDE.md` | `vedee check` mọi dự án |
 | Mốc P1 hoặc H1 kế tiếp | P3 (B0), K3, M3 | `vedee check` |
-| Tag hợp đồng (T1) | các việc ở W3; chỉ thêm trường | `vedee check` |
-| Tag G | gỡ v1 | `vedee migrate` nếu check yêu cầu |
+| Sau đó | tag hợp đồng cuối W3, tag G | quyết khi tới |
 
 Không tag cho X1–X5 hay cho tài liệu. Tag tạo qua Release workflow trên một commit của `main` có Check xanh.
 
@@ -458,19 +444,16 @@ Không tag cho X1–X5 hay cho tài liệu. Tag tạo qua Release workflow trên
 
 ### 8.1. Điều kiện
 
-- Hai cách làm (chủ kênh chọn ở Q2):
-  - **Codex nối GitHub** (đề xuất). Codex đẩy nhánh `codex/<làn>-<chủ đề>` lên chính `vedee-lab/vedee` và mở PR.
-    Token là fine-grained, không có quyền `actions:write` hay `workflows`, để Codex không chạy được Release.
-  - **ChatGPT dạng chat.** ChatGPT trả về một unified diff. Một phiên Claude thợ chạy `git apply --check` trên `main`
-    mới nhất, chạy đủ bộ test và commit với trailer `Patch-By: ChatGPT`. Patch không áp được thì loại bỏ, không sửa
-    hộ. Ở cách này điều phối dán kèm vào brief mã nguồn các hàm mà brief nhắc tới.
+- **Codex nối GitHub** (chủ kênh, Q2). Codex đẩy nhánh `codex/<làn>-<chủ đề>` lên chính `vedee-lab/vedee` và mở PR.
+  Token là fine-grained, không có quyền `actions:write` hay `workflows`, để Codex không chạy được Release. Chủ kênh
+  tạo token này.
 - Chỉ giao việc trong làn X, hoặc làn M khi làn M không có PR mở. Mỗi lúc một PR ngoài. Trước 19/12 chỉ giao việc
   thêm file mới.
 - Không giao việc làm đổi một trong bốn thứ: chữ prompt, tập lỗi chặn của `vedee check`, file dự án hay vân tay,
   credential hay chi phí API thật.
 - Không giao việc cần nâng `core/VERSION`.
 - Mọi PR ngoài phải có review độc lập (7.4) và có đủ 4 job Check xanh. Chỉ điều phối gộp.
-- Lỗi review được chuyển về bằng một comment trên PR (Codex đọc được). Ở cách chat, chủ kênh dán comment đó vào chat.
+- Lỗi review được chuyển về bằng một comment trên PR; Codex đọc được.
 
 ### 8.2. `AGENTS.md` (đề xuất nguyên văn)
 
@@ -505,7 +488,7 @@ This file is for coding agents other than Claude Code (Codex, ChatGPT). Claude C
 ### 8.3. Quy trình nhận PR ngoài
 
 1. Điều phối viết brief theo `docs/external-brief.md` (một khối trong 8.4–8.11) và ghi id vào bảng theo dõi.
-2. Codex đẩy nhánh và mở PR theo mẫu. Ở cách chat, Claude thợ áp patch.
+2. Codex đẩy nhánh và mở PR theo mẫu.
 3. Trước khi P4 gộp, người review đối chiếu `git diff --name-only` với brief bằng tay. Sau khi P4 gộp, guard làm việc này.
 4. Review độc lập (7.4). Có lỗi thì comment trên PR. Tối đa 2 vòng.
 5. Tới lượt: `update-branch`, chờ 4 job, gộp với head SHA ghim, chờ Check trên `main`, sửa dòng trạng thái làn X.
@@ -550,8 +533,7 @@ Forbidden: everything else (AGENTS.md, rule 5).
 Done when: `npx tsc && npx eslint core && npm test` passes; the pull request shows one deliberate failing run
 (change a fixture field to a wrong type locally, paste the failure, revert) and `git diff --name-only` lists
 one file.
-Hand in: push codex/x-contracts-test and open a pull request to main using the template; in chat mode, a
-unified diff against commit <sha given by the coordinator>.
+Hand in: push codex/x-contracts-test and open a pull request to main using the template.
 ```
 
 ### 8.5. Brief X3 · Test vàng cho vân tay hình
@@ -712,145 +694,42 @@ Done when: CI's four jobs pass; core/VERSION unchanged; review "mergeable".
 Hand in: as in X1.
 ```
 
-### 8.10. Brief X6 · Schema của `work-order`
-
-```text
-Brief X6 · work-order.schema.json with its asset block
-Lane X. Branch codex/x-work-order-schema. One pull request. Do not merge. Start only after ADR 0010 is
-approved.
-
-Goal: the schema of the input envelope that every agent will receive (docs/adr/0010, docs/contracts-plan.md
-§3.2–3.3).
-
-Write core/schemas/work-order.schema.json ($id "work-order", title) with: version (const 1), id, project,
-phase, call (enum of the 15 frozen names), role, lead, stance (make|review), item (pattern
-^(art|scene|beat|claim|file)/), round, previous (verdict or null), deliverable, criteria[], laws[] ({id, rule,
-why, check}), inputs[] ({path, sha256}), needs ({output, vision, search, effort}), reply ({schema, expects}),
-asset ($ref #/$defs/asset, optional), instructions ({system, user}), fingerprint, handIn ({via, ticket}).
-$defs/asset: kind, medium (vector|raster), operation (generate|edit), images[] ({role: source|reference, item,
-sha256, instruction}), preserve[], composition, output ({aspect: square|tall, minSide}), usedIn[]. An edit
-needs exactly one source: express it in the schema (contains/minContains/maxContains) — this schema is never
-sent to a model, so such keywords are allowed here.
-Tests in core/tests/contracts.test.mjs: the §3.3 example passes; an edit without a source fails; an aspect
-"wide" fails; add "work-order" to the pinned ids.
-Files you may change: that schema (new) and core/tests/contracts.test.mjs.
-Done when: npm test passes; review "mergeable".
-Hand in: as in X1.
-```
-
-### 8.11. Brief M2b · Adapter ảnh OpenAI và Google
-
-```text
-Brief M2b · Image adapters for OpenAI and Google, not yet wired to any phase
-Lane M. Branch codex/m-image-adapters. One pull request. Do not merge. Start after M2a has merged.
-
-Goal: paint(entry, asset, ctx) turns the asset block of a work order into a picture through a provider's API.
-
-Context: the asset block is $defs/asset in core/schemas/work-order.schema.json. HTTP helpers are in
-core/pipeline/providers/http.mjs (requestJson, requestMultipart; credentials never appear in errors) and
-request.mjs; text adapters to imitate: openai.mjs, google.mjs; probes: text-probes.mjs, registerProbe in
-probe.mjs. Raster checks: imageFormat and checkRasterPixels in core/pipeline/raster.mjs.
-
-Write:
-- core/pipeline/providers/image.mjs: paint(entry, asset, ctx) -> { bytes, format, model, usage: { images,
-  usd|null } } or throws ProviderError. It reads sources and references from asset.images by role.
-- image-openai.mjs: generate via /v1/images/generations; edit and reference via /v1/images/edits
-  (multipart), reading b64_json.
-- image-google.mjs: a Gemini image model via generateContent with inline_data; never Imagen for edit.
-- Parameters you are not sure of go in one table commented "verify by probe".
-- A probe per adapter that paints one small picture, registered so it runs only with `vedee doctor --probe`;
-  it prints its cost. It never runs in CI.
-- core/tests/image-adapters.test.mjs with a fake fetch: request bodies are right; a credential never appears
-  in an error; 401, 429 and 404 are classified.
-Forbidden: core/pipeline/phases.mjs, imagegen.mjs, llm.mjs, http.mjs, any file a project writes, and
-AGENTS.md rule 5. No network in tests.
-Done when: npm test passes with the fake fetch; no phase calls paint(); review "mergeable".
-Hand in: as in X1.
-```
+Brief cho X6 (schema `work-order`) và M2b (adapter ảnh) viết khi W3 mở.
 
 ## 9. Rủi ro và điểm dừng
 
-| Rủi ro | Dấu hiệu | Cách giữ |
-|---|---|---|
-| Việc chuẩn hoá chen vào đường găng | PR chuẩn hoá chạm file nóng trước khi `host-cli` và `director-pack` gộp | Đóng băng (Đ1). Điểm dừng 05/12 |
-| Đổi chữ prompt làm đổi ticket id và hành vi mà bài kiểm tra Q đo | Golden X5 đỏ | Coi là đổi prompt (I5). Không gộp khi có dự án đang chạy dở bằng chủ nhà |
-| Vân tay hình đổi làm video đã khoá thành cũ | X3 đỏ | X3 có trước P3 và P8 |
-| `#71` đã đưa khoá `llm` vào mà schema không có | `vedee doctor` báo "must NOT have additional properties" | M0 trước tag mốc Q |
-| B5p trễ làm P1 trễ | Tới 12/12 B5p chưa gộp | B5p đứng đầu hàng làn P sau `director-pack`. B0 lùi |
-| Cơm tấm khoá tên `backdrop-backdrop-*` vào video, hoặc đổi tên làm storyboard chạy lại | Pha art chạy trước khi Q3 được trả lời | Q3 trả lời trước lần `vedee run` kế tiếp của cơm tấm |
-| Muse gãy giữa P1 | `next --json` thôi phát v1 | v1 song song tới tag G (I9). M3 chỉ thêm trường tuỳ chọn |
-| PR ngoài lọt danh sách cấm | PR từ fork, hoặc patch áp trên nhánh `claude/` | Chỉ nhận nhánh trên chính repo. Trailer `Patch-By`. P4. Trước P4 thì đối chiếu tay |
-| Codex chạy được Release | Token có `actions:write` | Token fine-grained không có quyền đó (Q2) |
-| ChatGPT không thấy vedee-studio | Schema mô tả đúng với fixture nhưng sai với dữ liệu thật | Người review chạy schema trên 5 dự án (X4) |
-| Vượt 5 PR mở, review quá tải | Hơn một PR ngoài mở | Mỗi lúc một PR ngoài. Trước 19/12 chỉ ở làn X |
-| Thay đổi không chỉ thêm buộc phải lên 0.3 | `validateFile` hỏng trên dự án cũ | Chỉ thêm trường cho tới G (Q10). `since.json` (K4) |
-| Probe ảnh tốn tiền | Chi phí lạ | Chỉ chạy với `--probe`, có in chi phí, không chạy trong CI (I13), chờ Q12 |
-| Chặn ba PR H2 nối tiếp (P6, K5, P10) cùng chạm `rasterRequests` | Phải rebase tay | Đi đúng thứ tự W3 |
-| `main` đỏ sau một lần gộp | Check trên `main` đỏ | Hoàn tác trong 30 phút. Một job đỏ hai lần liên tiếp là lỗi, không phải chập chờn |
+| Rủi ro | Cách giữ |
+|---|---|
+| Việc chuẩn hoá chen vào đường găng | Đóng băng (Đ1). Điểm dừng 05/12 và 12/12 |
+| Đổi chữ prompt làm đổi ticket id và hành vi bài kiểm tra Q đang đo | Golden X5; coi là đổi prompt (I5); không gộp khi có dự án chạy dở bằng chủ nhà |
+| Vân tay hình đổi làm video đã khoá thành cũ | X3 có trước P3 và mọi việc chạm `art()` |
+| Khoá `llm` (#71) làm `vedee doctor` báo lỗi | M0 trước tag mốc Q |
+| PR ngoài lọt danh sách cấm | Chỉ nhận nhánh `codex/*` trên chính repo; đối chiếu `git diff --name-only` tay cho tới khi P4 gộp |
+| Muse gãy giữa P1 | `next --json` v1 và `image-request` v1 phát song song tới tag G (I9) |
+| Review quá tải | Mỗi lúc một PR ngoài; trước 19/12 chỉ làn X |
+| `main` đỏ sau một lần gộp | Hoàn tác trong 30 phút |
 
-## 10. Quyết định cần chủ kênh
+## 10. Quyết định đã chốt
 
-1. **Q1. Duyệt kế hoạch và làn X · Hợp đồng.** Đề xuất: đồng ý. Lúc đầu X chỉ sở hữu file mới. Sau H1, X nhận
-   `core/schemas/`, trừ `tools.schema.json` và `image-request.schema.json`. Hai file này ở lại làn M cho tới khi
-   P10 gộp. Tên C đã thuộc làn "Video cũ", nên làn mới đặt tên X.
-2. **Q2. ChatGPT làm theo cách nào.** Đề xuất: Codex nối GitHub, đẩy nhánh `codex/*` trên chính repo, token
-   fine-grained không có `actions:write` hay `workflows`. Lỗi review gửi lại bằng comment trên PR. Phương án khác:
-   ChatGPT dạng chat, Claude thợ áp patch, chủ kênh chuyển comment.
-3. **Q3. Tên phông cảnh của cơm tấm.** Đề xuất: giữ `backdrop-backdrop-*` như bánh mì. Tên này không hiện trong
-   video. Nếu sửa tay `5-direction.json`, lock sẽ coi storyboard, art và sound là cũ (`inputsOf`), nên storyboard và
-   nhạc phải làm lại, và bản nháp `tableau` (`work/tableau-draft.json`) dựng trên storyboard hiện tại sẽ mất giá trị.
-   Đổi tên không ảnh hưởng 2 phiếu Muse, vì `styleHash` không gồm tên phông cảnh. Lỗi được sửa tận gốc ở P3 cho dự án
-   mới. Phương án khác: làn S đổi tên trước khi pha art chạy, rồi chấp nhận làm lại storyboard và tiếng.
-4. **Q4. Duyệt ADR 0009 (bản đã sửa) và ADR 0010.** Đề xuất: duyệt cả hai sau khi Đ2 gộp.
-5. **Q5. Nghiệm thu tiếng.** Đề xuất: chỉ máy kiểm cùng tai chủ kênh ở cổng 3. `PHASE_INFO.sound.acceptor` đổi thành
-   `"machine"` (M3), các check nhạc làm ở P11. Không làm `reviewSound`, vì không model nào trong registry nghe được.
-6. **Q6. Chữ trong ảnh raster.** Hiện chưa có luật nào applies `art`, và raster chưa có máy kiểm chữ. Đề xuất: một
-   luật nền mới "hình không chứa chữ; chữ trên màn do ứng dụng dàn", applies `art`, `check: null` cho tới khi có máy
-   kiểm. Với vector, `checkSvg` đã cấm `<text>`. Luật này đi thành PR riêng, chủ kênh gộp.
-7. **Q7. Giới hạn trả lại.** Đề xuất: mỗi hình bị trả tối đa 2 lần trong cả video, tính cả lượt duyệt hình lẫn lượt
-   duyệt video (K3).
-8. **Q8. `next --json` v1.** Đề xuất: giữ song song tới tag G.
-9. **Q9. `vedee check` kiểm thêm file (K4).** Đề xuất: lỗi ở dự án tạo trước ngày gộp chỉ là cảnh báo.
-10. **Q10. Lên 0.3.** Đề xuất: không. File dự án chỉ thêm trường cho tới tag G.
-11. **Q11. Thêm `AGENTS.md` và `CLAUDE.md` vào danh sách guard "cần chủ kênh".** Đề xuất: đồng ý, làm trong P4.
-12. **Q12. Khoá API và ngân sách ảnh.** Đề xuất: không gọi API ảnh tốn tiền cho tới khi chủ kênh đặt
-    `routing.budget.apiImagesPerProject` và `apiUsdPerProject`. Câu trả lời cần có trước P10.
-13. **Q13. ChatGPT làm người duyệt (D11) cho các vai chữ.** Đề xuất: quyết ở H3, khi sổ (K5) đã ghi được provider
-    cho từng hạng mục. Trước đó chỉ dùng ChatGPT như một provider ảnh.
-14. **Q14. Muse sau khi có provider ảnh qua API.** Đề xuất: giữ tới tag G, rồi quyết lại theo số liệu trong sổ.
-15. **Q15. Xoá nhánh cũ.** Đề xuất: xoá `claude/host-llm-hook` và `docs/lane-n-data-box` ngay (đã nằm trong
-    `main`). Xoá `claude/host-provider` (bản chủ nhà thứ hai, không tương thích). Hỏi riêng về
-    `feat/backdrop-layout` (Q4b), `docs/wsl2-render` và `spike/actors-demo`.
-16. **Q16. Mức của phiên review.** Đề xuất: phiên thợ dùng Sonnet 5.5 mức medium như roadmap. Phiên review PR đổi
-    prompt, schema hay `vedee check` dùng mức cao hơn.
-17. **Q17. Phông cảnh raster 9:16 cho P1.** Đề xuất: P1 giữ phông cảnh vector. Raster `tall` mở sau P10.
+Chủ kênh trả lời Q1, Q2, Q3, Q5, Q6, Q12 ngày 28/11/2026 và giao các câu còn lại cho điều phối chốt theo bối cảnh.
 
-## 11. Bất đồng trong hội đồng và cách đã xử lý
-
-| # | Bất đồng | Cách xử lý | Lý do |
+| # | Câu hỏi | Quyết định | Ai |
 |---|---|---|---|
-| 1 | Sửa khoá `llm` trong #71 (ops) hay trong `host-cli` (providers) | Không nằm ở chỗ nào trong hai: #71 đã gộp mà chưa sửa. Việc này thành M0, trong #72 hoặc ngay sau #72 | Làn M sở hữu `tools.schema.json` và `config.mjs` |
-| 2 | Tên làn mới C hay X | X | C là làn Video cũ (`roadmap.md`) |
-| 3 | `tools.schema.json` và `image-request.schema.json` chuyển sang X hay ở lại M | Ở lại M. `image-request` chuyển sang X sau P10 | `CAPABILITIES` và `propertyNames` phải đổi cùng nhau |
-| 4 | Việc ChatGPT thí điểm đầu tiên: `contracts.md` (ops, contracts) hay test (providers) | X1 (test) trước, X2 (`contracts.md`) sau khi `host-cli` gộp | CI kiểm được test. Số dòng của `contracts.md` sẽ lệch khi `host-cli` thêm 84 dòng vào `vedee.mjs` |
-| 5 | Ai viết `contracts.md` | ChatGPT qua Codex, trích theo tên hàm kèm SHA. Nếu Q2 chọn dạng chat thì giao Claude thợ | ChatGPT dạng chat không đọc được repo |
-| 6 | Ba bản `contracts.test.mjs` (contracts C4, PRV-4, ops C6) | Gộp thành X1, bảng call → schema ghim trong brief | Tránh đụng file. `PHASE_INFO.schema` sai ở storyboard và sound |
-| 7 | Sửa tiền tố backdrop: check (ops), cấu trúc (pipeline) hay chuẩn hoá trong `art()` | Cả cấu trúc lẫn check (P3): sửa ví dụ, `direction()` cắt tiền tố, check với key mới mang ngày gộp. Không chuẩn hoá trong `art()` | Thêm key `CHECK_SINCE` thì guard để tự do (guard.yml:6-7). Chuẩn hoá trong `art()` sẽ đổi tên ở bánh mì, và không tới được cơm tấm vì studio cài `v0.2.27` |
-| 8 | Cơm tấm: hội đồng đề xuất làn S đổi tên trước pha art | Kế hoạch đề xuất giữ tên (Q3), đổi tên là phương án khác | Kiểm thêm thấy sửa `5-direction.json` làm storyboard và sound thành cũ, và làm mất bản nháp `tableau` |
-| 9 | Phán quyết nhất quán bằng `if/then` trong schema (ops C9) hay bằng code (contracts) | Bằng code (`classifyReview`) | Schema được gửi cho mô hình và nằm trong `askFingerprint`. Hiện không schema nào dùng `if/then` |
-| 10 | `image-request` v2 là hợp đồng riêng (PRV-8) hay `work-order` cộng `asset` | `work-order` cộng `asset`. P10 nối router sau K5 | Một hình dạng phiếu (ADR 0009 mục 2, ADR 0010) |
-| 11 | Đầu vào của `paint()`: `sources`/`references` riêng (PRV-6) hay `images[]` có role | Khối `asset` có `images[]{role}` | Đúng tài liệu chủ kênh đã chọn. Tránh hình dạng thứ tư |
-| 12 | Sổ: `orders.json`, `submissions.json` hay `asks.json` | Một sổ `work/asks.json`, mỗi mục là bản ghi `submission` v1 có `usage` | `host-mode.md` đã hứa `asks.json` cho H3. Router cần `usage` để giữ ngân sách |
-| 13 | `ask()` mang role và item: sau H1 (contracts) hay ở H2 chia theo làn (ops) | W3, H1a (làn H) rồi P5 (làn P) | Một PR chạm 4 làn trước 19/12 là quá nặng |
-| 14 | `since.json` và nối schema vào `vedee check` giao ChatGPT (contracts C10) | Claude thợ làn K (K4), có review độc lập | Đổi tập lỗi chặn (I11) |
-| 15 | B0d và B0x (`usedIn`, `rasterPrompt`) giao ChatGPT ngay | Claude: M3 (schema, `PHASE_INFO`) và P3 (hàm raster), ở W2 | Làn M đang có #72 mở. `rasterPrompt` là prompt của một vai. `satellites.mjs` đang bị `host-cli` sửa |
-| 16 | PRV-7 (adapter chữ OpenAI) | Bỏ | #72 đã làm |
-| 17 | PRV-3 sửa ADR 0008 đã duyệt | Mục "Năng lực ảnh" đặt trong ADR 0010. ADR 0008 không đổi | Không sửa ADR đã duyệt khi chủ kênh chưa yêu cầu |
-| 18 | Thời điểm làm guard (P4): ngay (ops) hay sau `director-pack` (pipeline) | Sau P2, trước việc ngoài đầu tiên chạm code có sẵn (M1) | Làn P đang ở đường găng. X1–X5 chỉ thêm file, đối chiếu tay được |
-| 19 | Mẫu PR trong `.github/` cần chủ kênh gộp (ops) hay không (providers) | Không vì guard: guard chỉ bắt `.github/workflows/`. Nhưng N1 sửa `CLAUDE.md` nên vẫn để chủ kênh gộp | guard.yml:53 |
-| 20 | Ghi `trace` vào `6-art-brief.json` | Không. Ghi vào `work/art-trace.json` (P9), hoặc tính lúc dựng phiếu | Đổi `shaFile` của một đầu vào trong lock (I4) |
-| 21 | Thứ tự B5p và B0 | B5p trước | B5p là điều kiện của P1. B0 thì không |
-| 22 | Cửa sổ của adapter ảnh: sau H1 hay H2 | H2 (W3). Phần `http.mjs` do Claude làm (M2a), adapter do ChatGPT làm (M2b) | Chưa có video raster nào. Phần credential giữ trong tay Claude |
-| 23 | Schema câu trả lời của chủ nhà (`host-answer`) | Bỏ. `submission.schema.json` (K5) thay thế | Hình dạng câu trả lời còn đổi trên `host-cli` |
+| Q1 | Kế hoạch và làn X · Hợp đồng | Duyệt. X lúc đầu chỉ sở hữu file mới; sau H1 nhận `core/schemas/` trừ `tools.schema.json` và `image-request.schema.json` (ở lại M) | chủ kênh |
+| Q2 | ChatGPT làm theo cách nào | Codex nối GitHub, nhánh `codex/*` trên chính repo, token fine-grained không có `actions:write`, `workflows` | chủ kênh |
+| Q3 | Tên phông cảnh cơm tấm | Giữ `backdrop-backdrop-*`; sửa tận gốc cho dự án mới ở P3 | chủ kênh |
+| Q4 | ADR 0009 và ADR 0010 | Hướng đã duyệt cùng Q1; Đ2 sửa số liệu và viết ADR 0010, rồi ghi "đã duyệt" | điều phối |
+| Q5 | Nghiệm thu tiếng | Chỉ máy kiểm và tai chủ kênh ở cổng 3; không làm `reviewSound` (M3, P11) | chủ kênh |
+| Q6 | Chữ trong ảnh | Thêm luật nền, `check: null` (L1) | chủ kênh |
+| Q7 | Giới hạn trả lại | Mỗi hình tối đa 2 lần trong cả video (K3) | điều phối |
+| Q8 | `next --json` v1 | Phát song song tới tag G | điều phối |
+| Q9 | `vedee check` kiểm thêm file | Dự án tạo trước ngày gộp chỉ bị cảnh báo | điều phối |
+| Q10 | Lên 0.3 | Không; chỉ thêm trường tới tag G | điều phối |
+| Q11 | `AGENTS.md`, `CLAUDE.md` vào danh sách guard | Có, trong P4 | điều phối |
+| Q12 | Ngân sách API ảnh | Không đặt ngân sách; provider qua probe là dùng được | chủ kênh |
+| Q15 | Nhánh cũ | Xoá nhánh đã nằm hết trong `main`; nhánh khác hỏi người mở nó trước khi xoá | điều phối |
+| Q16 | Mức của phiên review | Thợ: Sonnet 5.5 medium; review PR đổi prompt, schema hay `vedee check`: mức cao hơn | điều phối |
+| Q17 | Phông cảnh raster 9:16 | P1 giữ vector | điều phối |
 
-Không còn bất đồng nào ở mức chặn. Các điểm chỉ chủ kênh quyết được nằm ở mục 10.
+Q13 (ChatGPT duyệt vai chữ) và Q14 (Muse sau khi có provider ảnh API) để tới H3 và tag G; không quyết bây giờ.
+Bất đồng của hội đồng và cách xử lý nằm trong lịch sử git của file này (commit đầu tiên).

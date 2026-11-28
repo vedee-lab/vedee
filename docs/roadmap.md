@@ -4,7 +4,8 @@ Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung 
 xong; Q đang làm.
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của Q, H, C nằm ở
-[host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); mục tiêu và chỉ số
+[host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); chuẩn hoá hợp đồng của tác nhân (làn X) nằm ở
+[contracts-plan.md](contracts-plan.md); mục tiêu và chỉ số
 nằm ở [vision.md](vision.md) và [metrics.md](metrics.md). Khi một giai đoạn bắt đầu hoặc xong, cập nhật bảng trạng
 thái dưới đây trong cùng pull request. Bảng này chỉ giữ việc còn mở; việc đã xong và lịch sử nằm trong git và các
 pull request.
@@ -43,6 +44,7 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 | N · Tài liệu | `README.md`, `glossary.md`, `blueprint.md`, `docs/` trừ bảng này | hướng dẫn dựng trên WSL2, thuật ngữ, ADR 0007, rà `kit.ts`, hợp đồng `data-box` |
 | C · Video cũ | vedee-studio `plan/old-videos.md` | bảng lock hay sửa cho 4 video cũ (vedee-studio#47), để chủ kênh quyết một lần |
 | S · Studio | vedee-studio | dự án `2026-11-com-tam` (góc kể a1 đã duyệt) tới cổng kịch bản, giọng đọc bằng VieNeu cài trong phiên; rubric so sánh mù → bài kiểm tra Q trên tag mốc Q → P1 cơm tấm → P2 nước mắm |
+| X · Hợp đồng | File mới: `core/tests/contracts.test.mjs`, `fingerprints.test.mjs`, `prompts.golden.test.mjs`, `core/tests/golden/`, `docs/contracts.md`; sau H1 thêm `core/schemas/` trừ `tools.schema.json` và `image-request.schema.json` | Việc của Codex qua nhánh `codex/*`, mỗi lúc một PR, điều phối gộp: X1 → X3 → X2 → X5 → X4 (chi tiết, cửa sổ và điểm dừng 05/12, 12/12 ở [contracts-plan.md](contracts-plan.md), chủ kênh duyệt 28/11/2026) |
 
 Bắt đầu không chờ cổng Q: T0, các gói của làn P, P0, `npm run bump`, tách `vedee.mjs`, P0b, phần H1 dùng chủ nhà giả.
 Phần H1 chạy trên máy thật và G1 thì chờ.
