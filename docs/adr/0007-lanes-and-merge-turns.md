@@ -10,7 +10,7 @@ Nhiều phiên làm việc cùng lúc trên một kho, và bốn điều đã l�
 - Hai pull request từng cùng nâng `core/VERSION` lên 0.2.22; cái gộp sau phải đổi số và dựng lại dấu `stamp`.
 - `docs/roadmap.md` là file nhiều phiên sửa nhất: mỗi pull request ghi trạng thái của mình vào đó nên hay xung đột.
 - Kho không có branch protection, nên không gì ngăn gộp lúc Check còn đỏ hay đang chạy.
-- Check trên `main` từng bị huỷ khi có lần gộp kế tiếp (#41 sửa), và phiên cloud chỉ đẩy được lên nhánh của chính
+- Check trên `main` từng bị huỷ khi có lần gộp kế tiếp (#41 đang sửa), và phiên cloud chỉ đẩy được lên nhánh của chính
   nó, không đẩy được lên `main` hay gắn tag.
 
 Quy tắc cũ, "tối đa hai luồng code và một luồng nội dung", giới hạn số phiên nhưng không nói phiên nào được sửa
