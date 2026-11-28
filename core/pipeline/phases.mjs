@@ -382,10 +382,10 @@ const checkHook = (s) => {
 /**
  * Words a caption phrase must not end on: after a negation the next phrase reads alone as its opposite ("chưa" |
  * "được xác minh."), and after a function word the phrase means nothing on its own (check "caption-split", law
- * L-014; bánh mì c05-s2, 27/11/2026). The phrases are cut exactly as the captions are (captionPhrases). A beat ends a
+ * L-014; bánh mì c05-s2, 27/11/2026). "và" is not one: "phở Hà Nội và" | "phở Nam Định." still reads true. The phrases are cut exactly as the captions are (captionPhrases). A beat ends a
  * sentence, so it is cut on its own; the writer fixes it with other words or a comma where the phrase should end.
  */
-export const SPLIT_WORDS = ["chưa", "không", "chẳng", "đừng", "của", "và", "là", "những", "các", "một"];
+export const SPLIT_WORDS = ["chưa", "không", "chẳng", "đừng", "của", "là", "những", "các", "một"];
 const checkCaptionSplit = (b) => {
   const phrases = captionPhrases(b.text.split(/\s+/).filter(Boolean).map((w) => ({ w })));
   const show = (q) => q.map((w) => w.w).join(" ");
@@ -926,11 +926,14 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   const textOf = (sc) => sc.beats.filter((id) => beat.has(id)).map((id) => beat.get(id).text);
   for (const sc of scenes) {
     const texts = textOf(sc);
-    // check "title-in-narration": a title says what the narration of its scene says, in its words.
+    // check "title-in-narration": a title says what the narration of its scene says, in its words: at least half of
+    // them are spoken in the scene ("Ra đường" over "…bánh mì ra đường…" passes; "Đổi tên, đổi dáng" over a
+    // narration that says neither fails).
     const title = typeof sc.props?.title === "string" ? sc.props.title : "";
     const said = new Set(texts.join(" ").split(/\s+/).map(normWord));
-    const unsaid = title.split(/\s+/).map(normWord).filter((w) => w && !said.has(w));
-    if (unsaid.length) problems.push(`scene ${sc.id}: title "${title}" has words its narration does not say (${unsaid.join(", ")}) [check title-in-narration]; title it with words the voice says in this scene`);
+    const words = title.split(/\s+/).map(normWord).filter(Boolean);
+    const unsaid = words.filter((w) => !said.has(w));
+    if (unsaid.length * 2 > words.length) problems.push(`scene ${sc.id}: title "${title}" is mostly words its narration does not say (${unsaid.join(", ")}) [check title-in-narration]; title it with words the voice says in this scene`);
     // check "spot-numbers" (law L-010): a figure gets a scene made for figures.
     if (sc.type === "spot" && /\d/.test(sc.props?.word ?? "")) problems.push(`scene ${sc.id}: spot word "${sc.props.word}" is a number [law L-010] [check spot-numbers]; show a year or a term with stamp, a figure with stat`);
   }
@@ -963,7 +966,9 @@ const checkMeaning = (scenes, beat, script, artParts) => {
     }
   }
   for (const [a, ls] of named) {
-    const texts = [...new Map(ls.map((l) => [l.text.normalize("NFC").trim().toLowerCase(), l])).values()];
+    // One label that contains another names the same thing ("Ổ ngắn", "Ổ ngắn vừa tay").
+    const key = (l) => l.text.normalize("NFC").trim().toLowerCase();
+    const texts = ls.filter((l, i) => !ls.slice(0, i).some((m) => key(m).includes(key(l)) || key(l).includes(key(m))));
     if (texts.length > 1) problems.push(`illustration "${a}" is labelled as ${texts.length} different things (${texts.map((l) => `"${l.text}" in ${l.scene}`).join(", ")}) [law L-003] [check art-parts-named]; each label gets its own picture`);
   }
   return problems;

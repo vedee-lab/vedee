@@ -48,11 +48,12 @@ describe("caption-split (law L-014)", () => {
     assert.match(p[0], /beat b1: a caption ends on "chưa" \("này đến nay vẫn chưa" \| "được xác minh\."\)/);
   });
   test("a function word at a phrase's end fails too", () => {
-    assert.match(split("Người Sài Gòn ăn bánh mì với pa tê và chả lụa mỗi sáng.").join(), /ends on "và" \("mì với pa tê và"/);
+    assert.match(split("Ai cũng nhớ mùi của ổ bánh mì nóng giòn.").join(), /ends on "của" \("Ai cũng nhớ mùi của"/);
   });
   test("phở: phrases cut at commas and full stops pass", () => {
     assert.deepEqual(split("Phở ra đời ở miền Bắc, rồi theo người đi khắp nơi."), []);
     assert.deepEqual(split("Nguồn gốc của bánh mì, đến nay vẫn chưa rõ."), []);
+    assert.deepEqual(split("Sau đó có hai trường phái lớn là phở Hà Nội và phở Nam Định."), [], "\"và\" is not a split word");
   });
   test("a word of the list that ends a clause on purpose passes", () => {
     assert.deepEqual(split("Có phải phở gà không? Không."), []);
@@ -77,10 +78,11 @@ describe("hook-short and hook-not-spot", () => {
 describe("title-in-narration", () => {
   const lineup = (title) => [scene("s1", "lineup", ["b1"], { title, items: [{ art: "art1", label: "Pháp" }, { art: "art2", label: "Việt" }] })];
   test("a title with words the scene does not say fails, naming them", () => {
-    assert.match(found("title-in-narration", lineup("Ba giả thuyết"), ["Có hai cách kể về nguồn gốc."]).join(), /\(ba, giả, thuyết\)/);
+    assert.match(found("title-in-narration", lineup("Ba giả thuyết"), ["Có hai cách kể về nguồn gốc."]).join(), /is mostly words its narration does not say \(ba, giả, thuyết\)/);
   });
   test("a title in the narration's words passes, case and punctuation aside", () => {
     assert.deepEqual(found("title-in-narration", lineup("Hai cách kể"), ["Có hai cách kể về nguồn gốc."]), []);
+    assert.deepEqual(found("title-in-narration", lineup("Ra đường"), ["Bánh mì bắt đầu đi khắp đường phố."]), [], "half the words said is enough");
   });
 });
 
@@ -129,8 +131,41 @@ describe("art-parts-named (law L-003), on spot and lineup", () => {
     assert.equal(p.length, 1);
     assert.match(p[0], /items\.0\.label "Nhân thịt" is not what "art1" shows \(Ổ bánh\)/);
   });
+  test("one label that contains the other names the same thing", () => {
+    assert.deepEqual(found("art-parts-named", [spot(1, "art1", "Ổ ngắn"), stamp(2), spot(3, "art1", "Ổ ngắn vừa tay")], filler(3)), []);
+  });
   test("the same label on the same picture, or a picture without listed parts, passes", () => {
     const scenes = [spot(1, "art1", "Phở"), stamp(2), spot(3, "art1", "phở ")];
     assert.deepEqual(found("art-parts-named", scenes, filler(3), new Map([["art1", null]])), []);
+  });
+});
+
+describe("the real storyboards (vedee-studio, core/tests/fixtures/studio)", () => {
+  const studio = (id) => {
+    const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/studio", id, f), "utf8"));
+    const sb = read("6-storyboard.json");
+    const s = read("4-script.json");
+    const artParts = new Map(read("6-art-brief.json").art.map((a) => [a.name, a.parts ?? null]));
+    const all = [...checkScript(s, null, channel), ...checkStoryboard(sb, s, catalog, () => [], { artParts })];
+    return (name) => all.filter((p) => checkOf(p) === name);
+  };
+  const banhMi = studio("2026-11-banh-mi");
+  const pho = studio("2026-11-pho");
+  test("bánh mì c05-s2: \"vẫn chưa\" | \"được xác minh.\" is caught", () => {
+    assert.ok(banhMi("caption-split").some((p) => p.startsWith("beat c05-b3:") && p.includes('"được xác minh."')));
+  });
+  test("bánh mì: 7 of 15 spot, c01-s1 and c01-s2 on one picture, long-baguette-on-paper in 6 scenes", () => {
+    assert.match(banhMi("spot-share").join(), /7 of 15 scenes are spot/);
+    assert.match(banhMi("art-reuse").join(), /scenes c01-s1 and c01-s2, one after the other/);
+    assert.match(banhMi("art-reuse").join(), /"long-baguette-on-paper" is in 6 scenes/);
+  });
+  test("bánh mì c02-s1, c05-s2: labels on pictures that show no such parts; one baguette under three labels", () => {
+    const named = banhMi("art-parts-named").join("\n");
+    assert.match(named, /scene c02-s1: .*lists no parts/);
+    assert.match(named, /scene c05-s2: .*lists no parts/);
+    assert.match(named, /"long-baguette-on-paper" is labelled as 3 different things/);
+  });
+  test("phở passes the caption, spot-share and art-reuse checks", () => {
+    for (const name of ["caption-split", "spot-share", "art-reuse"]) assert.deepEqual(pho(name), [], name);
   });
 });
