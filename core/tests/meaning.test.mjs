@@ -1,0 +1,136 @@
+// Gói Nghĩa (roadmap, làn P): checks on what a whole storyboard means to the viewer, each fed the faults of the bánh
+// mì review (27/11/2026) that must fail and staging like phở's that must pass. Run with node --test.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { resolveChannel } from "../pipeline/channel.mjs";
+import { CHECK_SINCE, checkOf, checkScript, checkStoryboard, loadCatalog } from "../pipeline/phases.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const require = createRequire(path.join(ROOT, "package.json"));
+const Ajv = require("ajv");
+const ajv = new Ajv({ allErrors: true });
+const validateProps = (schema, props) => {
+  const validate = ajv.compile(schema);
+  return validate(props) ? [] : validate.errors.map((e) => `${e.instancePath} ${e.message}`);
+};
+const TEMPLATE = path.join(ROOT, "core/workspace/template");
+const catalog = loadCatalog(TEMPLATE, "example");
+const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
+
+const beatOf = (id, text, role = "body") => ({ id, role, text, say: "", highlights: [], breath: "short", claimIds: [], visual: "" });
+/** One chapter per text, one beat each: c1/b1, c2/b2, … */
+const story = (texts) => ({
+  publish: { title: "t" },
+  chapters: texts.map((text, i) => ({ id: `c${i + 1}`, label: "", question: "Vì sao?", beats: [beatOf(`b${i + 1}`, text, i === 0 ? "hook" : i === texts.length - 1 ? "cta" : "body")] })),
+});
+const scene = (id, type, beats, props) => ({ id, type, beats, props });
+const spot = (n, art = `art${n}`, word = "Phở") => scene(`s${n}`, "spot", [`b${n}`], { art, word });
+const stamp = (n, word = "Phở") => scene(`s${n}`, "stamp", [`b${n}`], { word, chips: [] });
+const ART = new Set(Array.from({ length: 20 }, (_, i) => `art${i + 1}`));
+/** The problems a storyboard gets from check `name`. */
+const found = (name, scenes, texts, artParts = null) =>
+  checkStoryboard({ scenes }, story(texts), catalog, validateProps, { knownArt: ART, artParts }).filter((p) => checkOf(p) === name);
+const filler = (n) => Array.from({ length: n }, (_, i) => `Câu số ${i + 1} kể tiếp chuyện.`);
+
+test("every check of the pack blocks new work only, from the day it came in", () => {
+  for (const name of ["caption-split", "hook-short", "hook-not-spot", "title-in-narration", "spot-share", "spot-numbers", "art-reuse"]) assert.ok(CHECK_SINCE[name], name);
+});
+
+describe("caption-split (law L-014)", () => {
+  const split = (text) => checkScript(story([text, "Bạn nghĩ sao?"]), null, channel).filter((p) => checkOf(p) === "caption-split");
+  test("bánh mì c05-s2: a caption ending on \"chưa\" leaves \"được xác minh.\" alone, and fails", () => {
+    const p = split("Nguồn gốc của chiếc bánh này đến nay vẫn chưa được xác minh.");
+    assert.equal(p.length, 1);
+    assert.match(p[0], /beat b1: a caption ends on "chưa" \("này đến nay vẫn chưa" \| "được xác minh\."\)/);
+  });
+  test("a function word at a phrase's end fails too", () => {
+    assert.match(split("Người Sài Gòn ăn bánh mì với pa tê và chả lụa mỗi sáng.").join(), /ends on "và" \("mì với pa tê và"/);
+  });
+  test("phở: phrases cut at commas and full stops pass", () => {
+    assert.deepEqual(split("Phở ra đời ở miền Bắc, rồi theo người đi khắp nơi."), []);
+    assert.deepEqual(split("Nguồn gốc của bánh mì, đến nay vẫn chưa rõ."), []);
+  });
+  test("a word of the list that ends a clause on purpose passes", () => {
+    assert.deepEqual(split("Có phải phở gà không? Không."), []);
+  });
+});
+
+describe("hook-short and hook-not-spot", () => {
+  const hook = (text) => checkScript(story([text, "Bạn nghĩ sao?"]), null, channel).filter((p) => checkOf(p) === "hook-short");
+  test("an opening sentence over 12 words fails", () => {
+    assert.match(hook("Hơn một trăm năm trước, chiếc bánh mì đầu tiên được nướng ở Sài Gòn.").join(), /is 15 words; .* at most 12 \[check hook-short\]/);
+  });
+  test("12 words pass, and only the first sentence counts", () => {
+    assert.deepEqual(hook("Trăm năm trước, bánh mì đầu tiên được nướng ở Sài Gòn."), []);
+    assert.deepEqual(hook("Bánh mì đến từ đâu? Người ta kể rằng nó đến cùng những người lính Pháp và ở lại."), []);
+  });
+  test("an opening spot scene fails; another type passes, and a spot later is not the opening", () => {
+    assert.match(found("hook-not-spot", [spot(1), stamp(2)], filler(2)).join(), /scene s1 opens the video with a spot scene/);
+    assert.deepEqual(found("hook-not-spot", [stamp(1), spot(2)], filler(2)), []);
+  });
+});
+
+describe("title-in-narration", () => {
+  const lineup = (title) => [scene("s1", "lineup", ["b1"], { title, items: [{ art: "art1", label: "Pháp" }, { art: "art2", label: "Việt" }] })];
+  test("a title with words the scene does not say fails, naming them", () => {
+    assert.match(found("title-in-narration", lineup("Ba giả thuyết"), ["Có hai cách kể về nguồn gốc."]).join(), /\(ba, giả, thuyết\)/);
+  });
+  test("a title in the narration's words passes, case and punctuation aside", () => {
+    assert.deepEqual(found("title-in-narration", lineup("Hai cách kể"), ["Có hai cách kể về nguồn gốc."]), []);
+  });
+});
+
+describe("spot-numbers (law L-010) and spot-share", () => {
+  test("a number as a spot's word fails; a year belongs on a stamp", () => {
+    assert.match(found("spot-numbers", [stamp(1), spot(2, "art2", "1859")], filler(2)).join(), /spot word "1859" is a number/);
+    assert.deepEqual(found("spot-numbers", [stamp(1), spot(2)], filler(2)), []);
+  });
+  const video = (n, spotAt) => Array.from({ length: n }, (_, i) => (spotAt.includes(i + 1) ? spot(i + 1) : stamp(i + 1)));
+  test("bánh mì: 7 spot scenes of 15 fail", () => {
+    assert.match(found("spot-share", video(15, [2, 4, 6, 8, 10, 12, 14]), filler(15)).join(), /7 of 15 scenes are spot .* at most 3 \(25%\)/);
+  });
+  test("phở: 2 of 16 pass; a quarter is the limit, and a short video may have one", () => {
+    assert.deepEqual(found("spot-share", video(16, [5, 11]), filler(16)), []);
+    assert.deepEqual(found("spot-share", video(8, [3, 6]), filler(8)), []);
+    assert.equal(found("spot-share", video(8, [2, 4, 6]), filler(8)).length, 1);
+    assert.deepEqual(found("spot-share", video(3, [2]), filler(3)), []);
+  });
+});
+
+describe("art-reuse (law L-003)", () => {
+  test("bánh mì c01-s1 and c01-s2: two scenes in a row on one picture fail", () => {
+    const scenes = [spot(1, "art1", "Bánh mì"), scene("s2", "callouts", ["b2"], { art: "art1", callouts: [{ text: "Vỏ" }] })];
+    assert.match(found("art-reuse", scenes, filler(2)).join(), /scenes s1 and s2, one after the other, both show "art1"/);
+  });
+  test("bánh mì: one picture in 6 scenes fails; in 3 it passes", () => {
+    const at = (n, k) => Array.from({ length: n }, (_, i) => (i % 2 === 0 && i / 2 < k ? spot(i + 1, "art1", "Bánh mì") : stamp(i + 1)));
+    assert.match(found("art-reuse", at(12, 6), filler(12)).join(), /illustration "art1" is in 6 scenes \(s1, s3, s5, s7, s9, s11\); at most 3/);
+    assert.deepEqual(found("art-reuse", at(12, 3), filler(12)), []);
+  });
+  test("a picture among a lineup's items counts as shown, but only one-picture scenes count as in a row", () => {
+    const items = (n, a) => scene(`s${n}`, "lineup", [`b${n}`], { items: [{ art: a, label: "Pháp" }, { art: `art${n + 10}`, label: "Việt" }] });
+    assert.deepEqual(found("art-reuse", [items(1, "art1"), items(2, "art1")], filler(2)), []);
+    assert.match(found("art-reuse", [items(1, "art1"), items(2, "art1"), items(3, "art1"), items(4, "art1")], filler(4)).join(), /in 4 scenes/);
+  });
+});
+
+describe("art-parts-named (law L-003), on spot and lineup", () => {
+  test("one picture under two labels fails: it shows two things as one", () => {
+    const scenes = [spot(1, "art1", "Pa tê"), stamp(2), spot(3, "art1", "Chả lụa")];
+    assert.match(found("art-parts-named", scenes, filler(3)).join(), /illustration "art1" is labelled as 2 different things \("Pa tê" in s1, "Chả lụa" in s3\)/);
+  });
+  test("bánh mì c02-s1, c05-s2: a label that is not one of the picture's parts fails", () => {
+    const scenes = [scene("s1", "lineup", ["b1"], { items: [{ art: "art1", label: "Nhân thịt" }, { art: "art2", label: "Rau" }] })];
+    const p = found("art-parts-named", scenes, filler(1), new Map([["art1", ["Ổ bánh"]], ["art2", null]]));
+    assert.equal(p.length, 1);
+    assert.match(p[0], /items\.0\.label "Nhân thịt" is not what "art1" shows \(Ổ bánh\)/);
+  });
+  test("the same label on the same picture, or a picture without listed parts, passes", () => {
+    const scenes = [spot(1, "art1", "Phở"), stamp(2), spot(3, "art1", "phở ")];
+    assert.deepEqual(found("art-parts-named", scenes, filler(3), new Map([["art1", null]])), []);
+  });
+});
