@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { HostWaiting, hostScope, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
-import { scopeToReturned, storyboard } from "../pipeline/phases.mjs";
+import { returnedScenes, scopeToReturned, storyboard } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const FIX = path.join(ROOT, "core/pipeline/test-fixtures");
@@ -23,6 +23,35 @@ const tableau = scene("s3", ["b3"], { cast: [{ name: "jar", art: "jar", containe
 const previous = { scenes: [scene("s1", ["b1"], { art: "bowl" }), scene("s2", ["b2"], { art: "spoon" }), tableau, scene("s4", ["b4"], { art: "cup" })] };
 const previousArt = ["bowl", "spoon", "jar-back", "jar-front", "cup"].map((name) => ({ name, description: `old ${name}` }));
 const json = (x) => JSON.stringify(x);
+
+test("the ids a note returns, in the shapes a director writes", () => {
+  const ids = ["c01-s1", "c02-s1", "c03-s2", "s1", "s1a"];
+  assert.deepEqual(returnedScenes(["c01-s1: the chip is cut off"], ids), ["c01-s1"]);
+  assert.deepEqual(returnedScenes(["c01-s1 và c03-s2: both labels are too long"], ids), ["c01-s1", "c03-s2"]);
+  assert.deepEqual(returnedScenes(["[storyboard] c02-s1 — the label repeats the caption"], ids), ["c02-s1"]);
+  assert.deepEqual(returnedScenes(["  C03-S2 :  shout in capitals and spaces"], ids), ["c03-s2"]);
+  assert.deepEqual(returnedScenes(["c01-s1: first", "c03-s2: second", "c01-s1: again"], ids), ["c01-s1", "c03-s2"]);
+  // Ids are matched whole: s1 is not s1a, and an id inside the note's body is not what the note is about.
+  assert.deepEqual(returnedScenes(["s1a: the cup"], ids), ["s1a"]);
+  assert.deepEqual(returnedScenes(["s1: like c03-s2 but smaller"], ids), ["s1"]);
+});
+
+test("a note that names no scene makes nothing narrower: no scene is left out by mistake", () => {
+  const ids = ["c01-s1", "c02-s1"];
+  assert.deepEqual(returnedScenes(["the whole video feels slow"], ids), []);
+  // One unreadable note among readable ones: unsure, so none.
+  assert.deepEqual(returnedScenes(["c01-s1: fine", "somewhere in the middle: too busy"], ids), []);
+  assert.deepEqual(returnedScenes([], ids), []);
+});
+
+test("scopeToReturned with notes in those shapes returns the right scenes, or leaves the model's storyboard whole", () => {
+  const model = { scenes: previous.scenes.map((sc) => ({ ...sc, props: { rewritten: sc.id } })) };
+  const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [], notes: ["[storyboard] S2 — too long", "S1 và S4: both wrong"], script });
+  assert.deepEqual(out.returned, ["s1", "s2", "s4"]);
+  assert.equal(json(out.sb.scenes.find((s) => s.id === "s3")), json(tableau));
+  const unsure = scopeToReturned({ previous, previousArt, sb: model, newArt: [], notes: ["s2: ok", "the pacing is off"], script });
+  assert.equal(unsure.sb, model, "an unreadable note leaves the model's storyboard whole");
+});
 
 test("only the returned scene is taken from the model; every other scene, the tableau included, is byte for byte as it was", () => {
   // The model rewrites every scene, and the tableau into something else.

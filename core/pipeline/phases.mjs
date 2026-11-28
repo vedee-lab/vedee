@@ -1331,6 +1331,24 @@ export const rasterArt = (dir) =>
   );
 
 /**
+ * The scenes a set of director's notes returns. A note leads with the ids it is about, in the words a director writes:
+ * "c01-s1: …", "c01-s1 và c03-s2: …", "[storyboard] c02-s1 — …", in any case and with any spaces. Ids are matched whole
+ * (s1 is not s1a). When any note names no scene of the storyboard, nothing can be said about what was returned, so the
+ * answer is none and the model's storyboard stands rather than a returned scene being left out.
+ * @returns {string[]} the ids, in storyboard order; empty when unsure
+ */
+export const returnedScenes = (notes, ids) => {
+  const found = new Set();
+  for (const note of notes) {
+    const head = note.replace(/^\s*(\[[^\]]*\]\s*)+/, "").split(/[:：]| — | – | - /)[0].toLowerCase();
+    const named = ids.filter((id) => new RegExp(`(^|[^a-z0-9-])${id.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9-])`).test(head));
+    if (!named.length) return [];
+    for (const id of named) found.add(id);
+  }
+  return ids.filter((id) => found.has(id));
+};
+
+/**
  * When the director returns some scenes of a finished storyboard ("<scene id>: note", from the review of the video), only
  * those scenes are redone: every other scene stays exactly as it was, byte for byte (a hand-made scene such as a
  * tableau included), whatever the model wrote for them. The model's own scenes are taken only where they stand in for a
@@ -1345,7 +1363,7 @@ export const rasterArt = (dir) =>
  * @returns {{ sb: { scenes: object[] }, art: object[], returned: string[] }}
  */
 export const scopeToReturned = ({ previous, previousArt = [], sb, newArt, notes, script }) => {
-  const returned = notes.map((n) => n.split(":")[0].trim()).filter((id) => previous.scenes.some((sc) => sc.id === id));
+  const returned = returnedScenes(notes, previous.scenes.map((sc) => sc.id));
   if (!returned.length) return { sb, art: newArt, returned };
   const coveredBeats = new Set(previous.scenes.filter((sc) => returned.includes(sc.id)).flatMap((sc) => sc.beats));
   const redone = sb.scenes.filter((sc) => returned.includes(sc.id) || sc.beats.every((b) => coveredBeats.has(b)));
