@@ -3,10 +3,14 @@
 // that broke it must update this file in the same pull request, with the reason.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
+import { criteriaFor, CRITERIA_ROLE, ROLES } from "../pipeline/phases.mjs";
+import { SCHEMA_OF } from "../cli/context.mjs";
+import { CALL_ROLES } from "../pipeline/providers/route-ask.mjs";
 import Ajv2019 from "ajv/dist/2019.js";
 import { PHASE_INFO } from "../pipeline/satellites.mjs";
 
@@ -147,6 +151,57 @@ test("the real 6-art-brief.json files in the test fixtures match art-brief", () 
   for (const f of files) assert.ok(validate(readJson(f)), `${f}: ${JSON.stringify(validate.errors)}`);
 });
 
+// core/roles.json (brief P5, docs/contracts-plan.md §3.7): the one table of who makes and who accepts what.
+const AGENTS = {
+  strategist: { lead: "editor", acceptance: [] },
+  researcher: { lead: "editor", acceptance: [] },
+  editor: { lead: null, acceptance: [] },
+  scriptwriter: { lead: "editor", acceptance: [] },
+  director: { lead: null, acceptance: ["video"] },
+  "scene-designer": { lead: "director", acceptance: ["storyboard"] },
+  illustrator: { lead: "director", acceptance: ["art"] },
+  "sound-designer": { lead: "director", acceptance: ["music", "sound"] },
+};
+
+test("roles.json: the agents are those of §3.7, and every call has one of them as its agent", () => {
+  assert.deepEqual(ROLES.agents, AGENTS);
+  for (const [call, c] of Object.entries(ROLES.calls)) {
+    assert.ok(c.agent in ROLES.agents, `call ${call} has no agent in roles.json`);
+    assert.ok(["maker", "reviewer"].includes(c.role), `call ${call}: role`);
+  }
+  for (const agent of Object.keys(AGENTS)) assert.ok(Object.values(ROLES.calls).some((c) => c.agent === agent), `agent ${agent} makes or accepts no call`);
+});
+
+test("roles.json: the calls are the 15 frozen names, with the answer schema of the table", () => {
+  assert.deepEqual(Object.keys(ROLES.calls).sort(), Object.keys(CALL_ANSWER_SCHEMA).sort());
+  for (const [call, id] of Object.entries(CALL_ANSWER_SCHEMA)) assert.equal(ROLES.calls[call].schema, id, `call ${call}: answer schema`);
+});
+
+test("the tables that read roles.json hold what the code held before it", () => {
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(PHASE_INFO).map(([phase, p]) => [phase, p.maker])),
+    { brief: "strategist", angle: "strategist", research: "researcher", verify: "editor", script: "scriptwriter", direction: "director", storyboard: "scene-designer", art: "illustrator", sound: "sound-designer", voice: "code", render: "code", review: "director" },
+  );
+  assert.deepEqual(CRITERIA_ROLE, { research: "research", script: "script", storyboard: "storyboard", art: "art", sound: "sound", review: "video" });
+  const before = {
+    research: { role: "maker", item: "research" }, "research.notes": { role: "maker", item: "research" }, "verify.notes": { role: "reviewer", item: "research" },
+    verification: { role: "reviewer", item: "research" }, script: { role: "maker", item: "script" }, "review-script": { role: "reviewer", item: "script" },
+    storyboard: { role: "maker", item: "video" }, art: { role: "maker", item: "art" }, "review-art": { role: "reviewer", item: "art" }, "review-video": { role: "reviewer", item: "video" },
+  };
+  for (const [call, v] of Object.entries(before)) assert.deepEqual(CALL_ROLES[call], v, `CALL_ROLES.${call}`);
+  // A call that had no entry was a maker whose item is its own name; it still is.
+  for (const call of ["brief", "angle", "angle.notes", "direction", "sound"]) assert.deepEqual(CALL_ROLES[call], { role: "maker", item: call });
+});
+
+test("the schema of each phase's file, from roles.json, is what PHASE_INFO and SCHEMA_OF held before", () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(PHASE_INFO).map(([phase, p]) => [phase, p.schema])), {
+    brief: "brief", angle: "angles", research: "research", verify: "verification", script: "script", direction: "direction", storyboard: "storyboard",
+    art: null, sound: "music", voice: null, render: null, review: null,
+  });
+  // sound is not validated after it runs (music.json is checked by `vedee check`), so it stays out of SCHEMA_OF.
+  assert.deepEqual(SCHEMA_OF, { brief: "brief", angle: "angles", research: "research", verify: "verification", script: "script", direction: "direction", storyboard: "storyboard" });
+});
+
 // work-order v1 (brief X6, docs/contracts-plan.md 3.2 and 3.3). The envelope is never sent to a model, so it uses
 // minContains and maxContains, which need a draft 2019-09 validator.
 const orderValidator = () => {
@@ -227,4 +282,16 @@ test("work-order: `call` is exactly the 15 frozen names, in the same order as CA
   assert.deepEqual(schema.properties.call.enum, Object.keys(CALL_ANSWER_SCHEMA));
   const validate = orderValidator();
   assert.ok(!validate(changed((o) => (o.call = "paint"))), "an unknown call passed");
+});
+
+test("roles.json is the only place that says who makes a call: phases.mjs writes no agent, role, phase or item of its own", () => {
+  const source = fs.readFileSync(path.join(ROOT, "core/pipeline/phases.mjs"), "utf8");
+  assert.doesNotMatch(source, /\bagent: "/, "a call site names its agent");
+  assert.doesNotMatch(source, /\bitem: "/, "a call site names its item");
+  assert.doesNotMatch(source, /schemas", "(brief|angles|research|verification|script|review-script|storyboard-draft|direction|art|sound|review-art|review-video)\.schema/, "a schema of an answer is read by name");
+});
+
+test("every criteria key of roles.json has criteria in the work order", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-roles-"));
+  for (const key of new Set(Object.values(ROLES.calls).map((c) => c.criteria).filter(Boolean))) assert.ok(criteriaFor(dir, key).length > 0, `no criteria for ${key}`);
 });
