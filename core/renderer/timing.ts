@@ -172,6 +172,14 @@ export const applyFeel = (f: Feel | undefined) => {
 };
 
 /**
+ * `tween` on the curve of the video's feel (gsap/feel.ts), for anything that moves or changes between two states (a
+ * slide, a recolour): the same frames, eased the way the video's labels and stamps arrive. Reports its span like
+ * tween. A curve that overshoots (smooth, bouncy) passes the end value briefly; clamp the output if it must not.
+ */
+export const glide = (frame: number, input: readonly number[], output: readonly number[], options: TweenOptions = {}) =>
+  tween(frame, input, output, { ...clamp, easing: feelOf(feel).ease, ...options });
+
+/**
  * 0→1 for things that pop in, on the curve of the video's feel (gsap/feel.ts). `dur` is the length for the
  * "smooth" feel; other feels stretch or shorten it in proportion.
  */

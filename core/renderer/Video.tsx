@@ -9,6 +9,7 @@ import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
+import { TextZonesContext, type Zone } from "./zones";
 import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
@@ -45,6 +46,8 @@ export const SceneVisual: React.FC<{
   const effects = useMemo(() => resolveEffects(slot, getSceneVfx(slot.spec.type)), [slot]);
   const hits = effects.filter((e) => e.type === "shake").map((e) => e.frame);
   const { style, covers } = transitionStyle(transition, frame);
+  // A new list each frame: filled by the scene's texts while it renders, read by its effects (zones.ts).
+  const zones: Zone[] = [];
   const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration, leave.frames);
   // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
   const focus = slot.spec.focus;
@@ -61,8 +64,11 @@ export const SceneVisual: React.FC<{
         {covers ? <Stage spec={stage} chapterId={chapterId} absFrame={slot.from + frame} /> : null}
         <AbsoluteFill style={camera}>
           <AbsoluteFill style={{ translate: shakeOffset(frame, hits) }}>
-            <Scene {...slot.spec.props} />
-            <Effects slot={slot} effects={effects} />
+            {/* The scene's texts register their boxes as it renders; the effects after it keep their pieces off them. */}
+            <TextZonesContext.Provider value={zones}>
+              <Scene {...slot.spec.props} />
+            </TextZonesContext.Provider>
+            <Effects slot={slot} effects={effects} zones={zones} />
           </AbsoluteFill>
         </AbsoluteFill>
       </AbsoluteFill>

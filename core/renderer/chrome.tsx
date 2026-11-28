@@ -5,6 +5,7 @@ import { Marked, roomForMark, type Mark } from "./marks";
 import { captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene } from "./timing";
+import { useTextZone } from "./zones";
 
 // A ring drawn around a chip's text keeps this far from the frame's edges, like the letters themselves (layout EDGE).
 const RING_EDGE = 24;
@@ -48,7 +49,7 @@ export const Chip: React.FC<{
   /** The text's path in the scene's props ("chips.1.text"), for the layout probe (data-path). */
   path?: string;
 }> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968, mark, path }) => {
-  if (p <= 0) return null;
+  const zone = useTextZone();
   // One line, never wider than its column nor than the frame minus its side margins (968).
   const ringed = mark?.style === "circle";
   const size = typeof children === "string" ? chipFit(children, wanted, maxWidth, ringed) : wanted;
@@ -62,6 +63,9 @@ export const Chip: React.FC<{
     const ring = Math.min(540 - RING_EDGE, ringHalf(chars, size));
     x = Math.min(1080 - RING_EDGE - ring, Math.max(RING_EDGE + ring, x));
   }
+  // Registered before it appears, so decoration placed earlier does not sit where it will pop in.
+  zone(x, y, half * 2 + 16, size * 1.44 + 24);
+  if (p <= 0) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;
   return (
