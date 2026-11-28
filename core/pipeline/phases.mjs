@@ -20,13 +20,17 @@ import { loadCatalog } from "./catalog.mjs";
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
 /** core/roles.json: who makes and who accepts each call, its answer schema and its criteria key (docs/contracts-plan.md §3.7). */
 export const ROLES = JSON.parse(fs.readFileSync(corePath("roles.json"), "utf8"));
-const SCHEMA = Object.fromEntries(["brief", "angle", "research", "script"].map((call) => [call, ROLES.calls[call].schema]));
+/** What a call is asked with, from core/roles.json: the agent, its role (maker or reviewer), the phase and the item. */
+const callOf = (call) => {
+  const c = ROLES.calls[call];
+  return { call, agent: c.agent, role: c.role, phase: c.phase, item: c.item };
+};
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const write = (p, data) => fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
-const schemaOf = (phase) => {
+const schemaOf = (call) => {
   // Structured outputs take the bare schema; "$id" is only for our own validator.
-  const schema = read(corePath("schemas", `${SCHEMA[phase]}.schema.json`));
+  const schema = read(corePath("schemas", `${ROLES.calls[call].schema}.schema.json`));
   delete schema.$id;
   return schema;
 };
@@ -175,7 +179,7 @@ comes from; when you are unsure, say so in the field meant for doubts instead of
 export async function brief({ dir, project, channel, answers }) {
   const [min, max] = channel.format.durationSec;
   const res = await ask({
-    call: "brief", agent: "strategist", role: "maker", phase: "brief", item: "brief",
+    ...callOf("brief"),
     system: system(channel),
     schema: schemaOf("brief"),
     effort: "low",
@@ -203,7 +207,7 @@ Work out what video they most likely want and write the brief.
 export async function angle({ dir, channel }) {
   const b = need(dir, "brief");
   const notes = await ask({
-    call: "angle.notes", agent: "strategist", role: "maker", phase: "angle", item: "angle.notes",
+    ...callOf("angle.notes"),
     system: system(channel),
     search: 6,
     effort: "medium",
@@ -215,7 +219,7 @@ coming up, where sources disagree, and which surprising or little-known points a
 solid. Write your findings as notes, with the URL next to each point you might rely on.`,
   });
   const res = await ask({
-    call: "angle", agent: "strategist", role: "maker", phase: "angle", item: "angle",
+    ...callOf("angle"),
     system: system(channel),
     schema: schemaOf("angle"),
     effort: "high",
@@ -261,7 +265,7 @@ export async function research({ dir, project, channel, editorNotes = [] }) {
   if (!chosen) throw new Error(`no angle chosen yet: vedee approve ${project.id} angle --pick <id>`);
 
   const notes = await ask({
-    call: "research.notes", agent: "researcher", role: "maker", phase: "research", item: "research",
+    ...callOf("research.notes"),
     system: system(channel),
     search: 15,
     effort: "high",
@@ -283,7 +287,7 @@ Folk etymologies, "the first ever" claims and neat origin stories are often repe
 with extra care and report them as uncertain when you cannot find a solid source.`,
   });
   const res = await ask({
-    call: "research", agent: "researcher", role: "maker", phase: "research", item: "research",
+    ...callOf("research"),
     system: system(channel),
     schema: schemaOf("research"),
     effort: "medium",
@@ -536,13 +540,13 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 
-  let res = await ask({ call: "script", agent: "scriptwriter", role: "maker", phase: "script", item: "script", system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
+  let res = await ask({ ...callOf("script"), system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
   let usage = res.usage;
   let problems = checkScript(res.data, r, channel, verification);
   // One self-correction round: hand the machine check's findings back.
   if (problems.length) {
     res = await ask({
-      call: "script", agent: "scriptwriter", role: "maker", phase: "script", item: "script",
+      ...callOf("script"),
       system: system(channel),
       schema: schemaOf("script"),
       effort: "high",
@@ -567,7 +571,7 @@ export async function verify({ dir, channel }) {
   const toCheck = r.claims.filter((c) => c.confidence !== "low");
   const sources = r.sources.filter((x) => toCheck.some((c) => c.sourceIds.includes(x.id)));
   const notes = await ask({
-    call: "verify.notes", agent: "editor", role: "reviewer", phase: "verify", item: "research",
+    ...callOf("verify.notes"),
     system: system(channel),
     search: 6,
     effort: "high",
@@ -584,10 +588,9 @@ Open each source page and read what it actually says. For every claim, decide:
 - unverified: you could not open or read the source.
 Quote or closely paraphrase the passage you relied on. A claim's wording matters: "the first", "always", a year, a number and a named person each have to be in the source. Search only to find a page that has moved; do not go looking for new facts. Write your findings as notes, one claim at a time.`,
   });
-  const schema = read(corePath("schemas", "verification.schema.json"));
-  delete schema.$id;
+  const schema = schemaOf("verification");
   const res = await ask({
-    call: "verification", agent: "editor", role: "reviewer", phase: "verify", item: "research",
+    ...callOf("verification"),
     system: system(channel),
     schema,
     effort: "medium",
@@ -609,10 +612,9 @@ Notes:\n${notes.text}`,
 /** The editor reads the script against the confirmed claims. Returns the beats to rewrite, each with a note. */
 export async function reviewScript({ workspace, dir, channel }) {
   const s = need(dir, "script");
-  const schema = read(corePath("schemas", "review-script.schema.json"));
-  delete schema.$id;
+  const schema = schemaOf("review-script");
   const res = await ask({
-    call: "review-script", agent: "editor", role: "reviewer", phase: "script", item: "script",
+    ...callOf("review-script"),
     system: system(channel),
     schema,
     effort: "high",
@@ -1303,8 +1305,7 @@ export const rasterArt = (dir) =>
 export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
   const catalog = loadCatalog(workspace, channel.id, path.basename(dir));
-  const draftSchema = read(corePath("schemas", "storyboard-draft.schema.json"));
-  delete draftSchema.$id;
+  const draftSchema = schemaOf("storyboard");
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
   // every time; the art phase decides what is already drawn in the current style and what must be redrawn.
   const existingArt = { ...catalog.art };
@@ -1427,12 +1428,12 @@ How to build it:
     return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
-  let res = await ask({ call: "storyboard", agent: "scene-designer", role: "maker", phase: "storyboard", item: "video", system: system(channel), schema: draftSchema, effort: "high", user: base });
+  let res = await ask({ ...callOf("storyboard"), system: system(channel), schema: draftSchema, effort: "high", user: base });
   let usage = res.usage;
   let { sb, problems } = convert(res.data);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
-      call: "storyboard", agent: "scene-designer", role: "maker", phase: "storyboard", item: "video",
+      ...callOf("storyboard"),
       system: system(channel),
       schema: draftSchema,
       effort: "high",
@@ -1587,8 +1588,7 @@ export async function direction({ workspace, dir, project, channel }) {
   const b = hasArtifact(dir, "brief") ? need(dir, "brief") : null;
   const catalog = loadCatalog(workspace, channel.id, project.id);
   const ledger = directionLedger(workspace, channel.id, project.id);
-  const schema = read(corePath("schemas", "direction.schema.json"));
-  delete schema.$id;
+  const schema = schemaOf("direction");
 
   const base = `You are the art director for one video. Decide how this particular video looks, moves and sounds.
 
@@ -1654,13 +1654,13 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
   North in a northern one, of the Centre in a central one. When the story is the whole country or no region in
   particular, take the channel's default, ${channel.voice}.`;
 
-  let res = await ask({ call: "direction", agent: "director", role: "maker", phase: "direction", item: "direction", system: system(channel), schema, effort: "high", user: base });
+  let res = await ask({ ...callOf("direction"), system: system(channel), schema, effort: "high", user: base });
   stripBackdropPrefix(res.data);
   let usage = res.usage;
   let problems = checkDirection(res.data, catalog, ledger, s, channel);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
-      call: "direction", agent: "director", role: "maker", phase: "direction", item: "direction",
+      ...callOf("direction"),
       system: system(channel),
       schema,
       effort: "high",
@@ -1874,8 +1874,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
   const d = readDirection(dir);
   const wanted = orderedArt(dir);
   const { style, styleHash, paper } = artStyleOf(dir, channel);
-  const artSchema = read(corePath("schemas", "art.schema.json"));
-  delete artSchema.$id;
+  const artSchema = schemaOf("art");
   const artDir = path.join(dir, "art");
   fs.mkdirSync(artDir, { recursive: true });
   const fingerprint = (a) => artFingerprint(styleHash, a.description);
@@ -1960,7 +1959,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
     let problems = [];
     for (let round = 0; round < 2 && todo.length; round++) {
       const res = await ask({
-        call: "art", agent: "illustrator", role: "maker", phase: "art", item: "art",
+        ...callOf("art"),
         system: system(channel),
         schema: artSchema,
         effort: "high",
@@ -2040,7 +2039,7 @@ no XML declaration, comment or anything else before or after it.
 export const MELODY_NOTES = 14;
 /** What the music synthesiser can play (core/schemas/sound.schema.json), in words for the director's brief. */
 const MUSIC_KIT = (() => {
-  const m = read(corePath("schemas", "sound.schema.json")).properties.music.properties;
+  const m = read(corePath("schemas", `${ROLES.calls.sound.schema}.schema.json`)).properties.music.properties;
   const say = { pluck: "pluck (a zither-like string)", flute: "flute (soft, sustained)", musicbox: "music box", none: "none" };
   const list = (k) => m[k].enum.map((v) => say[v] ?? v).join(", ");
   return { lead: list("lead"), pad: list("pad"), percussion: list("percussion"), scale: list("scale") };
@@ -2065,8 +2064,7 @@ export function checkMusic(m) {
 export async function sound({ workspace, dir, channel }) {
   const d = readDirection(dir);
   if (!d) throw new Error("no creative direction yet: run the direction phase first");
-  const schema = read(corePath("schemas", "sound.schema.json"));
-  delete schema.$id;
+  const schema = schemaOf("sound");
   const base = `${workOrder(dir, "sound", { deliverable: "the score of an eight-bar looping music bed, and the settings of the five interface sounds", purpose: "the music plays under the narrator for the whole video; the sounds mark labels appearing, chapter changes and special moments" })}
 You are the composer and sound designer for one short narrated video. Write both so they sound like one world.
 
@@ -2103,11 +2101,11 @@ Each part has a reason: one sentence on how it serves the brief.`;
     if (x.sfx.decay < 0.6 || x.sfx.decay > 1.6) problems.push("sfx decay is outside 0.6–1.6");
     return problems;
   };
-  let res = await ask({ call: "sound", agent: "sound-designer", role: "maker", phase: "sound", item: "sound", system: system(channel), schema, effort: "medium", user: base });
+  let res = await ask({ ...callOf("sound"), system: system(channel), schema, effort: "medium", user: base });
   let usage = res.usage;
   let problems = check(res.data);
   if (problems.length) {
-    res = await ask({ call: "sound", agent: "sound-designer", role: "maker", phase: "sound", item: "sound", system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
+    res = await ask({ ...callOf("sound"), system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
     usage = addUsage(usage, res.usage);
     problems = check(res.data);
   }
@@ -2122,11 +2120,7 @@ Each part has a reason: one sentence on how it serves the brief.`;
 // The director looks at the work with its own eyes: a sheet of the illustrations after they are drawn,
 // and one frame per scene after the video is rendered. Only real defects are returned; taste is not.
 
-const reviewSchema = (name) => {
-  const sc = read(corePath("schemas", `${name}.schema.json`));
-  delete sc.$id;
-  return sc;
-};
+const reviewSchema = schemaOf;
 
 const directorIntro = (workspace, dir, channel, phase) => {
   const d = readDirection(dir);
@@ -2140,7 +2134,7 @@ export async function reviewArt({ workspace, dir, channel, sheet }) {
   const brief = orderedArt(dir);
   const usage = artUsage(dir);
   const res = await ask({
-    call: "review-art", agent: "director", role: "reviewer", phase: "art", item: "art",
+    ...callOf("review-art"),
     system: system(channel),
     schema: reviewSchema("review-art"),
     effort: "medium",
@@ -2245,7 +2239,7 @@ Return one entry per scene id.
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`;
-  const request = (text) => ({ call: "review-video", agent: "director", role: "reviewer", phase: "review", item: "video", system: system(channel), schema: reviewSchema("review-video"), effort: "high", images: [...sheets, ...motions.flatMap((m) => m.images)], user: text });
+  const request = (text) => ({ ...callOf("review-video"), system: system(channel), schema: reviewSchema("review-video"), effort: "high", images: [...sheets, ...motions.flatMap((m) => m.images)], user: text });
   let res = await ask(request(user));
   // A blocker with fix "none" is a fault of the answer (classifyReview): ask once more, handing the answer back.
   const invalid = classifyReview(res.data.scenes).invalid;

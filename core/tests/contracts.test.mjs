@@ -3,11 +3,12 @@
 // that broke it must update this file in the same pull request, with the reason.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { CRITERIA_ROLE, ROLES } from "../pipeline/phases.mjs";
+import { criteriaFor, CRITERIA_ROLE, ROLES } from "../pipeline/phases.mjs";
 import { SCHEMA_OF } from "../cli/context.mjs";
 import { CALL_ROLES } from "../pipeline/providers/route-ask.mjs";
 import Ajv2019 from "ajv/dist/2019.js";
@@ -281,4 +282,16 @@ test("work-order: `call` is exactly the 15 frozen names, in the same order as CA
   assert.deepEqual(schema.properties.call.enum, Object.keys(CALL_ANSWER_SCHEMA));
   const validate = orderValidator();
   assert.ok(!validate(changed((o) => (o.call = "paint"))), "an unknown call passed");
+});
+
+test("roles.json is the only place that says who makes a call: phases.mjs writes no agent, role, phase or item of its own", () => {
+  const source = fs.readFileSync(path.join(ROOT, "core/pipeline/phases.mjs"), "utf8");
+  assert.doesNotMatch(source, /\bagent: "/, "a call site names its agent");
+  assert.doesNotMatch(source, /\bitem: "/, "a call site names its item");
+  assert.doesNotMatch(source, /schemas", "(brief|angles|research|verification|script|review-script|storyboard-draft|direction|art|sound|review-art|review-video)\.schema/, "a schema of an answer is read by name");
+});
+
+test("every criteria key of roles.json has criteria in the work order", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-roles-"));
+  for (const key of new Set(Object.values(ROLES.calls).map((c) => c.criteria).filter(Boolean))) assert.ok(criteriaFor(dir, key).length > 0, `no criteria for ${key}`);
 });
