@@ -10,7 +10,7 @@ import { Easing } from "remotion";
 
 gsap.registerPlugin(CustomEase, CustomBounce);
 
-/** Feels (also listed in scenes/catalog.json, with what each suits). */
+/** Feels (also listed in core/pipeline/scene-catalog.json, with what each suits). */
 export const FEELS = ["smooth", "bouncy", "snappy", "soft"] as const;
 export type Feel = (typeof FEELS)[number];
 

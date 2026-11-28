@@ -2,21 +2,15 @@
   "scenes": [
     {
       "id": "hook-s1",
-      "type": "spot",
+      "type": "stamp",
       "beats": [
         "hook-b1"
       ],
-      "propsJson": "{\"art\": \"test-box\", \"word\": \"Giả lập\", \"at\": \"giả lập\"}",
+      "propsJson": "{\"word\": \"Giả lập\", \"at\": \"giả lập\", \"chips\": []}",
       "sfx": [],
       "transition": "",
       "motion": "",
-      "effects": [
-        {
-          "type": "sparkle",
-          "target": "center",
-          "at": "giả lập"
-        }
-      ],
+      "effects": [],
       "marks": [],
       "focus": []
     },

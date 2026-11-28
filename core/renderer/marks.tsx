@@ -8,7 +8,7 @@ import { tween, useScene } from "./timing";
 // drawn when the narration reaches a phrase. The storyboard says which text gets which mark (SceneSpec.marks);
 // the scene passes the resolved mark to the Chip, Title or Stamp that draws the text.
 
-/** Mark styles (also listed in scenes/catalog.json, with what each is for). */
+/** Mark styles (also listed in core/pipeline/scene-catalog.json, with what each is for). */
 export const MARK_STYLES = ["circle", "underline", "highlight", "strike", "box"] as const;
 export type MarkStyle = (typeof MARK_STYLES)[number];
 

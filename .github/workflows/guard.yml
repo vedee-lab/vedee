@@ -1,0 +1,114 @@
+# Guard: marks a pull request that only the owner may merge (roadmap, gói T0). It labels the pull request
+# "cần chủ kênh" and fails, so no session merges it on its own (CLAUDE.md: never merge on red), when the diff:
+# - touches a law file: core/laws.json, or any channels/<id>/laws.json (the template channel's too);
+# - touches core/channel-defaults.json (a default changes every channel that did not set it);
+# - changes STRUCTURAL_CHECKS in core/pipeline/phases.mjs (the checks the renderer holds by construction), or
+#   changes or removes an entry of CHECK_SINCE there (when a check starts to block). Only adding new entries to
+#   CHECK_SINCE is free: a new check holds new projects from its day, as the owner decided (O7; a-A, 28/11/2026);
+# - touches .github/workflows/, eslint.config.mjs or core/workspace/restrictions.mjs (what CI and lint enforce);
+# - touches core/tests/guard.test.mjs (the pinned base laws and checks);
+# - lowers the number of tests or assertions in core/tests/*.test.mjs, or adds a skipped or todo test.
+# The label stays when a later push makes the diff clean again; the owner removes it. Merging is then the owner's.
+name: Guard
+
+on:
+  pull_request:
+
+concurrency:
+  group: guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: What does the diff touch?
+        id: scan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=$(git merge-base "$BASE_SHA" HEAD)
+          node --input-type=module - "$base" <<'EOF'
+          import { execFileSync } from "node:child_process";
+          import fs from "node:fs";
+          const base = process.argv[2];
+          const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
+          const show = (rev, file) => { try { return git("show", `${rev}:${file}`); } catch { return ""; } };
+          const reasons = [];
+
+          const files = git("diff", "--name-only", base, "HEAD").split("\n").filter(Boolean);
+          const sensitive = [
+            [/^core\/laws\.json$/, "luật nền"],
+            [/(^|\/)channels\/[^/]+\/laws\.json$/, "luật của kênh"],
+            [/^core\/channel-defaults\.json$/, "mặc định của mọi kênh"],
+            [/^\.github\/workflows\//, "workflow CI"],
+            [/^eslint\.config\.mjs$/, "cấu hình eslint"],
+            [/^core\/workspace\/restrictions\.mjs$/, "luật import của eslint"],
+            [/^core\/tests\/guard\.test\.mjs$/, "test ghim luật nền"],
+          ];
+          for (const file of files)
+            for (const [re, what] of sensitive) if (re.test(file)) reasons.push(`${file} (${what})`);
+
+          // A named block of phases.mjs: from `export const NAME` to the first line at column 0 that ends in ";".
+          const block = (text, name) => {
+            const lines = text.split("\n");
+            const start = lines.findIndex((l) => l.startsWith(`export const ${name} `));
+            if (start < 0) return "";
+            const end = lines.findIndex((l, i) => i >= start && /^\S.*;\s*$/.test(l));
+            return lines.slice(start, end < 0 ? undefined : end + 1).join("\n");
+          };
+          const phases = "core/pipeline/phases.mjs";
+          const [was, now] = [show(base, phases), show("HEAD", phases)];
+          if (block(was, "STRUCTURAL_CHECKS") !== block(now, "STRUCTURAL_CHECKS")) reasons.push(`STRUCTURAL_CHECKS trong ${phases}`);
+          // CHECK_SINCE may gain entries; every entry it had stays with its day, and nothing else in it changes.
+          const entry = /"?([a-z0-9-]+)"?\s*:\s*"(\d{4}-\d{2}-\d{2})"/g;
+          const since = (text) => {
+            const b = block(text, "CHECK_SINCE");
+            return { entries: new Map([...b.matchAll(entry)].map((m) => [m[1], m[2]])), rest: b.replace(entry, "").replace(/[\s,]/g, "") };
+          };
+          const [sa, sb] = [since(was), since(now)];
+          const changed = [...sa.entries].filter(([k, d]) => sb.entries.get(k) !== d).map(([k]) => k);
+          if (changed.length || sa.rest !== sb.rest) reasons.push(`CHECK_SINCE trong ${phases}: ${changed.length ? `sửa hay xoá ${changed.join(", ")}` : "đổi ngoài việc thêm key"}`);
+
+          // Tests and assertions in core/tests/*.test.mjs, before and after.
+          const count = (rev) => {
+            const names = git("ls-tree", "-r", "--name-only", rev, "--", "core/tests").split("\n").filter((f) => /\.test\.mjs$/.test(f));
+            const all = names.map((f) => show(rev, f)).join("\n");
+            const n = (re) => (all.match(re) ?? []).length;
+            return { tests: n(/(?<![\w.])(?:test|it)\(/g), asserts: n(/(?<![\w.])assert[.(]/g), skipped: n(/\.(?:skip|todo)\(|\b(?:skip|todo)\s*:\s*(?!false\b)/g) };
+          };
+          const before = count(base), after = count("HEAD");
+          if (after.tests < before.tests) reasons.push(`số test giảm: ${before.tests} → ${after.tests}`);
+          if (after.asserts < before.asserts) reasons.push(`số assert giảm: ${before.asserts} → ${after.asserts}`);
+          if (after.skipped > before.skipped) reasons.push(`thêm test bị bỏ qua (skip/todo): ${before.skipped} → ${after.skipped}`);
+          console.log(`Test: ${before.tests} → ${after.tests}; assert: ${before.asserts} → ${after.asserts}; skip/todo: ${before.skipped} → ${after.skipped}.`);
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `owner=${reasons.length ? "true" : "false"}\n`);
+          const summary = reasons.length
+            ? `## Cần chủ kênh gộp\n\nPR này chạm:\n\n${reasons.map((r) => `- ${r}`).join("\n")}\n`
+            : "## Không cần chủ kênh\n\nDiff không chạm luật, mặc định kênh, `STRUCTURAL_CHECKS`, không sửa hay xoá key của `CHECK_SINCE`, CI, eslint, và không bớt test.\n";
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          for (const r of reasons) console.log(`::warning::Cần chủ kênh: ${r}`);
+          EOF
+      - name: Label for the owner
+        if: steps.scan.outputs.owner == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh label create "cần chủ kênh" --color B60205 --description "Chỉ chủ kênh gộp (guard.yml)" --force -R "$GITHUB_REPOSITORY"
+          gh pr edit "$PR" --add-label "cần chủ kênh" -R "$GITHUB_REPOSITORY"
+      - name: "Stop here: only the owner merges this"
+        if: steps.scan.outputs.owner == 'true'
+        run: |
+          echo "::error::PR này chạm luật, mặc định kênh, kiểm tra, CI hay test (xem Summary). Chỉ chủ kênh gộp; không phiên nào tự gộp."
+          exit 1

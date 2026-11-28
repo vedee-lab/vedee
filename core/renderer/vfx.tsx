@@ -1,11 +1,11 @@
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, random, useCurrentFrame } from "remotion";
 import grainUrl from "./assets/grain.png";
-import catalog from "./scenes/catalog.json";
+import shared from "./shared.json";
 import { C } from "./theme";
 import { ease, findCue, type SceneSlot } from "./timing";
 
-// ---------------------------------------------------------------- names (also listed in scenes/catalog.json)
+// ---------------------------------------------------------------- names (also listed in core/pipeline/scene-catalog.json)
 
 export const TRANSITIONS = ["cut", "fade", "zoom", "push-left", "push-up", "wipe", "iris", "paper-tear"] as const;
 export const MOTIONS = ["none", "push-in", "pull-out", "drift-left", "drift-right"] as const;
@@ -19,7 +19,7 @@ export type EffectSpec = { type: (typeof EFFECTS)[number]; target?: keyof typeof
  * stage with it, so what it covers and what it shows match. `holds`: the leaving scene stays fully drawn
  * underneath until it is covered, instead of fading out (needed where the arriving scene reveals only part of
  * the frame for a while). `even`: eased in and out, so the movement is spread over the whole transition rather
- * than mostly over its first frames (the first six keep their original quick ease-out). Frame counts live in scenes/catalog.json ("transitionFrames"), where the checks read
+ * than mostly over its first frames (the first six keep their original quick ease-out). Frame counts live in shared.json ("transitionFrames"), where the checks read
  * them too.
  */
 type TransitionDef = { covers: boolean; holds?: boolean; even?: boolean; style: (p: number) => React.CSSProperties };
@@ -40,7 +40,7 @@ const TRANSITION_DEFS: Record<Transition, TransitionDef> = {
 };
 
 /** Frames the transition into a scene takes; the scene before it stays on screen this long underneath. */
-export const transitionFrames = (t: Transition): number => catalog.transitionFrames[t];
+export const transitionFrames = (t: Transition): number => shared.transitionFrames[t];
 /** Whether the leaving scene stays fully drawn (instead of fading) while this transition brings the next one in. */
 export const transitionHolds = (t: Transition) => TRANSITION_DEFS[t].holds === true;
 

@@ -30,8 +30,8 @@
       "applies": [
         "storyboard"
       ],
-      "check": "distinct-art-in-scene, art-parts-named",
-      "origin": "2026-11-26, video phở: ba giả thuyết nguồn gốc dùng chung một hình bát đậy nắp."
+      "check": "distinct-art-in-scene, art-parts-named, art-reuse",
+      "origin": "2026-11-26, video phở: ba giả thuyết nguồn gốc dùng chung một hình bát đậy nắp. 2026-11-28 (gói Nghĩa): bánh mì dùng một ổ bánh cho sáu thứ, hình long-baguette-on-paper ở 6 cảnh và mang 3 nhãn, c01-s1 và c01-s2 liền nhau cùng một hình. Kiểm tra art-reuse (một hình tối đa 3 cảnh, hai cảnh liền nhau không cùng hình chính); art-parts-named nay xét cả chữ của spot và nhãn lineup (một hình một nhãn)."
     },
     {
       "id": "L-004",
@@ -64,8 +64,8 @@
       "applies": [
         "storyboard"
       ],
-      "check": "numbers-from-claims, numbers-in-text",
-      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng. 2026-11-28 (Q3): luật nói \"mọi con số\" nhưng máy chỉ kiểm cảnh số liệu; ở phở, nhãn \"2 xu – 5 xu\" lên hình khi lời đọc chỉ nói \"vài xu\", và \"8/2024\" không qua kiểm tra nào. Kiểm tra numbers-in-text đưa mọi con số trong tiêu đề và nhãn vào cùng luật."
+      "check": "numbers-from-claims, numbers-in-text, spot-numbers",
+      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng. 2026-11-28 (Q3): luật nói \"mọi con số\" nhưng máy chỉ kiểm cảnh số liệu; ở phở, nhãn \"2 xu – 5 xu\" lên hình khi lời đọc chỉ nói \"vài xu\", và \"8/2024\" không qua kiểm tra nào. Kiểm tra numbers-in-text đưa mọi con số trong tiêu đề và nhãn vào cùng luật. 2026-11-28 (gói Nghĩa): bánh mì đặt năm lên cảnh spot (\"1859\", \"1901\", \"2011\"), một cảnh không làm cho con số; kiểm tra spot-numbers buộc năm dùng stamp, con số dùng stat."
     },
     {
       "id": "L-011",
@@ -107,8 +107,8 @@
         "script",
         "storyboard"
       ],
-      "check": "certainty-from-verdict",
-      "origin": "2026-11-27, bánh mì: mở đầu \"Hơn 150 năm trước, bánh mì là đồ ăn của lính\" dựa vào claim c2 mà Biên tập trưởng chỉ xác nhận một phần. Phở: dấu \"8/2024\" (c06) dựa vào claim c32, Biên tập trưởng chỉ cho nói \"năm 2024\". Q6 (28/11/2026) thêm kiểm tra certainty-from-verdict."
+      "check": "certainty-from-verdict, caption-split",
+      "origin": "2026-11-27, bánh mì: mở đầu \"Hơn 150 năm trước, bánh mì là đồ ăn của lính\" dựa vào claim c2 mà Biên tập trưởng chỉ xác nhận một phần. Phở: dấu \"8/2024\" (c06) dựa vào claim c32, Biên tập trưởng chỉ cho nói \"năm 2024\". Q6 (28/11/2026) thêm kiểm tra certainty-from-verdict. 2026-11-28 (gói Nghĩa): bánh mì c05-s2, phụ đề cắt \"đến giờ vẫn chưa\" | \"được xác minh.\", nên cụm sau hiện một mình thành điều chắc chắn ngược với kết quả kiểm chứng; kiểm tra caption-split cấm phụ đề kết thúc bằng chữ phủ định hay hư từ."
     },
     {
       "id": "L-015",
