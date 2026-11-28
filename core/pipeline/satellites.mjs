@@ -30,7 +30,7 @@ export const PHASE_INFO = {
   direction: { maker: "director", acceptor: "machine", deliverable: "định hướng hình và tiếng của video", output: "5-direction.json", schema: "direction", needs: ["llm"], satellite: true },
   storyboard: { maker: "scene-designer", acceptor: "director", deliverable: "storyboard và danh sách minh hoạ", output: "6-storyboard.json", schema: "storyboard", needs: ["llm"], satellite: true },
   art: { maker: "illustrator", acceptor: "director", deliverable: "minh hoạ, phông cảnh, nền", output: "art/manifest.json", schema: null, needs: ["llm", "image-tool"], satellite: true },
-  sound: { maker: "sound-designer", acceptor: "director", deliverable: "nhạc nền và chất liệu tiếng động", output: "music.json", schema: "music", needs: ["llm", "python"], satellite: true },
+  sound: { maker: "sound-designer", acceptor: "machine", deliverable: "số đo; tai chủ kênh ở cổng 3", output: "music.json", schema: "music", needs: ["llm", "python"], satellite: true },
   voice: { maker: "code", acceptor: "machine", deliverable: "giọng đọc và mốc thời gian từng chữ", output: "timeline.json", schema: null, needs: ["python"], satellite: false },
   render: { maker: "code", acceptor: "machine", deliverable: "video, bài đăng, phụ đề", output: "out/<id>.mp4", schema: null, needs: ["ffmpeg"], satellite: false },
   review: { maker: "director", acceptor: "owner", deliverable: "nghiệm thu video và chọn ảnh bìa", output: "review.json", schema: null, needs: ["llm"], satellite: true },

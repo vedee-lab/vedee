@@ -50,8 +50,8 @@ Kế hoạch hợp đồng ([contracts-plan.md](contracts-plan.md)) thêm vào c
 trước 12/12) → B0 (P3, sau bài kiểm tra Q); K · K1 → K3; M · M3 → M1. Phần W3 (H1a, P5–P11, K4, K5, H1b, M2) làm ở H2, trước G3.
 
 Tăng tốc, làm ngay, trước W1 (chủ kênh, 28/11/2026; chi tiết ở [handoff.md](handoff.md) mục 3a):
-Merge Queue và bỏ qua job nặng cho PR tài liệu (làn R, chủ kênh gộp); render tất định giữa các máy, cùng commit ra
-cùng mp4 (làn R, rà độc lập, trước tag mốc Q nếu kịp); CI cho vedee-studio (làn S, chủ kênh gộp).
+Merge Queue và bỏ qua job nặng cho PR tài liệu (làn R, chủ kênh gộp; xong 28/11: #93, #97, hàng chờ đã bật);
+render tất định giữa các máy, cùng commit ra cùng mp4 (làn R, rà độc lập, trước tag mốc Q nếu kịp); CI cho vedee-studio (làn S, chủ kênh gộp).
 
 Bắt đầu không chờ cổng Q: T0, các gói của làn P, P0, `npm run bump`, tách `vedee.mjs`, P0b, phần H1 dùng chủ nhà giả.
 Phần H1 chạy trên máy thật và G1 thì chờ.
@@ -170,3 +170,7 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | — | Gỡ Muse khỏi hạ tầng ảnh: ảnh raster đi qua provider (OpenAI, Google, Antigravity); H2, H3 lên ngay sau H1, trước G; mở làn M (chủ kênh, 28/11/2026) | H, M |
 | — | Vật trong `tableau` do Hoạ sĩ SVG của pipeline vẽ (qua `checkSvg`); phông cảnh và hình raster chính đi qua provider ảnh. Ghi vào `5-direction.json` của dự án P1 | P1 |
 | — | Bỏ giai đoạn đăng và đo (0b) cùng hai mục tiêu đăng video và giữ chân người xem | — |
+| — | Render tất định (cùng commit ra cùng mp4 ở mọi số luồng, thời gian render khoảng +55%): làn R chuẩn bị trên nhánh `claude/r-deterministic-render`, có rà độc lập, gộp cùng các sửa renderer khác vào tag sau để `picture` chỉ dời một lần (chủ kênh, 28/11/2026) | R |
+| — | P1 cơm tấm làm ngay, nhánh video ghim commit của `main` (có P2) thay vì đợi tag; P0b nghiệm thu trên lần đạo diễn xem cơm tấm P1 vì mp4 hủ tiếu không có trên cloud (chủ kênh, 28/11/2026) | P1, P0b |
+| — | Luật có `applies: script` vào prompt của `script` và `review-script` (#95); CI cho vedee-studio (studio#52); video đã duyệt cất bằng workflow `video-release` của studio (chủ kênh, 28/11/2026) | P, S |
+| — | Phiên điều phối cũ dừng; chỉ phiên điều phối hiện tại giao việc và gộp vào vedee. Quy tắc thực thi ở [coordinator-playbook.md](coordinator-playbook.md) (chủ kênh, 28/11/2026) | Mọi làn |

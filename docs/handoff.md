@@ -48,8 +48,9 @@ Main của studio vẫn cài v0.2.27; video cơm tấm và bánh mì ghim commit
   chạy `approve` trong worktree studio của chính mình, sau khi chủ kênh chọn trong menu của phiên điều phối.
 - Phiên cloud không xoá được nhánh remote và không đẩy được tag. Tag tạo bằng workflow Release
   (`.github/workflows/release.yml`, chạy tay, tham số commit và lời tag), chỉ trên commit của `main` có Check xanh.
-- Ruleset của `main`: 4 job Check bắt buộc, nhánh phải cập nhật với `main`. Mỗi lần gộp làm các PR khác phải chạy CI
-  lại (khoảng 5 phút): gộp lần lượt, không song song.
+- Ruleset của `main` (từ 28/11/2026): gộp qua Merge Queue, 4 job Check bắt buộc, không đòi nhánh cập nhật với `main`.
+  Phiên đưa PR vào hàng (auto-merge hay "Merge when ready"), không gộp thẳng; hàng tự chạy Check trên `main` mới
+  nhất cộng PR rồi gộp. PR đầu tiên đi qua hàng là #97.
 - Có lúc hai phiên cùng gộp vào `main` (điều phối và phiên làn X). Thoả thuận: phiên nào gộp cũng báo trước cho phiên
   kia.
 
@@ -92,7 +93,7 @@ là cách đi qua chúng trong vài phiên tới.
 | **CI cho vedee-studio.** Một workflow chạy `npm ci`, `npx vedee check` trên mọi dự án và `npx vedee lint` ở mỗi PR và mỗi lần đẩy lên `main` của studio | S (chủ kênh gộp) | Điều phối phải tự chạy hồi quy studio cho mọi PR đổi prompt hay kiểm tra | PR studio hiện kết quả check của từng dự án |
 
 Chủ kênh tự bật một lần, không phiên nào làm được: **Automatically delete head branches** trong Settings của cả hai
-kho; Merge Queue trong ruleset (sau khi PR `check.yml` gộp).
+kho; Merge Queue trong ruleset (đã bật 28/11/2026, sau #93).
 
 ### 3b. Nhịp báo cáo và quyết định (chủ kênh duyệt 28/11/2026)
 
