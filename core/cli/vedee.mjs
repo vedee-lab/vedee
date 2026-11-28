@@ -93,7 +93,7 @@ import {
   binOf,
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
-import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
+import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
 
@@ -1410,11 +1410,11 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`${id}: ${gate} approved (this exact content). Continue with: vedee run ${id}`);
   },
 
-  /** Mark a phase and everything after it as not done, so `run` redoes them. Files stay until overwritten. */
+  /** Mark a phase and what depends on it as not done, so `run` redoes them: its own parallel line (storyboard, art) and the phases after the lines (render, review), never another line (sound, voice). Files stay until overwritten. */
   redo(id, phase) {
     if (!PHASES.includes(phase)) fail(`usage: vedee redo <project> <${PHASES.join("|")}>`);
     resetFrom(id, phase);
-    console.log(`${id}: ${phase} and later phases reset`);
+    console.log(`${id}: reset ${phasesToReset(phase).join(", ")}`);
   },
 
   /** Bring one phase up to date. Returns true when the pipeline may go on past it. */
