@@ -124,7 +124,7 @@ const asksForMap = (text) =>
 // request opens with the same work order, and the director later reviews against the same criteria,
 // so what was asked and what is judged cannot drift apart.
 
-const ROLE_CRITERIA = {
+export const ROLE_CRITERIA = {
   research: ["Every claim says only what its source says: no rounding a hedge up into a certainty.", "Sources are the best available, and their URLs are real.", "Gaps and disagreements are reported, not smoothed over."],
   script: ["Every factual sentence rests on confirmed claims and says no more than they do.", "It is one told story: each sentence leans on the one before.", "Uncertain things are said as uncertain; nothing is stated more firmly than the editor's verdict allows."],
   storyboard: ["Every beat's point is visible in its scene without the narration.", "Scene types vary; no three in a row alike; spot scenes are at most a quarter of the video and never the opening.", "On-screen labels are short and none repeats the caption word for word; a title uses words the narration of its scene says.", "Each picture stands for one thing: one label per illustration, an illustration in at most 3 scenes and never in two scenes in a row.", "Marks are rare and each one falls on a word the narration is stressing at that moment."],
