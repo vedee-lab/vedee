@@ -4,11 +4,10 @@ Storyboard-driven explainer videos: Remotion (visuals) + VieNeu TTS (voice).
 
 Project vocabulary (Vietnamese): [glossary.md](glossary.md).
 
-## Bắt đầu nhanh (dùng nội bộ)
+## Bắt đầu nhanh
 
 Vedee là một công cụ dòng lệnh: bạn đưa một từ khoá, nó nghiên cứu, viết kịch bản, vẽ minh hoạ, lồng tiếng và dựng
-thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Vedee là phần mềm nội bộ (xem `LICENSE`): chỉ dùng
-trong vedee-lab và cho người được chủ sở hữu cho phép. Giấy phép của các thành phần bên thứ ba ở
+thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Vedee theo giấy phép MIT (xem `LICENSE`); các thành phần bên thứ ba có giấy phép riêng, xem
 [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Cần có: Node.js 20.19+ (hoặc 22.13+), `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
@@ -725,6 +724,16 @@ illustration by the centre of a 400×400 box.
 
 What comes next, and in what order, is in [docs/roadmap.md](docs/roadmap.md) (in Vietnamese); the direction behind
 it is in [docs/vision.md](docs/vision.md), and every document is listed in [docs/README.md](docs/README.md).
+
+## License
+
+Vedee is released under the [MIT License](LICENSE). Its dependencies keep their own licenses, and MIT does not
+cover them; the list, with what each asks of you, is in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Remotion, which draws every frame, has its own license: free for individuals and for companies of up to 3 people;
+a larger company must buy a Remotion company license before rendering videos with Vedee. GSAP (free under
+Webflow's "Standard No Charge" license, not open source), VieNeu (Apache-2.0) and the Lexend font (SIL OFL) also
+keep theirs. Read THIRD_PARTY.md before you use Vedee for a company.
 
 ## Credits
 
