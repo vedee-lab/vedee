@@ -58,6 +58,7 @@ export const Title: React.FC<{
     <div
       data-box="text"
       data-role="title"
+      data-path={mark?.target}
       style={{
         position: "absolute",
         left: 60,
@@ -120,6 +121,7 @@ export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; s
     <div
       data-box="text"
       data-role="stamp"
+      data-path={mark?.target}
       style={{
         position: "absolute",
         left: x,

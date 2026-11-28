@@ -66,6 +66,7 @@ export const Chip: React.FC<{
     <div
       data-box="text"
       data-role="label"
+      data-path={mark?.target}
       style={{
         position: "absolute",
         left: x,

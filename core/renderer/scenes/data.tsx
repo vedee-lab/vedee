@@ -197,7 +197,7 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
         if (frame < at) return null;
         return (
           <React.Fragment key={i}>
-            <div data-box="text" data-role="label" style={{ position: "absolute", left: BAR_LEFT, top: y, fontFamily, fontSize: labelSize, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", opacity: ease(frame, at, 8) }}>
+            <div data-box="text" data-role="label" data-path={`bars.${i}.label`} style={{ position: "absolute", left: BAR_LEFT, top: y, fontFamily, fontSize: labelSize, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", opacity: ease(frame, at, 8) }}>
               <Marked mark={mark(`bars.${i}.label`)} size={labelSize} stroke={C.red}>
                 {b.label}
               </Marked>
