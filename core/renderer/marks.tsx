@@ -37,11 +37,15 @@ export const seedOf = (s: string) => {
   return ((h >>> 0) % 100000) + 1;
 };
 
+/** A ring's padding around its text, across and up and down, in font sizes. */
+export const RING_PAD_X = 0.6;
+export const RING_PAD_Y = 0.5;
+
 /**
  * Widest a marked text may be so that the mark stays inside `width`: a ring around a line of text is about √2
  * times as wide as the text plus its padding (0.3 × size on each side). Used for every style, to be safe.
  */
-export const roomForMark = (width: number, size: number) => width / 1.42 - 0.6 * size;
+export const roomForMark = (width: number, size: number) => width / 1.42 - 2 * RING_PAD_X * size;
 
 /** Returns a lookup from a text's path in the scene's props ("title", "left.tag", "chips.0.text") to its mark. */
 export const useMarks = () => {
@@ -80,10 +84,14 @@ const Strokes: React.FC<{ mark: Mark; size: number; stroke: string; children: Re
   const shared = { progress, seed: mark.seed, roughness };
   const strokeWidth = Math.max(5, Math.round(size * 0.1));
   const pad = { left: size * 0.3, right: size * 0.3, top: size * 0.18, bottom: size * 0.18 };
+  // A ring is drawn through the corners of its padded box, so that box must hold a chip's own padding and border
+  // (0.5 × size across, 0.22 × size and 4 px up and down): with less the ring cut through the chip's edge (bánh mì Q
+  // trial, round 2: c03-s3 "Ổ ngắn", outro-s1 "Chữ Việt"). ringHalf (chrome.tsx), roomForMark and the stamp count it.
+  const ringPad = { left: size * RING_PAD_X, right: size * RING_PAD_X, top: size * RING_PAD_Y, bottom: size * RING_PAD_Y };
   switch (mark.style) {
     case "circle":
       return (
-        <Circle {...shared} color={stroke} strokeWidth={strokeWidth} padding={pad} iterations={2}>
+        <Circle {...shared} color={stroke} strokeWidth={strokeWidth} padding={ringPad} iterations={2}>
           {children}
         </Circle>
       );

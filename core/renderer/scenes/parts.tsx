@@ -3,9 +3,10 @@ import { Easing, useCurrentFrame } from "remotion";
 import { measureText } from "@remotion/layout-utils";
 import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
-import { Marked, roomForMark, type Mark } from "../marks";
+import { Marked, RING_PAD_X, RING_PAD_Y, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { CameraContext, ease, tween } from "../timing";
+import { Background } from "../stage";
 import { useTextZone } from "../zones";
 
 /**
@@ -71,25 +72,28 @@ export const Title: React.FC<{
     const k = 1 / camera.scale;
     zone(camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k);
   }
-  // A clearing of plain paper behind the letters, fading out at its edges: the chapter's backdrop (lamp posts,
-  // washing lines, clouds) never runs behind a title, whatever the illustrator drew there (bánh mì c03-s2, c04-s1,
-  // c06-s1, outro-s2; cơm tấm's hook). It comes in with the title, under it and its halo.
+  // A clearing behind the letters, fading out at its edges: the chapter's backdrop (lamp posts, washing lines,
+  // clouds) never runs behind a title, whatever the illustrator drew there (bánh mì Q trial, rounds 1 and 2: hook-s1,
+  // c04-s1, c04-s2, c06-s1, outro-s2, outro-s3; cơm tấm's hook). It comes in with the title, under it and its halo.
+  // Whole pixels: a gradient box at a fractional position rasterised differently between renders.
   const pad = size * 0.9;
   const shown = split ? ease(frame, at, 10) : Math.min(1, p * 1.5);
+  // The clearing shows the video's own paper (base colour and texture, as the stage draws them, lined up with the
+  // frame), so the backdrop simply is not there behind the title rather than covered by a glow.
+  const box = {
+    left: Math.round(540 - widest / 2 - pad),
+    top: Math.round(y - pad * 0.75),
+    width: Math.round(widest + pad * 2),
+    height: Math.round(textHeight + pad * 1.5),
+  };
+  const fade = "radial-gradient(closest-side, #000 72%, transparent 100%)";
   const clearing =
     shown > 0 ? (
-      <div
-        style={{
-          position: "absolute",
-          // Whole pixels: a gradient box at a fractional position rasterised differently between renders.
-          left: Math.round(540 - widest / 2 - pad),
-          top: Math.round(y - pad * 0.75),
-          width: Math.round(widest + pad * 2),
-          height: Math.round(textHeight + pad * 1.5),
-          opacity: shown,
-          background: `radial-gradient(closest-side, ${C.paper} 70%, transparent 100%)`,
-        }}
-      />
+      <div style={{ position: "absolute", ...box, opacity: shown, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}>
+        <div style={{ position: "absolute", left: -box.left, top: -box.top, width: 1080, height: 1920 }}>
+          <Background />
+        </div>
+      </div>
     ) : null;
   const text = (
     <div
@@ -175,7 +179,8 @@ export const Stamp: React.FC<{
     mark?.style === "circle" && ringBelow < Infinity
       ? (() => {
           const m = measureText({ text: word, fontFamily, fontSize: fitted, fontWeight: 800, letterSpacing: "4px" });
-          const below = ((m.height + 0.36 * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 0.6 * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
+          const below =
+            ((m.height + 2 * RING_PAD_Y * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 2 * RING_PAD_X * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
           // Never below 90 px (or the fitted size, if that is smaller): the word stays readable at stamp size.
           return below > ringBelow ? Math.max(Math.min(fitted, 90), Math.floor((fitted * ringBelow) / below)) : fitted;
         })()
