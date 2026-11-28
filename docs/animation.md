@@ -1,6 +1,6 @@
 # Hệ thống kỹ thuật hình động
 
-Trạng thái: kế hoạch (27/11/2026). Thí điểm P1 bắt đầu sau cổng Q ([roadmap.md](roadmap.md)).
+Trạng thái: đề xuất (27/11/2026). Thí điểm P1 bắt đầu sau cổng Q ([roadmap.md](roadmap.md)).
 
 Vedee sẽ thêm kiểu hình "đồ vật của đề tài biến đổi theo lời đọc": hạt gạo đổ vào đĩa rồi tách thành hai hàng, đồng
 xu chồng thành cột. Cách làm là một loại cảnh mới, `tableau`. Thử trước trong một dự án; chỉ đưa vào core khi hai thí

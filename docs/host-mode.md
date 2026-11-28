@@ -1,6 +1,9 @@
 # Kế hoạch: nền móng, chất lượng, rồi chạy trọn video trong một môi trường AI
 
-Bản kế hoạch, chờ chủ kênh duyệt (27/11/2026). Khi duyệt, tài liệu này thay lộ trình giai đoạn 4–7 trong
+Trạng thái: đề xuất, chờ chủ kênh duyệt (27/11/2026). Giai đoạn N xong (27/11/2026, tag `v0.2.22`); thứ tự và
+trạng thái các giai đoạn nằm ở [roadmap.md](roadmap.md).
+
+Khi duyệt, tài liệu này thay lộ trình giai đoạn 4–7 trong
 [satellites.md](satellites.md); phần đã xong ở đó (giai đoạn 0–3: `doctor`, `next`, `submit` ảnh raster, hướng dẫn
 vệ tinh) giữ nguyên và được dùng lại.
 
@@ -29,12 +32,12 @@ làm người kiểm lỗi cuối cùng.
 
 Số liệu từ 4 video của vedee-studio:
 
-| Video | Lượt đạo diễn xem | Ghi chú còn mở | Lỗi chặn còn mở | Lỗi trong renderer (`code`) |
+| Video | Lượt đạo diễn xem | Ghi chú còn mở (lỗi nhỏ) | Lỗi chặn còn mở | Lỗi trong renderer (`code`) |
 |---|---|---|---|---|
 | phở | 2 | 7 | 0 | 0 |
 | hủ tiếu | 1 | 10 | 0 | 4 |
-| cà phê trứng | 2 | 7 | 3 | 0 |
-| bánh mì | 2 | 12 | 4 | 3 |
+| cà phê trứng | 2 | 4 | 3 | 0 |
+| bánh mì | 2 | 8 | 4 | 3 |
 
 - Không video nào được đạo diễn nhận sạch; hai video tới cổng chủ kênh khi còn lỗi chặn.
 - `vedee check 2026-11-banh-mi` báo "all checks passed" trong khi đạo diễn bắt được 4 lỗi chặn.
@@ -80,11 +83,13 @@ Vì vậy:
 | D13 | Nhiều session dùng chung một checkout | Một session sửa renderer chưa commit trong checkout mà session khác dùng để merge và pin | Mỗi session một worktree; ghi vào `CLAUDE.md` của cả hai repo | N6 |
 | D14 | Vòng sửa của đạo diễn tối đa 2 lượt rồi chuyển cổng | Video tới cổng với lỗi chặn; lỗi `code` không ai sửa được trong vòng | Giữ giới hạn lượt, nhưng hết lượt mà còn lỗi chặn thì dự án dừng ở `failed` kèm danh sách lỗi, không tới cổng chủ kênh | Q5 |
 
-## 4. Giai đoạn N: nền móng
+## 4. Giai đoạn N: nền móng (xong 27/11/2026)
+
+Gộp ở PR #15, phát hành trong tag `v0.2.22`; vedee-studio cài theo tag này.
 
 | # | Việc | Xong khi |
 |---|---|---|
-| N1 | CI Windows (job `check` và `test:render` trên `windows-latest`); `test:e2e` trong CI | CI xanh trên cả hai hệ điều hành |
+| N1 | CI Windows (job `check` trên `windows-latest`); `test:e2e` trong CI. `test:render` trên Windows chuyển sang Q+4 ([roadmap.md](roadmap.md)) | CI xanh trên cả hai hệ điều hành |
 | N2 | D7: băm theo LF; mọi file Vedee ghi ra đều LF (JS và Python); test có một checkout CRLF giả | Checkout CRLF không làm file nào trông như đã sửa |
 | N3 | `doctor` kiểm thêm: mô hình VieNeu đã tải chưa, dung lượng đĩa, symlink của Hugging Face trên Windows, CLI đã đăng nhập chưa | `doctor` trên máy mới chỉ đúng việc còn thiếu |
 | N4 | `fail()` trong nhánh song song thành lỗi của riêng nhánh đó (không `process.exit`); D5; D8 `vedee migrate` | Một nhánh lỗi không giết nhánh khác; `migrate` chạy qua 4 video của vedee-studio |
@@ -264,6 +269,6 @@ giữ như đã duyệt.
 - `docs/satellites.md`: thay lộ trình giai đoạn 4–7 bằng một dòng trỏ về tài liệu này; ghi lại D1, D2, D3.
 - `blueprint.md`: thêm mục "Chủ nhà và provider" (khi làm H) và luồng lỗi `code` (Q4).
 - `glossary.md`: chủ nhà (host), provider, sổ năng lực, bộ phân việc, phiếu lần hỏi, hộp bao.
-- `CLAUDE.md` của vedee: D9, D10, D13; cách tag mới.
+- `CLAUDE.md` của vedee: D9, D10, D13; cách tag mới. (Đã làm ở N5, N6.)
 - `core/workspace/template/CLAUDE.md` và `CLAUDE.md` của vedee-studio: D6, D12, D13, D14; vòng làm việc của chủ
-  nhà và Muse là chủ nhà (khi làm H).
+  nhà và Muse là chủ nhà (khi làm H). (D12, D13 đã làm ở N6.)

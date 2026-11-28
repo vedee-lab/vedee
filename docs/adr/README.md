@@ -13,8 +13,8 @@ nằm ở [satellites.md](../satellites.md) mục 1 và [host-mode.md](../host-m
 |---|---|---|
 | [0001](0001-one-roadmap.md) | Một lộ trình hợp nhất, ít việc dở dang | Đề xuất |
 | [0002](0002-tableau-scene.md) | Cảnh `tableau` thay cho track vật xuyên cả video | Đề xuất |
-| [0003](0003-animation-after-quality.md) | Hình động làm sau vòng chất lượng, thí điểm trong một dự án trước | Đã chốt |
-| [0004](0004-keep-l010-l011.md) | Giữ nguyên L-010 và L-011 cho hình động | Đã chốt |
+| [0003](0003-animation-after-quality.md) | Hình động làm sau vòng chất lượng, thí điểm trong một dự án trước | Đã duyệt |
+| [0004](0004-keep-l010-l011.md) | Giữ nguyên L-010 và L-011 cho hình động | Đã duyệt |
 | [0005](0005-defer-render-infra.md) | Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn | Đề xuất |
 
 ## Mẫu
@@ -22,7 +22,7 @@ nằm ở [satellites.md](../satellites.md) mục 1 và [host-mode.md](../host-m
 ```markdown
 # NNNN. <Quyết định, một câu>
 
-Trạng thái: đề xuất | đã chốt (ngày, ai) | thay bởi NNNN
+Trạng thái: đề xuất | đã duyệt (ngày, ai) | thay bởi NNNN
 Ngày: DD/MM/YYYY
 
 ## Bối cảnh

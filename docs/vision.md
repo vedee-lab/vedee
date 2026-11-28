@@ -17,7 +17,7 @@ làm video, mục 6 là để mở rộng.
 | 1 | **Video đến tay khán giả, đều đặn** | Video đăng đúng lịch | 0 video đã đăng; bánh mì hẹn 1/12, còn 4 lỗi chặn | 0b |
 | 2 | **Đúng và an toàn** | Lỗi luật lọt tới cổng; chữ và số trên màn không có nguồn | Còn lọt: nhãn "2 xu – 5 xu" (phở), mở đầu "Hơn 150 năm trước" (bánh mì) | Q |
 | 3 | **Chủ kênh chỉ duyệt nội dung** | Video tới cổng đã được đạo diễn nhận; lỗi chặn mỗi video | 0/4 video được nhận sạch; 2 video tới cổng còn lỗi chặn | Q |
-| 4 | **Chạy ổn trên máy chủ kênh, render lại ra như cũ** | CI xanh trên Ubuntu và Windows; render lặp lại cùng file | 6 lỗi chỉ có trên Windows trong một ngày | N |
+| 4 | **Chạy ổn trên máy chủ kênh, render lại ra như cũ** | CI xanh trên Ubuntu và Windows; render lặp lại cùng file | 6 lỗi chỉ có trên Windows trong một ngày; N xong (`v0.2.22`): `check` đã chạy trên Windows, `test:render` chưa (Q+4) | N, Q+4 |
 | 5 | **Người xem ở lại đến hết** | Tỉ lệ xem hết, giữ chân theo đoạn; nhịp hình | Chưa có số liệu | 0b, P, G |
 | 6 | **Nhiều video, ít công và chi phí, trên nhiều nền tảng AI** | Thời gian, chi phí, số lần hỏi lại mỗi video | Chỉ có số token; render bánh mì khoảng 7,5 phút | 0b, H |
 

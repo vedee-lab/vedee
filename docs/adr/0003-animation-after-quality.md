@@ -1,6 +1,6 @@
 # 0003. Hình động làm sau vòng chất lượng, thí điểm trong một dự án trước
 
-Trạng thái: đã chốt (27/11/2026, chủ kênh)
+Trạng thái: đã duyệt (27/11/2026, chủ kênh)
 Ngày: 27/11/2026
 
 ## Bối cảnh

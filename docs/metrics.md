@@ -29,14 +29,14 @@ kênh xem.
 | Video tới cổng đã được đạo diễn nhận | Đạo diễn nhận, không còn lỗi chặn, lần nghiệm thu mới hơn bản render | `review.json`, `project.lock.json` | 0/4 nhận sạch | 100% | Chặn (Q5) |
 | Lượt đạo diễn xem | Số vòng nghiệm thu trước khi tới cổng | `review.json` | 2 / 1 / 2 / 2 | ≤ 2 | Báo cáo |
 | Lỗi chặn còn mở khi tới cổng | | `review.json` | 0 / 0 / 3 / 4 | 0 | Chặn (Q5) |
-| Ghi chú còn mở | Lỗi nhỏ đạo diễn ghi mà chưa sửa | `review.json` | 7 / 10 / 7 / 12 | Giảm dần | Báo cáo |
+| Ghi chú còn mở | Lỗi nhỏ đạo diễn ghi mà chưa sửa, không tính lỗi chặn | `review.json` | 7 / 10 / 4 / 8 | Giảm dần | Báo cáo |
 | Lỗi trong renderer (`code`) | Lỗi đạo diễn gắn `fix: "code"` | `review.json`, `work/core-issues.json` (Q4) | 0 / 4 / 0 / 3 | 0 lỗi lặp ở hai video | Báo cáo (Q4) |
 
 ## 4. Ổn định và tái lập
 
 | Chỉ số | Định nghĩa | Nguồn | Mốc | Mục tiêu | Loại |
 |---|---|---|---|---|---|
-| CI xanh trên hai hệ điều hành | Tỉ lệ pull request gộp với CI xanh trên Ubuntu và Windows | GitHub Actions | CI chỉ có Ubuntu tới N1 | 100% | Chặn |
+| CI xanh trên hai hệ điều hành | Tỉ lệ pull request gộp với CI xanh trên Ubuntu và Windows | GitHub Actions | Job `check` chạy Ubuntu và Windows từ N1 (27/11/2026); `test:render` và `test:e2e` còn chỉ chạy Ubuntu | 100% | Chặn |
 | Lỗi chỉ có trên Windows phát hiện sau khi gộp | | Báo cáo của chủ kênh | 6 trong ngày 27/11/2026 | 0 | Báo cáo |
 | Render lặp lại | Mọi composition trong `test:render` ra cùng khung khi render lại và khi render song song, vẽ trong một lớp | `npm run test:render` | Đạt (Ubuntu) | Đạt trên Ubuntu và Windows | Chặn |
 | Phiên bản làm cũ video | Số lần `picture` tăng giữa hai tag | `core/renderer.stamp.json`, lịch sử tag | — | ≤ 1 mỗi mốc | Báo cáo |

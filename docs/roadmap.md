@@ -1,6 +1,6 @@
 # Lộ trình
 
-Trạng thái: đề xuất, chờ chủ kênh duyệt (27/11/2026). Giai đoạn N đang làm.
+Trạng thái: đề xuất, chờ chủ kênh duyệt (27/11/2026). Giai đoạn N xong (27/11/2026, tag `v0.2.22`).
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của N, Q, H, C nằm ở
 [host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); mục tiêu và chỉ số
@@ -44,7 +44,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Chưa làm |
 | 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Chưa làm |
-| N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Đang làm: PR #15 |
+| N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
 | Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Chưa có người nhận |
 | P1 | Thí điểm `tableau` trong một dự án | 5 | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | 5 | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
@@ -61,7 +61,7 @@ Cỡ là ước lượng tương đối (S nhỏ, M vừa, L lớn), chưa phả
    `phases.mjs`, test) vào nhánh `feat/odometer-ghost`. Commit `core/tests/demo-actors.tsx` vào nhánh
    `spike/actors-demo`; nhánh này không gộp.
 2. Đưa `D:\vedee-lab\vedee` về `main` sạch; gỡ hai dòng đã thêm vào `.git/info/exclude`.
-3. Khi N có tag `v0.2.22`: rebase `feat/odometer-ghost` lên `main`, nâng lên 0.2.23, `vedee stamp`, mở pull request.
+3. Rebase `feat/odometer-ghost` lên `main`, nâng lên 0.2.23, `vedee stamp`, mở pull request.
    Gộp cùng đợt với thay đổi renderer của Q1, để workspace chỉ `vedee lock` một lần.
 
 ### 0b · Đăng và đo
@@ -102,7 +102,7 @@ Mỗi việc khoảng một ngày, trong worktree tạm, kết quả ghi vào [a
 | Biểu đồ mẫu (`pile-ghost`, `object-bars`, `share-recolor`) | Có kịch bản đã duyệt với từ 2 số không phải năm, cần đúng kiểu đó |
 | `ring`, `stairs`, `equation`, `split`, `count-badge`, `role-change`, `color-bridge` | Hai video cần tới |
 | G6 `carry` (mang vật qua ranh giới cảnh) | Thí điểm cần mang vật qua ranh giới mà một cảnh dài không làm được |
-| Tách `vedee.mjs`, `phases.mjs` thành module | Ở H2, để không va với N4 |
+| Tách `vedee.mjs`, `phases.mjs` thành module | Ở H2, khi không còn luồng nào khác đang sửa hai file này |
 
 Những việc quyết định không làm được ghi ở [vision.md](vision.md#không-làm).
 
@@ -123,4 +123,5 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | N xong (PR #15, tag `v0.2.22`, vedee-studio cài theo tag); `test:render` trên Windows chuyển hẳn sang Q+4 |
 | 27/11/2026 | Tạo lộ trình hợp nhất: gộp kế hoạch N/Q/H/C của host-mode.md với kế hoạch hình động sau phản biện chéo của 6 agent; thêm giai đoạn 0, 0b, Q+1 đến Q+4, P1, P2, G ([ADR 0001](adr/0001-one-roadmap.md) đến [0005](adr/0005-defer-render-infra.md)) |
