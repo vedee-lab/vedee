@@ -13,7 +13,8 @@ import { askGoogle } from "./google.mjs";
 import { ProviderError } from "./http.mjs";
 import { providerReport } from "./index.mjs";
 import { askOpenai } from "./openai.mjs";
-import { needsOf, route } from "./router.mjs";
+import { modelFor } from "./registry.mjs";
+import { mainCapability, needsOf, route } from "./router.mjs";
 
 /** Which adapter answers for a provider over an interface. */
 export const ADAPTERS = {
@@ -85,6 +86,9 @@ export function historyOf(record) {
   return { makers, apiTokens };
 }
 
+/** A failure as it is recorded: its first line, cut short, so a long HTTP body never fills the record. */
+const shortError = (e) => String(e.message ?? e).split("\n")[0].slice(0, 160);
+
 // Worth trying the next provider: the way itself failed (key, quota, network, model), not the request.
 const retriable = (e) => (e instanceof ProviderError ? ["credential", "quota", "network", "model"].includes(e.kind) : e instanceof LlmError && !/declined/.test(e.message));
 
@@ -111,7 +115,8 @@ export async function askRouted(request, o) {
       failures.push(`${id}: no adapter`);
       continue;
     }
-    const model = id === r.choice.id ? r.choice.model : null;
+    // The model each way really uses: the router's choice for the first, that provider's default for the others.
+    const model = id === r.choice.id ? r.choice.model : modelFor(way.provider, mainCapability(needs), way.models ?? {});
     const { role: _r, item: _i, ...plain } = request;
     void _r;
     void _i;
@@ -134,7 +139,7 @@ export async function askRouted(request, o) {
       return res;
     } catch (e) {
       if (e instanceof HostWaiting || !retriable(e)) throw e;
-      failures.push(`${id}: ${e.message}`);
+      failures.push(`${id}: ${shortError(e)}`);
     }
   }
   throw new LlmError(`${request.call}: every provider that could answer failed:\n  - ${failures.join("\n  - ")}`);
