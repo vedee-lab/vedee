@@ -1,7 +1,8 @@
 /* eslint-disable @remotion/non-pure-animation -- "transition" here is storyboard data; the video animates through Vedee's own timing */
 // A whole VedeeVideo for `npm run test:render` (Q+4): two chapters, three scenes, a scene transition, a chapter
 // transition, the camera's slow move and a focus move, so the frames where two scenes overlap and the camera moves
-// are held to the same rules as single scenes (identical on every render, one compositor layer, and moving). The
+// are held to the same rules as single scenes (with a sparkle kept off the texts and a spotlight that fades out
+// above the caption band) (identical on every render, one compositor layer, and moving). The
 // narration is a silent take the test writes into the bundle's public folder (test/silence.wav).
 import React from "react";
 import { staticFile } from "remotion";
@@ -35,9 +36,9 @@ const script = {
 
 const storyboard = {
   scenes: [
-    { id: "s1", type: "stamp", beats: ["a-b1"], props: { word: "Phở", at: "phở", chips: [{ text: "Nóng", at: "nóng" }] } },
+    { id: "s1", type: "stamp", beats: ["a-b1"], effects: [{ type: "sparkle", target: "center", at: "phở" }], props: { word: "Phở", at: "phở", chips: [{ text: "Nóng", at: "nóng" }] } },
     { id: "s2", type: "versus", beats: ["a-b2"], transition: "push-left", focus: { target: "center", zoom: 1.4, at: "quán" }, props: { title: "Quán", subtitle: "khắp nơi", tagline: "một bát", left: { art: "field", tag: "Xưa" }, right: { art: "field", tag: "Nay" } } },
-    { id: "s3", type: "stamp", beats: ["b-b1"], transition: "wipe", props: { word: "Bạn?", chips: [] } },
+    { id: "s3", type: "stamp", beats: ["b-b1"], transition: "wipe", effects: [{ type: "spotlight", target: "center" }], props: { word: "Bạn?", chips: [] } },
   ],
 } as unknown as Storyboard;
 

@@ -6,6 +6,7 @@ import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { CameraContext, ease, tween } from "../timing";
+import { useTextZone } from "../zones";
 
 /**
  * A full-frame drawing in the scene's 1080×1920 coordinates. `opacity` fades the whole drawing.
@@ -57,6 +58,13 @@ export const Title: React.FC<{
   // A focus move zooms the scene; the title is scaled back about the same point, so it keeps its place and size
   // while the picture closes in. Without this a 960-wide title runs off both edges and into the chapter label.
   const camera = useContext(CameraContext);
+  const zone = useTextZone();
+  if (typeof children === "string") {
+    // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
+    const lines = mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight);
+    const widest = Math.max(...lines.map((l) => measureText({ text: l, fontFamily, fontSize: size, fontWeight: weight }).width));
+    zone(540, y + (lines.length * size * 1.1) / 2, Math.min(960, widest) + size * 0.3, lines.length * size * 1.1 + size * 0.3);
+  }
   const title = (
     <div
       data-box="text"
@@ -140,6 +148,15 @@ export const Stamp: React.FC<{
           return below > ringBelow ? Math.max(Math.min(fitted, 90), Math.floor((fitted * ringBelow) / below)) : fitted;
         })()
       : fitted;
+  const zone = useTextZone();
+  {
+    // The stamp's card, tilted 7°: its box grows by the tilt.
+    const m = measureText({ text: word, fontFamily, fontSize: size, fontWeight: 800, letterSpacing: "4px" });
+    const w = m.width + size * 0.56 + 20;
+    const h = m.height + size * 0.1 + 20;
+    const tilt = Math.sin((7 * Math.PI) / 180);
+    zone(x, y, w + h * tilt, h + w * tilt);
+  }
   if (frame < at) return null;
   const p = ease(frame, at, 9);
   return (
