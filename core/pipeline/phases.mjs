@@ -469,7 +469,7 @@ export const usableClaimsOf = (dir) => {
     .map((c) => ({ ...c, editor: verdict.has(c.id) ? { verdict: verdict.get(c.id).verdict, note: verdict.get(c.id).note } : undefined }));
 };
 
-export async function script({ dir, project, channel, notes = [] }) {
+export async function script({ workspace, dir, project, channel, notes = [] }) {
   const b = need(dir, "brief");
   const angles = need(dir, "angle");
   const r = need(dir, "research");
@@ -489,6 +489,7 @@ Questions the research set out to answer:\n${JSON.stringify(r.questions, null, 2
 Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (${HEDGES.join(", ")}), and the hook never cites one (law L-014):\n${JSON.stringify(usableClaims, null, 2)}
 
 Insights:\n${JSON.stringify(r.insights, null, 2)}\n\nKnown gaps (do not paper over these):\n${JSON.stringify(r.gaps, null, 2)}
+${lawsFor(workspace, channel, "script")}
 
 How the script is used: a text-to-speech voice reads each chapter straight through as one take, and an illustrator
 cuts the pictures to the voice. So write narration first, a storyboard second:
@@ -601,7 +602,7 @@ Notes:\n${notes.text}`,
 }
 
 /** The editor reads the script against the confirmed claims. Returns the beats to rewrite, each with a note. */
-export async function reviewScript({ dir, channel }) {
+export async function reviewScript({ workspace, dir, channel }) {
   const s = need(dir, "script");
   const schema = read(corePath("schemas", "review-script.schema.json"));
   delete schema.$id;
@@ -618,7 +619,7 @@ The claims it may rest on, with your own verdicts from checking the sources:\n${
 
 Judge it against these criteria:
 ${criteriaFor(dir, "script").map((c) => `- ${c}`).join("\n")}
-
+${lawsFor(workspace, channel, "script")}
 Read every beat against the claims it cites. Return one entry per beat that is not right, and none for beats that are fine.
 - severity "blocker": it states something its claims do not support, states it more firmly than your verdict allows, states a fact with no claim behind it, or would mislead a viewer. "minor": the telling stumbles there (a sentence that does not follow, a list where a story was asked for) but nothing is wrong.
 - note: what is wrong and how to rewrite it, in one or two sentences the writer can act on.
