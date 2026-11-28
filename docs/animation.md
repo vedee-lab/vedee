@@ -35,7 +35,7 @@ Video mẫu cũng làm hai điều Vedee không làm: đọc số đã làm trò
 | Dải phụ đề ở y 1250–1420; ô câu hỏi ở y 1470; nhãn chương ở góc trên trái | `core/renderer/chrome.tsx` | Mọi vật nằm trong vùng an toàn x 60–1020, y 200–1180 |
 | Phóng (`focus`) tới 2 lần; máy quay trôi suốt cảnh | `core/renderer/vfx.tsx`, `focus.ts` | `tableau` không dùng `focus`, đặt `motion: none` |
 | SVG không có `id`, `use`, `style`, `text`, `href` | `checkSvg` trong `core/pipeline/phases.mjs` | Vật chứa vẽ thành hai file thường (`x-back`, `x-front`), không tách lớp trong một file |
-| `catalog.json` nằm trong `core/renderer/` | `core/pipeline/stamp.mjs` | Mỗi lần sửa catalog là đổi phần vẽ; gom thay đổi theo mốc |
+| Mô tả cảnh cho prompt ở `core/pipeline/scene-catalog.json`; renderer chỉ giữ `transitionFrames` và `paperShade` (`core/renderer/shared.json`) (O6) | `core/pipeline/stamp.mjs`, `version.test.mjs` | Sửa mô tả hay schema của cảnh không đổi phần vẽ; đổi số khung chuyển cảnh hay màu giấy thì vẫn nâng `core/VERSION` |
 
 ## Danh mục kỹ thuật
 
