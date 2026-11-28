@@ -1,6 +1,6 @@
 // A workspace's vedee.tools.json, read into one shape (docs/providers.md, ADR 0008).
 //
-//   { "providers": [ { "provider": "openai", "access": "api", "models": { "image-generation": "gpt-image-1" } } ],
+//   { "providers": [ { "provider": "openai", "access": "api", "models": { "image-generation": "<model name>" } } ],
 //     "routing": { "quality": { "image-generation": ["google", "openai"] }, "budget": { "apiTokensPerProject": 2000000 } } }
 //
 // `providers` only narrows or tunes: with no entry, every known provider found on the machine may be used; with
@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv from "ajv";
 import { corePath } from "../paths.mjs";
+import { LlmError } from "./errors.mjs";
 import { PROVIDERS } from "./registry.mjs";
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -77,5 +78,21 @@ export function readToolsConfig(workspace, json) {
     budget: { ...(r.budget ?? {}) },
     asyncSubmission: { art: art ? { enabled: art.enabled !== false, timeout: art.timeout ?? DEFAULT_SUBMISSION_TIMEOUT } : null },
   };
-  return { providers, custom, routing, problems, notes };
+  // The older fields, read here so that nothing else opens the file: the forced backend (`llm`, validated by the
+  // caller that uses it) and the image tool list as written.
+  const image = Array.isArray(raw.image) ? raw.image : [];
+  return { providers, custom, routing, llm: raw.llm ?? null, image, problems, notes };
+}
+
+/**
+ * The same as readToolsConfig, for callers that cannot go on with a file they cannot read: one that is not JSON
+ * stops them with a plain error naming the file, instead of being read as "nothing configured" (which would quietly
+ * drop the workspace's image tools). Schema problems stay in `problems` (`vedee check` and `vedee tools` show them):
+ * the older image fields were always read leniently, and a test or a workspace may rely on that.
+ */
+export function readToolsConfigStrict(workspace) {
+  const config = readToolsConfig(workspace);
+  const unreadable = config.problems.filter((p) => /is not valid JSON/.test(p));
+  if (unreadable.length) throw new LlmError(`${path.join(workspace, "vedee.tools.json")} cannot be used:\n  - ${unreadable.join("\n  - ")}`);
+  return config;
 }
