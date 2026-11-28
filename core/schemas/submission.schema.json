@@ -19,8 +19,7 @@
         "provider": { "type": "string", "minLength": 1 },
         "access": { "type": ["string", "null"] },
         "model": { "type": ["string", "null"] },
-        "declared": { "description": "True when the provider and model are the submitter's own claim, not something Vedee saw.", "type": "boolean" },
-        "claimed": { "description": "The name a host gave itself (--provider), when `provider` is \"host\".", "type": "string" }
+        "declared": { "description": "True when the provider and model are the submitter's own claim, not something Vedee saw.", "type": "boolean" }
       }
     },
     "via": { "enum": ["ask", "answer", "submit"] },

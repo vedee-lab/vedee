@@ -53,7 +53,7 @@
           },
           "needs": { "type": "object" },
           "expects": { "type": "string" },
-          "order": { "description": "The work order (work-order v1) when the ask was built from one.", "type": "object" },
+          "order": { "description": "The work order (work-order v1) when the ask was built from one. Absent on a `submit` order (a raster picture): its work order comes when `art()` goes through the router (P10).", "type": "object" },
           "request": { "description": "For `submit`: the image-request v1 of the picture to paint.", "type": "object" },
           "images": { "type": "array", "items": { "type": "string" } },
           "command": { "type": "string" }

@@ -95,8 +95,8 @@ Ghi câu trả lời ra một file rồi `vedee answer`. Hình dạng file theo 
 <model>`). Vedee không kiểm chứng được, nên ghi là **tự khai** (`declared`); khai đúng, vì đây là cách truy ra ai làm.
 
 Mỗi câu trả lời được nhận để lại một bản ghi `submission` v1 trong sổ `work/asks.json` (schema
-`core/schemas/submission.schema.json`): đơn hàng, hạng mục, ai trả lời (`by.provider` là `host`, tên bạn tự khai ở
-`by.claimed`, model ở `by.model`), cách nộp (`via: "answer"`), vân tay prompt và giờ nộp. Sổ chỉ do Vedee ghi; đừng sửa.
+`core/schemas/submission.schema.json`): đơn hàng, hạng mục, ai trả lời (`by.provider` và `by.model` là điều bạn tự khai ở `--provider`,
+`--model`, `by.declared: true`), cách nộp (`via: "answer"`), vân tay prompt và giờ nộp. Sổ chỉ do Vedee ghi; đừng sửa.
 
 Kết quả:
 

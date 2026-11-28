@@ -93,7 +93,7 @@ test("a host drives a project through the command line to the angle gate", () =>
   assert.deepEqual(answered.map((a) => a.call), calls);
   for (const a of answered) {
     assert.deepEqual(submissionProblems(a), [], a.call);
-    assert.deepEqual([a.version, a.project, a.by.provider, a.by.claimed, a.by.model, a.by.declared], [1, id, "host", "fake-host", "fixtures", true]);
+    assert.deepEqual([a.version, a.project, a.by.provider, a.by.access, a.by.model, a.by.declared], [1, id, "fake-host", null, "fixtures", true]);
   }
   assert.equal(phases(dir).brief.status, "done");
   assert.equal(phases(dir).angle.status, "awaiting_approval");

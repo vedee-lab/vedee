@@ -75,7 +75,7 @@ export const answerCommands = {
       item: ticket.item ?? known.item,
       agent: ticket.agent ?? null,
       role: ticket.role ?? known.role,
-      by: { provider: "host", access: null, model, declared: true, claimed: provider },
+      by: { provider, access: null, model, declared: true },
       via: "answer",
       files: [],
       promptHash: ticket.fingerprint,
