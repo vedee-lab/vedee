@@ -1,17 +1,21 @@
 // The provider registry (docs/providers.md, ADR 0008): reading vedee.tools.json in its new and older forms, finding
 // providers without calling a model, capability-probes, and the report `vedee doctor` prints. No test reaches the
 // network or a real command line tool: fetch and the tools are doubles.
+/* global process */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { readToolsConfig } from "../pipeline/providers/config.mjs";
 import { detectProviders } from "../pipeline/providers/detect.mjs";
 import { providerReport } from "../pipeline/providers/index.mjs";
 import { probeCacheFile, probeEntry, readProbeCache } from "../pipeline/providers/probe.mjs";
 import { CAPABILITIES, KNOWN_PROVIDERS, credentialOf, modelFor } from "../pipeline/providers/registry.mjs";
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-providers-"));
 const nothing = () => false;
 const NO_KEYS = {};
@@ -179,4 +183,39 @@ test("report: unprobed ways are unknown, probed ones carry what was verified, th
 
   const later = await providerReport({ workspace: ws, ctx: { ...ctx, now: new Date("2027-01-15T10:00:00Z") } });
   assert.equal(api(later).capabilities.stale, true);
+});
+
+// `vedee doctor` itself, on a machine where no provider is found: nothing is called, and --probe only records that.
+const doctor = (ws, ...args) => {
+  const env = { ...process.env, VEDEE_WORKSPACE: ws, PATH: "", Path: "", VEDEE_LLM: "", ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", GOOGLE_API_KEY: "", VEDEE_PYTHON: "" };
+  return spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), "doctor", ...args], { cwd: ROOT, env, encoding: "utf8" });
+};
+
+test("doctor --json lists every provider way with access, interface and what is verified", () => {
+  const ws = tmp();
+  fs.writeFileSync(path.join(ws, "vedee.tools.json"), JSON.stringify({ image: [{ name: "muse", satellite: true, waitMinutes: 120 }] }));
+  const r = doctor(ws, "--json");
+  const report = JSON.parse(r.stdout);
+  const ids = report.providers.map((p) => p.id);
+  assert.deepEqual(ids, ["anthropic:subscription", "anthropic:api", "openai:subscription", "openai:api", "google:subscription", "google:api", "antigravity:subscription", "custom:muse"]);
+  const openai = report.providers.find((p) => p.id === "openai:api");
+  assert.equal(openai.access, "api");
+  assert.equal(openai.interface, "http");
+  assert.equal(openai.usable, false);
+  assert.deepEqual(openai.capabilities.verified, []);
+  // The older satellite entry is shown as what it is now, with its new name in a note.
+  assert.equal(report.providers.find((p) => p.id === "custom:muse").interface, "async-submission");
+  assert.match(report.toolsNotes[0], /async-submission/);
+  assert.ok(!fs.existsSync(probeCacheFile(ws)), "doctor without --probe calls nothing and writes nothing");
+});
+
+test("doctor --probe keeps its findings, refuses an unknown provider, and prints a readable table", () => {
+  const ws = tmp();
+  const r = doctor(ws, "--probe", "openai");
+  assert.match(r.stdout, /provider \(access, interface\)/);
+  assert.match(r.stdout, /✗ openai:api\s+api, http\s+chưa đặt OPENAI_API_KEY/);
+  assert.deepEqual(Object.keys(readProbeCache(ws).results).sort(), ["openai:api", "openai:subscription"]);
+  const bad = doctor(ws, "--probe", "grok");
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /--probe takes a provider name/);
 });
