@@ -361,6 +361,9 @@ const writeCoreIssues = (id) => {
   return issues;
 };
 
+/** Frames in a scene's strip for the director: its last checkpoints, at most this many (Q+2). */
+const STRIP_FRAMES = 6;
+
 const settledFrames = (channel, script, sb, tl) => {
   const { fps } = channel.format;
   const { lead, gap, tail } = channel.pacing;
@@ -1325,8 +1328,13 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     return true;
   },
 
-  /** One frame per scene, taken when everything in it has appeared, tiled into sheets with the scene id on each. */
+  /**
+   * One frame per scene, taken when everything in it has appeared, tiled into sheets with the scene id on each; the
+   * transitions halfway; and a strip of the steps of each scene that changes as it plays (Q+2). `vedee frames
+   * <project>` makes them from the rendered video and prints where they are.
+   */
   frames(id) {
+    if (!fs.existsSync(path.join(projectDir(id), "out", `${id}.mp4`))) fail(`${id} has no rendered video: vedee render ${id}`);
     const { dir, channel, project } = load(id);
     const script = read(path.join(dir, "4-script.json"));
     const sb = read(path.join(dir, "6-storyboard.json"));
@@ -1342,15 +1350,31 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     // ffmpeg, and ffmpeg crashes. The file is named relative to the font's folder (ffmpeg runs there), because a
     // Windows path's drive colon would have to be escaped inside a filter.
     const fontDir = corePath("workspace", "template", "channels", "example", "fonts");
-    const labelled = (at, label, out) =>
-      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", `scale=540:-1,drawtext=fontfile=Lexend.ttf:text='${label}':x=12:y=h-44:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, out], { cwd: fontDir });
+    // Q+2: frames large enough to read a label (720 wide, half the video's width), 2×2 to a sheet.
+    const labelled = (at, label, out, width = 720) =>
+      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", `scale=${width}:-1,drawtext=fontfile=Lexend.ttf:text='${label}':x=12:y=h-${Math.round(width / 12)}:fontsize=${Math.round(width / 19)}:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, out], { cwd: fontDir });
     const scenes = sb.scenes.map((sc, i) => {
       const frame = settled[sc.id];
       const label = sc.id.replace(/[^a-z0-9-]/g, "");
       labelled((frame / fps).toFixed(3), label, path.join(tmp, `f_${String(i + 1).padStart(3, "0")}.png`));
       return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), illustrations: [...new Set(JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? [])] };
     });
-    spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
+    spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=2x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
+    // Q+2: a strip for each scene that changes as it plays, one frame per checkpoint of the layout check (ADR 0006),
+    // so the director sees every step, not only the settled frame.
+    const layoutFile = path.join(dir, "work", "layout.json");
+    const strips = [];
+    if (fs.existsSync(layoutFile)) {
+      const from = new Map(sceneTimes(dir, channel, script, sb, tl).map((sc) => [sc.id, sc.from]));
+      for (const m of read(layoutFile).scenes ?? []) {
+        const steps = (m.checkpoints ?? []).map((c) => c.frame).slice(-STRIP_FRAMES);
+        if (steps.length < 3 || !from.has(m.id)) continue;
+        const base = path.join(tmp, `s_${m.id.replace(/[^a-z0-9-]/g, "")}`);
+        steps.forEach((f, i) => labelled(((from.get(m.id) + f) / fps).toFixed(3), `${m.id.replace(/[^a-z0-9-]/g, "")} ${i + 1}`, `${base}_${i + 1}.png`, 360));
+        spawnSync("ffmpeg", ["-v", "error", "-y", "-i", `${base}_%d.png`, "-vf", `tile=${steps.length}x1:padding=6`, path.join(tmp, `strip_${String(strips.length + 1).padStart(2, "0")}.png`)]);
+        strips.push(m.id);
+      }
+    }
     // A still of a settled scene cannot show a broken transition, so every scene that arrives with a moving one
     // (anything but a cut or a fade) is also shown halfway through its arrival.
     const frames = loadCatalog(WORKSPACE, project.channel).transitionFrames;
@@ -1361,9 +1385,11 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       labelled((at / fps).toFixed(3), label, path.join(tmp, `t_${String(i + 1).padStart(3, "0")}.png`));
     });
     if (transitions.length) spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "t_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "transit_%02d.png")]);
-    const sheets = fs.readdirSync(tmp).filter((f) => f.startsWith("sheet_") || f.startsWith("transit_")).sort((a, b) => (a[0] === b[0] ? a.localeCompare(b) : a.startsWith("sheet_") ? -1 : 1)).map((f) => path.join(tmp, f));
+    const order = (f) => ["sheet_", "transit_", "strip_"].findIndex((p) => f.startsWith(p));
+    const sheets = fs.readdirSync(tmp).filter((f) => order(f) >= 0).sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((f) => path.join(tmp, f));
     if (!sheets.length) fail("could not extract frames from the video");
-    return { sheets, scenes, transitions: transitions.map((sc) => ({ id: sc.id, transition: sc.transition })) };
+    console.log(`  frames: ${sheets.length} sheet(s) in ${path.relative(WORKSPACE, tmp)}${strips.length ? `, with step strips for ${strips.join(", ")}` : ""}`);
+    return { sheets, scenes, transitions: transitions.map((sc) => ({ id: sc.id, transition: sc.transition })), strips };
   },
 
   /**
@@ -1375,8 +1401,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n▸ ${id}: review`);
     const rounds = [];
     const watch = async () => {
-      const { sheets, scenes, transitions } = commands.frames(id);
-      const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions });
+      const { sheets, scenes, transitions, strips } = commands.frames(id);
+      const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions, strips });
       rounds.push({ summary: r.summary, scenes: r.scenes, cover: r.cover });
       const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
       console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
@@ -1875,6 +1901,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee lock <project>                      record the current files as the baseline
   vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-015)
   vedee metrics <project>                   how much the picture changes: quiet stretches, events, scene types (reports only)
+  vedee frames <project>                    the frames the director reviews: one per scene, transitions, step strips
   vedee issues [--write]                    open faults in Vedee's own code, per video, and those that repeat (Q4)
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects
   vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);

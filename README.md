@@ -181,6 +181,9 @@ at a gate; a failure left from an earlier run, beyond the gate where this one st
 `vedee metrics <project>` reports, without blocking, how much the picture changes: the longest stretch with no visual
 event (a new scene, something starting to appear or move), events per minute, motions and the share of each scene type,
 from the layout measurements (`work/metrics.json`, Q+3).
+The director watches the video as sheets of frames (`vedee frames <project>` makes them): one frame per scene at
+720 px wide, the moving transitions halfway, and for every scene with three checkpoints or more (Q1) a strip of its
+frames at each step, so a fault that lasts only a moment is seen too (Q+2).
 
 Faults in Vedee's own code find their way back (Q4). The review writes each video's open `fix: "code"` notes to
 `work/core-issues.json`, each with its kind (`codeKind`, given by the director, or read from the note for older
