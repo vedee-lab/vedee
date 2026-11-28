@@ -199,7 +199,7 @@ const resetFrom = (id, phase) => {
     if (read(path.join(dir, "project.json")).phases[p].status !== "skipped") setPhase(dir, p, "pending");
     delete lock.phases[p];
     // Q7: a redrawn art phase starts the count of returns again.
-    if (p === "art") for (const f of ["art-returns.json", "art-open.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
+    if (p === "art") for (const f of ["art-returns.json", "art-open.json", "art-accepted.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
     if (GATE_AFTER[p]) delete lock.approvals[GATE_AFTER[p]];
   }
   saveLock(dir, lock);
