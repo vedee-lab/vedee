@@ -82,9 +82,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - if: steps.changed.outputs.needed == 'true'
         run: npm run test:render
-        env:
-          # Experiment (Q+4): software OpenGL on Windows, where the default renderer drew titles differently each time.
-          VEDEE_GL: ${{ matrix.os == 'windows-latest' && 'swangle' || '' }}
       - if: steps.changed.outputs.needed != 'true'
         shell: bash
         run: |
