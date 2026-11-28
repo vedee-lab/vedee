@@ -113,6 +113,8 @@ export const Stat: React.FC<{ value: number; from?: number; scale?: Scale; unit?
   return (
     <AbsoluteFill>
       <div
+        data-box="text"
+        data-role="figure"
         style={{
           position: "absolute",
           left: 60,
@@ -195,7 +197,7 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
         if (frame < at) return null;
         return (
           <React.Fragment key={i}>
-            <div style={{ position: "absolute", left: BAR_LEFT, top: y, fontFamily, fontSize: labelSize, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", opacity: ease(frame, at, 8) }}>
+            <div data-box="text" data-role="label" style={{ position: "absolute", left: BAR_LEFT, top: y, fontFamily, fontSize: labelSize, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", opacity: ease(frame, at, 8) }}>
               <Marked mark={mark(`bars.${i}.label`)} size={labelSize} stroke={C.red}>
                 {b.label}
               </Marked>
@@ -205,6 +207,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
               <div style={{ position: "absolute", left: BAR_LEFT, top: y + 66, width: ghostWidth + 8, height: BAR_HEIGHT + 8, borderRadius: 14, background: C.ink, opacity: 0.1 * ghostIn }} />
             ) : null}
             <div
+              data-box="art"
+              data-name="bar"
               style={{
                 position: "absolute",
                 left: BAR_LEFT,
@@ -236,6 +240,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
             ) : null}
             {i === labelledGhost ? (
               <div
+                data-box="text"
+                data-role="label"
                 style={{
                   position: "absolute",
                   left: Math.max(BAR_LEFT, BAR_LEFT + ghostWidth + 8 - wasLabelWidth),
@@ -253,6 +259,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
             ) : null}
             {b.change !== undefined ? <ChangePill change={b.change} y={y} p={pop(frame, growAt + 18)} /> : null}
             <div
+              data-box="text"
+              data-role="figure"
               style={{
                 position: "absolute",
                 left: BAR_LEFT + Math.max(width, ghostWidth) + 24,
@@ -279,6 +287,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
 /** A bar's change in percent, a pill at the right end of its label's line: green when it went up, red when down. */
 const ChangePill: React.FC<{ change: number; y: number; p: number }> = ({ change, y, p }) => (
   <div
+    data-box="text"
+    data-role="label"
     style={{
       position: "absolute",
       right: BAR_LEFT,

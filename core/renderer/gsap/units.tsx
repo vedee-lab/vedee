@@ -54,7 +54,7 @@ export const Units: React.FC<{ total: number; value: number; shape?: UnitShape; 
   const figure = `${formatFigure(value, 0, false)}/${formatFigure(total, 0, false)}${p.unit ? ` ${p.unit}` : ""}`;
   return (
     <AbsoluteFill>
-      <div style={{ position: "absolute", left: 60, right: 60, top: 250, textAlign: "center", fontFamily, fontWeight: 800, fontSize: 110, color: C.red, opacity: counted }}>{figure}</div>
+      <div data-box="text" data-role="figure" style={{ position: "absolute", left: 60, right: 60, top: 250, textAlign: "center", fontFamily, fontWeight: 800, fontSize: 110, color: C.red, opacity: counted }}>{figure}</div>
       {units.map((_, i) => {
         const s = pop(frame, start + Math.round(order(i, null, units) as number));
         if (s <= 0) return null;

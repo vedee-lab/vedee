@@ -75,6 +75,9 @@ Rules:
    Scenes animate only through Vedee's timing (`tween`, `pop`, `ease`, `drawIn`, and `span` for a GSAP timeline or a
    swing): each reports the frames it animates over, which is where the layout check measures (ADR 0006). ESLint
    refuses a bare Remotion `interpolate()` in core's scenes and in a workspace's channels and projects.
+   Every text, illustration and decoration a scene draws carries `data-box` (`text`, `art`, `decor`): the
+   `Layout` composition (`core/renderer/layout.tsx`) stages one scene alone at a frame and reports, on the browser
+   console, its spans and the box of each of them, for the layout check.
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.

@@ -44,6 +44,8 @@ export const Title: React.FC<{
   const camera = useContext(CameraContext);
   const title = (
     <div
+      data-box="text"
+      data-role="title"
       style={{
         position: "absolute",
         left: 60,
@@ -108,6 +110,8 @@ export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; s
   const p = ease(frame, at, 9);
   return (
     <div
+      data-box="text"
+      data-role="stamp"
       style={{
         position: "absolute",
         left: x,

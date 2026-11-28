@@ -9,7 +9,7 @@ import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { buildSchedule, CameraContext, ease, findCue, SceneContext, type SceneSlot } from "./timing";
+import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
 import { Effects, Grain, motionStyle, MOTIONS, TARGETS, resolveEffects, shakeOffset, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
@@ -24,7 +24,7 @@ const oneOf = <T extends string>(names: readonly T[], value: string, what: strin
  * It stays mounted for `leave.frames` after the scene ends, while the next scene arrives over it: fading out,
  * or held as it is when the next scene's transition needs it.
  */
-const SceneVisual: React.FC<{
+export const SceneVisual: React.FC<{
   slot: SceneSlot;
   transition: Transition;
   motion: Motion;
@@ -71,6 +71,26 @@ const SceneVisual: React.FC<{
   );
 };
 
+/**
+ * Scenes in playing order, each with the transition it arrives with, its camera move, and how it leaves: the next
+ * scene's transition decides how long this one stays underneath it, and whether it fades. The video and the layout
+ * probe (layout.tsx) both stage scenes from this.
+ */
+export const playOrder = (chapters: ChapterSlot[], vfx: VideoProps["channel"]["vfx"]) => {
+  const scenes = chapters.flatMap((ch, ci) =>
+    ch.scenes.map((slot, si) => {
+      const first = ci === 0 && si === 0;
+      const name = first ? "fade" : (slot.spec.transition ?? (si === 0 ? vfx.transition.chapter : vfx.transition.scene));
+      return { slot, chapterId: ch.spec.id, arrival: oneOf(TRANSITIONS, name, "transition", slot.spec.id) };
+    }),
+  );
+  return scenes.map((sc, n) => {
+    const motion = sc.slot.spec.motion ?? (vfx.motion === "auto" ? (n % 2 ? "pull-out" : "push-in") : vfx.motion);
+    const next = scenes[n + 1]?.arrival ?? "fade";
+    return { ...sc, motion: oneOf(MOTIONS, motion, "motion", sc.slot.spec.id), leave: { frames: transitionFrames(next), holds: transitionHolds(next) } };
+  });
+};
+
 /** One chapter's backdrop: fades in as the chapter starts and out as the next one takes over. */
 const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number }> = ({ name, from, duration }) => {
   const frame = useCurrentFrame();
@@ -88,14 +108,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
   const { vfx, audio } = channel;
   const marks = { roughness: vfx.markRoughness ?? 1.5 };
   const drawing = { on: vfx.drawOn === true };
-  // Scenes in playing order, each with the transition it arrives with.
-  const scenes = chapters.flatMap((ch, ci) =>
-    ch.scenes.map((slot, si) => {
-      const first = ci === 0 && si === 0;
-      const name = first ? "fade" : (slot.spec.transition ?? (si === 0 ? vfx.transition.chapter : vfx.transition.scene));
-      return { slot, chapterId: ch.spec.id, arrival: oneOf(TRANSITIONS, name, "transition", slot.spec.id) };
-    }),
-  );
+  const scenes = playOrder(chapters, vfx);
   return (
     <AbsoluteFill>
       {/* The stage: base and texture, each chapter's backdrop cross-fading into the next, then the ambience. */}
@@ -109,11 +122,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       <Music chapters={chapters} total={durationInFrames} cfg={audio.music} />
 
       {/* Pictures. Later scenes sit above earlier ones, so an arriving scene covers the one leaving. */}
-      {scenes.map(({ slot, chapterId, arrival }, n) => {
-        const motion = slot.spec.motion ?? (vfx.motion === "auto" ? (n % 2 ? "pull-out" : "push-in") : vfx.motion);
-        // The next scene's transition decides how long this one stays underneath it, and whether it fades.
-        const next = scenes[n + 1]?.arrival ?? "fade";
-        const leave = { frames: transitionFrames(next), holds: transitionHolds(next) };
+      {scenes.map(({ slot, chapterId, arrival, motion, leave }) => {
         return (
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
             <MarkContext.Provider value={marks}>
@@ -122,7 +131,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
                   <SceneVisual
                     slot={slot}
                     transition={arrival}
-                    motion={oneOf(MOTIONS, motion, "motion", slot.spec.id)}
+                    motion={motion}
                     chapterId={chapterId}
                     stage={stage}
                     leave={leave}

@@ -30,6 +30,8 @@ export const Chip: React.FC<{
   const fg = tone === "paper" ? C.ink : C.card;
   return (
     <div
+      data-box="text"
+      data-role="label"
       style={{
         position: "absolute",
         left: x,

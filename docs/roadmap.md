@@ -147,7 +147,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
-| 28/11/2026 | Q1a: `tween` và bộ ghi khoảng (`collectSpans`, `takeSpans`, `span`) trong `timing.ts`; mọi `interpolate` trần trong cảnh chuyển sang `tween`; eslint cấm `interpolate` trần trong cảnh của core, kênh và dự án; core 0.2.25 |
+| 28/11/2026 | Q1a: `tween` và bộ ghi khoảng (`collectSpans`, `takeSpans`, `span`) trong `timing.ts`; mọi `interpolate` trần trong cảnh chuyển sang `tween`; eslint cấm `interpolate` trần trong cảnh của core, kênh và dự án. Thêm phần renderer của Q1b để studio chỉ lock một lần: nhãn đo `data-box` trên chữ, hình, đồ trang trí và composition `Layout` (`core/renderer/layout.tsx`). Core 0.2.26, hình không đổi |
 | 28/11/2026 | Chủ kênh duyệt O9–O14 một lần: ADR 0006, L-015, tag sau Q1a, phiên Q nâng vedee-studio, giữ luật rào đón, thứ tự sau Q1. Giai đoạn 0 xong: PR #16 (số lăn, bóng ma) gộp ở core 0.2.24 |
 | 28/11/2026 | Q+1: [ADR 0006](adr/0006-layout-checkpoints.md) (đề xuất): điểm kiểm tra bố cục suy từ `pop`, `ease`, `drawIn` và hàm mới `tween`, có bảng điểm kiểm tra theo từng loại cảnh |
 | 28/11/2026 | Q6: luật nền mới L-014, kiểm tra `certainty-from-verdict`: claim `partly`/`unverified` không ở mở đầu, số của nó không lên màn hình, câu dựa vào nó phải có từ rào đón (`HEDGES`). Trên 4 video thật: bắt mở đầu bánh mì và "8/2024" phở (c06), cùng 14 chỗ khác ở cả 4 video (chỉ cảnh báo) |

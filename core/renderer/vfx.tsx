@@ -210,9 +210,10 @@ export const Effects: React.FC<{ slot: SceneSlot; effects: ReturnType<typeof res
       {effects.map((e, i) => {
         const [x, y] = TARGETS[e.target];
         const seed = `${slot.spec.id}-${i}`;
-        if (e.type === "steam") return <Steam key={i} x={x} y={y} from={e.frame} />;
-        if (e.type === "sparkle") return <Sparkle key={i} x={x} y={y} from={e.frame} seed={seed} />;
-        if (e.type === "burst") return <Burst key={i} x={x} y={y} from={e.frame} seed={seed} />;
+        // data-box: decoration the layout check (ADR 0006) keeps off the text.
+        if (e.type === "steam") return <g key={i} data-box="decor" data-name="steam"><Steam x={x} y={y} from={e.frame} /></g>;
+        if (e.type === "sparkle") return <g key={i} data-box="decor" data-name="sparkle"><Sparkle x={x} y={y} from={e.frame} seed={seed} /></g>;
+        if (e.type === "burst") return <g key={i} data-box="decor" data-name="burst"><Burst x={x} y={y} from={e.frame} seed={seed} /></g>;
         return null;
       })}
     </svg>

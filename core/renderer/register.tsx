@@ -26,7 +26,8 @@ import type {
   Timeline,
   VideoProps,
 } from "./types";
-import { VedeeVideo } from "./Video";
+import { LayoutProbe } from "./layout";
+import { playOrder, VedeeVideo } from "./Video";
 
 // Duration, size and fps all come from data: the voice decides how long the video is.
 const calculateMetadata: CalculateMetadataFunction<VideoProps> = ({
@@ -45,6 +46,14 @@ const calculateMetadata: CalculateMetadataFunction<VideoProps> = ({
     width: format.width,
     height: format.height,
   };
+};
+
+// The layout probe shows one scene: as long as that scene, staged as in the video (layout.tsx).
+const layoutMetadata: CalculateMetadataFunction<VideoProps & { scene: string }> = ({ props }) => {
+  const { format, pacing } = props.channel;
+  const { chapters } = buildSchedule(props.script, props.storyboard, props.timeline, format.fps, pacing);
+  const placed = playOrder(chapters, props.channel.vfx).find((s) => s.slot.spec.id === props.scene);
+  return { durationInFrames: Math.max(1, placed?.slot.duration ?? 1), fps: format.fps, width: format.width, height: format.height };
 };
 
 /** Builds the Remotion root for one project. Called by the entry file `vedee render` generates. */
@@ -124,6 +133,23 @@ export const createRoot = (input: {
           stage: input.stage,
         }}
         calculateMetadata={calculateMetadata}
+      />
+      <Composition
+        id="Layout"
+        component={LayoutProbe}
+        durationInFrames={1}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          script: input.script,
+          storyboard: input.storyboard,
+          timeline: input.timeline,
+          channel: input.channel,
+          stage: input.stage,
+          scene: input.storyboard.scenes[0]?.id ?? "",
+        }}
+        calculateMetadata={layoutMetadata}
       />
     </>
   );

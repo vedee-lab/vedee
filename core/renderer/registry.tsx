@@ -46,7 +46,12 @@ export const getScene = (type: string, sceneId: string) => {
 export const Art: React.FC<{ name: string; x: number; y: number; scale?: number; draw?: number }> = ({ name, ...rest }) => {
   const Comp = art[name];
   if (!Comp) throw new Error(`Unknown art "${name}". Known: ${Object.keys(art).join(", ")}`);
-  return <Comp {...rest} />;
+  // data-box: the layout check (ADR 0006) measures each illustration by its name.
+  return (
+    <g data-box="art" data-name={name}>
+      <Comp {...rest} />
+    </g>
+  );
 };
 
 /**
