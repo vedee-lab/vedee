@@ -7,8 +7,9 @@ import { C, fontFamily } from "./theme";
 import { ease, pop, useScene } from "./timing";
 import { useTextZone } from "./zones";
 
-// A ring drawn around a chip's text keeps this far from the frame's edges, like the letters themselves (layout EDGE).
-const RING_EDGE = 24;
+// A ring drawn around a chip's text keeps this far from the frame's edges: the safe area (frame.ts, 60) and the room
+// its hand-drawn wobble takes (cà phê trứng c05-s2: at 24 the ring reached x 1020 to 1044 of 1080).
+const RING_EDGE = 72;
 
 /**
  * The font size at which a chip's text fits on one line in its column (padding and border included), and, when it

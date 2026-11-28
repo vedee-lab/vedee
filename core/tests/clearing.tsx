@@ -26,14 +26,6 @@ const Spill: React.FC = () => (
     <Title y={270} size={120} p={1} at={0}>
       Quán
     </Title>
-    {/* A ringed title wide enough to be fitted to its line (cà phê trứng c05-s2: the ring nearly touched the edge). */}
-    <Title y={700} size={170} p={1} at={0} path="test.title-ring" mark={{ style: "circle", at: 0, seed: 11, target: "test.title-ring" }}>
-      xốp như bông nhé
-    </Title>
-    {/* A ringed label at the right edge (cà phê trứng c05-s2: the ring nearly touched the frame's edge). */}
-    <Chip x={1010} y={900} p={1} size={56} path="test.ring" mark={{ style: "circle", at: 0, seed: 7, target: "test.ring" }}>
-      xốp như bông
-    </Chip>
     {/* A label, as the scene draws it (cà phê trứng c07-s1: "đừng khuấy nhiều" with steam over its first letter). */}
     <Chip x={540} y={555} p={1} size={56} path="test.label">
       đừng khuấy nhiều
@@ -95,6 +87,31 @@ export const ClearingSoftTest: React.FC = () => {
   registerSvgArt(softArt);
   return <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-line" } }} />;
 };
+
+// The scene of cà phê trứng c05-s2, as the video has it: callouts with the right-hand label circled. The ring must
+// stay clear of the frame's edge (it came within 36 px of it).
+const ringWords = "Vàng tươi xốp như bông hết mùi tanh".split(" ").map((w, i) => ({ w, start: i * 0.3, end: i * 0.3 + 0.28 }));
+const ringScript = {
+  title: "Thử",
+  chapters: [{ id: "a", label: "Một", question: "Phở từ đâu ra?", beats: [{ id: "a-b1", role: "body", text: "Vàng tươi xốp như bông hết mùi tanh", say: "", highlights: [], breath: "short", claimIds: [], visual: "" }] }],
+} as unknown as Script;
+const ringBoard = {
+  scenes: [
+    {
+      id: "s1",
+      type: "callouts",
+      beats: ["a-b1"],
+      props: { art: "field", callouts: [{ text: "vàng tươi", at: "vàng tươi" }, { text: "xốp như bông", at: "xốp như bông" }] },
+      marks: [{ target: "callouts.1.text", style: "circle", at: "hết mùi tanh" }],
+    },
+  ],
+} as unknown as Storyboard;
+const ringTimeline = {
+  voice: "test",
+  clips: { a: { file: "test/silence.wav", duration: 4 } },
+  beats: { "a-b1": { chapter: "a", start: 0, end: 2.4, words: ringWords } },
+} as unknown as Timeline;
+export const RingEdgeTest: React.FC = () => <VedeeVideo script={ringScript} storyboard={ringBoard} timeline={ringTimeline} channel={channel} />;
 
 export const ClearingTest: React.FC = () => {
   registerSvgArt(art);

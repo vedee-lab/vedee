@@ -74,6 +74,8 @@ const CASES = [
   // lies inside the caption band on these scenes.
   { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
   { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
+  // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
+  { id: "RingEdge", frames: [20, 100], moving: [20, 100], what: "the ring around a callout label", ring: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
   { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
   // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
@@ -283,6 +285,14 @@ for (const c of mine) {
       }
     }
   }
+  if (c.ring) {
+    const { png } = await shot(composition, c.frames.at(-1));
+    void png;
+    const ring = await evaluate(`(() => { const r = [...document.querySelectorAll('[data-box="mark"] path')].map((p) => p.getBoundingClientRect()); return r.length ? [Math.min(...r.map((x) => x.left)), Math.max(...r.map((x) => x.right))] : null; })()`);
+    console.log(`ring extents ${JSON.stringify(ring)}`);
+    if (!ring) problems.push(`${c.id}: no ring is drawn around the label`);
+    else if (ring[0] < 60 || ring[1] > 1020) problems.push(`${c.id}: the ring reaches x ${Math.round(ring[0])} to ${Math.round(ring[1])}, outside the safe area 60 to 1020 (core/renderer/frame.ts)`);
+  }
   if (c.soft) {
     for (const f of c.frames) {
       const { png } = await shot(composition, f);
@@ -341,12 +351,6 @@ for (const c of mine) {
       const card = await evaluate(`(() => { const e = document.querySelector('[data-path="test.label"]'); const r = e?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height] : null; })()`);
       if (!card) problems.push(`${c.id}: frame ${f}: the test label is not on the page`);
       else if (!magenta(png.at(Math.round(card[0] - 8), Math.round(card[1] + card[3] / 2)))) problems.push(`${c.id}: frame ${f}: the illustration is cut away around the label's card (no illustration 8 px from its edge)`);
-      if (f === c.frames.at(-1)) {
-        // The rings a label and a fitted title are circled with stay clear of the frame's edge (measured 84 px at best here).
-        const ring = await evaluate(`(() => { const r = [...document.querySelectorAll('[data-box="mark"] path')].map((p) => p.getBoundingClientRect()); return r.length ? [Math.min(...r.map((x) => x.left)), Math.max(...r.map((x) => x.right))] : null; })()`);
-        if (!ring) problems.push(`${c.id}: frame ${f}: the ringed label has no ring`);
-        else if (ring[0] < 52 || ring[1] > 1080 - 52) problems.push(`${c.id}: frame ${f}: the ring comes within ${Math.round(Math.min(ring[0], 1080 - ring[1]))} px of the frame's edge (at least 52 wanted)`);
-      }
       const band = count(0, 1080, 1230, 1570);
       const title = count(420, 660, 290, 380);
       if (band) problems.push(`${c.id}: frame ${f}: the illustration reaches into the caption band (${band} sampled pixels)`);
