@@ -47,6 +47,14 @@ test("a picture drawn again is looked at again: its new file is not the accepted
   assert.deepEqual(redrawn, [{ grain: "the redraw lost the shading" }]);
 });
 
+test("a verdict that contradicts itself (not ok, with a note, but severity none) is not taken for a minor flaw", async () => {
+  const dir = project();
+  await run(dir, [item()]);
+  const redrawn = [];
+  await run(dir, [item({ ok: false, severity: "none", note: "the grain is wrong" })], redrawn);
+  assert.deepEqual(redrawn, [{ grain: "the grain is wrong" }]);
+});
+
 test("a picture never accepted is returned as before, and so is a verdict with no severity", async () => {
   const dir = project();
   const redrawn = [];

@@ -80,8 +80,8 @@ export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURN
       const hash = pictureHash(dir, i.name);
       if (hash) accepted[i.name] = hash;
     }
-    // Not returned: a picture accepted before, still the same file, that the director now calls a flaw but not a blocker.
-    const standing = (i) => accepted[i.name] && accepted[i.name] === pictureHash(dir, i.name) && i.severity && i.severity !== "blocker";
+    // Not returned: a picture accepted before, still the same file, that the director now calls a minor flaw. A "none" with a note contradicts itself, and a verdict with no severity is not known to be minor: both are returned.
+    const standing = (i) => accepted[i.name] && accepted[i.name] === pictureHash(dir, i.name) && i.severity === "minor";
     const wanted = r.items.filter((i) => !i.ok && i.note);
     const returned = wanted.filter((i) => !standing(i));
     writeJson(path.join(dir, "work", ACCEPTED), accepted);
