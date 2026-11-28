@@ -7,9 +7,10 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 
 ## 1. Nguyên tắc
 
-1. **Chỉ bước gộp là tuần tự.** Ruleset của `main` đòi nhánh cập nhật với `main`, nên mỗi lúc một PR gộp. Mọi thứ
-   khác chạy song song: viết code, CI, rà độc lập, hồi quy studio, render, chuẩn bị nhánh kế tiếp. Khi chủ kênh bật
-   Merge Queue, cả bước gộp cũng thành hàng đợi tự động (`CLAUDE.md`, mục Shipping).
+1. **Chỉ bước gộp là tuần tự, và GitHub giữ nó.** `main` gộp qua Merge Queue (bật 28/11/2026): phiên đưa PR vào hàng
+   bằng auto-merge (`enable_pr_auto_merge`), hàng tự chạy Check trên `main` mới nhất cộng PR rồi gộp. Không bao giờ gộp
+   thẳng bằng `merge_pull_request`: mọi phiên có quyền admin, gộp thẳng là vượt hàng. Mọi thứ khác chạy song song: viết
+   code, CI, rà độc lập, hồi quy studio, render, chuẩn bị nhánh kế tiếp.
 2. **Không làn nào rảnh khi roadmap còn việc đã mở khoá cho làn đó.** Giới hạn là 5 PR mở và mỗi làn một PR, không
    phải mỗi làn một việc: làn đã có PR mở vẫn làm việc kế tiếp trên nhánh, và mở PR ngay khi PR trước gộp.
 3. **Đường găng trước.** Thứ chặn một cổng video hay một mốc (12/12, 19/12) được giao trước và gộp trước. Lỗi Vedee
@@ -31,16 +32,16 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 | Làm | thợ, worktree và nhánh riêng | thợ các làn khác | đẩy nhánh, báo SHA |
 | Mở PR | thợ, khi làn không còn PR mở | — | PR có "Brief: <id>" và `git diff --name-only` |
 | Kiểm | CI + người rà độc lập + hồi quy studio | ba việc này chạy cùng lúc | 4 job xanh; "GỘP ĐƯỢC"; không lỗi chặn mới |
-| Lượt gộp | điều phối trao | việc kế của chính làn đó | nhánh cập nhật với `main`, Check xanh trên đúng SHA, gộp với `expectedHeadSha` |
-| Sau gộp | điều phối | — | Check trên `main` xanh; cập nhật nhánh PR kế tiếp ngay; báo thợ; giao việc kế |
+| Vào hàng | điều phối (hoặc thợ khi được trao) | việc kế của chính làn đó | đủ "GỘP ĐƯỢC" và hồi quy nếu cần, rồi `enable_pr_auto_merge`; hàng chạy Check và gộp |
+| Sau gộp | điều phối | — | Check trên `main` xanh; báo thợ; giao việc kế |
 
 - Mở rà độc lập ngay khi PR mở, không đợi CI. Người rà thường trực nhận mọi PR cần rà; một PR, một tin nhắn.
 - Hồi quy studio (`vedee check`, `vedee metrics`, `vedee layout` khi đổi kiểm tra bố cục) chạy nền trong phiên điều
   phối trên bản sao của workspace, `main` so với nhánh, rồi ghi bảng kết quả vào PR.
-- Ngay sau một lần gộp: cập nhật nhánh của PR kế tiếp trong hàng (`update_pull_request_branch`) để CI chạy lại sớm.
-  Không chạy cập nhật song song với lệnh gộp của PR trước: đợi lệnh gộp trả kết quả.
-- Thứ tự trong hàng: PR trên đường găng; rồi PR đã đủ "GỘP ĐƯỢC" và hồi quy; rồi PR không cần rà; PR tài liệu chen
-  vào bất cứ lúc nào CI rảnh. Hai PR cùng nâng `core/VERSION` không bao giờ cùng lượt.
+- PR không cần cập nhật với `main` trước khi vào hàng: hàng tự kiểm trên `main` mới nhất. PR bị hàng trả lại thì về
+  thợ của nó.
+- Thứ tự vào hàng: PR trên đường găng trước; PR cần rà chỉ vào hàng khi đã "GỘP ĐƯỢC" và có hồi quy. Hai PR cùng nâng
+  `core/VERSION` không bao giờ cùng ở trong hàng. PR có nhãn "cần chủ kênh" không bao giờ vào hàng do phiên tự quyết.
 
 ## 3. Phản ứng theo sự kiện
 
@@ -49,7 +50,8 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 | Thợ báo PR | Đọc diff (`--name-only` nằm trong brief?); giao rà và chạy hồi quy nếu cần; giao luôn việc kế của làn đó (trên nhánh) |
 | Người rà báo lỗi | Kiểm lỗi có thật không (ví dụ `main` trong máy người rà đã cũ); thật thì trả thợ, kèm tệp:dòng |
 | Người rà "GỘP ĐƯỢC" kèm chỗ hở | Chỗ hở làm bộ kiểm tra yếu hơn trước thì trả thợ sửa trước khi gộp; chỗ hở có từ trước thì ghi "Để sau" |
-| CI xanh trên đúng head, nhánh cập nhật | Gộp; cập nhật PR kế; báo thợ |
+| PR đủ điều kiện | `enable_pr_auto_merge`; không đợi CI của PR, hàng tự chạy |
+| Hàng trả PR lại | Đọc lần chạy `merge_group` đỏ; trả thợ kèm job và dòng lỗi |
 | `main` đỏ sau gộp | Hoàn tác trong 30 phút, không sửa chồng lên |
 | Thợ hỏi xác nhận lại | Trả lời bằng sự thật kiểm được (ai chọn gì, lúc nào), không chuyển tiếp "chủ kênh đã đồng ý" mà không có nguồn |
 | Thợ bị chặn vì môi trường | Đọc code xem có thật cần thứ đó không (ví dụ giọng đọc dùng lại bản thu khi hash khớp); chỉ đường hoặc đổi cách đo |
@@ -71,8 +73,10 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 
 ## 5. Bài học 28/11
 
-- Chờ lịch hẹn để gộp trong khi CI đã xanh làm mất 5–10 phút mỗi PR: xem CI ngay khi có tin, hẹn lịch chỉ khi CI còn
-  chạy.
+- Chờ lịch hẹn để gộp trong khi CI đã xanh làm mất 5–10 phút mỗi PR. Merge Queue bỏ được việc chờ này: PR đủ điều
+  kiện là vào hàng ngay.
+- Một lần gộp thẳng (#99) xảy ra sau khi hàng đã bật mà điều phối chưa biết: đầu mỗi phiên, đọc lại ruleset trong
+  `CLAUDE.md` và xem có lần chạy `merge_group` nào chưa.
 - Để làn rảnh trong khi W2 đã mở khoá: mỗi lần kiểm định kỳ, đối chiếu từng làn với roadmap và contracts-plan mục 7.
 - Một kiểm tra mới có thể chặn chính cảnh của core (`label-size-even` với chip "VS"); một lệnh có thể làm hỏng việc
   độc lập (`redo` đặt lại cả âm thanh và giọng). Hai lỗi này chỉ lộ khi chạy video thật, nên luôn có ít nhất một video
@@ -89,8 +93,8 @@ Quy tắc thực thi (docs/coordinator-playbook.md, đọc hết trước khi gi
 2. Sau mỗi sự kiện (tin của thợ, CI, lời người rà), trong cùng lượt: xử lý nó, rồi đối chiếu từng làn (R, P, K, H, M, N,
    X, C, S) với roadmap và contracts-plan mục 7; làn nào không có việc mà roadmap có việc đã mở khoá cho làn đó thì giao
    ngay. Làn đã có PR mở vẫn làm việc kế trên nhánh, mở PR khi PR trước gộp. Tối đa 5 PR mở.
-3. PR mở thì cùng lúc: giao người rà độc lập (nếu cần), chạy hồi quy studio nền, đọc diff. CI xanh trên đúng head và
-   nhánh cập nhật thì gộp ngay với expectedHeadSha, rồi cập nhật nhánh PR kế tiếp.
+3. PR mở thì cùng lúc: giao người rà độc lập (nếu cần), chạy hồi quy studio nền, đọc diff. Đủ điều kiện thì đưa vào
+   Merge Queue (enable_pr_auto_merge); không bao giờ gộp thẳng bằng merge_pull_request.
 4. Đường găng trước: thứ chặn một cổng video hay mốc 12/12, 19/12. Lỗi Vedee lộ ra khi làm video thì xác minh trong
    code, mở làn sửa ngay, cho làn video làm tiếp phần không bị chặn.
 5. Kiểm bằng chứng (SHA, diff, mẫu, chạy thật), không làm lại việc của thợ, không tin lời chuyển tiếp không có nguồn.
