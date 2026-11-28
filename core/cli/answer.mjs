@@ -22,16 +22,17 @@ export const readAnswerFile = (ticket, raw) => {
     }
   }
   const text = raw.trim();
-  if (!text.startsWith("{")) return { text, urls: ticket.search ? [] : null };
+  // A search ask must name the pages it opened ({ text, urls }); plain text gives none, and writeAnswer refuses it.
+  if (!text.startsWith("{")) return { text, urls: null };
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { text, urls: ticket.search ? [] : null };
+    return { text, urls: null };
   }
   if (typeof parsed.text !== "string") return { problem: 'a JSON answer to an ask without a schema needs "text"' };
   if (parsed.urls !== undefined && !(Array.isArray(parsed.urls) && parsed.urls.every((u) => typeof u === "string" && /^https?:\/\//.test(u)))) return { problem: '"urls" must be a list of http(s) addresses' };
-  return { text: parsed.text, urls: parsed.urls ?? (ticket.search ? [] : null) };
+  return { text: parsed.text, urls: parsed.urls ?? null };
 };
 
 export const answerCommands = {
@@ -56,11 +57,11 @@ export const answerCommands = {
     if (!ticket) fail(`${id} has no ticket "${ticketId}" waiting${waiting.length ? `; waiting: ${waiting.map((t) => t.id).join(", ")}` : "; none is (vedee run makes them)"}`);
     if (!fs.existsSync(file)) fail(`no file ${file}`);
     const answer = readAnswerFile(ticket, fs.readFileSync(file, "utf8"));
-    if (answer.problem) fail(`the answer to ${ticketId} (${ticket.call}) was not taken; nothing was written: ${answer.problem}`);
+    if (answer.problem) fail(`the answer to ${ticketId} (${ticket.call}) was not taken; nothing was written: ${answer.problem}${ticket.expects ? `. It expects ${ticket.expects}` : ""}`);
     try {
       writeAnswer(work, ticketId, { ...answer, provider, model });
     } catch (e) {
-      if (e instanceof AnswerRejected) fail(`the answer to ${ticketId} (${ticket.call}) was not taken; nothing was written: ${e.message}`);
+      if (e instanceof AnswerRejected) fail(`the answer to ${ticketId} (${ticket.call}) was not taken; nothing was written: ${e.message}${ticket.expects ? `. It expects ${ticket.expects}` : ""}`);
       throw e;
     }
     const left = pendingTickets(work).length;

@@ -35,7 +35,8 @@ const phases = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "project.json"
 const fixtureFile = (ask) => {
   const file = path.join(tmp(), `${ask.id}.answer`);
   if (ask.needs.schema) fs.copyFileSync(path.join(FIXTURES, `${ask.call}.json`), file);
-  else fs.writeFileSync(file, "(fixture notes)\n");
+  // An ask that searched names the pages it opened.
+  else fs.writeFileSync(file, ask.needs.search ? JSON.stringify({ text: "(fixture notes)", urls: ["https://example.com/test-source-1"] }) : "(fixture notes)\n");
   return file;
 };
 
@@ -59,6 +60,8 @@ test("a host drives a project through the command line to the angle gate", () =>
   assert.match(refused.out, /was not taken; nothing was written/);
   assert.match(vedee(ws, ["answer", id, next.asks[0].id, bad]).out, /--provider is required/);
   assert.match(vedee(ws, ["answer", id, "brief-000000000000", bad, "--provider", "p", "--model", "m"]).out, /no ticket "brief-000000000000" waiting/);
+  assert.match(next.asks[0].expects, /JSON/, "the ticket says what shape of answer it takes");
+  assert.match(refused.out, /It expects JSON/);
 
   // Answer every ticket from the fixtures until the run stops at the gate.
   const calls = [];
@@ -66,6 +69,14 @@ test("a host drives a project through the command line to the angle gate", () =>
     const { asks } = JSON.parse(vedee(ws, ["next", id, "--json"]).stdout);
     if (!asks.length) break;
     for (const ask of asks) {
+      if (ask.needs.search) {
+        // Notes without the pages opened are refused, saying what the ticket expects.
+        const plain = path.join(tmp(), "plain.txt");
+        fs.writeFileSync(plain, "notes\n");
+        const r = vedee(ws, ["answer", id, ask.id, plain, "--provider", "fake-host", "--model", "fixtures"]);
+        assert.ok(!r.ok);
+        assert.match(r.out, /urls/);
+      }
       const r = vedee(ws, ["answer", id, ask.id, fixtureFile(ask), "--provider", "fake-host", "--model", "fixtures"]);
       assert.ok(r.ok, r.out);
       calls.push(ask.call);

@@ -691,6 +691,7 @@ Object.assign(commands, {
       id: t.id,
       call: t.call,
       needs: { schema: Boolean(t.schema), search: t.search ?? 0, vision: (t.images ?? []).length > 0, effort: t.effort },
+      ...(t.expects ? { expects: t.expects } : {}),
       ticket: rel(path.join(dir, "work", "asks", `${t.id}.json`)),
       images: (t.images ?? []).map((i) => rel(path.resolve(i))),
       answer: `vedee answer ${id} ${t.id} <file> --provider <name> --model <name>`,
