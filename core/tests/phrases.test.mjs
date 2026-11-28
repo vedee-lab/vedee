@@ -3,12 +3,22 @@
 // which the caption-split check then only has to catch where no other cut exists.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { canEndPhrase, captionPhrases, PHRASE_WORDS } from "../renderer/phrases.mjs";
+import { bound, canEndPhrase, captionPhrases, PHRASE_WORDS } from "../renderer/phrases.mjs";
 import { captionPhrases as srtPhrases } from "../pipeline/captions.mjs";
 
 const cut = (text) => captionPhrases(text.split(" ").map((w) => ({ w }))).map((p) => p.map((x) => x.w).join(" "));
 
 describe("caption phrases", () => {
+  test("cà phê trứng outro-s2: the syllables of one word are never cut apart", () => {
+    assert.ok(bound("phô", "mai") && bound("Cà", "phê,") && bound("cô", "la") && !bound("phô", "bò") && !bound("mai", undefined));
+    // Six words and a seventh: the even cut would fall between "phô" and "mai".
+    for (const text of ["Nó dùng nhiều phô mai kem tươi nhé", "Họ trộn trứng với phô mai rồi đánh bông lên", "Nó có vị ngọt béo như phô mai kem tươi mới làm xong"]) {
+      const phrases = cut(text);
+      assert.equal(phrases.join(" "), text);
+      for (const [i, p] of phrases.slice(0, -1).entries()) assert.ok(!bound(p.split(" ").at(-1), phrases[i + 1].split(" ")[0]), `"${p}" | "${phrases[i + 1]}" cuts a word apart`);
+    }
+  });
+
   test("bánh mì c05-s2: \"vẫn chưa\" stays with \"được xác minh.\"", () => {
     assert.deepEqual(cut("Nguồn gốc của chiếc bánh này đến nay vẫn chưa được xác minh."), ["Nguồn gốc của chiếc bánh", "này đến nay", "vẫn chưa được xác minh."]);
   });

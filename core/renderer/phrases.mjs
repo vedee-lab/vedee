@@ -25,6 +25,18 @@ const LEANING = new Set(
   ].map((w) => w.normalize("NFC")),
 );
 
+// Words whose syllables are written apart but are one word (mostly borrowed): never cut a phrase between them,
+// never wrap a caption line between them (cà phê trứng outro-s2: "phô" | "mai" on two lines). Each pair is two
+// consecutive syllables; "sô cô la" is "sô cô" and "cô la".
+const BOUND = new Set(
+  [
+    "phô mai", "cà phê", "ca cao", "sô cô", "cô la", "bít tết", "xúc xích", "sa lát", "ni lông", "ô tô", "cà ri", "pi za", "xì dầu", "cà rem", "sữa chua", "bột mì",
+  ].map((w) => w.normalize("NFC")),
+);
+
+/** Whether two consecutive words are the syllables of one word and so stay on one line and in one phrase. */
+export const bound = (a, b) => b !== undefined && BOUND.has(`${bare(a)} ${bare(b)}`);
+
 // A word that ends a clause or a sentence, a closing quote or bracket after the mark aside ("rõ.”").
 const CLAUSE_END = /[,.?!:;…]["'”’»)\]]*$/u;
 const SENTENCE_END = /[.?!…]["'”’»)\]]*$/u;
@@ -46,7 +58,7 @@ const cutClause = (c) => {
   const fewest = Math.ceil(n / PHRASE_WORDS);
   const cost = (from, to, parts) => {
     const len = to - from;
-    const lean = to < n && !canEndPhrase(c[to - 1].w) ? 300 : 0;
+    const lean = to < n && (!canEndPhrase(c[to - 1].w) || bound(c[to - 1].w, c[to].w)) ? 300 : 0;
     return lean + (len === 1 ? 30 : 0) + (len - n / parts) ** 2;
   };
   let best = null;

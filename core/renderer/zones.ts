@@ -5,7 +5,7 @@ import React, { useContext } from "react";
 // rendered after the scene in the same pass (Video.tsx), read the boxes and place their pieces elsewhere. The boxes
 // are estimates on the generous side, in the scene's own coordinates (inside the camera, like the effects).
 
-export type Zone = { left: number; top: number; right: number; bottom: number; /** Not on screen yet: decoration keeps off it, illustrations are not cut for it. */ later?: boolean };
+export type Zone = { left: number; top: number; right: number; bottom: number; /** Not on screen yet: decoration keeps off it, illustrations are not cut for it. */ later?: boolean; /** Room kept clear of illustrations around the box, as well as the box itself. */ margin?: number };
 
 /** The boxes of one scene's texts for the frame being drawn: a new list per scene and frame. */
 export const TextZonesContext = React.createContext<Zone[] | null>(null);
@@ -13,8 +13,8 @@ export const TextZonesContext = React.createContext<Zone[] | null>(null);
 /** Registers a text's box (centre, width, height) with the scene being drawn. */
 export const useTextZone = () => {
   const zones = useContext(TextZonesContext);
-  return (cx: number, cy: number, w: number, h: number, later = false) => {
-    zones?.push({ left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2, ...(later ? { later: true } : {}) });
+  return (cx: number, cy: number, w: number, h: number, later = false, margin = 0) => {
+    zones?.push({ left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2, ...(later ? { later: true } : {}), ...(margin ? { margin } : {}) });
   };
 };
 
@@ -23,7 +23,7 @@ export const inZones = (zones: readonly Zone[], x: number, y: number, margin: nu
   zones.some((z) => x + margin > z.left && x - margin < z.right && y + margin > z.top && y - margin < z.bottom);
 
 /** A clearing a title asks for: the box in the scene's coordinates and how much of it is shown (0 to 1). */
-export type Clearing = { left: number; top: number; width: number; height: number; padX: number; padY: number; shown: number };
+export type Clearing = { left: number; top: number; width: number; height: number; /** Where the solid part ends, as a share (0 to 1) of the way from the centre to the edge of the ellipse. */ solid: number; shown: number };
 
 /**
  * The titles' clearings for the frame being drawn. A title only registers its clearing here; the scene wrapper draws
@@ -44,7 +44,10 @@ const REACH = 3000;
 
 /** The rectangles of the plane (a wide frame around the scene) that no zone and no part of the caption band covers. */
 export const freeRects = (zones: readonly Zone[]): Zone[] => {
-  const blocked = [...zones.filter((z) => !z.later), CAPTION_BAND];
+  const blocked = [
+    ...zones.filter((z) => !z.later).map((z) => (z.margin ? { left: z.left - z.margin, top: z.top - z.margin, right: z.right + z.margin, bottom: z.bottom + z.margin } : z)),
+    CAPTION_BAND,
+  ];
   const ys = [...new Set([-REACH, REACH, ...blocked.flatMap((z) => [z.top, z.bottom])])].filter((y) => y >= -REACH && y <= REACH).sort((a, b) => a - b);
   const out: Zone[] = [];
   for (let i = 0; i + 1 < ys.length; i++) {

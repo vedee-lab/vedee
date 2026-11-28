@@ -121,13 +121,14 @@ const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => (
 const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number; oy: number; tx: number; ty: number } }> = ({ clearings, view }) => (
   <>
     {clearings.map((c, i) => {
-      const x = `linear-gradient(to right, transparent 0, #000 ${Math.round(c.padX * 0.5)}px, #000 ${c.width - Math.round(c.padX * 0.5)}px, transparent ${c.width}px)`;
-      const y = `linear-gradient(to bottom, transparent 0, #000 ${Math.round(c.padY * 0.5)}px, #000 ${c.height - Math.round(c.padY * 0.5)}px, transparent ${c.height}px)`;
+      // Smooth, not linear: a pale area with a visible edge reads as a box.
+      const at = (t: number) => `${((c.solid + (1 - c.solid) * t) * 100).toFixed(1)}%`;
+      const fade = `radial-gradient(ellipse closest-side, #000 ${at(0)}, rgba(0,0,0,0.8) ${at(0.2)}, rgba(0,0,0,0.5) ${at(0.45)}, rgba(0,0,0,0.2) ${at(0.7)}, rgba(0,0,0,0.05) ${at(0.9)}, transparent 100%)`;
       return (
         <div
           key={i}
           data-clearing=""
-          style={{ position: "absolute", left: c.left, top: c.top, width: c.width, height: c.height, zIndex: -1, opacity: c.shown, overflow: "hidden", maskImage: `${x}, ${y}`, WebkitMaskImage: `${x}, ${y}`, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
+          style={{ position: "absolute", left: c.left, top: c.top, width: c.width, height: c.height, zIndex: -1, opacity: c.shown, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}
         >
           <div
             style={{

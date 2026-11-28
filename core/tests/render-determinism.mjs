@@ -68,6 +68,8 @@ const CASES = [
   { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
   // R-MINOR: an illustration that spills over the whole frame stays out of the title's box and of the caption band.
   { id: "ArtKeepOut", frames: [20, 60], moving: [20, 60], what: "the title over a spilling illustration", keepOut: true },
+  // R-MINOR: the edge of the clearing fades softly: a long dark line of the backdrop does not step at it.
+  { id: "ClearingSoft", frames: [40, 70], moving: [40, 70], what: "the clearing's soft edge over a long line", soft: true },
   // R-MINOR (review, law L-001): the illustration clip never touches core's picture of the country, whose Trường Sa
   // lies inside the caption band on these scenes.
   { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
@@ -214,9 +216,9 @@ const checkClearing = async (composition, frames) => {
     const [bx, by, bw, bh] = boxes.reduce((m, x) => (x[2] * x[3] > m[2] * m[3] ? x : m));
     let green = 0, agree = 0, total = 0;
     const lum = ([r, g, b]) => (r + g + b) / 3;
-    for (let x = Math.round(bx + bw / 4); x < bx + (bw * 3) / 4; x++) {
+    for (let x = Math.round(bx + bw * 0.44); x < bx + bw * 0.56; x++) {
       let dark = 0, rows = 0;
-      for (let y = Math.round(by + bh * 0.12); y < by + bh * 0.24; y++) {
+      for (let y = Math.round(by + bh * 0.19); y < by + bh * 0.24; y++) {
         const [r, g, b] = png.at(x, y);
         if (g > 200 && r < 80 && b < 80) green++;
         if (lum([r, g, b]) < 190) dark++;
@@ -279,6 +281,24 @@ for (const c of mine) {
         problems.push(`${c.id}: frame ${f}: both labels of the morph are on screen (opacity ${seen[0].toFixed(2)} and ${seen[1].toFixed(2)})`);
         break;
       }
+    }
+  }
+  if (c.soft) {
+    for (const f of c.frames) {
+      const { png } = await shot(composition, f);
+      const lum = (x) => png.at(x, 90).reduce((a, v) => a + v, 0) / 3;
+      let step = 0, left = 0, right = 0;
+      for (let x = 1; x < 1080; x++) {
+        step = Math.max(step, Math.abs(lum(x) - lum(x - 1)));
+        if (lum(x) > 70 && lum(x) < 200) {
+          if (x < 540) left++;
+          else right++;
+        }
+      }
+      if (lum(20) > 90) problems.push(`${c.id}: frame ${f}: the test line is not drawn outside the clearing, so the check proves nothing`);
+      if (lum(540) < 200) problems.push(`${c.id}: frame ${f}: the line still shows in the middle of the clearing`);
+      if (step > 16) problems.push(`${c.id}: frame ${f}: the line steps by ${Math.round(step)} levels between two pixels at the clearing's edge`);
+      if (Math.min(left, right) < 80) problems.push(`${c.id}: frame ${f}: the line fades out over only ${Math.min(left, right)} px at the clearing's edge (at least 80 wanted)`);
     }
   }
   if (c.vietnam) {

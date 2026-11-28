@@ -77,6 +77,17 @@ export const VietnamCalloutsTest: React.FC = () => (
   <VedeeVideo script={script} storyboard={vietnamBoard("callouts", { art: "vietnam", callouts: [{ text: "Hoàng Sa" }, { text: "Trường Sa" }] })} timeline={timeline} channel={channel} />
 );
 
+// The same scene on a plain background (no stripes) and a backdrop that is one long dark line across the frame: the
+// clearing's edge must not show as a step in the line (cà phê trứng c05-s3, c06-s1, c06-s2: a window and a shelf cut
+// in two by a pale box).
+const softArt = {
+  "backdrop-test-line": { viewBox: "0 0 1080 1920", inner: '<rect y="120" width="1080" height="20" fill="#1A1A1A"/>' },
+};
+export const ClearingSoftTest: React.FC = () => {
+  registerSvgArt(softArt);
+  return <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-line" } }} />;
+};
+
 export const ClearingTest: React.FC = () => {
   registerSvgArt(art);
   return (

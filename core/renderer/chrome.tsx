@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLines, fitOneLine } from "./fit";
 import { Marked, RING_PAD_X, roomForMark, type Mark } from "./marks";
-import { captionPhrases } from "./phrases.mjs";
+import { bound, captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene } from "./timing";
 import { useTextZone } from "./zones";
@@ -65,7 +65,7 @@ export const Chip: React.FC<{
   }
   // Registered before it appears, so decoration placed earlier does not sit where it will pop in; but only a label
   // that shows cuts a hole out of the illustrations (zones.ts, `later`).
-  zone(x, y, half * 2 + 16, size * 1.44 + 24, p <= 0);
+  zone(x, y, half * 2 + 16, size * 1.44 + 24, p <= 0, size * 0.3);
   if (p <= 0) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;
@@ -221,14 +221,32 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off" }> = ({ mod
         }}
       >
         {chunk.map((w, i) => {
-          const active = frame >= w.start && frame < (chunk[i + 1]?.start ?? w.end + 6);
-          const spoken = mode === "phrase" || frame >= w.start;
-          // Karaoke marks the word being spoken; highlighted words stay marked once said.
-          const marked = (mode === "karaoke" && active) || (w.highlight && spoken);
-          return (
-            <span key={i} style={{ color: marked ? C.red : C.ink, opacity: spoken ? 1 : 0.28 }}>
-              {w.w}{" "}
-            </span>
+          // The syllables of one word are drawn in one nowrap box: a line never breaks between them.
+          if (i > 0 && bound(chunk[i - 1].w, w.w)) return null;
+          let end = i;
+          while (bound(chunk[end].w, chunk[end + 1]?.w)) end++;
+          const word = (j: number) => {
+            const x = chunk[j];
+            const active = frame >= x.start && frame < (chunk[j + 1]?.start ?? x.end + 6);
+            const spoken = mode === "phrase" || frame >= x.start;
+            // Karaoke marks the word being spoken; highlighted words stay marked once said.
+            const marked = (mode === "karaoke" && active) || (x.highlight && spoken);
+            return (
+              <span key={j} style={{ color: marked ? C.red : C.ink, opacity: spoken ? 1 : 0.28 }}>
+                {x.w}
+                {j < end ? " " : ""}
+              </span>
+            );
+          };
+          const parts = Array.from({ length: end - i + 1 }, (_, k) => word(i + k));
+          return end === i ? (
+            <React.Fragment key={i}>
+              {parts}{" "}
+            </React.Fragment>
+          ) : (
+            <React.Fragment key={i}>
+              <span style={{ whiteSpace: "nowrap" }}>{parts}</span>{" "}
+            </React.Fragment>
           );
         })}
       </div>
