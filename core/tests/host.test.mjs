@@ -92,6 +92,8 @@ test("a free-text ticket takes text, and the answer's provider is recorded as de
   const work = tmp();
   assert.throws(() => hostAsk({ call: "research.notes", system: "s", user: "u", search: 5 }, work), HostWaiting);
   const [t] = pendingTickets(work);
+  assert.match(t.expects, /urls/, "the ticket says what a search reply looks like");
+  assert.throws(() => writeAnswer(work, t.id, { text: "notes", provider: "p", model: "m" }), (e) => e instanceof AnswerRejected && /text, urls/.test(e.message));
   writeAnswer(work, t.id, { text: "notes", urls: ["https://example.com"], provider: "claude-code", model: "m1" });
   const r = hostAsk({ call: "research.notes", system: "s", user: "u", search: 5 }, work);
   assert.deepEqual([r.text, r.urls, r.data], ["notes", ["https://example.com"], null]);

@@ -10,7 +10,7 @@ khi nào.
 | Chủ kênh | [vision.md](vision.md) (đi đâu, đo bằng gì) → [roadmap.md](roadmap.md) (làm gì trước) → [metrics.md](metrics.md) |
 | Người viết code, agent làm việc trên Vedee | `CLAUDE.md` ở gốc kho vedee (quy tắc) → [`blueprint.md`](../blueprint.md) (cấu trúc trên một trang) → [`README.md`](../README.md) (vận hành) → [`glossary.md`](../glossary.md) (thuật ngữ) |
 | Người làm phần hình động | [animation.md](animation.md) → [adr/](adr/README.md) |
-| Vệ tinh (AI khác Claude) | [satellite-guide.md](satellite-guide.md) |
+| Agent của một provider, nộp việc bằng `vedee next` và `vedee submit` | [provider-guide.md](provider-guide.md) |
 | Người mới, muốn hiểu một video đi qua những file nào | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) |
 
 ## Danh sách tài liệu
@@ -25,14 +25,14 @@ khi nào.
 | [`README.md`](../README.md) | Hiện trạng | Cài đặt, lệnh, tái lập, test (tiếng Anh) | Đổi lệnh, cài đặt, test |
 | [`glossary.md`](../glossary.md) | Hiện trạng | Thuật ngữ Anh–Việt và vị trí trong code | Thêm khái niệm mới |
 | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) | Hiện trạng | Một thư mục dự án qua từng pha | Đổi file của dự án |
-| [satellite-guide.md](satellite-guide.md) | Hiện trạng | Hướng dẫn vệ tinh làm việc với Vedee (phát hành cùng Vedee) | Đổi `next`, `submit`, `doctor` |
+| [provider-guide.md](provider-guide.md) | Hiện trạng | Hướng dẫn agent làm việc với Vedee, nộp bằng async-submission (phát hành cùng Vedee) | Đổi `next`, `submit`, `doctor` |
 | [vision.md](vision.md) | Kế hoạch | Tầm nhìn kỹ thuật: mục tiêu, nguyên tắc, đích đến, việc không làm | Chủ kênh đổi hướng |
 | [roadmap.md](roadmap.md) | Kế hoạch | **Thứ tự làm việc duy nhất**: các giai đoạn, cổng, trạng thái | Mỗi khi một giai đoạn bắt đầu hoặc xong |
 | [metrics.md](metrics.md) | Kế hoạch | Định nghĩa chỉ số, nguồn dữ liệu, mốc, mục tiêu | Có số đo mới, đổi mục tiêu |
-| [host-mode.md](host-mode.md) | Kế hoạch | Chi tiết giai đoạn N (nền móng), Q (chất lượng), H (chủ nhà), C (video cũ) | Đổi phạm vi N, Q, H, C |
+| [host-mode.md](host-mode.md) | Kế hoạch | Chi tiết giai đoạn N (nền móng), Q (chất lượng), H (host-provider, provider, router), C (video cũ) | Đổi phạm vi N, Q, H, C |
 | [animation.md](animation.md) | Kế hoạch | Hệ thống kỹ thuật hình động và thiết kế cảnh `tableau` | Đổi danh mục kỹ thuật hoặc thiết kế |
 | [kit-audit.md](kit-audit.md) | Kế hoạch | Rà API công khai `kit.ts` so với thiết kế `tableau`: đã có gì, thiếu gì cho làn R | Làn R đổi `kit.ts` hoặc thiết kế `tableau` đổi |
-| [satellites.md](satellites.md) | Quyết định | Vedee ở giữa, AI là vệ tinh; giai đoạn 0–2 xong, giai đoạn 3 có hướng dẫn nhưng còn chờ chạy thử với Muse; phần sau đã thay bằng host-mode.md | Không sửa nội dung cũ; phần đã bị thay thì xoá |
+| [providers.md](providers.md) | Kế hoạch | Provider registry, capability-probe, router, ảnh raster qua sync-call và async-submission; các bước của làn M | Một bước của làn M bắt đầu hoặc xong |
 | [adr/](adr/README.md) | Quyết định | Các quyết định kiến trúc, mỗi file một quyết định | Có quyết định mới |
 
 Ngoài thư mục này: luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy tắc cho workspace của

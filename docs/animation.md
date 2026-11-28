@@ -126,6 +126,24 @@ chuyển động (`feel`) của dự án, ngoại trừ `drop` luôn dừng khô
 - Hạt giống ngẫu nhiên dùng `seedOf` (`core/renderer/marks.tsx`), tính từ mã cảnh, tên vật và số thứ tự.
 - Mốc lấy bằng `useScene().cue` (`core/renderer/timing.ts`), không dùng bảng khung cố định.
 
+### Hợp đồng `data-box`
+
+Mọi chữ, hình và trang trí một cảnh vẽ đều mang `data-box`, để cảnh dự án (chỉ import `@vedee/core`) vẫn vào được kiểm
+tra bố cục: `Layout` (`core/renderer/layout.tsx`) dựng cảnh một mình ở một khung và báo hộp của từng phần tử có
+`data-box`. Không cần export gì thêm; đây là thuộc tính trên phần tử. Chốt 28/11/2026 (điều phối, sau rà `kit.ts`,
+[kit-audit.md](kit-audit.md)).
+
+| `data-box` | Phần tử | Tên đi kèm | Kiểm tra |
+|---|---|---|---|
+| `text` | Chữ: tiêu đề, nhãn, con dấu, số | `data-role` (`title`, `label`, `stamp`, `figure`); `data-path` = đường dẫn của chữ trong `props` của cảnh (`title`, `chips.1.text`), bắt buộc khi chữ có nét nhấn | Trong khung và vùng an toàn, không bị cắt, cỡ chữ, tương phản, không bị hình hay phông cảnh đè |
+| `art` | Một minh hoạ | `data-name` = tên hình đã đăng ký | Trong khung, không đè chữ |
+| `decor` | Trang trí (lấp lánh, tia): nhiều mảnh thì mỗi mảnh con được đo riêng | `data-name` | Trong khung |
+| `mark` | Nét nhấn trên chữ (`vòng`, gạch chân...) | `data-name` = `circle`, `underline`, `highlight`, `strike` hoặc `box`; `data-for` = đường dẫn của chữ được nhấn | Chỉ kiểm mép khung và không được đè chữ khác (L-015); bỏ qua chữ của chính nó |
+
+Trạng thái code: cả bốn loại đã chạy (#61): `layout.tsx` đọc `data-for` của `mark` và `data-path` của chữ, và `Marked`
+(`core/renderer/marks.tsx`) tự gắn `data-box="mark"` cho nét nhấn do renderer vẽ. Tên gọi trong cột "Tên đi kèm" lấy theo
+`layout.tsx`.
+
 ### Hình
 
 - Vật trong `cast` là SVG vector; hình raster không dùng được vì bị vẽ thành thẻ có viền.
