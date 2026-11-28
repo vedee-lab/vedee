@@ -74,9 +74,14 @@ jobs:
   # Ubuntu only: videos are rendered for release on Linux, where a frame is the same on every render. Chrome on
   # Windows drew the same frame differently from one render to the next (Q+4, three CI runs on 28/11/2026), so Windows
   # is for writing, previewing and checking, not for final renders (owner's decision O17).
-  render:
-    name: npm run test:render
+  # The test runs in 3 parts side by side (RENDER_SHARD in core/tests/render-determinism.mjs deals the cases out by
+  # their expected time; together the parts run every case once). "npm run test:render", the required check, passes
+  # when the renderer did not change, or when every part passed.
+  render-scope:
+    name: render-scope
     runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.changed.outputs.needed }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -100,20 +105,30 @@ jobs:
             git diff --name-only "$BASE" HEAD -- $paths
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.changed.outputs.needed == 'true'
-        uses: actions/setup-node@v5
+
+  render-part:
+    name: test:render (${{ matrix.part }}/3)
+    needs: render-scope
+    if: needs.render-scope.outputs.needed == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - if: steps.changed.outputs.needed == 'true'
-        name: Restore node_modules
+      - name: Restore node_modules
         id: modules
         uses: actions/cache/restore@v4
         with:
           path: node_modules
           key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
-      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
+      - if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci --no-audit --no-fund
-      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
+      - if: steps.modules.outputs.cache-hit != 'true'
         name: Save node_modules
         uses: actions/cache/save@v4
         with:
@@ -122,23 +137,41 @@ jobs:
       # Remotion downloads Chrome Headless Shell into node_modules/.remotion (getDownloadsCacheDir: the folder of the
       # nearest package.json, here the repository, since the CLI runs from CORE_ROOT). It is cached on its own, per
       # @remotion/renderer version, shared by "render" and "e2e".
-      - if: steps.changed.outputs.needed == 'true'
-        name: Find the Remotion version
+      - name: Find the Remotion version
         id: remotion
         shell: bash
         run: echo "version=$(node -p "require('./node_modules/@remotion/renderer/package.json').version")" >> "$GITHUB_OUTPUT"
-      - if: steps.changed.outputs.needed == 'true'
-        name: Cache Chrome Headless Shell
+      - name: Cache Chrome Headless Shell
         uses: actions/cache@v4
         with:
           path: node_modules/.remotion
           key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
-      - if: steps.changed.outputs.needed == 'true'
+      - name: Run npm run test:render
+        env:
+          RENDER_SHARD: ${{ matrix.part }}/3
         run: npm run test:render
-      - if: steps.changed.outputs.needed != 'true'
-        shell: bash
+
+  render:
+    name: npm run test:render
+    needs: [render-scope, render-part]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Did every part pass?
+        env:
+          SCOPE: ${{ needs.render-scope.result }}
+          NEEDED: ${{ needs.render-scope.outputs.needed }}
+          PARTS: ${{ needs.render-part.result }}
         run: |
-          echo "No change to the renderer, GSAP or Remotion: test:render not needed."
+          if [ "$SCOPE" != "success" ]; then
+            echo "render-scope did not finish ($SCOPE)."; exit 1
+          elif [ "$NEEDED" != "true" ]; then
+            echo "No change to the renderer, GSAP or Remotion: test:render not needed."
+          elif [ "$PARTS" != "success" ]; then
+            echo "A part of test:render did not pass ($PARTS)."; exit 1
+          else
+            echo "Every part of test:render passed."
+          fi
 
   # A new user's whole path, without Claude: init → new → run on the fixtures → voice → video → check → lint.
   e2e:
