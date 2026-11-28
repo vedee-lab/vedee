@@ -178,6 +178,10 @@ the review phase notes it, and the video gate says plainly that the director has
 `vedee run` exits with an error when a phase it ran failed, so a scheduler cannot take a broken run for one waiting
 at a gate; a failure left from an earlier run, beyond the gate where this one stopped, is not reported again.
 
+The director watches the video as sheets of frames (`vedee frames <project>` makes them): one frame per scene at
+720 px wide, the moving transitions halfway, and for every scene with three checkpoints or more (Q1) a strip of its
+frames at each step, so a fault that lasts only a moment is seen too (Q+2).
+
 Faults in Vedee's own code find their way back (Q4). The review writes each video's open `fix: "code"` notes to
 `work/core-issues.json`, each with its kind (`codeKind`, given by the director, or read from the note for older
 reviews: `backdrop-over-text`, `art-over-text`, `text-clipped`, `text-size`, `contrast`, `map-label`, `transition`,

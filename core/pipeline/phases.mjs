@@ -1838,7 +1838,7 @@ export function classifyReview(scenes) {
   return { open, returned: open.filter((x) => x.fix === "storyboard" || x.fix === "art"), inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art") };
 }
 
-export async function reviewVideo({ workspace, dir, channel, sheets, scenes, transitions = [] }) {
+export async function reviewVideo({ workspace, dir, channel, sheets, scenes, transitions = [], strips = [] }) {
   const res = await ask({
     call: "review-video",
     system: system(channel),
@@ -1851,6 +1851,10 @@ ${JSON.stringify(scenes, null, 2)}
 ${transitions.length ? `
 After those, frames labelled "<scene id> ~ <transition>" are taken halfway through the transition by which that scene arrives, with the previous scene partly covered. Two scenes showing at once is expected there. Judge them only for a transition that looks broken: an empty or blank frame, a hard flash, a scene that is cut off or misplaced rather than on its way in. Put such a fault in the entry of the arriving scene, with fix "storyboard" and a note asking for that scene's "transition" to be set to a different one. Transitions shown:
 ${JSON.stringify(transitions)}
+` : ""}
+${strips.length ? `
+Last come strips, one row per scene that changes as it plays: its frames at each step, numbered in order ("<scene id> 1", "<scene id> 2", …), from the first moment it stands alone on screen to its settled frame. Look along each for anything that is wrong at one step only: text covered for a moment, a label arriving on top of another, something moving across text. Put such a fault in that scene's entry and name the step. Scenes with a strip:
+${JSON.stringify(strips)}
 ` : ""}
 Judge every scene against these criteria:
 ${criteriaFor(dir, "video").map((c) => `- ${c}`).join("\n")}
