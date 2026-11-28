@@ -36,6 +36,17 @@ export const MorphTest: React.FC = () => (
   </Scene>
 );
 
+// The narration says the new label's word early, while the shape is still changing (cà phê trứng c02-s2): the two
+// labels share one place and must not both be on screen.
+const earlySlot: SceneSlot = { ...slot("morph", morph), words: [{ w: "Quán", norm: "quán", start: 24, end: 30 } as SceneSlot["words"][number]] };
+export const MorphEarlyTest: React.FC = () => (
+  <AbsoluteFill style={{ background: "#FBF6E9" }}>
+    <SceneContext.Provider value={earlySlot}>
+      <Morph from={morph.from} to={{ ...morph.to, at: "quán" }} />
+    </SceneContext.Provider>
+  </AbsoluteFill>
+);
+
 const stat = { value: 1234.5, from: 980, scale: "tỷ" as const, label: "doanh thu cả năm", claim: "c1" };
 export const OdometerTest: React.FC = () => (
   <Scene type="stat" props={stat}>

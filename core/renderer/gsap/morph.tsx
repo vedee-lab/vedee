@@ -76,10 +76,12 @@ export const Morph: React.FC<{ from: Side; to: Side; title?: string; at?: string
           </Svg>
         </>
       )}
-      <Chip x={540} y={1130} p={pop(frame, cue(p.from.at, 8)) * (1 - t)} tone="paper" size={46} path={"from.label"} mark={mark("from.label")}>
+      {/* The two labels share one place: the old one is gone by the time the shape is half way (t = 0.5) and the new one
+          only starts then (cà phê trứng c02-s2: "Trứng gà" drawn over "sữa khan hiếm"). */}
+      <Chip x={540} y={1130} p={pop(frame, cue(p.from.at, 8)) * Math.max(0, 1 - 2 * t)} tone="paper" size={46} path={"from.label"} mark={mark("from.label")}>
         {p.from.label}
       </Chip>
-      <Chip x={540} y={1130} p={pop(frame, cue(p.to.at, start + MORPH_FRAMES))} tone="red" size={46} path={"to.label"} mark={mark("to.label")}>
+      <Chip x={540} y={1130} p={pop(frame, Math.max(cue(p.to.at, start + MORPH_FRAMES), start + MORPH_FRAMES / 2))} tone="red" size={46} path={"to.label"} mark={mark("to.label")}>
         {p.to.label}
       </Chip>
     </AbsoluteFill>

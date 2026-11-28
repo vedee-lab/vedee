@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
@@ -9,11 +9,11 @@ import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { TextZonesContext, type Zone } from "./zones";
+import { ArtClipContext, ClearingsContext, freeRects, FxClipContext, TextZonesContext, type Clearing, type Zone } from "./zones";
 import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
-import { Effects, Grain, motionStyle, MOTIONS, TARGETS, resolveEffects, shakeOffset, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
+import { Effects, Grain, motionStyle, motionView, MOTIONS, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
 const oneOf = <T extends string>(names: readonly T[], value: string, what: string, sceneId: string): T => {
   if (!names.includes(value as T)) throw new Error(`Scene "${sceneId}": unknown ${what} "${value}". Known: ${names.join(", ")}`);
@@ -48,6 +48,8 @@ export const SceneVisual: React.FC<{
   const { style, covers } = transitionStyle(transition, frame);
   // A new list each frame: filled by the scene's texts while it renders, read by its effects (zones.ts).
   const zones: Zone[] = [];
+  const clearings: Clearing[] = [];
+  const clipId = `art-clip-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration, leave.frames);
   // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
   const focus = slot.spec.focus;
@@ -56,6 +58,12 @@ export const SceneVisual: React.FC<{
   const camera: React.CSSProperties = focus
     ? { scale: zoom, transformOrigin: `${(fx / 1080) * 100}% ${(fy / 1920) * 100}%` }
     : { ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" };
+  // Where the camera (its move or focus, and the shake) puts a point of the scene: o + s·(p − o) + t, so that a
+  // clearing can draw the stage under the scene's pictures with the inverse and stay lined up with the frame.
+  const view = focus ? { s: zoom, ox: fx, oy: fy, tx: 0, ty: 0 } : { ...(({ scale, x }) => ({ s: scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration)) };
+  const [shx, shy] = shakeXY(frame, hits);
+  view.tx += view.s * shx;
+  view.ty += view.s * shy;
   return (
     <SceneContext.Provider value={slot}>
       <CameraContext.Provider value={{ scale: zoom, x: fx, y: fy }}>
@@ -66,9 +74,19 @@ export const SceneVisual: React.FC<{
           <AbsoluteFill style={{ translate: shakeOffset(frame, hits) }}>
             {/* The scene's texts register their boxes as it renders; the effects after it keep their pieces off them. */}
             <TextZonesContext.Provider value={zones}>
-              <Scene {...slot.spec.props} />
+              <ClearingsContext.Provider value={clearings}>
+                <ArtClipContext.Provider value={clipId}>
+                  <Scene {...slot.spec.props} />
+                </ArtClipContext.Provider>
+              </ClearingsContext.Provider>
             </TextZonesContext.Provider>
-            <Effects slot={slot} effects={effects} zones={zones} />
+            <Clearings clearings={clearings} view={view} />
+            <ArtClip id={clipId} zones={zones} />
+            <ArtClipContext.Provider value={clipId}>
+              <FxClipContext.Provider value={`${clipId}-fx`}>
+                <Effects slot={slot} effects={effects} zones={zones} />
+              </FxClipContext.Provider>
+            </ArtClipContext.Provider>
           </AbsoluteFill>
         </AbsoluteFill>
       </AbsoluteFill>
@@ -76,6 +94,68 @@ export const SceneVisual: React.FC<{
     </SceneContext.Provider>
   );
 };
+
+/**
+ * The clip path the scene's illustrations and steam are drawn through: the frame without the texts the scene
+ * registered (zones.ts) and the caption band. Read after the scene has drawn: the zones fill while it renders. One
+ * path, whole pixels: rects that only touch are antialiased one by one and leave hairline seams that differ between
+ * renders.
+ */
+const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => {
+  const path = (forArt: boolean) =>
+    freeRects(zones, forArt)
+      .map((r) => `M${Math.round(r.left)} ${Math.round(r.top)}H${Math.round(r.right)}V${Math.round(r.bottom)}H${Math.round(r.left)}Z`)
+      .join("");
+  return (
+    <svg width={0} height={0} style={{ position: "absolute" }}>
+      <defs>
+        {/* For illustrations: not cut for a label's card, which covers them. For steam: kept off the cards too. */}
+        <clipPath id={id}>
+          <path d={path(true)} />
+        </clipPath>
+        <clipPath id={`${id}-fx`}>
+          <path d={path(false)} />
+        </clipPath>
+      </defs>
+    </svg>
+  );
+};
+
+/**
+ * What the titles ask to be cleared of the chapter's backdrop (scenes/parts.tsx): the video's own paper, drawn lined
+ * up with the frame (the camera's move undone inside), under the scene's pictures (z-index below them, in the same
+ * stacking context) and over the stage. The solid part covers the whole of the text; only the margin around it fades.
+ */
+const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number; oy: number; tx: number; ty: number } }> = ({ clearings, view }) => (
+  <>
+    {clearings.map((c, i) => {
+      // Smooth, not linear: a pale area with a visible edge reads as a box.
+      const at = (t: number) => `${((c.solid + (1 - c.solid) * t) * 100).toFixed(1)}%`;
+      const fade = `radial-gradient(ellipse closest-side, #000 ${at(0)}, rgba(0,0,0,0.8) ${at(0.2)}, rgba(0,0,0,0.5) ${at(0.45)}, rgba(0,0,0,0.2) ${at(0.7)}, rgba(0,0,0,0.05) ${at(0.9)}, transparent 100%)`;
+      return (
+        <div
+          key={i}
+          data-clearing=""
+          style={{ position: "absolute", left: c.left, top: c.top, width: c.width, height: c.height, zIndex: -1, opacity: c.shown, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: -c.left,
+              top: -c.top,
+              width: 1080,
+              height: 1920,
+              transformOrigin: `${view.ox}px ${view.oy}px`,
+              transform: `scale(${1 / view.s}) translate(${-view.tx}px, ${-view.ty}px)`,
+            }}
+          >
+            <Background />
+          </div>
+        </div>
+      );
+    })}
+  </>
+);
 
 /**
  * Scenes in playing order, each with the transition it arrives with, its camera move, and how it leaves: the next

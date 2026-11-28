@@ -10,9 +10,11 @@
 // one render to the next only when the machine was busy (27/11/2026), which a test cannot count on. The layers are
 // counted instead, through Chrome's DevTools protocol, which finds the cause on every run.
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
 import http from "node:http";
@@ -64,6 +66,20 @@ const CASES = [
   { id: "Morph", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph (GSAP MorphSVG)" },
   { id: "Focus", frames: [5, 18, 30, 46, 58], moving: [5, 30, 58], what: "the focus move (GSAP ExpoScaleEase)" },
   { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
+  // R-MINOR: an illustration that spills over the whole frame stays out of the title's box and of the caption band.
+  { id: "ArtKeepOut", frames: [20, 60], moving: [20, 60], what: "the title over a spilling illustration", keepOut: true },
+  // R-MINOR: the edge of the clearing fades softly: a long dark line of the backdrop does not step at it.
+  { id: "ClearingSoft", frames: [40, 70], moving: [40, 70], what: "the clearing's soft edge over a long line", soft: true },
+  // R-MINOR (review, law L-001): the illustration clip never touches core's picture of the country, whose Trường Sa
+  // lies inside the caption band on these scenes.
+  { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
+  { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
+  // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
+  { id: "RingEdge", frames: [20, 100], moving: [20, 100], what: "the ring around a callout label", ring: true },
+  // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
+  { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
+  // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
+  { id: "Clearing", frames: [15, 40, 70], moving: [15, 40, 70], what: "the camera drifting behind a title's clearing", clearing: true },
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
   { id: "Odometer", frames: [8, 14, 21, 30, 50], moving: [8, 14, 30], what: "the odometer's digits" },
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
@@ -91,7 +107,7 @@ for (const c of [...CASES].sort((a, b) => cost(b) - cost(a) || a.id.localeCompar
   loads[lightest] += cost(c);
   partOf.set(c.id, lightest + 1);
 }
-const mine = CASES.filter((c) => partOf.get(c.id) === part);
+const mine = CASES.filter((c) => partOf.get(c.id) === part && (!process.env.RENDER_ONLY || process.env.RENDER_ONLY === c.id));
 const rasterHere = loads.indexOf(Math.min(...loads)) + 1 === part;
 if (parts > 1) console.log(`part ${part} of ${parts}: ${mine.map((c) => c.id).join(", ") || "no composition"}${rasterHere ? ", BrokenRaster" : ""}`);
 
@@ -146,6 +162,85 @@ const compositedAt = async (composition, frame) => {
   return found;
 };
 
+const bundleMode = (composition) =>
+  evaluate(`window.remotion_setBundleMode({ type: "composition", compositionName: ${JSON.stringify(composition.id)}, serializedResolvedPropsWithSchema: "{}", compositionDurationInFrames: ${composition.durationInFrames}, compositionFps: ${composition.fps}, compositionHeight: ${composition.height}, compositionWidth: ${composition.width}, compositionDefaultCodec: "h264", compositionDefaultOutName: "test", compositionDefaultVideoImageFormat: "png", compositionDefaultPixelFormat: "yuv420p", compositionDefaultProResProfile: null, compositionDefaultSampleRate: 48000 })`);
+/** An 8-bit RGB(A) PNG, not interlaced, as Chrome writes its screenshots: { width, height, at(x, y) → [r, g, b] }. */
+const decodePng = (buf) => {
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  const channels = buf[25] === 6 ? 4 : 3;
+  const chunks = [];
+  for (let o = 8; o < buf.length; ) {
+    const len = buf.readUInt32BE(o);
+    if (buf.toString("latin1", o + 4, o + 8) === "IDAT") chunks.push(buf.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(chunks));
+  const stride = width * channels;
+  const out = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)];
+    for (let i = 0; i < stride; i++) {
+      const x = raw[y * (stride + 1) + 1 + i];
+      const a = i >= channels ? out[y * stride + i - channels] : 0;
+      const b = y ? out[(y - 1) * stride + i] : 0;
+      const cc = y && i >= channels ? out[(y - 1) * stride + i - channels] : 0;
+      const pa = Math.abs(b - cc), pb = Math.abs(a - cc), pc = Math.abs(a + b - 2 * cc);
+      out[y * stride + i] = (x + (f === 0 ? 0 : f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? b : cc)) & 255;
+    }
+  }
+  return { width, height, at: (x, y) => [out[y * stride + x * channels], out[y * stride + x * channels + 1], out[y * stride + x * channels + 2]] };
+};
+/** A frame of a composition as the page draws it: its pixels, and the boxes of the clearings (data-clearing). */
+const shot = async (composition, frame) => {
+  await bundleMode(composition);
+  await waitUntil("window.remotion_renderReady === true");
+  await evaluate(`window.remotion_setFrame(${frame}, ${JSON.stringify(composition.id)}, 1)`);
+  await waitUntil("window.remotion_renderReady === true");
+  const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+  if (process.env.RENDER_DUMP) fs.writeFileSync(path.join(process.env.RENDER_DUMP, `${composition.id}-${frame}.png`), Buffer.from(data, "base64"));
+  const boxes = await evaluate(`[...document.querySelectorAll("[data-clearing]")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })`);
+  return { png: decodePng(Buffer.from(data, "base64")), boxes };
+};
+// R-MINOR: in the middle of a clearing the chapter's backdrop (solid green) must be gone, and what is drawn must be
+// the video's background itself: its stripes are vertical, so a row of the frame outside the backdrop's band
+// (y 1230, where the backdrop is masked out for the captions) shows where they should be in every column.
+const checkClearing = async (composition, frames) => {
+  const sample = await shot(composition, frames[0]);
+  for (const f of frames) {
+    const { png, boxes } = f === frames[0] ? sample : await shot(composition, f);
+    if (!boxes.length) {
+      problems.push(`Clearing: frame ${f} has no clearing behind the title`);
+      continue;
+    }
+    // The largest clearing (the title's). Its top strip, above the letters and their halo, still in the solid part:
+    // each column of it must be a stripe where the same column of the frame's clean row is one, and paper where it is paper.
+    const [bx, by, bw, bh] = boxes.reduce((m, x) => (x[2] * x[3] > m[2] * m[3] ? x : m));
+    let green = 0, agree = 0, total = 0;
+    const lum = ([r, g, b]) => (r + g + b) / 3;
+    for (let x = Math.round(bx + bw * 0.44); x < bx + bw * 0.56; x++) {
+      let dark = 0, rows = 0;
+      for (let y = Math.round(by + bh * 0.19); y < by + bh * 0.24; y++) {
+        const [r, g, b] = png.at(x, y);
+        if (g > 200 && r < 80 && b < 80) green++;
+        if (lum([r, g, b]) < 190) dark++;
+        rows++;
+      }
+      total++;
+      if (dark > rows / 2 === lum(png.at(x, 1230)) < 190) agree++;
+    }
+    if (green) problems.push(`Clearing: frame ${f}: ${green} pixels of the chapter's backdrop show through behind the title`);
+    if (agree / total < 0.9) problems.push(`Clearing: frame ${f}: the clearing's paper is out of line with the frame (its stripes agree with the frame's in ${Math.round((100 * agree) / total)}% of the columns; box ${bx.toFixed(0)},${by.toFixed(0)} ${bw.toFixed(0)}x${bh.toFixed(0)})`);
+  }
+  let outside = 0;
+  const [bx, by, bw] = sample.boxes[0] ?? [0, 0, 0];
+  for (let x = 0; x < 1080; x += 4) {
+    const [r, g, b] = sample.png.at(x, Math.max(0, Math.round(by) - 140));
+    if (g > 200 && r < 80 && b < 80) outside++;
+  }
+  if (!outside) problems.push(`Clearing: the test backdrop is not drawn outside the clearing (box at ${Math.round(bx)}, ${Math.round(by)}, ${Math.round(bw)} wide), so the check above proves nothing`);
+};
+
 for (const c of mine) {
   const started = Date.now();
   // inputProps is required from Remotion 5.0; these compositions take none.
@@ -153,6 +248,7 @@ for (const c of mine) {
   const still = async (frame, name) => {
     const output = path.join(tmp, `${c.id}-${name}-${frame}.png`);
     await renderStill({ serveUrl, composition, frame, output, scale: SCALE });
+    if (process.env.RENDER_DUMP) fs.copyFileSync(output, path.join(process.env.RENDER_DUMP, `still-${name}-${c.id}-${frame}.png`));
     return md5(output);
   };
   const first = {};
@@ -165,10 +261,11 @@ for (const c of mine) {
   // At most the machine's cores: Remotion refuses more (the GitHub runner has 2).
   await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: Math.min(4, os.cpus().length), scale: SCALE, onStart: () => {}, onFrameUpdate: () => {} });
   const seq = Object.fromEntries(fs.readdirSync(seqDir).map((f) => [Number(f.match(/(\d+)\.png$/)?.[1]), path.join(seqDir, f)]));
+  if (process.env.RENDER_DUMP) for (const f of c.frames) if (seq[f]) fs.copyFileSync(seq[f], path.join(process.env.RENDER_DUMP, `seq-${c.id}-${f}.png`));
   for (const f of c.frames) if (!seq[f] || md5(seq[f]) !== first[f]) problems.push(`${c.id}: frame ${f} differs between a single render and a parallel render`);
   if (new Set(c.moving.map((f) => first[f])).size !== c.moving.length) problems.push(`${c.id}: ${c.what} do not move: GSAP or one of its plugins may have stopped working`);
   // Every frame from the first to the last one compared, drawn in one layer.
-  await evaluate(`window.remotion_setBundleMode({ type: "composition", compositionName: ${JSON.stringify(c.id)}, serializedResolvedPropsWithSchema: "{}", compositionDurationInFrames: ${composition.durationInFrames}, compositionFps: ${composition.fps}, compositionHeight: ${composition.height}, compositionWidth: ${composition.width}, compositionDefaultCodec: "h264", compositionDefaultOutName: "test", compositionDefaultVideoImageFormat: "png", compositionDefaultPixelFormat: "yuv420p", compositionDefaultProResProfile: null, compositionDefaultSampleRate: 48000 })`);
+  await bundleMode(composition);
   await waitUntil("window.remotion_renderReady === true");
   for (let f = 0; f <= Math.max(...c.frames); f++) {
     const found = await compositedAt(composition, f);
@@ -177,6 +274,92 @@ for (const c of mine) {
       break;
     }
   }
+  if (c.labels) {
+    for (let f = 0; f <= Math.max(...c.frames); f++) {
+      await evaluate(`window.remotion_setFrame(${f}, ${JSON.stringify(composition.id)}, 1)`);
+      await waitUntil("window.remotion_renderReady === true");
+      const seen = await evaluate(`["from.label", "to.label"].map((p) => { const e = document.querySelector('[data-path="' + p + '"]'); return e ? Number(getComputedStyle(e).opacity) : 0; })`);
+      if (seen[0] > 0.02 && seen[1] > 0.02) {
+        problems.push(`${c.id}: frame ${f}: both labels of the morph are on screen (opacity ${seen[0].toFixed(2)} and ${seen[1].toFixed(2)})`);
+        break;
+      }
+    }
+  }
+  if (c.ring) {
+    const { png } = await shot(composition, c.frames.at(-1));
+    void png;
+    const ring = await evaluate(`(() => { const r = [...document.querySelectorAll('[data-box="mark"] path')].map((p) => p.getBoundingClientRect()); return r.length ? [Math.min(...r.map((x) => x.left)), Math.max(...r.map((x) => x.right))] : null; })()`);
+    console.log(`ring extents ${JSON.stringify(ring)}`);
+    if (!ring) problems.push(`${c.id}: no ring is drawn around the label`);
+    else if (ring[0] < 60 || ring[1] > 1020) problems.push(`${c.id}: the ring reaches x ${Math.round(ring[0])} to ${Math.round(ring[1])}, outside the safe area 60 to 1020 (core/renderer/frame.ts)`);
+  }
+  if (c.soft) {
+    for (const f of c.frames) {
+      const { png } = await shot(composition, f);
+      const lum = (x) => png.at(x, 90).reduce((a, v) => a + v, 0) / 3;
+      let step = 0, left = 0, right = 0;
+      for (let x = 1; x < 1080; x++) {
+        step = Math.max(step, Math.abs(lum(x) - lum(x - 1)));
+        if (lum(x) > 70 && lum(x) < 200) {
+          if (x < 540) left++;
+          else right++;
+        }
+      }
+      if (lum(20) > 90) problems.push(`${c.id}: frame ${f}: the test line is not drawn outside the clearing, so the check proves nothing`);
+      if (lum(540) < 200) problems.push(`${c.id}: frame ${f}: the line still shows in the middle of the clearing`);
+      if (step > 16) problems.push(`${c.id}: frame ${f}: the line steps by ${Math.round(step)} levels between two pixels at the clearing's edge`);
+      if (Math.min(left, right) < 80) problems.push(`${c.id}: frame ${f}: the line fades out over only ${Math.min(left, right)} px at the clearing's edge (at least 80 wanted)`);
+    }
+  }
+  if (c.vietnam) {
+    for (const f of c.frames) {
+      const { png } = await shot(composition, f);
+      const clip = await evaluate(`[...document.querySelectorAll('[data-box="art"][data-name="vietnam"]')].map((e) => e.getAttribute("clip-path"))`);
+      if (!clip.length) problems.push(`${c.id}: frame ${f}: the picture of the country is not drawn`);
+      if (clip.some(Boolean)) problems.push(`${c.id}: frame ${f}: the picture of the country is drawn through a clip (${clip.find(Boolean)}), which can cut off Hoàng Sa or Trường Sa (L-001)`);
+      // Ink (the labels and dots of the archipelagos) in the first rows of the caption band, above the caption itself.
+      let ink = 0;
+      for (let y = 1195; y < 1290; y++) for (let x = 0; x < 1080; x++) if (png.at(x, y).every((v) => v < 110)) ink++;
+      if (ink < 100) problems.push(`${c.id}: frame ${f}: nothing of the country's picture is drawn in the caption band (${ink} dark pixels), where Trường Sa lies`);
+    }
+  }
+  if (c.keepOut) {
+    const magenta = ([r, g, b]) => r > 200 && g < 60 && b > 200;
+    let sawSteam = false;
+    for (const f of c.frames) {
+      const { png } = await shot(composition, f);
+      const count = (x0, x1, y0, y1) => {
+        let n = 0;
+        for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) if (magenta(png.at(x, y))) n++;
+        return n;
+      };
+      const white = (x0, x1, y0, y1) => {
+        let n = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (png.at(x, y).every((v) => v > 253)) n++;
+        return n;
+      };
+      let pink = 0;
+      for (let y = 430; y < 515; y++) for (let x = 300; x < 780; x++) {
+        const [r, g, b] = png.at(x, y);
+        if (r > 240 && b > 240 && g > 60 && g < 200) pink++;
+      }
+      sawSteam ||= pink > 0;
+      const label = white(300, 780, 522, 588);
+      if (label) problems.push(`${c.id}: frame ${f}: the steam reaches the label (${label} sampled pixels)`);
+      // A label is a card that hides what is under it: the illustration is not cut away around it (a hole there cut the
+      // border of a speech bubble next to a label, cà phê trứng c02-s1, c03-s1).
+      const card = await evaluate(`(() => { const e = document.querySelector('[data-path="test.label"]'); const r = e?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height] : null; })()`);
+      if (!card) problems.push(`${c.id}: frame ${f}: the test label is not on the page`);
+      else if (!magenta(png.at(Math.round(card[0] - 8), Math.round(card[1] + card[3] / 2)))) problems.push(`${c.id}: frame ${f}: the illustration is cut away around the label's card (no illustration 8 px from its edge)`);
+      const band = count(0, 1080, 1230, 1570);
+      const title = count(420, 660, 290, 380);
+      if (band) problems.push(`${c.id}: frame ${f}: the illustration reaches into the caption band (${band} sampled pixels)`);
+      if (title) problems.push(`${c.id}: frame ${f}: the illustration reaches into the title's box (${title} sampled pixels)`);
+      if (f === c.frames.at(-1) && !sawSteam) problems.push(`${c.id}: the test steam is never drawn above the label, so the check proves nothing`);
+      if (!count(0, 1080, 1000, 1180) || !count(0, 1080, 1630, 1740)) problems.push(`${c.id}: frame ${f}: the test illustration is not drawn around the band, so the check proves nothing`);
+    }
+  }
+  if (c.clearing) await checkClearing(composition, c.frames);
   console.log(`${c.id}: ${Math.round((Date.now() - started) / 1000)} s`);
 }
 await browser.close({ silent: true });
@@ -189,6 +372,25 @@ const broken = await selectComposition({ serveUrl: brokenUrl, id: "BrokenRaster"
 const brokenError = broken.error ?? (await renderStill({ serveUrl: brokenUrl, composition: broken, frame: 0, output: path.join(tmp, "broken.png"), scale: 0.25 }).then(() => null, (e) => e));
 if (!brokenError) problems.push("BrokenRaster: a raster illustration that could not be loaded rendered anyway, as an empty card");
 else if (!String(brokenError.message ?? brokenError).includes('Illustration "missing-painting" could not be loaded')) problems.push(`BrokenRaster: the render stopped, but not with the picture's name: ${String(brokenError.message ?? brokenError).split("\n")[0]}`);
+
+// The same video must come out as the same mp4 bytes whatever the number of tabs (and so of CPU threads): `vedee
+// approve` fingerprints the file, so a file rendered on another machine must be the same file. Rendered through the
+// command line on purpose, because remotion.config.ts (shared-memory capture off, one x264 thread) is what holds it.
+const bytes = [1, 2].map((concurrency) => {
+  const out = path.join(tmp, `bytes-${concurrency}.mp4`);
+  const started = Date.now();
+  const r = spawnSync(process.execPath, [path.join(ROOT, "node_modules/@remotion/cli/remotion-cli.js"), "render", path.join(ROOT, "core/tests/title-styles.tsx"), "FullVideo", out, `--public-dir=${publicDir}`, `--concurrency=${concurrency}`, "--log=error"], { cwd: ROOT, encoding: "utf8" });
+  console.log(`FullVideo as an mp4 with concurrency ${concurrency}: ${Math.round((Date.now() - started) / 1000)} s`);
+  if (r.status !== 0) {
+    problems.push(`mp4 bytes: the render with concurrency ${concurrency} failed: ${(r.stderr || r.stdout || "").split("\n").slice(-3).join(" ")}`);
+    return null;
+  }
+  return crypto.createHash("sha256").update(fs.readFileSync(out)).digest("hex");
+});
+if (bytes.every(Boolean)) {
+  console.log(`mp4 sha256: ${bytes.join(" and ")}`);
+  if (bytes[0] !== bytes[1]) problems.push(`mp4 bytes: one render with concurrency 1 and one with concurrency 2 gave different files (${bytes[0].slice(0, 12)} and ${bytes[1].slice(0, 12)}); check remotion.config.ts`);
+}
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });
@@ -196,4 +398,4 @@ if (problems.length) {
   console.error(`render test failed:\n  - ${problems.join("\n  - ")}`);
   process.exit(1);
 }
-console.log(`render test passed${parts > 1 ? ` (part ${part} of ${parts})` : ""}: ${mine.map((c) => c.id).join(", ") || "no composition"}: every frame identical on repeat and in a parallel render, drawn in one layer, and everything moves${rasterHere ? "; a missing raster picture stops the render with its name" : ""}`);
+console.log(`render test passed${parts > 1 ? ` (part ${part} of ${parts})` : ""}: ${mine.map((c) => c.id).join(", ") || "no composition"}: every frame identical on repeat and in a parallel render, drawn in one layer, and everything moves${rasterHere ? "; a missing raster picture stops the render with its name, and the same mp4 comes out at any concurrency" : ""}`);

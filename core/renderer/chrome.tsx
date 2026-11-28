@@ -2,13 +2,14 @@ import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLines, fitOneLine } from "./fit";
 import { Marked, RING_PAD_X, roomForMark, type Mark } from "./marks";
-import { captionPhrases } from "./phrases.mjs";
+import { bound, captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene } from "./timing";
 import { useTextZone } from "./zones";
 
-// A ring drawn around a chip's text keeps this far from the frame's edges, like the letters themselves (layout EDGE).
-const RING_EDGE = 24;
+// A ring drawn around a chip's text keeps this far from the frame's edges: the safe area (frame.ts, 60) and the room
+// its hand-drawn wobble takes (cà phê trứng c05-s2: at 24 the ring reached x 1020 to 1044 of 1080).
+const RING_EDGE = 72;
 
 /**
  * The font size at which a chip's text fits on one line in its column (padding and border included), and, when it
@@ -63,8 +64,10 @@ export const Chip: React.FC<{
     const ring = Math.min(540 - RING_EDGE, ringHalf(chars, size));
     x = Math.min(1080 - RING_EDGE - ring, Math.max(RING_EDGE + ring, x));
   }
-  // Registered before it appears, so decoration placed earlier does not sit where it will pop in.
-  zone(x, y, half * 2 + 16, size * 1.44 + 24);
+  // Registered before it appears, so decoration placed earlier does not sit where it will pop in; but only a label
+  // that shows keeps steam off it, and illustrations are not cut for a card, which hides them anyway
+  // (a hole around a label cut the border of a speech bubble next to it: cà phê trứng c02-s1, c03-s1).
+  zone(x, y, half * 2 + 16, size * 1.44 + 24, p <= 0, size * 0.3, true);
   if (p <= 0) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;
@@ -143,7 +146,8 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
     >
       <div
         style={{
-          scale: pop(frame, 2, 12),
+          // A fade, never a growth from small (law L-011; bánh mì Q trial, round 3: c01-s1, c02-s1, c03-s1).
+          opacity: pop(frame, 2, 12),
           display: "flex",
           alignItems: "center",
           gap: 18,
@@ -219,14 +223,32 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off" }> = ({ mod
         }}
       >
         {chunk.map((w, i) => {
-          const active = frame >= w.start && frame < (chunk[i + 1]?.start ?? w.end + 6);
-          const spoken = mode === "phrase" || frame >= w.start;
-          // Karaoke marks the word being spoken; highlighted words stay marked once said.
-          const marked = (mode === "karaoke" && active) || (w.highlight && spoken);
-          return (
-            <span key={i} style={{ color: marked ? C.red : C.ink, opacity: spoken ? 1 : 0.28 }}>
-              {w.w}{" "}
-            </span>
+          // The syllables of one word are drawn in one nowrap box: a line never breaks between them.
+          if (i > 0 && bound(chunk[i - 1].w, w.w)) return null;
+          let end = i;
+          while (bound(chunk[end].w, chunk[end + 1]?.w)) end++;
+          const word = (j: number) => {
+            const x = chunk[j];
+            const active = frame >= x.start && frame < (chunk[j + 1]?.start ?? x.end + 6);
+            const spoken = mode === "phrase" || frame >= x.start;
+            // Karaoke marks the word being spoken; highlighted words stay marked once said.
+            const marked = (mode === "karaoke" && active) || (x.highlight && spoken);
+            return (
+              <span key={j} style={{ color: marked ? C.red : C.ink, opacity: spoken ? 1 : 0.28 }}>
+                {x.w}
+                {j < end ? " " : ""}
+              </span>
+            );
+          };
+          const parts = Array.from({ length: end - i + 1 }, (_, k) => word(i + k));
+          return end === i ? (
+            <React.Fragment key={i}>
+              {parts}{" "}
+            </React.Fragment>
+          ) : (
+            <React.Fragment key={i}>
+              <span style={{ whiteSpace: "nowrap" }}>{parts}</span>{" "}
+            </React.Fragment>
           );
         })}
       </div>
