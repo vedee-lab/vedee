@@ -1,10 +1,12 @@
 import React, { useContext } from "react";
 import { Easing, useCurrentFrame } from "remotion";
+import { measureText } from "@remotion/layout-utils";
 import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { CameraContext, ease, tween } from "../timing";
+import { useTextZone } from "../zones";
 
 /**
  * A full-frame drawing in the scene's 1080×1920 coordinates. `opacity` fades the whole drawing.
@@ -43,7 +45,9 @@ export const Title: React.FC<{
   children: React.ReactNode;
   weight?: number;
   mark?: Mark;
-}> = ({ y, size: wanted, p, at, color = C.red, weight = 800, children, mark }) => {
+  /** The text's path in the scene's props ("title"), for the layout probe (data-path). */
+  path?: string;
+}> = ({ y, size: wanted, p, at, color = C.red, weight = 800, children, mark, path }) => {
   // The project's title style. A marked title keeps popping in whole: the mark is drawn around the whole text.
   const style = useTitleStyle();
   const frame = useCurrentFrame();
@@ -54,10 +58,18 @@ export const Title: React.FC<{
   // A focus move zooms the scene; the title is scaled back about the same point, so it keeps its place and size
   // while the picture closes in. Without this a 960-wide title runs off both edges and into the chapter label.
   const camera = useContext(CameraContext);
+  const zone = useTextZone();
+  if (typeof children === "string") {
+    // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
+    const lines = mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight);
+    const widest = Math.max(...lines.map((l) => measureText({ text: l, fontFamily, fontSize: size, fontWeight: weight }).width));
+    zone(540, y + (lines.length * size * 1.1) / 2, Math.min(960, widest) + size * 0.3, lines.length * size * 1.1 + size * 0.3);
+  }
   const title = (
     <div
       data-box="text"
       data-role="title"
+      data-path={path ?? mark?.target}
       style={{
         position: "absolute",
         left: 60,
@@ -106,20 +118,52 @@ const RiseLines: React.FC<{ lines: string[]; at: number; frame: number }> = ({ l
 );
 
 /** Red rubber-stamp word that slams in. */
-export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number; mark?: Mark }> = ({ x, y, word, at, size: wanted = 150, mark }) => {
+export const Stamp: React.FC<{
+  x: number;
+  y: number;
+  word: string;
+  at: number;
+  size?: number;
+  mark?: Mark;
+  path?: string;
+  /** How far below its centre a ring around the word may reach (the scene's texts below it start there). */
+  ringBelow?: number;
+}> = ({ x, y, word, at, size: wanted = 150, mark, path, ringBelow = Infinity }) => {
   const frame = useCurrentFrame();
   // One line, inside its card: a longer word is set smaller instead of wrapping.
   // Measured as well, because wide letters can still overflow: the word, its padding (0.56 × size) and its
   // border (20) stay inside the 780-wide card.
   const guess = Math.min(wanted, Math.floor(1080 / Math.max(word.length, 1)));
   // A marked stamp leaves room for the mark inside the card as well.
-  const size = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px");
+  const fitted = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px");
+  // A ring around the word reaches below it by half its height, about √2 times the word's box and padding (15% more
+  // for the hand-drawn wobble), plus what the stamp's 7° tilt lowers its right end by. A tall word (粿條 in a fallback
+  // font) crossed the chips under it (e2e, 28/11/2026), so a ringed word is set smaller until the ring clears them.
+  const size =
+    mark?.style === "circle" && ringBelow < Infinity
+      ? (() => {
+          const m = measureText({ text: word, fontFamily, fontSize: fitted, fontWeight: 800, letterSpacing: "4px" });
+          const below = ((m.height + 0.36 * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 0.6 * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
+          // Never below 90 px (or the fitted size, if that is smaller): the word stays readable at stamp size.
+          return below > ringBelow ? Math.max(Math.min(fitted, 90), Math.floor((fitted * ringBelow) / below)) : fitted;
+        })()
+      : fitted;
+  const zone = useTextZone();
+  {
+    // The stamp's card, tilted 7°: its box grows by the tilt.
+    const m = measureText({ text: word, fontFamily, fontSize: size, fontWeight: 800, letterSpacing: "4px" });
+    const w = m.width + size * 0.56 + 20;
+    const h = m.height + size * 0.1 + 20;
+    const tilt = Math.sin((7 * Math.PI) / 180);
+    zone(x, y, w + h * tilt, h + w * tilt);
+  }
   if (frame < at) return null;
   const p = ease(frame, at, 9);
   return (
     <div
       data-box="text"
       data-role="stamp"
+      data-path={path ?? mark?.target}
       style={{
         position: "absolute",
         left: x,

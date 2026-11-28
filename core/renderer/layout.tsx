@@ -19,9 +19,13 @@ export const LAYOUT_REPORT = "vedee-layout:";
 
 /** One measured element, in the frame's 1080×1920 coordinates. */
 export type LayoutBox = {
-  kind: "text" | "art" | "decor";
-  /** title, label, stamp, figure for text; the illustration or effect name otherwise. */
+  kind: "text" | "art" | "decor" | "mark";
+  /** title, label, stamp, figure for text; the mark's style for a mark; the illustration or effect name otherwise. */
   role: string;
+  /** A text's path in the scene's props ("title", "chips.1.text"), when it carries a mark. */
+  path?: string;
+  /** A mark's text: the path of the text it is drawn on. */
+  for?: string;
   text?: string;
   x: number;
   y: number;
@@ -98,11 +102,35 @@ const measure = (root: HTMLElement): LayoutBox[] => {
     el.getAttribute("data-box") === "decor" && el.firstElementChild?.children.length ? [...el.firstElementChild.children].map((piece) => ({ el: piece, as: el })) : [{ el, as: el }],
   );
   return elements.map(({ el, as }, order) => {
-    const r = el.getBoundingClientRect();
     const kind = as.getAttribute("data-box") as LayoutBox["kind"];
+    // A mark is where its strokes are: its wrapper takes no box (display: contents) and its SVG is a 100×100 stage
+    // the strokes overflow.
+    // A path's box leaves out its stroke, which for a highlight is the whole height of the marker: add half of it.
+    const strokes =
+      kind === "mark"
+        ? [...el.querySelectorAll("path")].flatMap((q) => {
+            const b = q.getBoundingClientRect();
+            if (b.width <= 0 && b.height <= 0) return [];
+            const half = (Number(q.getAttribute("stroke-width")) || 0) / 2 / k;
+            return [new DOMRect(b.left - half, b.top - half, b.width + 2 * half, b.height + 2 * half)];
+          })
+        : [];
+    const r =
+      kind === "mark"
+        ? strokes.length
+          ? new DOMRect(
+              Math.min(...strokes.map((q) => q.left)),
+              Math.min(...strokes.map((q) => q.top)),
+              Math.max(...strokes.map((q) => q.right)) - Math.min(...strokes.map((q) => q.left)),
+              Math.max(...strokes.map((q) => q.bottom)) - Math.min(...strokes.map((q) => q.top)),
+            )
+          : new DOMRect(0, 0, 0, 0)
+        : el.getBoundingClientRect();
     const box: LayoutBox = {
       kind,
       role: as.getAttribute(kind === "text" ? "data-role" : "data-name") ?? kind,
+      ...(kind === "text" && as.getAttribute("data-path") ? { path: as.getAttribute("data-path") as string } : {}),
+      ...(kind === "mark" && as.getAttribute("data-for") ? { for: as.getAttribute("data-for") as string } : {}),
       x: Math.round((r.left - frame.left) * k),
       y: Math.round((r.top - frame.top) * k),
       w: Math.round(r.width * k),

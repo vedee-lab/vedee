@@ -4,11 +4,10 @@ Storyboard-driven explainer videos: Remotion (visuals) + VieNeu TTS (voice).
 
 Project vocabulary (Vietnamese): [glossary.md](glossary.md).
 
-## Bắt đầu nhanh (dùng nội bộ)
+## Bắt đầu nhanh
 
 Vedee là một công cụ dòng lệnh: bạn đưa một từ khoá, nó nghiên cứu, viết kịch bản, vẽ minh hoạ, lồng tiếng và dựng
-thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Vedee là phần mềm nội bộ (xem `LICENSE`): chỉ dùng
-trong vedee-lab và cho người được chủ sở hữu cho phép. Giấy phép của các thành phần bên thứ ba ở
+thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Vedee theo giấy phép MIT (xem `LICENSE`); các thành phần bên thứ ba có giấy phép riêng, xem
 [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Cần có: Node.js 20.19+ (hoặc 22.13+), `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
@@ -53,6 +52,65 @@ bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
 Thử toàn bộ quy trình mà không tốn lượt gọi Claude: đặt `VEDEE_LLM_FIXTURES=node_modules/vedee/core/pipeline/test-fixtures`
 trước các lệnh trên (nội dung là dữ liệu giả, chỉ để xem máy chạy). Luật nền và bản đồ Việt Nam đi cùng Vedee: mọi
 hình thể hiện toàn bộ Việt Nam đều có Hoàng Sa và Trường Sa, và không kênh nào bỏ được luật này.
+
+### Dựng video phát hành trên Windows (WSL2)
+
+Video phát hành dựng trên Linux, vì Chrome trên Windows vẽ khung hình không giống nhau giữa các lần dựng (quyết
+định O17). Trên máy Windows, Windows chỉ để viết, xem thử, `vedee check` và `vedee lint`; `vedee render` cho bản
+phát hành chạy trong Ubuntu qua WSL2.
+
+1. Bật WSL2 và cài Ubuntu (PowerShell chạy bằng quyền quản trị, rồi khởi động lại máy):
+
+   ```powershell
+   wsl --install -d Ubuntu
+   ```
+
+2. Trong Ubuntu, cài ffmpeg, Python và các thư viện Chrome cần để vẽ khung hình:
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y ffmpeg python3 python3-venv git curl \
+     libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 \
+     libxcomposite1 libxdamage1 libgbm1 libcups2
+   ```
+
+   Ubuntu 22.04 gọi gói âm thanh là `libasound2`, không có đuôi `t64`.
+
+3. Cài Node đúng phiên bản trong `package.json` (`engines`: 20.19+ hoặc 22.13+), ví dụ bằng nvm:
+
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+   source ~/.bashrc && nvm install 22
+   ```
+
+4. Đặt workspace (ví dụ vedee-studio) trong hệ file của Linux, như `~/vedee-studio`. Không đặt ở `/mnt/c`:
+   đọc ghi qua ổ Windows chậm hơn nhiều lần và làm hỏng quyền file.
+
+   ```bash
+   git clone <địa chỉ vedee-studio> ~/vedee-studio && cd ~/vedee-studio
+   git config core.autocrlf input
+   npm ci
+   ```
+
+5. Cài giọng đọc VieNeu vào `.venv` của workspace (Vedee tự tìm ở đó; ở chỗ khác thì đặt `VEDEE_PYTHON` trỏ tới
+   Python của venv):
+
+   ```bash
+   python3 -m venv .venv && .venv/bin/pip install -r node_modules/vedee/core/pipeline/requirements.txt
+   ```
+
+6. Chrome cho Remotion: lần dựng đầu tiên Remotion tự tải Chrome Headless Shell về, nên chỉ cần có mạng. Nếu
+   dựng báo thiếu thư viện, quay lại bước 2.
+
+7. Kiểm tra máy:
+
+   ```bash
+   npx vedee doctor
+   ```
+
+   `doctor` báo workspace, Claude, công cụ ảnh, Python có VieNeu, ffmpeg, mô hình giọng đọc và ổ đĩa trống. Nó không
+   kiểm Chrome: lỗi Chrome chỉ hiện khi dựng. Đăng nhập Claude Code trong Ubuntu bằng `claude` (đăng nhập bên Windows
+   không dùng được ở đây), hoặc đặt `ANTHROPIC_API_KEY`.
 
 The rest of this file describes how Vedee works, for whoever develops it.
 
@@ -275,32 +333,35 @@ Vedee does not generate images itself. For illustrations the scene designer mark
 `art` phase uses the first image tool in `vedee.tools.json` that is installed, one image at a time, and falls
 back to a vector drawing when no tool is installed or a call fails. A painted picture has a flat background
 (no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
-as drawn ones.
+as drawn ones. Routing pictures to OpenAI, Google or Antigravity through the provider router is the next step of
+lane M ([docs/providers.md](docs/providers.md)).
 
 Every painted picture passes the same machine checks (`core/pipeline/raster.mjs`): PNG or JPEG, the shorter side at
 least 1024 px, square, the edges the page colour, something in the middle. A picture that fails is dropped and that
 illustration is drawn as vector. Who painted each one is kept in `art/manifest.json` (`provenance`).
 
-#### A satellite: an assistant with no command line
+#### Async submission: pictures painted outside Vedee
 
-An AI platform that runs in a chat (Muse, ChatGPT, Gemini…) can paint the raster illustrations without a command
-line (docs/satellites.md, stage 2). Declare it in `vedee.tools.json`:
+A model that Vedee cannot call directly (an assistant in a chat, an agent on another machine) can paint the raster
+illustrations and hand them in (docs/providers.md, section 5). The older entry in `vedee.tools.json` turns this on
+and is read as an async-submission painter (`waitMinutes` is its timeout):
 
 ```json
-{ "image": [ { "name": "muse", "satellite": true, "waitMinutes": 30 } ] }
+{ "image": [ { "name": "outside-painter", "satellite": true, "waitMinutes": 30 } ] }
 ```
 
-Then the `art` phase draws the vector illustrations and waits (`…` in `vedee status`). The satellite reads what to
-paint and hands each picture in:
+Then the `art` phase draws the vector illustrations and waits (`…` in `vedee status`). The painter reads what to
+paint and hands each picture in, following [docs/provider-guide.md](docs/provider-guide.md):
 
 ```bash
 npm run vedee -- next <project> --json     # "requests": prompt, style, page colour, laws, the submit command
-npm run vedee -- submit <project> art/<name> <file> --provider muse --model <model> [--snapshot <id>]
+npm run vedee -- submit <project> art/<name> <file> --provider <provider> --model <model> [--snapshot <id>]
 npm run vedee -- run <project>             # the art phase finishes; the director reviews as usual
 ```
 
-A picture that fails the checks is refused with the reasons and nothing is written. After `waitMinutes` from the
-first request, whatever was not handed in is drawn as vector, so nothing hangs.
+A picture that fails the checks is refused with the reasons and nothing is written. After the timeout from the
+first request, whatever was not handed in is drawn as vector, so nothing hangs. Today the first entry of `image` that is
+available wins, so list an async-submission painter after the tools Vedee can run (the router will rank it last).
 
 ```bash
 npm run vedee -- tools        # which image tool is detected
@@ -388,7 +449,7 @@ npm run vedee -- editor <project>                # the editor's reading of the c
 npm run vedee -- show <project> direction        # this video's concept, palette, music
 npm run vedee -- show <project> art              # HTML sheet of the generated illustrations
 npm run vedee -- tools                           # Claude backend and image tool on this machine
-npm run vedee -- doctor [--json]                 # what this machine has, what is missing, and the way around it
+npm run vedee -- doctor [--json] [--probe]       # what this machine has, the way around what is missing, model providers
 npm run vedee -- next <project> [--json]         # the work the project waits for, as work orders any agent can follow
 npm run vedee -- approve <project> script
 npm run vedee -- show <project> review           # the director's notes on the finished video
@@ -403,11 +464,12 @@ Single phases: `brief [--ask]`, `angle`, `research`, `verify`, `script`, `direct
 
 Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
 
-Vedee is the centre and AI platforms are satellites: `doctor` and `next` let any agent (Claude, ChatGPT, Gemini,
-Grok, Antigravity, Muse…) see what the machine offers and what a project waits for. See
-[docs/satellites.md](docs/satellites.md) for the decision and the plan, and
-[docs/satellite-guide.md](docs/satellite-guide.md) for the guide a satellite follows (it ships with Vedee, and
-`vedee next --json` gives its path).
+Vedee keeps what is made and whether it passes; model providers (Anthropic, OpenAI, Google, Antigravity) decide how.
+`doctor` lists each provider with its access (subscription or API), interface and the capabilities a probe has
+verified on this machine (`--probe [<provider>]` runs the probes; nothing is called without it); `next` gives any
+agent the work a project waits for. See [docs/providers.md](docs/providers.md) for the registry and the router
+([ADR 0008](docs/adr/0008-provider-registry-and-router.md)), and [docs/provider-guide.md](docs/provider-guide.md)
+for the guide an agent follows to hand work in (it ships with Vedee, and `vedee next --json` gives its path).
 
 ## Four data layers, one spine
 
@@ -666,6 +728,16 @@ illustration by the centre of a 400×400 box.
 
 What comes next, and in what order, is in [docs/roadmap.md](docs/roadmap.md) (in Vietnamese); the direction behind
 it is in [docs/vision.md](docs/vision.md), and every document is listed in [docs/README.md](docs/README.md).
+
+## License
+
+Vedee is released under the [MIT License](LICENSE). Its dependencies keep their own licenses, and MIT does not
+cover them; the list, with what each asks of you, is in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Remotion, which draws every frame, has its own license: free for individuals and for companies of up to 3 people;
+a larger company must buy a Remotion company license before rendering videos with Vedee. GSAP (free under
+Webflow's "Standard No Charge" license, not open source), VieNeu (Apache-2.0) and the Lexend font (SIL OFL) also
+keep theirs. Read THIRD_PARTY.md before you use Vedee for a company.
 
 ## Credits
 

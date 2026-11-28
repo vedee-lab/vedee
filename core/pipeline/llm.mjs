@@ -3,7 +3,9 @@
 // Two backends:
 //   cli  the Claude Code CLI in headless mode (`claude -p`), billed to your Claude subscription. Default.
 //   api  the Claude API through the Anthropic SDK (ANTHROPIC_API_KEY). For servers without a logged-in CLI.
-// VEDEE_LLM=cli|api forces one; otherwise the CLI is used when it is installed.
+//   host an agent that drives Vedee answers each ask itself, through ticket files (core/pipeline/host/host.mjs).
+// Which one: VEDEE_LLM=cli|api|host forces it; else the workspace's vedee.tools.json may say {"llm": "host"} (or
+// "cli", "api"); otherwise the CLI is used when it is installed, then the API when there is a key.
 import { spawn, spawnSync } from "node:child_process";
 import os from "node:os";
 /* global process, setTimeout, clearTimeout */
@@ -11,6 +13,8 @@ import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { commandLine } from "./command.mjs";
+import { askHost } from "./host/host.mjs";
+import { WORKSPACE } from "./paths.mjs";
 
 const API_MODEL = process.env.VEDEE_MODEL || "claude-opus-5-5";
 let client;
@@ -18,10 +22,29 @@ let client;
 const hasCli = () => spawnSync(...commandLine("claude", ["--version"]), { stdio: "ignore" }).status === 0;
 const hasKey = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
-export const backend = () => {
+const BACKENDS = ["cli", "api", "host"];
+
+/** The backend a workspace chose in vedee.tools.json (`"llm"`), or null when it chose none. */
+export const workspaceBackend = (workspace) => {
+  const file = path.join(workspace, "vedee.tools.json");
+  if (!fs.existsSync(file)) return null;
+  let chosen;
+  try {
+    chosen = JSON.parse(fs.readFileSync(file, "utf8")).llm;
+  } catch {
+    return null; // a damaged file is reported by whoever reads the tools in it
+  }
+  if (chosen === undefined) return null;
+  if (!BACKENDS.includes(chosen)) throw new LlmError(`vedee.tools.json: "llm" must be "cli", "api" or "host", not ${JSON.stringify(chosen)}`);
+  return chosen;
+};
+
+export const backend = ({ workspace = WORKSPACE } = {}) => {
   const forced = process.env.VEDEE_LLM;
-  if (forced === "cli" || forced === "api") return forced;
-  if (forced) throw new LlmError(`VEDEE_LLM must be "cli" or "api", not "${forced}"`);
+  if (BACKENDS.includes(forced)) return forced;
+  if (forced) throw new LlmError(`VEDEE_LLM must be "cli", "api" or "host", not "${forced}"`);
+  const chosen = workspaceBackend(workspace);
+  if (chosen) return chosen;
   if (hasCli()) return "cli";
   if (hasKey()) return "api";
   throw new LlmError("no way to reach Claude: install and log in to the Claude CLI (`claude`), or set ANTHROPIC_API_KEY.");
@@ -47,6 +70,9 @@ export async function ask({ call, system, user, schema, search = 0, effort = "me
     if (!schema) return { text: "(fixture notes)", data: null, urls: null, usage };
     return { text: "", data: JSON.parse(fs.readFileSync(path.join(fixtures, `${call}.json`), "utf8")), urls: null, usage };
   }
+
+  // Provider `host`: an agent driving Vedee answers through ticket files (core/pipeline/host/host.mjs).
+  if (backend() === "host") return askHost({ call, system, user, schema, search, effort, images });
 
   return backend() === "cli" ? askCli({ call, system, user, schema, search, effort, images }) : askApi({ call, system, user, schema, search, effort, images });
 }
