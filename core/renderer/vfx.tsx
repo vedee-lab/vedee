@@ -4,6 +4,7 @@ import grainUrl from "./assets/grain.png";
 import shared from "./shared.json";
 import { C } from "./theme";
 import { ease, findCue, type SceneSlot } from "./timing";
+import { inZones, type Zone } from "./zones";
 
 // ---------------------------------------------------------------- names (also listed in core/pipeline/scene-catalog.json)
 
@@ -118,22 +119,37 @@ const Steam: React.FC<{ x: number; y: number; from: number }> = ({ x, y, from })
 
 const STAR = "M0,-26 C3,-8 8,-3 26,0 C8,3 3,8 0,26 C-3,8 -8,3 -26,0 C-8,-3 -3,-8 0,-26Z";
 
-const Sparkle: React.FC<{ x: number; y: number; from: number; seed: string }> = ({ x, y, from, seed }) => {
+/**
+ * Where sparkle `i` goes: a random point around the target, drawn again (up to 12 times) while the star, at its
+ * largest, would touch one of the scene's texts (zones.ts; law L-015, bánh mì c06-s2). null when no point is clear.
+ */
+const sparkleAt = (x: number, y: number, seed: string, i: number, zones: readonly Zone[]) => {
+  const scale = 1.3 + random(`${seed}-s${i}`) * 1.3;
+  for (let t = 0; t < 12; t++) {
+    const key = t ? `${seed}-${t}` : seed;
+    const angle = random(`${key}-a${i}`) * Math.PI * 2;
+    const dist = 190 + random(`${key}-d${i}`) * 150;
+    const at = { x: x + Math.cos(angle) * dist, y: y + 40 - Math.abs(Math.sin(angle)) * dist * 0.9, scale };
+    if (!inZones(zones, at.x, at.y, 26 * scale + 4)) return at;
+  }
+  return null;
+};
+
+const Sparkle: React.FC<{ x: number; y: number; from: number; seed: string; zones: readonly Zone[] }> = ({ x, y, from, seed, zones }) => {
   const frame = useCurrentFrame();
   if (frame < from || frame > from + 60) return null;
   return (
     <g>
       {Array.from({ length: 10 }, (_, i) => {
-        const angle = random(`${seed}-a${i}`) * Math.PI * 2;
-        const dist = 190 + random(`${seed}-d${i}`) * 150;
+        const at = sparkleAt(x, y, seed, i, zones);
         const start = from + i * 4;
         const life = interpolate(frame, [start, start + 10, start + 24], [0, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-        if (life <= 0) return null;
+        if (life <= 0 || !at) return null;
         return (
           <path
             key={i}
             d={STAR}
-            transform={`translate(${x + Math.cos(angle) * dist} ${y + 40 - Math.abs(Math.sin(angle)) * dist * 0.9}) scale(${life * (1.3 + random(`${seed}-s${i}`) * 1.3)}) rotate(${frame * 3})`}
+            transform={`translate(${at.x} ${at.y}) scale(${life * at.scale}) rotate(${frame * 3})`}
             fill="#FFE9A3"
             stroke={C.ink}
             strokeWidth={3}
@@ -175,6 +191,11 @@ const Burst: React.FC<{ x: number; y: number; from: number; seed: string }> = ({
   );
 };
 
+// Where a spotlight's dark fades out, in the scene's coordinates. A camera move that closes in (push-in, up to 5%;
+// a focus zoom draws no spotlight in practice) lowers it a little: 1140 stays above the caption band at 1250.
+const SPOT_FADE_FROM = 1040;
+const SPOT_FADE_TO = 1140;
+
 const Spotlight: React.FC<{ x: number; y: number; from: number }> = ({ x, y, from }) => {
   const frame = useCurrentFrame();
   // Stays until the scene leaves; the scene's own exit fades it out.
@@ -186,6 +207,9 @@ const Spotlight: React.FC<{ x: number; y: number; from: number }> = ({ x, y, fro
         opacity: on,
         // Tall enough to leave the scene's title, above the target, in the light.
         background: `radial-gradient(ellipse 520px 760px at ${x}px ${y - 120}px, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 68%, rgba(0,0,0,0.5) 100%)`,
+        // The dark never reaches the caption band (y 1250–1420) or the question pill below it: it fades out above
+        // the scene area's foot (y 1180), so the caption reads on plain paper (law L-004; bánh mì c02-s1, 28/11/2026).
+        maskImage: `linear-gradient(to bottom, #000 0px, #000 ${SPOT_FADE_FROM}px, transparent ${SPOT_FADE_TO}px)`,
       }}
     />
   );
@@ -204,7 +228,7 @@ export const resolveEffects = (slot: SceneSlot, auto: Record<string, string>) =>
   return list;
 };
 
-export const Effects: React.FC<{ slot: SceneSlot; effects: ReturnType<typeof resolveEffects> }> = ({ slot, effects }) => (
+export const Effects: React.FC<{ slot: SceneSlot; effects: ReturnType<typeof resolveEffects>; zones?: readonly Zone[] }> = ({ slot, effects, zones = [] }) => (
   <>
     <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
       {effects.map((e, i) => {
@@ -212,7 +236,7 @@ export const Effects: React.FC<{ slot: SceneSlot; effects: ReturnType<typeof res
         const seed = `${slot.spec.id}-${i}`;
         // data-box: decoration the layout check (ADR 0006) keeps off the text.
         if (e.type === "steam") return <g key={i} data-box="decor" data-name="steam"><Steam x={x} y={y} from={e.frame} /></g>;
-        if (e.type === "sparkle") return <g key={i} data-box="decor" data-name="sparkle"><Sparkle x={x} y={y} from={e.frame} seed={seed} /></g>;
+        if (e.type === "sparkle") return <g key={i} data-box="decor" data-name="sparkle"><Sparkle x={x} y={y} from={e.frame} seed={seed} zones={zones} /></g>;
         if (e.type === "burst") return <g key={i} data-box="decor" data-name="burst"><Burst x={x} y={y} from={e.frame} seed={seed} /></g>;
         return null;
       })}
