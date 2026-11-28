@@ -46,7 +46,7 @@ flowchart LR
 | 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Xong (28/11/2026): PR #16 gộp, core 0.2.24 |
 | 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Hoãn (28/11/2026): chủ kênh ưu tiên xây Vedee trước; bánh mì hoãn |
 | N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
-| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2, R1, Q7, Q5, Q3, Q6, Q+1, Q1 xong (PR #19–#27); Q4 |
+| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): mọi hạng mục Q1–Q8, Q+1–Q+4 xong (PR #19–#39); còn bài kiểm tra cuối (chạy lại bánh mì, cần VieNeu trên máy chủ kênh) |
 | P1 | Thí điểm `tableau` trong một dự án | 5 | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | 5 | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 6 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
@@ -89,7 +89,7 @@ Bốn việc nhỏ, rút từ phản biện chéo ngày 27/11/2026, phục vụ 
 | Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md). Xong (28/11/2026): `vedee metrics` |
 | Q+2 | `frames()` (`core/cli/vedee.mjs`): ảnh đủ to để đọc; thêm dải khung theo mốc lời, cắt từ MP4 cuối | Đạo diễn thấy được mọi lần đổi hình của một cảnh. Xong (28/11/2026): dải theo điểm kiểm tra của Q1 |
 | Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md) |
-| Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, đoạn hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành. Xong (28/11/2026): ca `FullVideo`, so ở cỡ thật |
+| Q+4 | ~~`test:render` chạy trên `windows-latest`;~~ thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, đoạn hai cảnh chồng nhau | CI xanh với các ca mới. Xong (28/11/2026): ca `FullVideo`, so ở cỡ thật. Windows bỏ khỏi `test:render` theo O17: Chrome trên Windows vẽ cùng một khung khác nhau giữa hai lần dựng |
 
 ### S1–S3 · chạy thử cho P1
 
@@ -145,13 +145,15 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 | O14 | ~~Sau Q1 làm gì, khi nào hỏi chủ kênh?~~ Q4 → Q8 → R2 → Q+2 → Q+3 → Q+4 rồi bài kiểm tra của Q; tự gộp khi CI xanh; chỉ hỏi khi cần luật mới ngoài L-015, khi một kiểm tra chặn video đang làm, hoặc khi studio phải lock thêm; C để sau Q (chủ kênh, 28/11/2026) | Q |
 | O15 | ~~Phiên cloud không đẩy được tag và không xoá được nhánh: làm sao?~~ Workflow `Release` tag theo lệnh (kiểm commit trên `main`, CI xanh, phiên bản khớp); vedee-studio bật tự xoá nhánh khi PR gộp (chủ kênh, 28/11/2026) | Q |
 | O16 | ~~Q4b: nền của chương chạm chữ, sửa thế nào?~~ Phương án A: renderer làm quầng giấy sau tiêu đề che nền ở chỗ chữ, kiểm tra nền chỉ là chốt chặn; studio lock thêm một lần ở tag sau (chủ kênh, 28/11/2026) | Q |
+| O17 | ~~Chrome trên Windows dựng không ổn định: làm gì?~~ Tách vai: video phát hành chỉ dựng trên Linux (Ubuntu, hoặc WSL2 trên cùng máy Windows); Windows là máy phụ để viết, xem thử, `vedee check`, `vedee lint`. CI giữ `check` trên Windows, bỏ `test:render` trên Windows (chủ kênh, 28/11/2026) | Q |
 | O8 | Ba câu hỏi ở [host-mode.md](host-mode.md) mục 8: chất lượng hay chi phí, người duyệt khác mô hình, D14 | H |
 
 ## Lịch sử
 
 | Ngày | Thay đổi |
 |---|---|
-| 28/11/2026 | Q+4: `test:render` chạy cả trên Windows; ca `FullVideo` dựng cả `VedeeVideo` (hai chương, chuyển cảnh, máy quay tiến lại gần); khung được so ở cỡ thật (tỉ lệ 1): ở nửa cỡ, Chrome thu nhỏ ảnh hạt và bóng đổ khác nhau giữa khung đầu và các khung sau của một trang, làm bài test hỏng mà video thật không sai |
+| 28/11/2026 | O17: video phát hành chỉ dựng trên Linux; Windows là máy phụ. Ba lần chạy CI cho thấy Chrome trên Windows vẽ cùng một khung khác nhau giữa hai lần dựng (cả với OpenGL phần mềm `swangle`), nên `test:render` chỉ chạy trên Ubuntu. Q+4 xong |
+| 28/11/2026 | Q+4: ~~`test:render` chạy cả trên Windows;~~ ca `FullVideo` dựng cả `VedeeVideo` (hai chương, chuyển cảnh, máy quay tiến lại gần); khung được so ở cỡ thật (tỉ lệ 1): ở nửa cỡ, Chrome thu nhỏ ảnh hạt và bóng đổ khác nhau giữa khung đầu và các khung sau của một trang, làm bài test hỏng mà video thật không sai |
 | 28/11/2026 | Q8 xong: ảnh raster không tải được thì dừng render và nêu tên hình thay vì để ô trống (`cancelRender`, ca `BrokenRaster` trong `test:render`); tiếng của video cuối có đỉnh trên −1 dBFS thì qua bộ giới hạn trước khi ghi lock (`limiterArgs`; e2e khẳng định đỉnh dưới trần). Core 0.2.29 |
 | 28/11/2026 | Q4b (O16, phương án A): quầng màu giấy quanh mọi chữ lớn (`textHalo`, viền giấy 0,3em và quầng mờ tới 0,7em), kiểm tra cấu trúc `text-halo` thêm vào L-015; nền của chương dừng trước chữ ở bánh mì hook-s1, c01-s2, c04-s1. Core 0.2.28; vedee-studio lock lại ở tag sau. Q4 xong |
 | 28/11/2026 | Chủ kênh duyệt O15 (workflow `Release` cho phiên cloud; vedee-studio tự xoá nhánh) và O16 (Q4b theo phương án A). Thêm `.github/workflows/release.yml` |

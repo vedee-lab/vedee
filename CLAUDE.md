@@ -56,7 +56,7 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 The owner decided (27/11/2026): merge small changes into `main` without asking, tag only at milestones.
 
 - Work on a branch and open a pull request. When CI (`Check`: `check` on Ubuntu and Windows, and
-  `npm run test:render` and `npm run test:e2e` when they run) is green and the change follows this file, merge it
+  `npm run test:render` and `npm run test:e2e` on Ubuntu when they run) is green and the change follows this file, merge it
   into `main` yourself and delete the branch. Do not wait for the owner. Never merge on red or pending CI, never
   skip or disable a test to get green, never push to `main` directly or rewrite its history.
 - Each session works in its own git worktree (`git worktree add ../vedee-<topic> -b <branch> origin/main`), never
@@ -123,3 +123,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   So fade a drawing with `<Svg opacity>` (CSS opacity on the `<svg>`), never with `opacity` on a `<g>` that holds
   illustrations or shapes with their own opacity; illustrations' own nested opacities are flattened when they are
   registered (`core/renderer/opacity.ts`).
+- Videos for release are rendered on Linux (Ubuntu, or WSL2 on a Windows PC), where a frame is the same on every
+  render; Chrome on Windows is not (Q+4, 28/11/2026). Windows is for writing, previewing, `vedee check` and
+  `vedee lint`, and `vedee` must keep working there (CI runs `check` on Windows); `test:render` runs on Ubuntu only
+  (owner's decision O17).

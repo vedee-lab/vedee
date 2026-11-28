@@ -533,7 +533,8 @@ stay identical.
   (`core/tests/outro.tsx`), and fails unless each frame is identical on repeat and in a parallel render, moves,
   and is drawn in one compositor layer (counted through Chrome's DevTools protocol). It also renders a whole
   `VedeeVideo` (`core/tests/full-video.tsx`: two chapters, transitions, the camera moving), at full size as videos
-  are rendered, and runs on Ubuntu and Windows in CI (Q+4). Run it after touching `core/renderer/` or upgrading
+  are rendered. It runs on Ubuntu only: videos for release are rendered on Linux (Ubuntu, or WSL2 on a Windows PC),
+  because Chrome on Windows drew the same frame differently from one render to the next (owner's decision O17). Run it after touching `core/renderer/` or upgrading
   Remotion or GSAP.
 
 ## Upgrading to Remotion 5.0
