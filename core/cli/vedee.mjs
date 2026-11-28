@@ -197,7 +197,7 @@ const workspaceTsconfig = () => {
 const sameRelease = (version) => version.split(".").slice(0, 2).join(".") === CORE_VERSION.split(".").slice(0, 2).join(".");
 
 /** Every machine check on a project, old and new. Returns a list of problems. */
-const allProblems = (id, { anyCore = false } = {}) => {
+const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
   const { dir, project, channel } = load(id);
   const problems = [...validateFile("project", project), ...validateFile("channel", channel)];
   if (!anyCore && !sameRelease(project.core)) problems.push(`project was made for core ${project.core}, this is core ${CORE_VERSION}: run vedee migrate ${id}`);
@@ -218,7 +218,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   // The art that exists, for check "container-pair" only (not knownArt, which would add "art does not exist" faults).
   const artDir = path.join(dir, "art");
   const pairArt = new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name), ...(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)) : [])]);
-  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt }));
+  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
@@ -592,7 +592,8 @@ Object.assign(commands, {
     const { dir } = load(id);
     if (!fs.existsSync(path.join(dir, "6-storyboard.json"))) fail(`${id}: there is no 6-storyboard.json to resolve; run: vedee storyboard ${id}`);
     // The checks on the storyboard as it stands; a project that has no voice yet is not a fault of the storyboard.
-    const problems = check(id).filter((p) => !p.startsWith("no voice yet"));
+    // As the storyboard phase holds it: every picture it names is shared art or in 6-art-brief.json (strictArt).
+    const problems = check(id, { strictArt: true }).filter((p) => !p.startsWith("no voice yet"));
     if (problems.length) {
       console.error(`${id}: the storyboard still has ${problems.length} problem(s); mend them, then vedee resolve ${id} storyboard again`);
       for (const p of problems) console.error(`  - ${p}`);

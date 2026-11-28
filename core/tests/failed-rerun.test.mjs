@@ -157,6 +157,17 @@ test("vedee resolve confirms a storyboard mended by hand: the checks pass, the s
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /still has \d+ problem/);
   assert.ok(fs.existsSync(path.join(dir, "work", "storyboard-notes.json")), "the notes are kept while the storyboard is not right");
+  // A hand mend that names a picture nobody drew (not shared, not in 6-art-brief.json) is refused too: "Unknown art" would
+  // only show at render time.
+  const unknown = JSON.parse(JSON.stringify(mended));
+  const withArt = unknown.scenes.find((sc) => JSON.stringify(sc.props).includes('"art"'));
+  assert.ok(withArt, "the fixture has a scene with a picture");
+  withArt.props = JSON.parse(JSON.stringify(withArt.props).replace(/"art":"[^"]+"/, '"art":"no-such-picture"'));
+  fs.writeFileSync(path.join(dir, "6-storyboard.json"), JSON.stringify(unknown));
+  const strange = vedee("resolve", id, "storyboard");
+  assert.notEqual(strange.status, 0);
+  assert.match(strange.stderr, /art "no-such-picture" does not exist and is not listed in newArt/);
+  assert.ok(fs.existsSync(path.join(dir, "work", "storyboard-notes.json")), "and the notes are kept");
   // Mended: it is resolved.
   fs.writeFileSync(path.join(dir, "6-storyboard.json"), JSON.stringify(mended));
   const resolved = vedee("resolve", id, "storyboard");
@@ -164,6 +175,13 @@ test("vedee resolve confirms a storyboard mended by hand: the checks pass, the s
   assert.match(resolved.stdout, /storyboard resolved \(1 saved note\(s\) of the director dropped\)/);
   for (const f of ["storyboard-notes.json", "storyboard-rejected.json"]) assert.equal(fs.existsSync(path.join(dir, "work", f)), false, `${f} is dropped`);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "project.json"), "utf8")).phases.storyboard.status, "done");
+  // The lock records the storyboard as it stands, so it is not reported as older than its inputs.
+  const lock = JSON.parse(fs.readFileSync(path.join(dir, "project.lock.json"), "utf8"));
+  assert.ok(lock.phases.storyboard, "the lock holds the storyboard phase");
+  assert.match(lock.phases.storyboard.output, /^[0-9a-f]{8,}/);
+  assert.ok(lock.phases.storyboard.inputs && Object.keys(lock.phases.storyboard.inputs).length > 0);
+  const next = JSON.parse(vedee("next", id, "--json").stdout);
+  assert.equal(next.items.some((it) => it.phase === "storyboard" && /out-of-date|pending|failed/.test(it.state)), false, "next does not call the storyboard out of date");
   // And the mended file was not touched, and a run no longer asks the storyboard to apply notes over it.
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "6-storyboard.json"), "utf8")), mended);
   vedee("run", id);
