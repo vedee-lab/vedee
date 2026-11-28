@@ -95,7 +95,7 @@ import {
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
-import { schemaProblems } from "./since.mjs";
+import { fileSchemaProblems, schemaProblems } from "./since.mjs";
 import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
@@ -220,9 +220,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   }
   // The files of the phases before the script, the sound effects and the art brief are held to their schemas too. A
   // project created before this check came in (CHECK_SINCE "file-schema") is only warned.
-  for (const [file, schema] of [["1-brief.json", "brief"], ["2-angles.json", "angles"], ["3-research.json", "research"], ["3-verification.json", "verification"], ["sfx.json", "sfx"], ["6-art-brief.json", "art-brief"]]) {
-    if (fs.existsSync(path.join(dir, file))) problems.push(...schemaProblems(schema, read(path.join(dir, file)), project.created).map((m) => `${file}: ${m} [check file-schema]`));
-  }
+  problems.push(...fileSchemaProblems(dir, project.created));
   const brief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   problems.push(...checkArtBrief(brief));
   // The checks a phase runs on what it makes run again here, so a file edited by hand or handed in from outside is
