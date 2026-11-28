@@ -101,7 +101,7 @@ import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
 import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
-import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
+import { refusedOpen, reviewArtRounds, savedStoryboardNotes, saveStoryboardNotes, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -1250,6 +1250,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         const { allowed } = takeReturns(dir, artNotes, artSeverity);
         for (const n of Object.keys(artNotes)) if (!(n in allowed)) delete artNotes[n];
         console.log(`  returning ${stageNotes.length} scene(s) to the scene designer and ${Object.keys(artNotes).length} illustration(s) to the illustrators`);
+        // The notes are kept until the storyboard has applied them, so a run after a failure applies them again.
+        if (stageNotes.length) saveStoryboardNotes(dir, stageNotes);
         if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
         if (Object.keys(artNotes).length && !(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
         commands.render(id);
@@ -1543,6 +1545,20 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     if (phase === "verify") return commands.verifyChecked(id);
     if (phase === "script") return commands.scriptReviewed(id);
     if (phase === "art") return commands.artReviewed(id);
+    if (phase === "storyboard") {
+      // A storyboard that failed to apply the director's notes is tried again with those notes (only the scenes they
+      // return are redone), never rewritten from scratch behind the person's back.
+      const saved = savedStoryboardNotes(dir);
+      if (saved.length && fs.existsSync(path.join(dir, "6-storyboard.json"))) {
+        console.log(`${id}: storyboard: applying the ${saved.length} note(s) of the director that were saved; scenes they do not return stay as they are`);
+        const ok = await runPhase(id, "storyboard", { notes: saved });
+        if (!ok && load(id).project.phases.storyboard.status === "failed")
+          console.log(
+            `${id}: the storyboard that was reviewed is kept; the director's notes stay in work/storyboard-notes.json and the attempt is in work/storyboard-rejected.json.\n  Mend the scenes the notes return by hand, or write the storyboard again from scratch: vedee redo ${id} storyboard`,
+          );
+        return ok;
+      }
+    }
     if (PHASE_FN[phase]) return runPhase(id, phase);
     if (phase === "voice") {
       await commands.voice(id);

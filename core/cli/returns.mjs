@@ -70,3 +70,15 @@ export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURN
   // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
   return true;
 }
+
+/**
+ * The director's notes on the scenes of the storyboard, kept in work/storyboard-notes.json from the moment the review
+ * returns them until the storyboard phase has applied them, so that a run that follows a failure applies the same notes
+ * to the same scenes (and not a fresh storyboard) instead of starting again from scratch.
+ */
+const STORYBOARD_NOTES = path.join("work", "storyboard-notes.json");
+export const saveStoryboardNotes = (dir, notes) => writeJson(path.join(dir, STORYBOARD_NOTES), notes);
+export const savedStoryboardNotes = (dir) => {
+  const notes = readJson(path.join(dir, STORYBOARD_NOTES), []);
+  return Array.isArray(notes) ? notes.filter((n) => typeof n === "string") : [];
+};
