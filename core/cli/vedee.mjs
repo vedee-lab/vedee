@@ -284,6 +284,20 @@ const staleInputs = (id, phase) => {
 };
 
 const approvalOf = (id, gate) => readLock(projectDir(id)).approvals[gate];
+
+/**
+ * Why the video gate must not open yet (D6, D14): the owner approves what the director accepted, never a video the
+ * director did not watch or still has blockers on. Empty when the director accepted this very render.
+ */
+const videoGateProblems = (id) => {
+  const dir = projectDir(id);
+  if (!readLock(dir).phases.review) return [`Đạo diễn chưa xem video này (chưa có lần nghiệm thu): vedee run ${id}`];
+  if (staleInputs(id, "review").includes("video")) return [`Lần đạo diễn xem gần nhất là của một bản render cũ hơn: vedee redo ${id} review && vedee run ${id}`];
+  const file = path.join(dir, "review.json");
+  if (!fs.existsSync(file)) return [`Không có review.json: vedee redo ${id} review && vedee run ${id}`];
+  const blockers = (read(file).open ?? []).filter((x) => x.severity === "blocker");
+  return blockers.length ? [`Đạo diễn còn ${blockers.length} lỗi chặn: ${blockers.map((b) => b.id).join(", ")} (vedee show ${id} review)`] : [];
+};
 const outputHash = (id, phase) => shaFile(path.join(projectDir(id), outputOf(projectDir(id), id, phase)));
 
 const recordApproval = (id, gate, extra = {}) => {
@@ -1315,16 +1329,19 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
           ? `  Đạo diễn CHƯA chấp nhận video: còn ${open} lỗi chặn${inCode ? `, trong đó ${inCode} lỗi nằm trong code dựng hình, không ai trong vòng sửa được` : ""} (vedee show ${id} review)`
           : "  Đạo diễn chấp nhận video",
       );
-      if (channel.gates.video === "manual") {
-        setPhase(dir, "review", "awaiting_approval", note);
-        console.log(`${id}: watch projects/${id}/out/${id}.mp4 (the director's notes: vedee show ${id} review), then: vedee approve ${id} video`);
-        return false;
-      }
-      // With no person at the gate, a video the director did not accept must not pass as finished.
+      // D14: the director's rounds are used up and blockers remain, so the video does not go to the owner's gate.
       if (open) {
         setPhase(dir, "review", "failed", note);
         process.exitCode = 1;
-        console.error(`${id}: the director did not accept the video and the video gate is automatic: nothing is published (vedee show ${id} review)`);
+        console.error(
+          `${id}: the director did not accept the video after the rounds of fixes; it stops here instead of reaching the video gate (vedee show ${id} review).\n` +
+            `  fix what is listed, then: vedee redo ${id} review && vedee run ${id}\n  or approve anyway, with a reason: vedee approve ${id} video --force --reason "<why>"`,
+        );
+        return false;
+      }
+      if (channel.gates.video === "manual") {
+        setPhase(dir, "review", "awaiting_approval", note);
+        console.log(`${id}: watch projects/${id}/out/${id}.mp4 (the director's notes: vedee show ${id} review), then: vedee approve ${id} video`);
         return false;
       }
       setPhase(dir, "review", "done");
@@ -1512,8 +1529,16 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       recordApproval(id, "script");
     } else if (gate === "video") {
       if (!fs.existsSync(path.join(dir, "out", `${id}.mp4`))) fail("no video yet: vedee render " + id);
-      setPhase(dir, "review", "done");
-      recordApproval(id, "video");
+      // D6: the gate opens only on a video the director accepted. Overriding it needs a reason, kept in the lock.
+      const problems = videoGateProblems(id);
+      const reason = flags.includes("--reason") ? (flags[flags.indexOf("--reason") + 1] ?? "").trim() : "";
+      if (problems.length && !(force && reason))
+        fail(
+          `${id}: chưa duyệt được video, vì đạo diễn chưa chấp nhận nó:\n  - ${problems.join("\n  - ")}\n` +
+            `Sửa rồi chạy lại vedee run ${id}; hoặc, nếu vẫn muốn duyệt, ghi rõ lý do: vedee approve ${id} video --force --reason "<lý do>"`,
+        );
+      setPhase(dir, "review", "done", problems.length ? `duyệt khi đạo diễn chưa chấp nhận: ${reason}` : undefined);
+      recordApproval(id, "video", problems.length ? { forced: { reason, problems } } : {});
     } else fail("usage: vedee approve <project> angle --pick <id> | script | video");
     console.log(`${id}: ${gate} approved (this exact content). Continue with: vedee run ${id}`);
   },
@@ -1550,7 +1575,9 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       if (changed.length && approval) {
         // Never silently replace something a person approved.
         console.log(`${id}: "${gate}" was approved, but what it was built from has changed since (${changed.join(", ")}).`);
-        console.log(`  regenerate it:  vedee redo ${id} ${phase} && vedee run ${id}\n  or keep it:     vedee approve ${id} ${gate}${gate === "angle" ? ` --pick ${approval.pick}` : ""}`);
+        // A video the director has not watched cannot simply be kept (D6): it has to be watched again.
+        if (gate === "video") console.log(`  have the director watch it again:  vedee redo ${id} review && vedee run ${id}`);
+        else console.log(`  regenerate it:  vedee redo ${id} ${phase} && vedee run ${id}\n  or keep it:     vedee approve ${id} ${gate}${gate === "angle" ? ` --pick ${approval.pick}` : ""}`);
         return false;
       }
       if (changed.length) {

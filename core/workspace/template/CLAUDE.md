@@ -28,6 +28,8 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
 ## Who checks what
 
 - The owner approves three gates only: angle (`vedee approve <id> angle --pick <a>`), script, video.
+  The video gate opens only on a render the director watched and accepted; `vedee approve <id> video --force
+  --reason "<why>"` overrides that, and only the owner decides to, with the owner's own reason.
 - Two leads assign and accept: the editor for words (sources, script), the director for picture and sound. A maker
   never accepts its own work.
 - `vedee run <project>` advances a video until it finishes, a check fails, or a gate waits for the owner.

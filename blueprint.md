@@ -83,8 +83,11 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
 `work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
 Còn lỗi chặn thì đạo diễn không chấp nhận video, kể cả lỗi không ai trong vòng sửa được vì nằm trong code dựng
-hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở, và cổng video ghi rõ là đạo diễn chưa chấp nhận.
-Nếu cổng video để `auto` (không có người duyệt), video còn lỗi chặn làm bước review hỏng chứ không được cho qua.
+hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở.
+Hết lượt mà còn lỗi chặn thì bước review dừng ở `failed` kèm danh sách lỗi, không tới cổng video (D14). Cổng video
+chỉ mở cho video đạo diễn đã chấp nhận, đúng bản render đạo diễn đã xem: `vedee approve <id> video` từ chối nếu còn
+lỗi chặn hay lần xem cũ hơn bản render (D6). Muốn duyệt bất chấp thì phải `--force --reason "<lý do>"`, và lý do
+được ghi vào file khoá.
 
 Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → định hướng → lựa chọn của người làm.
 
