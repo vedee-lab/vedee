@@ -21,7 +21,13 @@ const PARALLEL = [["storyboard", "art"], ["sound"], ["voice"]];
 // The video gate comes after the director's own review: you see the video once it has passed, or with its open notes.
 const GATE_AFTER = { angle: "angle", script: "script", review: "video" };
 const PHASE_OF_GATE = { angle: "angle", script: "script", video: "review" };
-const SCHEMA_OF = { brief: "brief", angle: "angles", research: "research", verify: "verification", script: "script", direction: "direction", storyboard: "storyboard" };
+// The schema each phase's file is validated against after the phase runs, from core/roles.json (`validateOnRun: false`
+// leaves a phase out: music.json is checked by `vedee check`, not after the sound phase).
+const SCHEMA_OF = Object.fromEntries(
+  Object.entries(JSON.parse(fs.readFileSync(corePath("roles.json"), "utf8")).phases)
+    .filter(([, p]) => p.fileSchema && p.validateOnRun !== false)
+    .map(([phase, p]) => [phase, p.fileSchema]),
+);
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const write = (p, data) => fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");

@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { CRITERIA_ROLE, ROLES } from "../pipeline/phases.mjs";
+import { SCHEMA_OF } from "../cli/context.mjs";
 import { CALL_ROLES } from "../pipeline/providers/route-ask.mjs";
 import { PHASE_INFO } from "../pipeline/satellites.mjs";
 
@@ -188,4 +189,13 @@ test("the tables that read roles.json hold what the code held before it", () => 
   for (const [call, v] of Object.entries(before)) assert.deepEqual(CALL_ROLES[call], v, `CALL_ROLES.${call}`);
   // A call that had no entry was a maker whose item is its own name; it still is.
   for (const call of ["brief", "angle", "angle.notes", "direction", "sound"]) assert.deepEqual(CALL_ROLES[call], { role: "maker", item: call });
+});
+
+test("the schema of each phase's file, from roles.json, is what PHASE_INFO and SCHEMA_OF held before", () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(PHASE_INFO).map(([phase, p]) => [phase, p.schema])), {
+    brief: "brief", angle: "angles", research: "research", verify: "verification", script: "script", direction: "direction", storyboard: "storyboard",
+    art: null, sound: "music", voice: null, render: null, review: null,
+  });
+  // sound is not validated after it runs (music.json is checked by `vedee check`), so it stays out of SCHEMA_OF.
+  assert.deepEqual(SCHEMA_OF, { brief: "brief", angle: "angles", research: "research", verify: "verification", script: "script", direction: "direction", storyboard: "storyboard" });
 });
