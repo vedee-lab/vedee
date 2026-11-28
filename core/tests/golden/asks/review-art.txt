@@ -2,7 +2,7 @@ call: review-art
 search: 0
 effort: medium
 images: 1
-schema-sha256: 8bb07ee7adc74ded2ad3bde516db1e1553239ea043e009ef009d2e2ebaeba0fc
+schema-sha256: 2c521a9f4e9c674b000f9f62560418978264bf7dc55181cb23af1c8067846c53
 --- system ---
 You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
 You are writing for this channel:
@@ -62,4 +62,4 @@ Judge each illustration against the order and these criteria:
 - Nothing touches or leaves the edge of its box.
 - (giả lập) tiêu chí
 
-Return one entry per illustration and backdrop on the sheet. Set ok to false only for a real defect a viewer would notice: it is not what was ordered, it cannot be recognised at its size, it breaks the palette or the set, it is cut off, it is nearly invisible on the background, or it breaks a law. In note, say exactly what to change, in one or two sentences an illustrator can act on. Leave note empty when ok. Do not return work for differences of taste.
+Return one entry per illustration and backdrop on the sheet. Set ok to false only for a real defect a viewer would notice: it is not what was ordered, it cannot be recognised at its size, it breaks the palette or the set, it is cut off, it is nearly invisible on the background, or it breaks a law. In severity, say "blocker" for a defect that makes the video look broken, "minor" for a flaw worth a note that a viewer would see only on a second look, and "none" when ok. In note, say exactly what to change, in one or two sentences an illustrator can act on. Leave note empty when ok. Do not return work for differences of taste.

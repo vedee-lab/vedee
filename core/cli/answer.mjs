@@ -6,6 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { WORKSPACE } from "../pipeline/paths.mjs";
 import { AnswerRejected, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
+import { recordSubmission, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
+import { CALL_ROLES } from "../pipeline/providers/route-ask.mjs";
 import { fail, load } from "./context.mjs";
 
 /**
@@ -64,6 +66,25 @@ export const answerCommands = {
       if (e instanceof AnswerRejected) fail(`the answer to ${ticketId} (${ticket.call}) was not taken; nothing was written: ${e.message}${ticket.expects ? `. It expects ${ticket.expects}` : ""}`);
       throw e;
     }
+    // The ledger (work/asks.json): this answer, as a submission v1. A host's provider and model are its own claim.
+    const known = CALL_ROLES[ticket.call] ?? { role: "maker", item: ticket.call };
+    recordSubmission(work, {
+      version: SUBMISSION_VERSION,
+      order: ticket.order?.id ?? null,
+      project: id,
+      item: ticket.item ?? known.item,
+      agent: ticket.agent ?? null,
+      role: ticket.role ?? known.role,
+      by: { provider, access: null, model, declared: true },
+      via: "answer",
+      files: [],
+      promptHash: ticket.fingerprint,
+      usage: { input: 0, output: 0, searches: 0 },
+      check: { ok: true, problems: [] },
+      at: new Date().toISOString(),
+      call: ticket.call,
+      ...(ticket.phase ? { phase: ticket.phase } : {}),
+    });
     const left = pendingTickets(work).length;
     console.log(`${id}: answer to ${ticketId} (${ticket.call}) taken from ${provider}/${model}${left ? `; ${left} ticket(s) still waiting` : `; then: vedee run ${id}`}`);
     console.log(`  kept in ${path.relative(WORKSPACE, path.join(work, "answers"))}`);

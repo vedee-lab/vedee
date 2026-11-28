@@ -354,7 +354,7 @@ Then the `art` phase draws the vector illustrations and waits (`…` in `vedee s
 paint and hands each picture in, following [docs/provider-guide.md](docs/provider-guide.md):
 
 ```bash
-npm run vedee -- next <project> --json     # "requests": prompt, style, page colour, laws, the submit command
+npm run vedee -- next <project> --json     # "orders" with handIn.via "submit": the request (prompt, style, page colour, laws) and the submit command
 npm run vedee -- submit <project> art/<name> <file> --provider <provider> --model <model> [--snapshot <id>]
 npm run vedee -- run <project>             # the art phase finishes; the director reviews as usual
 ```
@@ -467,7 +467,7 @@ Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures n
 Host mode ([docs/host-mode.md](docs/host-mode.md)): with `VEDEE_LLM=host`, or `"llm": "host"` in the workspace's
 `vedee.tools.json`, the agent driving Vedee answers every ask itself. An ask it has not answered becomes a ticket,
 `projects/<id>/work/asks/<ticket>.json`, and its line of work waits (the phase shows `waiting`, not failed).
-`vedee next <project> --json` lists the tickets under `asks`, each with what it `expects`; `vedee answer <project>
+`vedee next <project> --json` lists the tickets under `orders` (those with `handIn.via: "answer"`), each with what it `expects`; `vedee answer <project>
 <ticket> <file> --provider <name> --model <name>` hands one in (the JSON the schema asks for; for an ask that searched,
 `{ "text", "urls" }` with the pages actually opened), checked before anything is written; the next `vedee run` replays
 it. Only one `vedee` works on a project at a time (`work/.running`); reading commands and `answer` take no lock, so

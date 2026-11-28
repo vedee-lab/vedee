@@ -10,6 +10,7 @@ import { HostWaiting } from "../pipeline/host/host.mjs";
 import { readToolsConfig } from "../pipeline/providers/config.mjs";
 import { LlmError } from "../pipeline/providers/errors.mjs";
 import { ProviderError } from "../pipeline/providers/http.mjs";
+import { appendSubmission, submissionProblems } from "../pipeline/providers/ledger.mjs";
 import { askRouted, historyOf, readAsks, roleOf, wantsRouter } from "../pipeline/providers/route-ask.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-route-"));
@@ -45,8 +46,8 @@ test("the chosen adapter answers and the answer is recorded with provider, model
   assert.deepEqual(res.data, { ok: 1 });
   const [a] = readAsks(work).asks;
   assert.deepEqual(
-    { call: a.call, role: a.role, item: a.item, provider: a.provider, access: a.access, interface: a.interface, model: a.model, d11: a.d11, at: a.at },
-    { call: "script", role: "maker", item: "script", provider: "anthropic", access: "subscription", interface: "cli", model: "claude-opus-5-5", d11: null, at: "2026-11-28T12:00:00.000Z" },
+    { call: a.call, role: a.role, item: a.item, provider: a.by.provider, access: a.by.access, interface: a.route.interface, model: a.by.model, d11: a.route.d11, at: a.at, via: a.via, version: a.version },
+    { call: "script", role: "maker", item: "script", provider: "anthropic", access: "subscription", interface: "cli", model: "claude-opus-5-5", d11: null, at: "2026-11-28T12:00:00.000Z", via: "ask", version: 1 },
   );
 });
 
@@ -57,7 +58,7 @@ test("D11: the reviewer of an item is another provider than the one that made it
   assert.equal((await askRouted({ call: "art", system: "S", user: "U" }, o)).text, "by claude");
   assert.equal((await askRouted({ call: "review-art", system: "S", user: "U", images: [] }, o)).text, "by openai");
   const asks = readAsks(work).asks;
-  assert.equal(asks[1].d11, "applied");
+  assert.equal(asks[1].route.d11, "applied");
   assert.deepEqual(historyOf(readAsks(work)).makers, { art: "anthropic" });
 });
 
@@ -68,14 +69,14 @@ test("a provider whose key, quota or network fails is passed for the next; a ref
   };
   const res = await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, openai), adapters: { "anthropic:cli": quota, "openai:http": answer("ok") } });
   assert.equal(res.text, "ok");
-  assert.match(readAsks(work).asks[0].reason, /fell back past anthropic:subscription: anthropic: 429/);
+  assert.match(readAsks(work).asks[0].route.reason, /fell back past anthropic:subscription: anthropic: 429/);
   // The way that answered records the model it really used, not null.
-  assert.equal(readAsks(work).asks[0].model, "gpt-5");
+  assert.equal(readAsks(work).asks[0].by.model, "gpt-5");
   const long = async () => {
     throw new ProviderError(`anthropic: 500 ${"x".repeat(500)}\nsecond line`, { kind: "network" });
   };
   await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, openai), adapters: { "anthropic:cli": long, "openai:http": answer("ok") } });
-  const reason = readAsks(work).asks.at(-1).reason;
+  const reason = readAsks(work).asks.at(-1).route.reason;
   assert.ok(reason.length < 400 && !reason.includes("second line"), reason);
   const refuse = async () => {
     throw new ProviderError("brief: the model declined this request", { kind: "reply" });
@@ -106,6 +107,19 @@ test("past the API token budget only subscriptions answer", async () => {
   assert.equal(historyOf(readAsks(work)).apiTokens, 1100);
 });
 
+test("every routed ask leaves a valid submission v1 in the ledger, and an older entry without a version is still read", async () => {
+  const work = tmp();
+  const o = { work, config: config(), report: report(claude), adapters: { "anthropic:cli": answer("hi") } };
+  await askRouted({ call: "brief", system: "S", user: "U", agent: "strategist" }, o);
+  const [a] = readAsks(work).asks;
+  assert.deepEqual(submissionProblems(a), []);
+  assert.deepEqual([a.version, a.via, a.agent, a.order, a.files, a.check], [1, "ask", "strategist", null, [], { ok: true, problems: [] }]);
+  assert.match(a.promptHash, /^[0-9a-f]{64}$/);
+  // An entry from before submissions had a shape still counts for the router.
+  fs.writeFileSync(path.join(work, "asks.json"), JSON.stringify({ version: 1, asks: [{ role: "maker", item: "brief", provider: "openai", access: "api", usage: { input: 5, output: 5 } }, a] }));
+  assert.deepEqual(historyOf(readAsks(work)), { makers: { brief: "anthropic" }, apiTokens: 10 });
+});
+
 test("agent and phase reach the host adapter, and are kept from the other adapters", async () => {
   const host = way("host", "host", "host");
   let seen;
@@ -133,4 +147,17 @@ test("the work order reaches the host adapter, whose ticket carries it, and no o
   assert.equal("order" in seen, false, "a provider that is not the host is not handed the order");
   await askRouted(request, { work: tmp(), config: config(), report: report(openai), adapters: { "openai:http": spy } });
   assert.equal("order" in seen, false);
+});
+
+test("a submission that breaks its schema is not recorded", () => {
+  const work = tmp();
+  const good = { version: 1, order: null, project: "p", item: "art/cup", agent: null, role: "maker", by: { provider: "muse", access: null, model: "m", declared: true }, via: "submit", files: [], promptHash: null, usage: { input: 0, output: 0, searches: 0 }, check: { ok: true, problems: [] }, at: "2026-11-28T00:00:00.000Z" };
+  assert.deepEqual(submissionProblems(good), []);
+  for (const bad of [{ ...good, version: 2 }, { ...good, via: "email" }, { ...good, by: { ...good.by, provider: "" } }, { ...good, files: [{ path: "a" }] }, { ...good, extra: 1 }, Object.fromEntries(Object.entries(good).filter(([k]) => k !== "check"))]) {
+    assert.notDeepEqual(submissionProblems(bad), [], JSON.stringify(bad).slice(0, 60));
+    assert.throws(() => appendSubmission(work, bad), /breaks its schema/);
+  }
+  assert.equal(fs.existsSync(path.join(work, "asks.json")), false, "nothing was written");
+  appendSubmission(work, good);
+  assert.equal(readAsks(work).asks.length, 1);
 });

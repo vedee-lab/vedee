@@ -8,7 +8,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { criteriaFor, CRITERIA_ROLE, ROLES } from "../pipeline/phases.mjs";
+import { criteriaFor, CRITERIA_ROLE, ROLE_CRITERIA, ROLES } from "../pipeline/phases.mjs";
 import { SCHEMA_OF } from "../cli/context.mjs";
 import { CALL_ROLES } from "../pipeline/providers/route-ask.mjs";
 import Ajv2019 from "ajv/dist/2019.js";
@@ -39,8 +39,8 @@ const CALL_ANSWER_SCHEMA = {
 
 const SCHEMA_IDS = [
   "angles", "art", "art-brief", "art-manifest", "brief", "channel", "direction", "image-request", "image-requests", "laws",
-  "music", "project", "research", "review-art", "review-file", "review-script", "review-video", "script", "sfx", "sound",
-  "storyboard", "storyboard-draft", "tools", "verification", "work-order",
+  "music", "next", "project", "research", "review-art", "review-file", "review-script", "review-video", "script", "sfx", "sound",
+  "storyboard", "storyboard-draft", "submission", "tools", "verification", "work-order",
 ].sort();
 
 // Calls with an answer schema that have no fixture on main. Empty on main; add one with a reason, never a fixture here.
@@ -294,4 +294,10 @@ test("roles.json is the only place that says who makes a call: phases.mjs writes
 test("every criteria key of roles.json has criteria in the work order", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-roles-"));
   for (const key of new Set(Object.values(ROLES.calls).map((c) => c.criteria).filter(Boolean))) assert.ok(criteriaFor(dir, key).length > 0, `no criteria for ${key}`);
+});
+
+test("ROLE_CRITERIA and roles.json name the same criteria keys: a key in one and not the other fails", () => {
+  const named = [...new Set(Object.values(ROLES.calls).map((c) => c.criteria).filter(Boolean))].sort();
+  assert.deepEqual(Object.keys(ROLE_CRITERIA).sort(), named);
+  for (const [key, list] of Object.entries(ROLE_CRITERIA)) assert.ok(Array.isArray(list) && list.length > 0 && list.every((c) => typeof c === "string"), `criteria of ${key}`);
 });
