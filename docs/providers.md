@@ -129,7 +129,9 @@ và giá theo model đổi thường xuyên; một bảng giá trong core sẽ s
 token với giá đang niêm yết của model đó (model nằm trong `work/asks.json`): ví dụ 2 triệu token với giá trung bình
 10 USD cho một triệu token là khoảng 20 USD cho một video. Ảnh có trần riêng, `apiImagesPerProject`.
 Provider hỏng vì khoá, hạn mức, mạng hay model thì router thử provider kế tiếp trong danh sách đã xếp; model từ chối
-thì không thử nơi khác.
+thì không thử nơi khác. Khi lệnh không chạy trong một dự án (không có thư mục `work`, ví dụ một lần hỏi
+ngoài `vedee run`), không có `asks.json` để đọc hay ghi: D11 và ngân sách token không được tính cho lần hỏi đó.
+Trần số ảnh API (`apiImagesPerProject`) chỉ có hiệu lực khi pha `art` vẽ ảnh qua router (bước "Provider ảnh").
 
 ## 5. Ảnh raster
 

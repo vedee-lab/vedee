@@ -42,6 +42,9 @@ export function needsOf({ call = "", phase = "", schema = false, search = 0, ima
   return MAIN.filter((c) => needs.has(c)).reverse();
 }
 
+/** The capability that decides the order (and the model) for a request needing `needs`. */
+export const mainCapability = (needs) => MAIN.find((c) => needs.includes(c)) ?? "text";
+
 const abilities = (p) => new Set([...(p.capabilities?.verified ?? []), ...(p.capabilities?.declared ?? [])]);
 
 /**
@@ -54,7 +57,7 @@ const abilities = (p) => new Set([...(p.capabilities?.verified ?? []), ...(p.cap
  */
 export function route(request, providers, policy = {}, history = {}) {
   const needs = request.needs?.length ? request.needs : ["text"];
-  const main = MAIN.find((c) => needs.includes(c));
+  const main = mainCapability(needs);
   const picture = needs.includes("image-generation");
   const why = [];
 
