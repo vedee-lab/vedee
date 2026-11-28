@@ -93,6 +93,7 @@ import {
   binOf,
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
+import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -1125,17 +1126,13 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   /** Draw the illustrations, then let the director look at them and return what is not right (at most twice). */
   async artReviewed(id, notes = {}) {
     if (!(await runPhase(id, "art", { notes }))) return false;
-    for (let round = 1; round <= 2; round++) {
-      const { dir, channel } = load(id);
-      const review = await reviewArt({ workspace: WORKSPACE, dir, channel, sheet: commands.sheet(id) });
-      const returned = review.items.filter((i) => !i.ok && i.note);
-      console.log(`  director on the illustrations (round ${round}): ${review.summary}`);
-      if (!returned.length) return true;
-      for (const i of returned) console.log(`    ↩ ${i.name}: ${i.note}`);
-      if (!(await runPhase(id, "art", { notes: Object.fromEntries(returned.map((i) => [i.name, i.note])) }))) return false;
-    }
-    // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
-    return true;
+    const { dir, channel } = load(id);
+    return reviewArtRounds({
+      dir,
+      review: () => reviewArt({ workspace: WORKSPACE, dir, channel, sheet: commands.sheet(id) }),
+      redraw: (notes) => runPhase(id, "art", { notes }),
+      log: (line) => console.log(line),
+    });
   },
 
   ...frameCommands,
@@ -1169,24 +1166,33 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         const names = read(path.join(dir, "6-art-brief.json")).art.map((a) => a.name);
         const stageNotes = blockers.filter((b) => b.fix === "storyboard").map((b) => `${b.id}: ${b.note}`);
         const artNotes = {};
+        const artSeverity = {};
         for (const b of blockers.filter((x) => x.fix === "art")) {
           const inScene = scenes.find((x) => x.id === b.id)?.illustrations ?? [];
           const named = names.filter((n) => b.note.includes(n));
-          for (const n of named.length ? named : inScene) artNotes[n] = b.note;
+          for (const n of named.length ? named : inScene) {
+            artNotes[n] = b.note;
+            artSeverity[n] = b.severity;
+          }
         }
+        // Q7: an illustration already returned twice (here or at the art review) is not sent back a third time.
+        const { allowed } = takeReturns(dir, artNotes, artSeverity);
+        for (const n of Object.keys(artNotes)) if (!(n in allowed)) delete artNotes[n];
         console.log(`  returning ${stageNotes.length} scene(s) to the scene designer and ${Object.keys(artNotes).length} illustration(s) to the illustrators`);
         if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
-        if (!(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
+        if (Object.keys(artNotes).length && !(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
         commands.render(id);
         ({ open: openBlockers } = await watch());
       }
       const last = rounds[rounds.length - 1];
-      write(path.join(dir, "review.json"), { rounds, open: last.scenes.filter((x) => !x.ok && x.severity !== "none"), cover: last.cover });
+      write(path.join(dir, "review.json"), { rounds, open: [...last.scenes.filter((x) => !x.ok && x.severity !== "none"), ...refusedOpen(dir)], cover: last.cover });
       // Q4: what no maker can fix goes back to Vedee, with the frame it was seen in (vedee issues).
       writeCoreIssues(id);
       record(id, "review");
       commands.cover(id);
-      const open = openBlockers.length;
+      // What was not sent back a third time still blocks the gate (D14).
+      const stuck = refusedOpen(dir).filter((x) => x.severity === "blocker");
+      const open = openBlockers.length + stuck.length;
       const inCode = classifyReview(openBlockers).inCode.length;
       const note = open ? `${open} blocker(s) still open` : undefined;
       // The owner reads this at the video gate, so it is in the channel's language.
