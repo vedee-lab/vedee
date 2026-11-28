@@ -201,6 +201,11 @@ Known gaps (do not paper over these):
   }
 ]
 
+Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
+- [L-013] Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh. (Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.)
+- [L-014] Điều Biên tập trưởng chỉ xác nhận một phần (partly) hay chưa kiểm chứng được (unverified) thì không nói chắc: không dùng ở mở đầu, không đưa số của nó lên tiêu đề, nhãn hay cảnh số liệu, và câu dựa vào nó phải có từ rào đón (khoảng, có lẽ, được cho là, người ta kể…). (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ nhất và tin nhất; một điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu người xem, dù nguồn không nói vậy.)
+
+
 How the script is used: a text-to-speech voice reads each chapter straight through as one take, and an illustrator
 cuts the pictures to the voice. So write narration first, a storyboard second:
 - It is one story told by one person in one breath of thought, not a list of facts. Read aloud from the first
