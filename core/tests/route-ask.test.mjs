@@ -120,3 +120,17 @@ test("agent and phase reach the host adapter, and are kept from the other adapte
   assert.equal(last.agent, "illustrator");
   assert.equal(last.phase, "art");
 });
+
+test("the work order reaches the host adapter, whose ticket carries it, and no other adapter", async () => {
+  const host = way("host", "host", "host");
+  let seen;
+  const spy = async (req) => ((seen = req), { text: "x", data: null, urls: [], usage: { input: 0, output: 0, searches: 0 } });
+  const order = { version: 1, id: "art-0123456789ab" };
+  const request = { call: "art", system: "S", user: "U", agent: "illustrator", role: "maker", phase: "art", item: "art", order };
+  await askRouted(request, { work: tmp(), config: config({ providers: [{ provider: "host" }] }), report: report(host), adapters: { "host:host": spy } });
+  assert.deepEqual(seen.order, order);
+  await askRouted(request, { work: tmp(), config: config(), report: report(claude), adapters: { "anthropic:cli": spy } });
+  assert.equal("order" in seen, false, "a provider that is not the host is not handed the order");
+  await askRouted(request, { work: tmp(), config: config(), report: report(openai), adapters: { "openai:http": spy } });
+  assert.equal("order" in seen, false);
+});
