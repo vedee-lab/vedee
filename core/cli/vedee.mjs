@@ -94,6 +94,7 @@ import {
   binOf,
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
+import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
@@ -514,7 +515,8 @@ Object.assign(commands, {
     const typeOf = new Map(sb.scenes.map((sc) => [sc.id, sc.type]));
     const times = sceneTimes(dir, channel, script, sb, read(path.join(dir, "timeline.json"))).map((t) => ({ ...t, type: typeOf.get(t.id) }));
     const m = visualMetrics(read(layoutFile), times, channel.format.fps);
-    write(path.join(dir, "work", "metrics.json"), { core: CORE_VERSION, ...m });
+    // `inputs`: what these numbers were measured from, so a reader can tell they are stale without trusting file times.
+    write(path.join(dir, "work", "metrics.json"), { core: CORE_VERSION, inputs: metricsInputs(dir), ...m });
     console.log(`${id}: ${m.seconds} giây, ${m.scenes} cảnh, ${m.events} sự kiện hình (${m.eventsPerMinute}/phút), ${m.motions} chuyển động`);
     console.log(`  khoảng không có sự kiện hình dài nhất: ${m.longestQuiet.seconds} giây (sau một sự kiện ở ${m.longestQuiet.after})`);
     console.log(`  loại cảnh: ${Object.entries(m.sceneTypes).map(([t, v]) => `${t} ${v.count} (${v.share}%)`).join(", ")}`);
@@ -1149,6 +1151,17 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n▸ ${id}: review`);
     const rounds = [];
     const watch = async () => {
+      // The director reads work/metrics.json (quiet stretches, events, scene types): measure this video first, so
+      // the numbers are never those of an earlier cut. A failure to measure is reported, not a reason to skip the
+      // review, but then no older file is left for the director to read.
+      try {
+        commands.metrics(id);
+      } catch (e) {
+        if (!(e instanceof VedeeError)) throw e;
+        dropStaleMetrics(dir);
+        console.log(`  metrics: not measured (${e.message}); the director sees the video without them`);
+      }
+      dropStaleMetrics(dir);
       // `motions` (P0b) reaches the director once reviewVideo shows them and says how to read them (lane P).
       const { sheets, scenes, transitions, strips, motions } = commands.frames(id);
       const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions, strips, motions });
