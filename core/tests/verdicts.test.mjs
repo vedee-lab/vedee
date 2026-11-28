@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { reviewArtRounds } from "../cli/returns.mjs";
-import { picturesNamed } from "../pipeline/phases.mjs";
+import { pictureTrace, picturesNamed } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const validator = (id) => {
@@ -62,4 +62,23 @@ test("a review of the illustrations that keeps returning a picture keeps its sev
   });
   const open = JSON.parse(fs.readFileSync(path.join(dir, "work", "art-open.json"), "utf8"));
   assert.equal(open[0].severity, "blocker");
+});
+
+test("pictureTrace: a scene with art, the backdrop of its chapter, and a scene with none", () => {
+  const script = { chapters: [{ id: "c1", beats: [{ id: "c1-b1" }, { id: "c1-b2" }] }, { id: "c2", beats: [{ id: "c2-b1" }] }] };
+  const sb = {
+    scenes: [
+      { id: "s1", beats: ["c1-b1"], props: { left: { art: "bat-pho" }, right: { art: "bat-pho-bo" }, again: { art: "bat-pho" } } },
+      { id: "s2", beats: ["c2-b1"], props: { word: "xin chào", emblem: "star" } },
+      { id: "s3", beats: ["c1-b2"], props: { title: "không có hình" } },
+    ],
+  };
+  const direction = { backdrops: [{ name: "hanoi", chapters: ["c1"] }] };
+  assert.deepEqual(pictureTrace(sb, script, direction), {
+    s1: { illustrations: ["bat-pho", "bat-pho-bo"], backdrop: "backdrop-hanoi" },
+    s2: { illustrations: ["star"], backdrop: null },
+    s3: { illustrations: [], backdrop: "backdrop-hanoi" },
+  });
+  // A project with no direction has no backdrops.
+  assert.equal(pictureTrace(sb, script, null).s1.backdrop, null);
 });

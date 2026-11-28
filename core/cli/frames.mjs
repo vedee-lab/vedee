@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WORKSPACE, corePath } from "../pipeline/paths.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
-import { BACKDROP_PREFIX, loadCatalog, readDirection, splitBySince } from "../pipeline/phases.mjs";
+import { loadCatalog, pictureTrace, readDirection, splitBySince } from "../pipeline/phases.mjs";
 import { commands } from "./commands.mjs";
 import { CORE_VERSION, coreAliasOverride, coreRequire, fail, load, projectDir, read, write } from "./context.mjs";
 
@@ -141,22 +141,16 @@ export const frameCommands = {
     // Q+2: frames large enough to read a label (720 wide, half the video's width), 2×2 to a sheet.
     const labelled = (at, label, out, width = 720) =>
       spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", `scale=${width}:-1,drawtext=fontfile=Lexend.ttf:text='${label}':x=12:y=h-${Math.round(width / 12)}:fontsize=${Math.round(width / 19)}:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, out], { cwd: fontDir });
-    // The backdrop of a scene is its chapter's (5-direction.json), named as the art phase names it.
-    const direction = readDirection(dir);
-    const chapterOf = new Map(script.chapters.flatMap((c) => c.beats.map((b) => [b.id, c.id])));
-    const backdropOf = (sc) => {
-      const b = (direction?.backdrops ?? []).find((x) => x.chapters.includes(chapterOf.get(sc.beats[0])));
-      return b ? `${BACKDROP_PREFIX}${b.name}` : null;
-    };
+    const trace = pictureTrace(sb, script, readDirection(dir));
     const scenes = sb.scenes.map((sc, i) => {
       const frame = settled[sc.id];
       const label = sc.id.replace(/[^a-z0-9-]/g, "");
       labelled((frame / fps).toFixed(3), label, path.join(tmp, `f_${String(i + 1).padStart(3, "0")}.png`));
-      return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), ...(backdropOf(sc) ? { backdrop: backdropOf(sc) } : {}), illustrations: [...new Set(JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? [])] };
+      return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), ...(trace[sc.id].backdrop ? { backdrop: trace[sc.id].backdrop } : {}), illustrations: trace[sc.id].illustrations };
     });
     // The trace from each scene to the pictures it shows (never written to 6-art-brief.json: invariant I4).
     fs.mkdirSync(path.join(dir, "work"), { recursive: true });
-    write(path.join(dir, "work", "art-trace.json"), Object.fromEntries(scenes.map((sc) => [sc.id, [...sc.illustrations, ...(sc.backdrop ? [sc.backdrop] : [])]])));
+    write(path.join(dir, "work", "art-trace.json"), Object.fromEntries(Object.entries(trace).map(([id, t]) => [id, [...t.illustrations, ...(t.backdrop ? [t.backdrop] : [])]])));
     spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=2x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
     // Q+2: a strip for each scene that changes as it plays, one frame per checkpoint of the layout check (ADR 0006),
     // so the director sees every step, not only the settled frame.

@@ -2238,6 +2238,23 @@ Return one entry per illustration and backdrop on the sheet. Set ok to false onl
 
 /** Reviews one frame per scene of the rendered video. Each scene comes back ok, or with what to fix and who fixes it. */
 /**
+ * From each scene to the pictures it shows (brief P9): the illustrations named in its props, and the backdrop of its
+ * chapter (named as the art phase names it, BACKDROP_PREFIX + name). Worked out from the storyboard, the script and the
+ * direction; it is never written into 6-art-brief.json (invariant I4).
+ * @returns {Record<string, { illustrations: string[], backdrop: string|null }>}
+ */
+export const pictureTrace = (sb, script, direction) => {
+  const chapterOf = new Map(script.chapters.flatMap((c) => c.beats.map((b) => [b.id, c.id])));
+  return Object.fromEntries(
+    sb.scenes.map((sc) => {
+      const found = JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g) ?? [];
+      const backdrop = (direction?.backdrops ?? []).find((b) => b.chapters.includes(chapterOf.get(sc.beats[0])));
+      return [sc.id, { illustrations: [...new Set(found.map((m) => m.split('"')[3]))], backdrop: backdrop ? `${BACKDROP_PREFIX}${backdrop.name}` : null }];
+    }),
+  );
+};
+
+/**
  * The pictures a blocker about art is about: the names the director gave in `art` (only those that exist), else every
  * picture of the scene. The note's own words are never searched, so a note that says "bat-pho" does not reach "bat-pho-bo".
  * @param {{art?: string[]}} blocker  an entry of the director's review of the video
