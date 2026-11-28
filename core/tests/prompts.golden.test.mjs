@@ -19,6 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import Ajv2019 from "ajv/dist/2019.js";
 import { makePng } from "./make-png.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -141,5 +142,22 @@ test("every prompt sent to a model is as recorded in core/tests/golden/asks", ()
   for (const [name, text] of files) {
     const want = fs.readFileSync(path.join(GOLDEN, name), "utf8").replace(/\r\n/g, "\n");
     assert.equal(text, want, `${name} differs from the recorded prompt (UPDATE_GOLDEN=1 rewrites the files)`);
+  }
+});
+
+test("every ask carries a work order that validates, renders the same prompt and leaves the fingerprint alone (brief P6)", () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas/work-order.schema.json"), "utf8"));
+  delete schema.$id;
+  const validate = new Ajv2019({ allErrors: true, strict: false }).compile(schema);
+  assert.ok(seen.size >= CALLS.length);
+  for (const t of seen.values()) {
+    const o = t.order;
+    assert.ok(o, `${t.id} carries no work order`);
+    assert.ok(validate(o), `${t.id}: ${JSON.stringify(validate.errors)}`);
+    assert.equal(o.id, t.id, "the order's id is the ticket's");
+    assert.equal(o.fingerprint, t.fingerprint, "the order does not change the fingerprint");
+    assert.deepEqual(o.instructions, { system: t.system, user: t.user }, "the order carries the prompt byte for byte");
+    assert.deepEqual([o.call, o.agent, o.role, o.phase, o.item], [t.call, t.agent, t.role, t.phase, t.item]);
+    assert.equal(o.handIn.ticket, t.id);
   }
 });

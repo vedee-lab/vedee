@@ -11,6 +11,7 @@ import { detectImageTool, generateImage } from "./imagegen.mjs";
 import { checkRasterImage } from "./raster.mjs";
 import { channelGlyphs, missingGlyphs } from "./glyphs.mjs";
 import { ask } from "./llm.mjs";
+import { buildOrder, renderOrder } from "./orders.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
 import { captionPhrases } from "./captions.mjs";
@@ -152,6 +153,33 @@ You will be judged on:
 ${criteriaFor(dir, role).map((c) => `- ${c}`).join("\n")}
 `;
 
+/** The project files an order rests on, in the order the phases make them. */
+const ORDER_INPUTS = ["1-brief.json", "2-angles.json", "3-research.json", "3-verification.json", "4-script.json", "5-direction.json", "6-art-brief.json", "6-storyboard.json"];
+const WHAT_IS_MADE = { brief: "the brief", angle: "the angles", research: "the research", verify: "the check of each claim against its source", script: "the narration script", direction: "the creative direction", storyboard: "the storyboard and the list of illustrations", art: "the illustrations", sound: "the music and the sound settings", review: "the review of the video" };
+
+/**
+ * Asks as a work order (docs/contracts-plan.md 3.2, brief P6): builds the order of the call from `request` and what the
+ * project holds, asks with the prompt the order renders (byte for byte `request`'s own), and sends the order along
+ * with the ask, where a host finds it on its ticket. The order is data beside the prompt: it is not part of the ask's
+ * fingerprint, and a provider that does not read it answers exactly as before.
+ */
+const askOrder = ({ workspace, dir, channel }, request) => {
+  const def = ROLES.calls[request.call];
+  const sha = (f) => crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex");
+  const order = buildOrder({
+    project: path.basename(dir),
+    call: request.call,
+    roles: ROLES,
+    request,
+    deliverable: WHAT_IS_MADE[def.phase],
+    criteria: def.criteria ? criteriaFor(dir, def.criteria) : [],
+    laws: workspace ? loadLaws(workspace, channel.id).filter((l) => l.applies.includes(def.phase)).map((l) => ({ id: l.id, rule: l.rule, why: l.why, check: l.check ?? null })) : [],
+    inputs: ORDER_INPUTS.filter((f) => fs.existsSync(path.join(dir, f))).map((f) => ({ path: f, sha256: sha(f) })),
+  });
+  const { system, user } = renderOrder(order);
+  return ask({ ...request, system, user, order });
+};
+
 /** Keeps what was asked and what came back, per task, in the project's work/ folder. */
 export const logWork = (dir, name, entry) => {
   const folder = path.join(dir, "work");
@@ -176,9 +204,9 @@ comes from; when you are unsure, say so in the field meant for doubts instead of
 
 // ------------------------------------------------------------------ 1. brief
 
-export async function brief({ dir, project, channel, answers }) {
+export async function brief({ workspace, dir, project, channel, answers }) {
   const [min, max] = channel.format.durationSec;
-  const res = await ask({
+  const res = await askOrder({ workspace, dir, channel }, {
     ...callOf("brief"),
     system: system(channel),
     schema: schemaOf("brief"),
@@ -204,9 +232,9 @@ Work out what video they most likely want and write the brief.
 
 // ------------------------------------------------------------------ 2. angles
 
-export async function angle({ dir, channel }) {
+export async function angle({ workspace, dir, channel }) {
   const b = need(dir, "brief");
-  const notes = await ask({
+  const notes = await askOrder({ workspace, dir, channel }, {
     ...callOf("angle.notes"),
     system: system(channel),
     search: 6,
@@ -218,7 +246,7 @@ research: find out who/what/when/where/why/how at a glance, which people, places
 coming up, where sources disagree, and which surprising or little-known points are actually backed by something
 solid. Write your findings as notes, with the URL next to each point you might rely on.`,
   });
-  const res = await ask({
+  const res = await askOrder({ workspace, dir, channel }, {
     ...callOf("angle"),
     system: system(channel),
     schema: schemaOf("angle"),
@@ -256,7 +284,7 @@ Use ids a1, a2, … and set "recommended" to the id you would pick, weighing int
 export const OWNER_NOTES_FILE = "owner-notes.json";
 export const readOwnerNotes = (dir) => (fs.existsSync(path.join(dir, OWNER_NOTES_FILE)) ? read(path.join(dir, OWNER_NOTES_FILE)).research ?? [] : []);
 
-export async function research({ dir, project, channel, editorNotes = [] }) {
+export async function research({ workspace, dir, project, channel, editorNotes = [] }) {
   const b = need(dir, "brief");
   // Read on every round, so an editor's return to research never drops what the owner asked for.
   const ownerNotes = readOwnerNotes(dir);
@@ -264,7 +292,7 @@ export async function research({ dir, project, channel, editorNotes = [] }) {
   const chosen = angles.angles.find((a) => a.id === project.decisions?.angle);
   if (!chosen) throw new Error(`no angle chosen yet: vedee approve ${project.id} angle --pick <id>`);
 
-  const notes = await ask({
+  const notes = await askOrder({ workspace, dir, channel }, {
     ...callOf("research.notes"),
     system: system(channel),
     search: 15,
@@ -286,7 +314,7 @@ Research it properly. Work in this order:
 Folk etymologies, "the first ever" claims and neat origin stories are often repeated without basis; check them
 with extra care and report them as uncertain when you cannot find a solid source.`,
   });
-  const res = await ask({
+  const res = await askOrder({ workspace, dir, channel }, {
     ...callOf("research"),
     system: system(channel),
     schema: schemaOf("research"),
@@ -540,12 +568,12 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 
-  let res = await ask({ ...callOf("script"), system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
+  let res = await askOrder({ workspace, dir, channel }, { ...callOf("script"), system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
   let usage = res.usage;
   let problems = checkScript(res.data, r, channel, verification);
   // One self-correction round: hand the machine check's findings back.
   if (problems.length) {
-    res = await ask({
+    res = await askOrder({ workspace, dir, channel }, {
       ...callOf("script"),
       system: system(channel),
       schema: schemaOf("script"),
@@ -566,11 +594,11 @@ Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 // out, and it accepts them. It opens the sources itself, because "has a source" is not "the source says so".
 
 /** The editor opens each source and checks every usable claim against it. */
-export async function verify({ dir, channel }) {
+export async function verify({ workspace, dir, channel }) {
   const r = need(dir, "research");
   const toCheck = r.claims.filter((c) => c.confidence !== "low");
   const sources = r.sources.filter((x) => toCheck.some((c) => c.sourceIds.includes(x.id)));
-  const notes = await ask({
+  const notes = await askOrder({ workspace, dir, channel }, {
     ...callOf("verify.notes"),
     system: system(channel),
     search: 6,
@@ -589,7 +617,7 @@ Open each source page and read what it actually says. For every claim, decide:
 Quote or closely paraphrase the passage you relied on. A claim's wording matters: "the first", "always", a year, a number and a named person each have to be in the source. Search only to find a page that has moved; do not go looking for new facts. Write your findings as notes, one claim at a time.`,
   });
   const schema = schemaOf("verification");
-  const res = await ask({
+  const res = await askOrder({ workspace, dir, channel }, {
     ...callOf("verification"),
     system: system(channel),
     schema,
@@ -613,7 +641,7 @@ Notes:\n${notes.text}`,
 export async function reviewScript({ workspace, dir, channel }) {
   const s = need(dir, "script");
   const schema = schemaOf("review-script");
-  const res = await ask({
+  const res = await askOrder({ workspace, dir, channel }, {
     ...callOf("review-script"),
     system: system(channel),
     schema,
@@ -1428,11 +1456,11 @@ How to build it:
     return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
-  let res = await ask({ ...callOf("storyboard"), system: system(channel), schema: draftSchema, effort: "high", user: base });
+  let res = await askOrder({ workspace, dir, channel }, { ...callOf("storyboard"), system: system(channel), schema: draftSchema, effort: "high", user: base });
   let usage = res.usage;
   let { sb, problems } = convert(res.data);
   for (let round = 0; round < 2 && problems.length; round++) {
-    res = await ask({
+    res = await askOrder({ workspace, dir, channel }, {
       ...callOf("storyboard"),
       system: system(channel),
       schema: draftSchema,
@@ -1654,12 +1682,12 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
   North in a northern one, of the Centre in a central one. When the story is the whole country or no region in
   particular, take the channel's default, ${channel.voice}.`;
 
-  let res = await ask({ ...callOf("direction"), system: system(channel), schema, effort: "high", user: base });
+  let res = await askOrder({ workspace, dir, channel }, { ...callOf("direction"), system: system(channel), schema, effort: "high", user: base });
   stripBackdropPrefix(res.data);
   let usage = res.usage;
   let problems = checkDirection(res.data, catalog, ledger, s, channel);
   for (let round = 0; round < 2 && problems.length; round++) {
-    res = await ask({
+    res = await askOrder({ workspace, dir, channel }, {
       ...callOf("direction"),
       system: system(channel),
       schema,
@@ -1958,7 +1986,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
     let todo = batch;
     let problems = [];
     for (let round = 0; round < 2 && todo.length; round++) {
-      const res = await ask({
+      const res = await askOrder({ workspace, dir, channel }, {
         ...callOf("art"),
         system: system(channel),
         schema: artSchema,
@@ -2155,11 +2183,11 @@ Each part has a reason: one sentence on how it serves the brief.`;
     if (x.sfx.decay < 0.6 || x.sfx.decay > 1.6) problems.push("sfx decay is outside 0.6–1.6");
     return problems;
   };
-  let res = await ask({ ...callOf("sound"), system: system(channel), schema, effort: "medium", user: base });
+  let res = await askOrder({ workspace, dir, channel }, { ...callOf("sound"), system: system(channel), schema, effort: "medium", user: base });
   let usage = res.usage;
   let problems = check(res.data);
   if (problems.length) {
-    res = await ask({ ...callOf("sound"), system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
+    res = await askOrder({ workspace, dir, channel }, { ...callOf("sound"), system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
     usage = addUsage(usage, res.usage);
     problems = check(res.data);
   }
@@ -2187,7 +2215,7 @@ ${lawsFor(workspace, channel, phase)}`;
 export async function reviewArt({ workspace, dir, channel, sheet }) {
   const brief = orderedArt(dir);
   const usage = artUsage(dir);
-  const res = await ask({
+  const res = await askOrder({ workspace, dir, channel }, {
     ...callOf("review-art"),
     system: system(channel),
     schema: reviewSchema("review-art"),
@@ -2294,11 +2322,11 @@ Return one entry per scene id.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`;
   const request = (text) => ({ ...callOf("review-video"), system: system(channel), schema: reviewSchema("review-video"), effort: "high", images: [...sheets, ...motions.flatMap((m) => m.images)], user: text });
-  let res = await ask(request(user));
+  let res = await askOrder({ workspace, dir, channel }, request(user));
   // A blocker with fix "none" is a fault of the answer (classifyReview): ask once more, handing the answer back.
   const invalid = classifyReview(res.data.scenes).invalid;
   if (invalid.length) {
-    const again = await ask(request(`${user}\n\nYour previous answer:\n${JSON.stringify(res.data, null, 2)}\n\nThese entries are blockers with fix "none", which contradicts itself: a blocker needs a fix of "storyboard", "art" or "code"; "none" is only for a scene where nothing needs doing. Correct them and return the full answer:\n- ${invalid.map((x) => `${x.id}: ${x.note}`).join("\n- ")}`));
+    const again = await askOrder({ workspace, dir, channel }, request(`${user}\n\nYour previous answer:\n${JSON.stringify(res.data, null, 2)}\n\nThese entries are blockers with fix "none", which contradicts itself: a blocker needs a fix of "storyboard", "art" or "code"; "none" is only for a scene where nothing needs doing. Correct them and return the full answer:\n- ${invalid.map((x) => `${x.id}: ${x.note}`).join("\n- ")}`));
     again.usage = addUsage(res.usage, again.usage);
     res = again;
   }
