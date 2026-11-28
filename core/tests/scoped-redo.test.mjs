@@ -79,6 +79,24 @@ test("the art brief keeps what the kept scenes use, takes the model's new descri
   assert.equal(out.art.find((a) => a.name === "bowl").description, "old bowl");
 });
 
+test("a picture a kept scene also uses keeps its old description; the model's new words reach only a picture of the redone scenes", () => {
+  // The model re-describes the bowl (kept scene s1 uses it) and the ladle (only the redone s2 uses it).
+  const model = { scenes: [scene("s2", ["b2"], { art: "bowl", extra: { art: "ladle" } })] };
+  const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [{ name: "bowl", description: "a different bowl" }, { name: "ladle", description: "a ladle" }], notes: ["s2: wrong picture"], script });
+  assert.equal(out.art.find((a) => a.name === "bowl").description, "old bowl", "s1 was not returned, so its bowl is not redrawn");
+  assert.equal(out.art.find((a) => a.name === "ladle").description, "a ladle");
+  // And a picture only the returned scene used may be redescribed.
+  const spoon = scopeToReturned({ previous, previousArt, sb: { scenes: [scene("s2", ["b2"], { art: "spoon" })] }, newArt: [{ name: "spoon", description: "a longer spoon" }], notes: ["s2: too short"], script });
+  assert.equal(spoon.art.find((a) => a.name === "spoon").description, "a longer spoon");
+});
+
+test("a scene with no beats is not taken for one the director returned", () => {
+  const empty = scene("ghost", [], { art: "bowl" });
+  const model = { scenes: [empty, scene("s2", ["b2"], { art: "spoon" })] };
+  const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [], notes: ["s2: x"], script });
+  assert.equal(out.sb.scenes.some((s) => s.id === "ghost"), false);
+});
+
 test("notes that name no scene of the storyboard scope nothing: the model's storyboard stands", () => {
   const model = { scenes: previous.scenes.map((sc) => ({ ...sc, props: { rewritten: sc.id } })) };
   const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [{ name: "x", description: "x" }], notes: ["no-such-scene: note"], script });

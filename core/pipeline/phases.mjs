@@ -1353,7 +1353,8 @@ export const returnedScenes = (notes, ids) => {
  * those scenes are redone: every other scene stays exactly as it was, byte for byte (a hand-made scene such as a
  * tableau included), whatever the model wrote for them. The model's own scenes are taken only where they stand in for a
  * returned scene: the scene of that id, or a scene made from beats the returned scenes covered (a returned scene may be
- * split). The pictures of the art brief are those the kept and the new scenes still use, a new description winning.
+ * split). The pictures of the art brief are those the kept and the new scenes still use; a picture a kept scene uses keeps
+ * its old entry, and only a picture the redone scenes alone use takes the model's description.
  * @param {{ scenes: object[] }} o.previous  the storyboard that was reviewed
  * @param {object[]} o.previousArt  its art brief
  * @param {{ scenes: object[] }} o.sb  the storyboard the model wrote, as 6-storyboard.json holds it
@@ -1366,7 +1367,7 @@ export const scopeToReturned = ({ previous, previousArt = [], sb, newArt, notes,
   const returned = returnedScenes(notes, previous.scenes.map((sc) => sc.id));
   if (!returned.length) return { sb, art: newArt, returned };
   const coveredBeats = new Set(previous.scenes.filter((sc) => returned.includes(sc.id)).flatMap((sc) => sc.beats));
-  const redone = sb.scenes.filter((sc) => returned.includes(sc.id) || sc.beats.every((b) => coveredBeats.has(b)));
+  const redone = sb.scenes.filter((sc) => returned.includes(sc.id) || (sc.beats.length > 0 && sc.beats.every((b) => coveredBeats.has(b))));
   const kept = previous.scenes.filter((sc) => !returned.includes(sc.id));
   const place = new Map(script.chapters.flatMap((c) => c.beats).map((b, i) => [b.id, i]));
   const at = (sc) => Math.min(...sc.beats.map((b) => place.get(b) ?? Infinity));
@@ -1376,8 +1377,15 @@ export const scopeToReturned = ({ previous, previousArt = [], sb, newArt, notes,
     for (const m of JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g) ?? []) pictures.add(m.split('"')[3]);
     for (const c of containersOf(sc)) for (const part of containerParts(c.art)) pictures.add(part);
   }
+  // A picture a kept scene uses keeps its old entry: the model's new words for it would redraw it under a scene that
+  // was not returned. Only a picture that the redone scenes alone use takes the model's description.
+  const usedByKept = new Set();
+  for (const sc of kept) {
+    for (const m of JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g) ?? []) usedByKept.add(m.split('"')[3]);
+    for (const c of containersOf(sc)) for (const part of containerParts(c.art)) usedByKept.add(part);
+  }
   const byName = new Map(previousArt.map((a) => [a.name, a]));
-  for (const a of newArt) byName.set(a.name, a);
+  for (const a of newArt) if (!(usedByKept.has(a.name) && byName.has(a.name))) byName.set(a.name, a);
   const art = [...byName.values()].filter((a) => pictures.has(a.name));
   return { sb: { ...sb, scenes }, art, returned };
 };
