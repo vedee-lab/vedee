@@ -90,6 +90,24 @@ describe("label-size-even", () => {
     assert.deepEqual(found([label("Cà phê", 60)]), []);
     assert.deepEqual(found([label("Cà phê", 60), { ...label("Một tiêu đề", 30), role: "title" }]), []);
   });
+  test("only siblings are compared: tags with tags, notes with notes, and never a fixed chip such as \"VS\"", () => {
+    const tag = (side, t, h) => label(t, h, { path: `${side}.tag` });
+    const note = (side, t, h) => label(t, h, { path: `${side}.note` });
+    // A versus scene: tags 55, notes 42, and the "VS" chip (no path) at 83 — as core's own scene draws it. Passes.
+    assert.deepEqual(found([tag("left", "tấm", 55), tag("right", "cơm", 55), note("left", "rẻ", 42), note("right", "đắt", 42), label("VS", 83)]), []);
+    // Tags and notes may differ in size from each other by design.
+    assert.deepEqual(found([tag("left", "tấm", 40), tag("right", "cơm", 40), note("left", "rẻ", 60), note("right", "đắt", 60)]), []);
+    // Two sibling tags apart by more than the spread (one shrunk to fit): fails, even beside the "VS" chip.
+    const p = found([tag("left", "tấm", 55), tag("right", "một cái tên rất dài", 40), label("VS", 83)]);
+    assert.equal(p.length, 1);
+    assert.match(p[0], /label "một cái tên rất dài" is set 27% smaller than label "tấm"/);
+    // A journey's two end labels (from.label, to.label) are siblings too: one shrunk beside the other fails.
+    const end = (side, t, h) => label(t, h, { path: `${side}.label` });
+    assert.deepEqual(found([end("from", "Hà Nội", 46), end("to", "Huế", 46)]), []);
+    assert.equal(found([end("from", "Hà Nội", 46), end("to", "Thành phố Hồ Chí Minh", 30)]).length, 1);
+    // Two sibling notes likewise.
+    assert.equal(found([note("left", "a", 60), note("right", "b", 40)]).length, 1);
+  });
   test("it holds new projects only", () => {
     assert.ok(CHECK_SINCE["label-size-even"]);
   });
