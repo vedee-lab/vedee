@@ -21,6 +21,10 @@ import { loadCatalog } from "./catalog.mjs";
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
 /** core/roles.json: who makes and who accepts each call, its answer schema and its criteria key (docs/contracts-plan.md §3.7). */
 export const ROLES = JSON.parse(fs.readFileSync(corePath("roles.json"), "utf8"));
+/** core/kinds.json (docs/contracts-plan.md 3.8): the kinds of illustration, their names and canvases, and the fixed texts of the backdrop and the tile. */
+const KINDS = JSON.parse(fs.readFileSync(corePath("kinds.json"), "utf8")).kinds;
+/** The fixed description of a kind with the video's own words and colours filled into its {placeholders}. */
+const fillKind = (kind, values) => KINDS[kind].description.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 /** What a call is asked with, from core/roles.json: the agent, its role (maker or reviewer), the phase and the item. */
 const callOf = (call) => {
   const c = ROLES.calls[call];
@@ -1271,7 +1275,7 @@ export const checkArtBrief = (items) => [
 ];
 
 // What an illustrator is told about art that a morph scene changes into another shape.
-const MORPH_SILHOUETTE = "morph silhouette: exactly ONE <path> element and nothing else (no circle, rect, g or second path), one solid fill colour from the palette, a bold recognisable outline; it changes shape into the other silhouette of its scene";
+const MORPH_SILHOUETTE = KINDS["morph-silhouette"].usedIn;
 
 /** Check "morph-silhouette": art a morph scene changes shape must be a single <path>, nothing else. */
 export const checkSilhouette = (name, svg) => {
@@ -1704,13 +1708,13 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
 
 // ------------------------------------------------------------------ illustrator (art)
 
-const BACKGROUND_TILE = "background-tile";
-export const BACKDROP_PREFIX = "backdrop-";
+const BACKGROUND_TILE = KINDS["background-tile"].name;
+export const BACKDROP_PREFIX = KINDS.backdrop.namePrefix;
 /** The art phase names a backdrop BACKDROP_PREFIX + its name, so a name the director wrote with the prefix loses it (check "backdrop-name"). */
 const stripBackdropPrefix = (direction) => {
   for (const b of direction?.backdrops ?? []) if (typeof b.name === "string" && b.name.startsWith(BACKDROP_PREFIX)) b.name = b.name.slice(BACKDROP_PREFIX.length);
 };
-export const BACKDROP_VIEWBOX = "0 0 1080 1920";
+export const BACKDROP_VIEWBOX = KINDS.backdrop.canvas.viewBox;
 const ART_BATCH = 4;
 
 /**
@@ -1892,9 +1896,9 @@ export const orderedArt = (dir) => {
       wanted.push({
         name: `${BACKDROP_PREFIX}${b.name}`,
         viewBox: BACKDROP_VIEWBOX,
-        description: `BACKDROP, not an object: scenery filling a tall frame, viewBox "0 0 1080 1920" (not the usual 400×400). ${b.description} It sits behind the main illustrations and behind text. Draw silhouettes and large quiet shapes in colours close to the background ${d.palette.paper} (use ${d.palette.paperDark} and tones between them and ${d.palette.tan}), with at most a few small accents of ${d.palette.red} or ${d.palette.ink} as points of light. Put the interest in the top third (y 0–640) and along the bottom edge (y 1700–1920); the band from y 1040 to 1720 is hidden behind captions, so leave it empty. No frame, no border, no background rectangle.`,
+        description: fillKind("backdrop", { description: b.description, ...d.palette }),
       });
-  if (d) wanted.push({ name: BACKGROUND_TILE, description: `BACKGROUND PATTERN TILE, not an object. ${d.background.texture} It must tile seamlessly in both directions (what leaves one edge enters the opposite edge), fill the whole 400×400 box, and stay faint: draw it only with ${d.palette.paperDark} at low contrast, thin strokes, no fills darker than that.` });
+  if (d) wanted.push({ name: BACKGROUND_TILE, description: fillKind("background-tile", { texture: d.background.texture, ...d.palette }) });
   return wanted;
 };
 
