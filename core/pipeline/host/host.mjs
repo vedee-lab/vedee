@@ -79,7 +79,9 @@ export function hostAsk({ call, system, user, schema, search = 0, effort = "medi
   if (answer && answer.fingerprint === fingerprint && (!schema || (answer.data !== null && answer.data !== undefined))) {
     return { text: answer.text ?? "", data: schema ? answer.data : null, urls: answer.urls ?? null, usage: { input: 0, output: 0, searches: 0 } };
   }
-  const ticket = { id, call, fingerprint, system, user, schema: schema ?? null, search, effort, images };
+  // `expects` tells the host the shape of the reply; it is not part of the fingerprint.
+  const expects = schema ? "JSON that matches `schema`: { data }" : search ? "{ text, urls }: the notes, and the URLs of the pages actually opened (never leave `urls` out)" : "{ text }";
+  const ticket = { id, call, fingerprint, system, user, schema: schema ?? null, search, effort, images, expects };
   if (readJson(ticketFile(work, id))?.fingerprint !== fingerprint) writeJson(ticketFile(work, id), ticket);
   throw new HostWaiting(ticket);
 }
@@ -133,6 +135,7 @@ export function writeAnswer(work, id, { text = "", data = null, urls = null, pro
   const ticket = readJson(ticketFile(work, checkId(id)));
   if (!ticket) throw new AnswerRejected(`no ticket ${id}`);
   if (!ticket.schema && !String(text).trim()) throw new AnswerRejected(`${id}: the answer is empty`);
+  if (ticket.search && !Array.isArray(urls)) throw new AnswerRejected(`${id}: this ticket asked for web search, so the answer must be { text, urls } with the URLs of the pages opened (an empty list if none)`);
   if (ticket.schema) {
     if (data === null || typeof data !== "object") throw new AnswerRejected(`${id}: the ticket needs JSON that matches its schema`);
     const validate = ajv.compile(ticket.schema);
