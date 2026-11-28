@@ -1,0 +1,38 @@
+{
+  "$id": "review-file",
+  "title": "review.json: what the director saw of the finished video, every viewing, and what is still open (written by the review step, read by `vedee show`, the video gate and the issues list)",
+  "type": "object",
+  "required": ["rounds", "open"],
+  "$defs": {
+    "scene": {
+      "description": "One scene entry, as the review-video answer gives it.",
+      "type": "object",
+      "required": ["id", "ok"],
+      "properties": {
+        "id": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "severity": { "enum": ["blocker", "minor", "none"] },
+        "fix": { "enum": ["storyboard", "art", "code", "none"] },
+        "note": { "type": "string" },
+        "codeKind": { "type": "string" }
+      }
+    }
+  },
+  "properties": {
+    "rounds": {
+      "description": "One entry per viewing, oldest first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scenes"],
+        "properties": {
+          "summary": { "type": "string" },
+          "scenes": { "type": "array", "items": { "$ref": "#/$defs/scene" } },
+          "cover": { "type": "string" }
+        }
+      }
+    },
+    "open": { "description": "The last viewing's scenes that are not ok and not severity none.", "type": "array", "items": { "$ref": "#/$defs/scene" } },
+    "cover": { "description": "The scene id chosen for the video's cover.", "type": "string" }
+  }
+}
