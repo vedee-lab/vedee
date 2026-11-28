@@ -2,8 +2,9 @@
 # "cần chủ kênh" and fails, so no session merges it on its own (CLAUDE.md: never merge on red), when the diff:
 # - touches a law file: core/laws.json, or any channels/<id>/laws.json (the template channel's too);
 # - touches core/channel-defaults.json (a default changes every channel that did not set it);
-# - changes CHECK_SINCE or STRUCTURAL_CHECKS in core/pipeline/phases.mjs (when a check starts to block, and which
-#   checks the renderer holds by construction);
+# - changes STRUCTURAL_CHECKS in core/pipeline/phases.mjs (the checks the renderer holds by construction), or
+#   changes or removes an entry of CHECK_SINCE there (when a check starts to block). Only adding new entries to
+#   CHECK_SINCE is free: a new check holds new projects from its day, as the owner decided (O7; a-A, 28/11/2026);
 # - touches .github/workflows/, eslint.config.mjs or core/workspace/restrictions.mjs (what CI and lint enforce);
 # - touches core/tests/guard.test.mjs (the pinned base laws and checks);
 # - lowers the number of tests or assertions in core/tests/*.test.mjs, or adds a skipped or todo test.
@@ -66,8 +67,17 @@ jobs:
             return lines.slice(start, end < 0 ? undefined : end + 1).join("\n");
           };
           const phases = "core/pipeline/phases.mjs";
-          for (const name of ["CHECK_SINCE", "STRUCTURAL_CHECKS"])
-            if (block(show(base, phases), name) !== block(show("HEAD", phases), name)) reasons.push(`${name} trong ${phases}`);
+          const [was, now] = [show(base, phases), show("HEAD", phases)];
+          if (block(was, "STRUCTURAL_CHECKS") !== block(now, "STRUCTURAL_CHECKS")) reasons.push(`STRUCTURAL_CHECKS trong ${phases}`);
+          // CHECK_SINCE may gain entries; every entry it had stays with its day, and nothing else in it changes.
+          const entry = /"?([a-z0-9-]+)"?\s*:\s*"(\d{4}-\d{2}-\d{2})"/g;
+          const since = (text) => {
+            const b = block(text, "CHECK_SINCE");
+            return { entries: new Map([...b.matchAll(entry)].map((m) => [m[1], m[2]])), rest: b.replace(entry, "").replace(/[\s,]/g, "") };
+          };
+          const [sa, sb] = [since(was), since(now)];
+          const changed = [...sa.entries].filter(([k, d]) => sb.entries.get(k) !== d).map(([k]) => k);
+          if (changed.length || sa.rest !== sb.rest) reasons.push(`CHECK_SINCE trong ${phases}: ${changed.length ? `sửa hay xoá ${changed.join(", ")}` : "đổi ngoài việc thêm key"}`);
 
           // Tests and assertions in core/tests/*.test.mjs, before and after.
           const count = (rev) => {
@@ -85,7 +95,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `owner=${reasons.length ? "true" : "false"}\n`);
           const summary = reasons.length
             ? `## Cần chủ kênh gộp\n\nPR này chạm:\n\n${reasons.map((r) => `- ${r}`).join("\n")}\n`
-            : "## Không cần chủ kênh\n\nDiff không chạm luật, mặc định kênh, `CHECK_SINCE`, `STRUCTURAL_CHECKS`, CI, eslint, và không bớt test.\n";
+            : "## Không cần chủ kênh\n\nDiff không chạm luật, mặc định kênh, `STRUCTURAL_CHECKS`, không sửa hay xoá key của `CHECK_SINCE`, CI, eslint, và không bớt test.\n";
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
           for (const r of reasons) console.log(`::warning::Cần chủ kênh: ${r}`);
           EOF
