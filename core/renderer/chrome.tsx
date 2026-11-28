@@ -2,8 +2,9 @@ import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLines, fitOneLine } from "./fit";
 import { Marked, type Mark } from "./marks";
+import { captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
-import { ease, pop, useScene, type SWord } from "./timing";
+import { ease, pop, useScene } from "./timing";
 
 /** Small label chip. Positioned by its centre. `p` is the pop-in progress. */
 export const Chip: React.FC<{
@@ -137,42 +138,11 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
-/** Group words into short on-screen phrases: break at punctuation, keep ≤ 6 words. */
-const chunkWords = (words: SWord[]) => {
-  const clauses: SWord[][] = [];
-  let cur: SWord[] = [];
-  for (const w of words) {
-    cur.push(w);
-    if (/[,.?!:;]$/.test(w.w)) {
-      clauses.push(cur);
-      cur = [];
-    }
-  }
-  if (cur.length) clauses.push(cur);
-  // Merge very short clauses ("mẻ,") into a neighbour, unless a sentence ended.
-  const merged: SWord[][] = [];
-  for (const c of clauses) {
-    const prev = merged[merged.length - 1];
-    if (prev && prev.length + c.length <= 6 && !/[.?!]$/.test(prev[prev.length - 1].w) && (c.length <= 2 || prev.length <= 2)) {
-      prev.push(...c);
-    } else {
-      merged.push([...c]);
-    }
-  }
-  const chunks: SWord[][] = [];
-  for (const c of merged) {
-    const parts = Math.ceil(c.length / 6);
-    const size = Math.ceil(c.length / parts);
-    for (let i = 0; i < c.length; i += size) chunks.push(c.slice(i, i + size));
-  }
-  return chunks;
-};
-
 /** Karaoke caption: the phrase being spoken, with the current word highlighted. */
 export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off" }> = ({ mode = "karaoke" }) => {
   const frame = useCurrentFrame();
   const { slot } = useScene();
-  const chunks = useMemo(() => chunkWords(slot.words), [slot.words]);
+  const chunks = useMemo(() => captionPhrases(slot.words), [slot.words]);
   let idx = -1;
   for (let i = 0; i < chunks.length; i++) {
     if (frame >= chunks[i][0].start - 2) idx = i;

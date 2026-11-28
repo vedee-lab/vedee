@@ -1,35 +1,8 @@
 import { serializeSrt } from "@remotion/captions";
+import { captionPhrases } from "../renderer/phrases.mjs";
 
-/**
- * Group a take's words into on-screen phrases: break at punctuation, keep ≤ 6 words, merge very short clauses.
- * The same rule as chunkWords() in core/renderer/chrome.tsx, so the .srt shows the phrases the video shows;
- * change both together.
- */
-export const captionPhrases = (words) => {
-  const clauses = [];
-  let cur = [];
-  for (const w of words) {
-    cur.push(w);
-    if (/[,.?!:;]$/.test(w.w)) {
-      clauses.push(cur);
-      cur = [];
-    }
-  }
-  if (cur.length) clauses.push(cur);
-  const merged = [];
-  for (const c of clauses) {
-    const prev = merged[merged.length - 1];
-    if (prev && prev.length + c.length <= 6 && !/[.?!]$/.test(prev[prev.length - 1].w) && (c.length <= 2 || prev.length <= 2)) prev.push(...c);
-    else merged.push([...c]);
-  }
-  const chunks = [];
-  for (const c of merged) {
-    const parts = Math.ceil(c.length / 6);
-    const size = Math.ceil(c.length / parts);
-    for (let i = 0; i < c.length; i += size) chunks.push(c.slice(i, i + size));
-  }
-  return chunks;
-};
+// The phrases are cut by the renderer's own rule (core/renderer/phrases.mjs), so the .srt shows what the video shows.
+export { captionPhrases };
 
 /**
  * The video's captions as SubRip text, for platforms that take a caption file next to the video. Timing follows
