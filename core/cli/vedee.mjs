@@ -21,7 +21,7 @@ import { codeIssuesOf, coreTasks, projectIssues } from "../pipeline/issues.mjs";
 import { visualMetrics } from "../pipeline/metrics.mjs";
 import { channelGlyphs } from "../pipeline/glyphs.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
-import { integratedLoudness, limiterArgs, mixLevels, needsLimiter, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
+import { integratedLoudness, limiterArgs, limitToCeiling, mixLevels, needsLimiter, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
@@ -1257,15 +1257,24 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     let levels = mixLevels(out);
     if (needsLimiter(levels.peak)) {
       const limited = `${out}.limited.mp4`;
-      const r = spawnSync("ffmpeg", limiterArgs(out, limited), { encoding: "utf8" });
-      if (r.status !== 0) {
+      const result = limitToCeiling({
+        input: out,
+        output: limited,
+        limit: (input, output, limitDb) => {
+          const r = spawnSync("ffmpeg", limiterArgs(input, output, limitDb), { encoding: "utf8" });
+          return r.status === 0 ? null : (r.stderr ?? "").trim().split("\n").pop() || `ffmpeg exited with ${r.status}`;
+        },
+        measure: (file) => mixLevels(file).peak,
+      });
+      if (result.problem) {
+        fs.rmSync(limited, { force: true });
         setPhase(dir, "render", "failed", "the sound limiter failed");
-        fail(`the sound peaks at ${levels.peak} dBFS and the limiter failed: ${(r.stderr ?? "").trim().split("\n").pop()}`);
+        fail(`the sound peaks at ${levels.peak} dBFS and ${result.problem}`);
       }
       fs.renameSync(limited, out);
       const before = levels.peak;
       levels = mixLevels(out);
-      console.log(`sound: peak ${before} dBFS was over ${PEAK_CEILING_DB} dBFS; limited to ${levels.peak} dBFS`);
+      console.log(`sound: peak ${before} dBFS was over ${PEAK_CEILING_DB} dBFS; limited to ${levels.peak} dBFS${result.tries > 1 ? ` (limiter at ${result.limitDb.toFixed(1)} dBFS, try ${result.tries})` : ""}`);
     }
     setPhase(dir, "render", "done");
     record(id, "render");
