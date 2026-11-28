@@ -351,9 +351,9 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | Đ3 | `CLAUDE.md` mục Shipping kể đủ các làn, có X; roadmap có các gói của kế hoạch | N | ĐP | W0 | #75 gộp | S | — | Xong (28/11) Shipping và roadmap khớp mục 5 |
 | Đ4 | Xoá nhánh đã nằm hết trong `main`; hỏi người mở các nhánh cũ còn lại | ĐP | ĐP | W0 | — | S | — | Chỉ còn nhánh có việc đang làm |
 | S1 | Gỡ Muse khỏi vedee-studio: mục `muse` trong `vedee.tools.json`, quy trình Muse trong `CLAUDE.md` (ADR 0008) | S | ĐP | W0 | — | S | — | Xong (vedee-studio#49, 28/11): studio không còn khai báo Muse; `antigravity` là công cụ ảnh đầu tiên |
-| L1 | Luật nền L-016 "hình không chứa chữ", `check: null`; tag ngay; `vedee check` 5 dự án | P | Thợ | W0 | — | S | có; chủ kênh gộp | Luật trên `main`, tag, check sạch |
-| X1 | `core/tests/contracts.test.mjs` | X | Thợ | W0 | — | S | — | Một file; Check xanh; có lần đỏ cố ý |
-| X3 | `core/tests/fingerprints.test.mjs` | X | Thợ | W0 | X1 | S | — | Đổi một ký tự mẫu BACKDROP thì đỏ |
+| L1 | Luật nền L-016 "hình không chứa chữ", `check: null`; tag ở mốc Q; `vedee check` 5 dự án | P | Thợ | W0 | — | S | có; chủ kênh gộp | Xong (#81, chủ kênh gộp 28/11) Luật trên `main`; check sạch |
+| X1 | `core/tests/contracts.test.mjs` | X | Thợ | W0 | — | S | — | Xong (#82, 28/11) Một file; Check xanh; có lần đỏ cố ý |
+| X3 | `core/tests/fingerprints.test.mjs` | X | Thợ | W0 | X1 | S | — | Xong (#84, 28/11) Đổi một ký tự mẫu BACKDROP thì đỏ |
 | K1 | `version: 1` vào `next --json`, ticket, câu trả lời của chủ nhà; bên đọc nhận bản không có `version` | K | Thợ | W1 | `host-cli` gộp | S | — | Ticket id e2e không đổi |
 | P2 | B5p: hợp đồng vật chứa `-back`/`-front`, check `container-pair` | P | Thợ | W1 | `director-pack` gộp | S | có | Bản nháp `tableau` của cơm tấm qua `vedee check`; gộp trước 12/12 |
 | X2 | `docs/contracts.md`: kiểm kê hợp đồng trên `main` | X | Thợ | W1 | K1, X1 | M | — | 15 call; mọi trích dẫn đúng tại SHA |
@@ -444,10 +444,13 @@ Một PR qua 2 vòng review vẫn còn lỗi thì điều phối giao một phi�
 
 | Tag | Nội dung | Studio làm gì |
 |---|---|---|
-| Luật L1 | luật nền mới, tag ngay theo `CLAUDE.md` | `vedee check` mọi dự án |
-| Mốc Q (làn R chủ trì) | dời `picture` một lần; P2 nếu kịp | `vedee lock` 4 video, `vedee check` mọi dự án |
+| Mốc Q (làn R chủ trì) | dời `picture` một lần; luật L-016 (L1); P2 nếu kịp | `vedee lock` 4 video, `vedee check` mọi dự án |
 | Mốc P1 hoặc H1 kế tiếp | P3, K3, M3 | `vedee check` |
 | Tag hợp đồng (T1) | các việc ở W3; chỉ thêm trường | `vedee check` |
+
+L-016 không gắn tag riêng: `CLAUDE.md` chỉ đòi tag ngay cho luật sau một sự cố nghiêm trọng, còn L-016 là luật phòng
+ngừa. Một tag riêng lúc này sẽ dời `picture` thêm một lần (core đã đổi hình từ v0.2.27), nên studio phải lock 4 video
+hai lần, trái mục tiêu 19/12. `vedee check` với L-016 đã chạy trên 5 dự án studio (#81): không có lỗi chặn mới.
 
 Không tag cho X1–X6 hay cho tài liệu. Tag tạo qua Release workflow trên một commit của `main` có Check xanh.
 
