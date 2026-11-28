@@ -1330,6 +1330,40 @@ export const rasterArt = (dir) =>
       .map((f) => [f.slice(0, -path.extname(f).length), f]),
   );
 
+/**
+ * When the director returns some scenes of a finished storyboard ("<scene id>: note", from the review of the video), only
+ * those scenes are redone: every other scene stays exactly as it was, byte for byte (a hand-made scene such as a
+ * tableau included), whatever the model wrote for them. The model's own scenes are taken only where they stand in for a
+ * returned scene: the scene of that id, or a scene made from beats the returned scenes covered (a returned scene may be
+ * split). The pictures of the art brief are those the kept and the new scenes still use, a new description winning.
+ * @param {{ scenes: object[] }} o.previous  the storyboard that was reviewed
+ * @param {object[]} o.previousArt  its art brief
+ * @param {{ scenes: object[] }} o.sb  the storyboard the model wrote, as 6-storyboard.json holds it
+ * @param {object[]} o.newArt  the art brief the model wrote
+ * @param {string[]} o.notes  the director's notes, each starting with the id of the scene it returns
+ * @param {object} o.script  4-script.json, for the order of the beats
+ * @returns {{ sb: { scenes: object[] }, art: object[], returned: string[] }}
+ */
+export const scopeToReturned = ({ previous, previousArt = [], sb, newArt, notes, script }) => {
+  const returned = notes.map((n) => n.split(":")[0].trim()).filter((id) => previous.scenes.some((sc) => sc.id === id));
+  if (!returned.length) return { sb, art: newArt, returned };
+  const coveredBeats = new Set(previous.scenes.filter((sc) => returned.includes(sc.id)).flatMap((sc) => sc.beats));
+  const redone = sb.scenes.filter((sc) => returned.includes(sc.id) || sc.beats.every((b) => coveredBeats.has(b)));
+  const kept = previous.scenes.filter((sc) => !returned.includes(sc.id));
+  const place = new Map(script.chapters.flatMap((c) => c.beats).map((b, i) => [b.id, i]));
+  const at = (sc) => Math.min(...sc.beats.map((b) => place.get(b) ?? Infinity));
+  const scenes = [...kept, ...redone].sort((a, b) => at(a) - at(b));
+  const pictures = new Set();
+  for (const sc of scenes) {
+    for (const m of JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g) ?? []) pictures.add(m.split('"')[3]);
+    for (const c of containersOf(sc)) for (const part of containerParts(c.art)) pictures.add(part);
+  }
+  const byName = new Map(previousArt.map((a) => [a.name, a]));
+  for (const a of newArt) byName.set(a.name, a);
+  const art = [...byName.values()].filter((a) => pictures.has(a.name));
+  return { sb: { ...sb, scenes }, art, returned };
+};
+
 export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
   const catalog = loadCatalog(workspace, channel.id, path.basename(dir));
@@ -1424,6 +1458,7 @@ How to build it:
   the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
   or be in newArt.`;
 
+  const previousArt = () => (fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : []);
   const usedNames = (draft) => new Set([...Object.keys(existingArt), ...draft.newArt.map((a) => a.name)]);
   const convert = (draft) => {
     const errors = [];
@@ -1452,13 +1487,15 @@ How to build it:
     for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be English kebab-case ASCII`);
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
-    const artParts = new Map(draft.newArt.map((a) => [a.name, a.parts ?? null]));
-    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
+    // A redo after the director's review changes only the scenes that were returned; the rest stay as they were.
+    const scoped = previous ? scopeToReturned({ previous, previousArt: previousArt(), sb, newArt: draft.newArt, notes, script: s }) : { sb, art: draft.newArt };
+    const artParts = new Map(scoped.art.map((a) => [a.name, a.parts ?? null]));
+    return { sb: scoped.sb, art: scoped.art, problems: [...errors, ...checkStoryboard(scoped.sb, s, catalog, validateProps, { knownArt: new Set([...usedNames(draft), ...scoped.art.map((a) => a.name)]), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
   let res = await askOrder({ workspace, dir, channel }, { ...callOf("storyboard"), system: system(channel), schema: draftSchema, effort: "high", user: base });
   let usage = res.usage;
-  let { sb, problems } = convert(res.data);
+  let { sb, art, problems } = convert(res.data);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await askOrder({ workspace, dir, channel }, {
       ...callOf("storyboard"),
@@ -1468,12 +1505,12 @@ How to build it:
       user: `${base}\n\nYour previous draft:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Fix them and return the full corrected storyboard:\n- ${problems.join("\n- ")}`,
     });
     usage = addUsage(usage, res.usage);
-    ({ sb, problems } = convert(res.data));
+    ({ sb, art, problems } = convert(res.data));
   }
   write(path.join(dir, "6-storyboard.json"), sb);
-  write(path.join(dir, "6-art-brief.json"), { art: res.data.newArt.map(withParts) });
+  write(path.join(dir, "6-art-brief.json"), { art: art.map(withParts) });
   const scenes = sb.scenes;
-  const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${res.data.newArt.length} new illustrations`;
+  const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${art.length} new illustrations`;
   return { problems, usage, summary };
 }
 

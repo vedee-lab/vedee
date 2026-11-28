@@ -1,0 +1,94 @@
+/* global process */
+// P-SCOPED-REDO: when the director returns some scenes of the storyboard, only those are redone; every other scene,
+// a hand-made tableau included, stays exactly as it was (found on P1 cơm tấm: c01-s1, c03-s2, c06-s1 and c02-s1 were
+// rewritten without being returned).
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { resolveChannel } from "../pipeline/channel.mjs";
+import { HostWaiting, hostScope, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
+import { scopeToReturned, storyboard } from "../pipeline/phases.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const FIX = path.join(ROOT, "core/pipeline/test-fixtures");
+const fixture = (n) => JSON.parse(fs.readFileSync(path.join(FIX, `${n}.json`), "utf8"));
+const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(ROOT, "core/workspace/template/channels/example/channel.json"), "utf8")));
+
+const script = { chapters: [{ id: "c1", beats: [{ id: "b1" }, { id: "b2" }, { id: "b3" }, { id: "b4" }] }] };
+const scene = (id, beats, props = {}, extra = {}) => ({ id, type: "spot", beats, props, ...extra });
+const tableau = scene("s3", ["b3"], { cast: [{ name: "jar", art: "jar", container: true }], steps: [] }, { type: "tableau", motion: "none" });
+const previous = { scenes: [scene("s1", ["b1"], { art: "bowl" }), scene("s2", ["b2"], { art: "spoon" }), tableau, scene("s4", ["b4"], { art: "cup" })] };
+const previousArt = ["bowl", "spoon", "jar-back", "jar-front", "cup"].map((name) => ({ name, description: `old ${name}` }));
+const json = (x) => JSON.stringify(x);
+
+test("only the returned scene is taken from the model; every other scene, the tableau included, is byte for byte as it was", () => {
+  // The model rewrites every scene, and the tableau into something else.
+  const model = { scenes: previous.scenes.map((sc) => ({ ...sc, props: { rewritten: sc.id } })) };
+  const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [{ name: "bowl", description: "new bowl" }], notes: ["s2: the spoon is cut off"], script });
+  assert.deepEqual(out.returned, ["s2"]);
+  assert.equal(json(out.sb.scenes.find((s) => s.id === "s1")), json(previous.scenes[0]));
+  assert.equal(json(out.sb.scenes.find((s) => s.id === "s3")), json(tableau), "the hand-made tableau is untouched");
+  assert.equal(json(out.sb.scenes.find((s) => s.id === "s4")), json(previous.scenes[3]));
+  assert.equal(json(out.sb.scenes.find((s) => s.id === "s2")), json(model.scenes[1]), "the returned scene is the model's");
+  assert.deepEqual(out.sb.scenes.map((s) => s.id), ["s1", "s2", "s3", "s4"]);
+});
+
+test("a returned scene split into two stands in the place of the one it replaces", () => {
+  const split = [scene("s2a", ["b2"], { art: "spoon" }), scene("s2b", ["b2"], { art: "spoon" })];
+  const model = { scenes: [previous.scenes[0], ...split, tableau, previous.scenes[3]] };
+  const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [], notes: ["s2: too long, split it"], script });
+  assert.deepEqual(out.sb.scenes.map((s) => s.id), ["s1", "s2a", "s2b", "s3", "s4"]);
+});
+
+test("the art brief keeps what the kept scenes use, takes the model's new description, and drops what nothing uses", () => {
+  const model = { scenes: [scene("s2", ["b2"], { art: "ladle" })] };
+  const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [{ name: "ladle", description: "a ladle" }], notes: ["s2: wrong picture"], script });
+  assert.deepEqual(out.art.map((a) => a.name).sort(), ["bowl", "cup", "jar-back", "jar-front", "ladle"], "spoon was only in the returned scene; the container's two halves stay");
+  assert.equal(out.art.find((a) => a.name === "bowl").description, "old bowl");
+});
+
+test("notes that name no scene of the storyboard scope nothing: the model's storyboard stands", () => {
+  const model = { scenes: previous.scenes.map((sc) => ({ ...sc, props: { rewritten: sc.id } })) };
+  const out = scopeToReturned({ previous, previousArt, sb: model, newArt: [{ name: "x", description: "x" }], notes: ["no-such-scene: note"], script });
+  assert.deepEqual(out.returned, []);
+  assert.equal(out.sb, model);
+});
+
+test("the storyboard phase, redone with one returned scene, leaves the other scenes of the file as they were", async () => {
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-scoped-"));
+  fs.cpSync(path.join(ROOT, "core/workspace/template"), ws, { recursive: true });
+  const dir = path.join(ws, "projects", "p");
+  fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+  for (const [file, name] of [["1-brief.json", "brief"], ["3-research.json", "research"], ["4-script.json", "script"], ["5-direction.json", "direction"]]) fs.copyFileSync(path.join(FIX, `${name}.json`), path.join(dir, file));
+  const draft = fixture("storyboard");
+  const work = path.join(dir, "work");
+  const before = process.env.VEDEE_LLM;
+  process.env.VEDEE_LLM = "host";
+  const run = (notes) => storyboard({ workspace: ws, dir, channel, validateProps: () => [], notes });
+  const answerOnce = async (notes, data) => {
+    await assert.rejects(run(notes), HostWaiting);
+    writeAnswer(work, pendingTickets(work)[0].id, { data, provider: "t", model: "t" });
+    return run(notes);
+  };
+  try {
+    await hostScope(work, async () => {
+      const first = await answerOnce([], draft);
+      assert.deepEqual(first.problems, [], "the fixture storyboard is accepted");
+      const written = fs.readFileSync(path.join(dir, "6-storyboard.json"), "utf8");
+      const target = draft.scenes[0].id;
+      // The model rewrites the returned scene, and also (against the instruction) every other one.
+      const redone = { ...draft, scenes: draft.scenes.map((sc) => ({ ...sc, propsJson: sc.id === target ? sc.propsJson.replace("kiểm tra", "đổi rồi") : sc.propsJson.replace("giả lập", "GIẢ LẬP") })) };
+      await answerOnce([`${target}: change the chip`], redone);
+      const after = JSON.parse(fs.readFileSync(path.join(dir, "6-storyboard.json"), "utf8"));
+      const was = JSON.parse(written);
+      for (const sc of was.scenes.filter((x) => x.id !== target)) assert.equal(json(after.scenes.find((x) => x.id === sc.id)), json(sc), `scene ${sc.id} was not returned and must not change`);
+      assert.notEqual(json(after.scenes.find((x) => x.id === target)), json(was.scenes.find((x) => x.id === target)), "the returned scene was redone");
+    });
+  } finally {
+    if (before === undefined) delete process.env.VEDEE_LLM;
+    else process.env.VEDEE_LLM = before;
+  }
+});
