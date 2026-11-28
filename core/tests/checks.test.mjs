@@ -522,6 +522,30 @@ describe("the director's verdict on a video", () => {
   });
 });
 
+describe("a blocker with fix none is a fault of the answer", () => {
+  const scene = (id, severity, fix) => ({ id, ok: severity === "none", severity, fix, note: severity === "none" ? "" : "x" });
+  test("classifyReview lists it as invalid; a minor with fix none and a blocker with a fix are not", () => {
+    const r = classifyReview([scene("s1", "blocker", "none"), scene("s2", "minor", "none"), scene("s3", "blocker", "code"), scene("s4", "blocker", "art")]);
+    assert.deepEqual(r.invalid.map((x) => x.id), ["s1"]);
+  });
+});
+
+describe("backdrop-name", () => {
+  const backdrop = (name) => ({ name, chapters: ["c1"], description: "Mái nhà xa" });
+  const problems = (name) => checkDirection({ ...fixtureDirection, backdrops: [backdrop(name)] }, catalog, [], script).filter((p) => checkOf(p) === "backdrop-name");
+  test("a name written without the prefix passes", () => {
+    assert.deepEqual(problems("hanoi-old-quarter-night"), []);
+  });
+  test("a name that already carries the prefix fails, saying what to write", () => {
+    assert.match(problems("backdrop-hanoi-old-quarter-night").join(), /starts with "backdrop-".*write "hanoi-old-quarter-night" \[check backdrop-name\]/);
+  });
+  test("it holds new directions only", () => {
+    const p = problems("backdrop-x")[0];
+    assert.equal(splitBySince([p], "2026-11-20").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-28").problems.length, 1);
+  });
+});
+
 describe("the narrator", () => {
   const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
   const voiceProblems = (voice) => checkDirection({ ...fixtureDirection, backdrops: [], voice }, catalog, [], script, channel).filter((p) => p.startsWith("voice"));
