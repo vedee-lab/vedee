@@ -77,8 +77,8 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   GitHub now enforces "green on the merged commit"; the merge turn still decides the order.
 - Never merge yourself (leave it to the owner) a pull request that the `guard` workflow labels "cần chủ kênh":
   one that touches `core/laws.json`, a channel's `laws.json`, `core/channel-defaults.json`, `CHECK_SINCE`,
-  `.github/workflows/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case. Until that workflow
-  exists, only the coordinator merges.
+  `.github/workflows/`, `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case.
+  Until that workflow exists, only the coordinator merges.
 - A pull request that changes `core/renderer/`, a law or `CHECK_SINCE`, or a role's prompt needs an independent
   review before it merges: another session reads only the diff and the work order, not the maker's conclusions,
   and answers "mergeable" or names concrete faults. A maker never accepts its own work. Such a pull request also
