@@ -39,7 +39,7 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| Q | Vòng chất lượng | 1, 2 | — | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn | L | Đang làm: Q1–Q3, Q5–Q7, Q+1–Q+3, phần đầu Q4 và Q8 xong; còn Q4b, phần còn lại của Q8, Q+4 |
+| Q | Vòng chất lượng | 1, 2 | — | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn | L | Đang làm: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); còn Q+4 và bài kiểm tra của Q |
 | P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | — | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
@@ -54,8 +54,6 @@ lượng tương đối (S nhỏ, M vừa, L lớn), chưa phải lịch.
 
 | # | Việc | Xong khi |
 |---|---|---|
-| Q4b | Nền trang trí của chương chạm chữ: quầng giấy sau tiêu đề che nền ở chỗ chữ; bộ đo bố cục đo cả nền làm chốt chặn (O16, phương án A) | 7 chỗ ở bánh mì và hủ tiếu không còn; studio lock thêm một lần ở tag sau |
-| Q8 | Phần đổi hình hoặc tiếng: ảnh raster lỗi khi render thì báo lỗi thay vì ô trống; âm thanh sát méo (đỉnh 0,1 dBFS ở bánh mì) | Từng mục có ca thử; gộp cùng đợt với Q4b |
 | Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành |
 
 Sau đó là bài kiểm tra của Q ([host-mode.md](host-mode.md) mục 5). Tự gộp khi CI xanh; chỉ hỏi chủ kênh khi cần
@@ -96,6 +94,5 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | O8 | Chọn mặc định theo chất lượng; người duyệt là mô hình khác người làm khi có từ hai provider (D11); giữ D14 | H |
 | O13 | Giữ chặt luật rào đón của Q6; chỉ nới khi chặn nhầm một kịch bản thật từ 2 lần | Q |
 | O14 | Thứ tự còn lại của Q và khi nào hỏi chủ kênh (mục Q ở trên) | Q |
-| O16 | Q4b theo phương án A | Q |
 | — | Đề tài P1 do Chiến lược đề xuất từ `plan/calendar.json`; chủ kênh chọn ở cổng góc kể | P1 |
 | — | Bỏ giai đoạn đăng và đo (0b) cùng hai mục tiêu đăng video và giữ chân người xem | — |
