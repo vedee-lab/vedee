@@ -9,8 +9,10 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { commandLine } from "../command.mjs";
 import { LlmError } from "./errors.mjs";
+import { modelFor } from "./registry.mjs";
 
-const API_MODEL = process.env.VEDEE_MODEL || "claude-opus-5-5";
+// The text model comes from the registry, the one place model names live; VEDEE_MODEL overrides it.
+const apiModel = () => process.env.VEDEE_MODEL || modelFor("anthropic", "text");
 let client;
 const hasKey = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
@@ -105,7 +107,7 @@ export function askAnthropicCli({ call, system, user, schema, search = 0, effort
 }
 
 /** Claude API through the Anthropic SDK. */
-export async function askAnthropicApi({ call, system, user, schema, search = 0, effort = "medium", images = [] }, { model = API_MODEL } = {}) {
+export async function askAnthropicApi({ call, system, user, schema, search = 0, effort = "medium", images = [] }, { model = apiModel() } = {}) {
   if (!hasKey()) throw new LlmError("VEDEE_LLM=api needs ANTHROPIC_API_KEY.");
   client ??= new Anthropic();
 

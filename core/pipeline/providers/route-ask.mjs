@@ -4,6 +4,7 @@
 // work/asks.json. Used only when the workspace turns routing on (`wantsRouter`); otherwise ask() keeps its old way.
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { askHost, HostWaiting } from "../host/host.mjs";
 import { askAnthropicApi, askAnthropicCli } from "./anthropic.mjs";
 import { cliText } from "./cli-text.mjs";
@@ -32,18 +33,9 @@ export const ADAPTERS = {
  * Who does what, by call name, when the caller does not say (`role`, `item` in the request). A reviewer's item is
  * the thing it accepts; a maker's item is the thing it makes. D11 compares the two.
  */
-export const CALL_ROLES = {
-  research: { role: "maker", item: "research" },
-  "research.notes": { role: "maker", item: "research" },
-  "verify.notes": { role: "reviewer", item: "research" },
-  verification: { role: "reviewer", item: "research" },
-  script: { role: "maker", item: "script" },
-  "review-script": { role: "reviewer", item: "script" },
-  storyboard: { role: "maker", item: "video" },
-  art: { role: "maker", item: "art" },
-  "review-art": { role: "reviewer", item: "art" },
-  "review-video": { role: "reviewer", item: "video" },
-};
+export const CALL_ROLES = Object.fromEntries(
+  Object.entries(JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../roles.json"), "utf8")).calls).map(([call, c]) => [call, { role: c.role, item: c.item }]),
+);
 export const roleOf = (request) => {
   const known = CALL_ROLES[request.call] ?? { role: "maker", item: request.call };
   return { role: request.role ?? known.role, item: request.item ?? known.item };
@@ -93,7 +85,7 @@ const shortError = (e) => String(e.message ?? e).split("\n")[0].slice(0, 160);
 const retriable = (e) => (e instanceof ProviderError ? ["credential", "quota", "network", "model"].includes(e.kind) : e instanceof LlmError && !/declined/.test(e.message));
 
 /**
- * Answers `request` (ask()'s arguments, plus optional `role` and `item`) through the router.
+ * Answers `request` (ask()'s arguments, plus optional `agent`, `role`, `phase` and `item`) through the router.
  * `o`: { workspace, work (the project's work folder, for asks.json), config, report, adapters, now }.
  */
 export async function askRouted(request, o) {
@@ -117,14 +109,20 @@ export async function askRouted(request, o) {
     }
     // The model each way really uses: the router's choice for the first, that provider's default for the others.
     const model = id === r.choice.id ? r.choice.model : modelFor(way.provider, mainCapability(needs), way.models ?? {});
-    const { role: _r, item: _i, ...plain } = request;
+    // Adapters get the request without who is asking, except the host, whose ticket carries it.
+    const { agent: _a, role: _r, phase: _p, item: _i, ...plain } = request;
+    void _a;
     void _r;
+    void _p;
     void _i;
+    const forAdapter = way.interface === "host" ? { ...plain, ...(request.agent !== undefined ? { agent: request.agent } : {}), role, ...(request.phase !== undefined ? { phase: request.phase } : {}), item } : plain;
     try {
-      const res = await adapter(plain, { ...(model ? { model } : {}), models: way.models ?? {} });
+      const res = await adapter(forAdapter, { ...(model ? { model } : {}), models: way.models ?? {} });
       recordAsk(o.work, {
         at: (o.now ?? new Date()).toISOString(),
         call: request.call,
+        ...(request.agent !== undefined ? { agent: request.agent } : {}),
+        ...(request.phase !== undefined ? { phase: request.phase } : {}),
         role,
         item,
         provider: way.provider,

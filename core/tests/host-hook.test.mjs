@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { HostWaiting, hostScope, pendingTickets } from "../pipeline/host/host.mjs";
+import { loadImageTools } from "../pipeline/imagegen.mjs";
 import { LlmError, backend, workspaceBackend } from "../pipeline/llm.mjs";
 import { angle, artifactPath, brief } from "../pipeline/phases.mjs";
 import { fakeHostAnswer } from "./fake-host.mjs";
@@ -44,7 +45,16 @@ test("a workspace chooses host in vedee.tools.json; VEDEE_LLM overrides it; a ba
   tools(ws, { llm: "gemini" });
   await withEnv({ VEDEE_LLM: undefined }, () => assert.throws(() => backend({ workspace: ws }), LlmError));
   fs.writeFileSync(path.join(ws, "vedee.tools.json"), "{ not json");
-  assert.equal(workspaceBackend(ws), null);
+  assert.throws(() => workspaceBackend(ws), (e) => e instanceof LlmError && /vedee\.tools\.json/.test(e.message));
+});
+
+test("a damaged vedee.tools.json is a loud error for the image tools too, never \"no tools\"", () => {
+  const ws = tmp();
+  assert.deepEqual(loadImageTools(ws), []);
+  tools(ws, { image: [{ name: "t", detect: ["t"], run: ["t"] }] });
+  assert.equal(loadImageTools(ws)[0].name, "t");
+  fs.writeFileSync(path.join(ws, "vedee.tools.json"), "{ not json");
+  assert.throws(() => loadImageTools(ws), (e) => /vedee\.tools\.json/.test(e.message) && /not valid JSON/.test(e.message));
 });
 
 test("without a choice the backend is what it was: the CLI when installed, else the API, else an error", async () => {

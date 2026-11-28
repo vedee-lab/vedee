@@ -60,6 +60,7 @@ import {
   readImageRequests,
   readOwnerNotes,
   classifyReview,
+  CRITERIA_ROLE,
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
@@ -95,6 +96,7 @@ import {
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
+import { fileSchemaProblems, schemaProblems } from "./since.mjs";
 import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
@@ -217,6 +219,9 @@ const allProblems = (id, { anyCore = false } = {}) => {
       if (fs.existsSync(file)) problems.push(...checkSilhouette(sc.props[side].art, fs.readFileSync(file, "utf8")));
     }
   }
+  // The files of the phases before the script, the sound effects and the art brief are held to their schemas too. A
+  // project created before this check came in (CHECK_SINCE "file-schema") is only warned.
+  problems.push(...fileSchemaProblems(dir, project.created));
   const brief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   problems.push(...checkArtBrief(brief));
   // The checks a phase runs on what it makes run again here, so a file edited by hand or handed in from outside is
@@ -224,14 +229,12 @@ const allProblems = (id, { anyCore = false } = {}) => {
   // question for when it is made, and later videos would count against an older one).
   const catalog = loadCatalog(WORKSPACE, project.channel, id);
   const direction = readDirection(dir);
-  // Fields added to the direction after some videos were made are required of every new direction, but an older one
-  // may lack them: the renderer and the director then use the defaults those videos were made with.
-  const addedLater = /must have required property '(voice|acceptance|markRoughness|paper|drawOn|titleStyle|feel)'$/;
+  // Fields added to the direction after some videos were made (core/schemas/since.json) are required of every new
+  // direction, but an older one may lack them: the renderer and the director then use the defaults those videos were
+  // made with.
   if (direction)
     problems.push(
-      ...validateFile("direction", direction)
-        .filter((m) => !addedLater.test(m))
-        .map((m) => `5-direction.json: ${m}`),
+      ...schemaProblems("direction", direction, project.created).map((m) => `5-direction.json: ${m}`),
       ...checkDirection(direction, catalog, [], script, channel).map((m) => `5-direction.json: ${m}`),
     );
   const viewBoxOf = new Map([...brief.map((a) => [a.name, a.viewBox]), ...(direction?.backdrops ?? []).map((b) => [`${BACKDROP_PREFIX}${b.name}`, BACKDROP_VIEWBOX])]);
@@ -709,7 +712,6 @@ Object.assign(commands, {
     const { dir, project, channel } = load(id);
     const env = probeEnvironment({ workspace: WORKSPACE, coreRoot: CORE_ROOT });
     const laws = loadLaws(WORKSPACE, project.channel);
-    const CRITERIA_ROLE = { research: "research", script: "script", storyboard: "storyboard", art: "art", sound: "sound", review: "video" };
     const rel = (p) => path.relative(WORKSPACE, p);
     // Asks waiting for the host (provider `host`), from every line of work: the host may answer them side by side.
     const asks = pendingTickets(path.join(dir, "work")).map((t) => ({

@@ -326,7 +326,7 @@ Mọi việc do một trong hai người làm:
 | W0 · Ngay | 28/11 | Đ1, Đ2, Đ3, Đ4, S1, L1, X1, X3 | Không chạm `phases.mjs`, `satellites.mjs`, `host/`, `llm.mjs`, `core/cli/` ngoài các nhánh đường găng đang có |
 | W1 · Sau H1 | `host-cli` và `director-pack` đã gộp | K1, P2 (B5p, gộp trước 12/12), X2, X5 | Năng lực review dành trước cho Q, H1, P1 |
 | W2 · Sau bài kiểm tra Q | rubric Q đã chạy trên tag mốc Q | P3 (B0), K3, M3, X4, M1 | P3 đổi prompt, nên không gộp khi có dự án đang chạy dở bằng chủ nhà |
-| W3 · H2, trước G3 | sau 19/12 | H1a → P5 → X6 → P6 → P7 → K5 → P8 → P9; H1b, M2, P10, K4, P11; T1 ở cuối | Đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` |
+| W3 · H2, trước G3 | 28/11/2026 (chủ kênh dời lên sau khi W1, W2 xong sớm; trước là: sau 19/12) | H1a → P5 → X6 → P6 → P7 → K5 → P8 → P9; H1b, M2, P10, K4, P11; T1 ở cuối | Đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` |
 | W4 · Sau G | tag G | Chỉ thêm loại vào `kinds.json` | — |
 
 ### Giữ mốc 19/12
@@ -364,7 +364,7 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | X4 | Schema mô tả cho 4 file dự án chưa có schema, chưa nối vào `vedee check` | X | Thợ | W2 | X1 | S | — | 4 schema nhận mọi file thật của 5 dự án |
 | M1 | Tách năng lực ảnh: `image-generation`, `image-edit`, `image-reference` | M | Thợ | W2 | Đ2 | S | — | Có ca lùi edit → generate → svg; `image[]` cũ vẫn hợp lệ |
 | H1a | `ask()` nhận `agent`, `phase`; call site truyền `role`, `item`; không vào `askFingerprint` | H | Thợ | W3 | X5 | S | — | Golden và ticket id không đổi |
-| P5 | `core/roles.json`; sáu bảng call/vai đọc từ đó | P (+K, M) | Thợ | W3 | H1a | M | có | Test: mỗi call có vai; golden không đổi |
+| P5 | `core/roles.json`; sáu bảng call/vai đọc từ đó | P (+K, M) | Thợ | W3 | H1a | M | có | Xong (#118, 28/11) Test: mỗi call có vai; golden không đổi |
 | X6 | `core/schemas/work-order.schema.json` với `$defs/asset` | X | Thợ | W3 | Đ2 | S | — | Ca `edit` có `source` qua, thiếu thì hỏng |
 | P6 | `core/pipeline/orders.mjs`: `buildOrder`, `renderOrder` | P | Thợ | W3 | P5, X6 | L | có | Golden và vân tay không đổi; mọi phiếu hợp schema |
 | P7 | `makeChecked` thay 5 vòng làm-kiểm-làm lại | P | Thợ | W3 | P6 | S | — | Golden không đổi; số lượt như cũ |

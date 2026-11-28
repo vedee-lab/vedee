@@ -46,7 +46,7 @@ export const KNOWN_PROVIDERS = {
     subscription: { interface: "cli", command: "gemini", version: ["--version"] },
     api: { interface: "http", endpoint: "https://generativelanguage.googleapis.com", credential: ["GEMINI_API_KEY", "GOOGLE_API_KEY"], auth: "google" },
     claims: ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"],
-    models: { text: "gemini-2.5-pro", probe: "gemini-2.5-flash", "image-generation": "imagen-4.0-generate-001", "image-edit": "imagen-4.0-generate-001", "image-reference": "imagen-4.0-generate-001" },
+    models: { text: "gemini-2.5-pro", probe: "gemini-2.5-flash", "image-generation": "imagen-4.0-generate-001", "image-edit": "gemini-2.5-flash-image", "image-reference": "gemini-2.5-flash-image" },
   },
   antigravity: {
     name: "Antigravity",
