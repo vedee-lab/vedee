@@ -178,6 +178,10 @@ the review phase notes it, and the video gate says plainly that the director has
 `vedee run` exits with an error when a phase it ran failed, so a scheduler cannot take a broken run for one waiting
 at a gate; a failure left from an earlier run, beyond the gate where this one stopped, is not reported again.
 
+`vedee metrics <project>` reports, without blocking, how much the picture changes: the longest stretch with no visual
+event (a new scene, something starting to appear or move), events per minute, motions and the share of each scene type,
+from the layout measurements (`work/metrics.json`, Q+3).
+
 Faults in Vedee's own code find their way back (Q4). The review writes each video's open `fix: "code"` notes to
 `work/core-issues.json`, each with its kind (`codeKind`, given by the director, or read from the note for older
 reviews: `backdrop-over-text`, `art-over-text`, `text-clipped`, `text-size`, `contrast`, `map-label`, `transition`,

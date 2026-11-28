@@ -86,7 +86,7 @@ Bốn việc nhỏ, rút từ phản biện chéo ngày 27/11/2026, phục vụ 
 |---|---|---|
 | Q+1 | Hộp bao của Q1 nhận **nhiều điểm kiểm tra mỗi cảnh** (khung đã dừng và từng bước), không chỉ một khung. Chốt trước khi làm Q1 | Thiết kế Q1 có danh sách điểm kiểm tra theo cảnh. Đề xuất: [ADR 0006](adr/0006-layout-checkpoints.md) |
 | Q+2 | `frames()` (`core/cli/vedee.mjs`): ảnh đủ to để đọc; thêm dải khung theo mốc lời, cắt từ MP4 cuối | Đạo diễn thấy được mọi lần đổi hình của một cảnh |
-| Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md) |
+| Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md). Xong (28/11/2026): `vedee metrics` |
 | Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, đoạn hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành |
 
 ### S1–S3 · chạy thử cho P1
@@ -147,6 +147,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q+3: `vedee metrics <project>` tính từ các khoảng mà bộ đo bố cục ghi: khoảng dài nhất không có sự kiện hình, sự kiện mỗi phút, số chuyển động, tỉ lệ loại cảnh. Mốc của 4 video cũ đã vào [metrics.md](metrics.md) |
 | 28/11/2026 | Q8, phần không đổi renderer: `checkSvg` chặn SMIL và `style="transform:…"`; ảnh raster bị trả lại được vẽ lại với ghi chú của đạo diễn và không còn sinh thêm bản vector; pha `art` bỏ khỏi lock dấu vân tay của hình không còn dùng. Còn lại của Q8 (ảnh raster lỗi khi render, đỉnh âm thanh) đổi hình hoặc tiếng, chờ cùng đợt với Q4b |
 | 28/11/2026 | Q4: lỗi `code` của đạo diễn có loại (`codeKind`), ghi vào `work/core-issues.json` kèm khung hình; `vedee issues` gom qua mọi video, `vedee status` hiện số lỗi. Trên vedee-studio, việc cần sửa ở Vedee: nền trang trí của chương chạm chữ (7 chỗ ở bánh mì và hủ tiếu). Còn lại để xong Q4: Q1 đo cả nền (Q4b) để chặn lỗi này |
 | 28/11/2026 | Q1b, Q1c: `vedee layout` đo mọi cảnh ở các điểm kiểm tra và ghi `work/layout.json`; luật nền L-015, kiểm tra `layout` chạy trước mỗi lần render (O10). Trên 4 video thật: bắt c02-s2 (bánh mì, tiêu đề ngắt dòng và bị hình đè), sao lấp lánh đè tiêu đề hook (bánh mì), đũa chạm chữ (hủ tiếu c05-s1), hai thành phần chưa hiện xong khi cắt (hủ tiếu outro-s1) |
