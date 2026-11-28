@@ -5,7 +5,7 @@ hướng, viết ADR mới và ghi "Thay bởi ADR xxxx" vào trạng thái củ
 
 Viết ADR khi một quyết định chọn giữa nhiều hướng, khó đảo ngược, hoặc ảnh hưởng nhiều phần của Vedee (renderer,
 pipeline, luật, phát hành). Quyết định nhỏ ghi trong mô tả pull request là đủ. Các quyết định trước ngày 27/11/2026
-nằm ở [satellites.md](../satellites.md) mục 1 và [host-mode.md](../host-mode.md) mục 3 (D1–D14).
+nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "vệ tinh" ngày 27/11/2026 đã thay bằng ADR 0008.
 
 ## Danh sách
 
@@ -18,6 +18,7 @@ nằm ở [satellites.md](../satellites.md) mục 1 và [host-mode.md](../host-m
 | [0005](0005-defer-render-infra.md) | Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn | Đã duyệt |
 | [0006](0006-layout-checkpoints.md) | Điểm kiểm tra bố cục của Q1 suy từ các hàm thời gian của renderer | Đã duyệt |
 | [0007](0007-lanes-and-merge-turns.md) | Làn theo quyền sở hữu file và lượt gộp | Đã duyệt |
+| [0008](0008-provider-registry-and-router.md) | Provider registry và router thay cho vệ tinh | Đã duyệt |
 
 ## Mẫu
 

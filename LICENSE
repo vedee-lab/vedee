@@ -1,13 +1,21 @@
-Vedee — Giấy phép sử dụng nội bộ
+MIT License
 
-Bản quyền © 2026 vedee-lab. Mọi quyền được bảo lưu.
+Copyright (c) 2026 vedee-lab
 
-Phần mềm này (mã nguồn, tài liệu, kênh mẫu và mọi tệp trong kho này) chỉ được dùng nội bộ bởi vedee-lab và những
-người được chủ sở hữu cho phép bằng văn bản. Không được sao chép, phân phối, công bố, cấp phép lại, bán, cho thuê
-hoặc cung cấp phần mềm, kể cả dưới dạng dịch vụ, cho bất kỳ bên thứ ba nào nếu không có sự đồng ý bằng văn bản của
-chủ sở hữu.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Phần mềm được cung cấp "nguyên trạng", không kèm bất kỳ bảo đảm nào.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Các thành phần bên thứ ba (Remotion, GSAP, VieNeu, font Lexend và các gói npm khác) giữ giấy phép riêng của chúng;
-xem THIRD_PARTY.md.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -27,8 +27,11 @@ const DRAW_FRAMES = 18;
 // verifies that ink stays readable on the accent at this strength over the card colour.
 export const HIGHLIGHT_ALPHA = "59";
 
-// The strokes are random but must come out the same on every render: the seed is taken from the scene and text.
-const seedOf = (s: string) => {
+/**
+ * A seed for anything random that must come out the same on every render (a mark's strokes, a scene's scatter):
+ * 1–100000, from a string such as the scene id and a part's name ("c03-s1:steam").
+ */
+export const seedOf = (s: string) => {
   let h = 2166136261;
   for (const ch of s) h = Math.imul(h ^ (ch.codePointAt(0) ?? 0), 16777619);
   return ((h >>> 0) % 100000) + 1;

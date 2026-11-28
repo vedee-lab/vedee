@@ -21,7 +21,7 @@ thứ tự làm việc ở [docs/roadmap.md](docs/roadmap.md).
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
 | Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 5 phép xử lý |
-| Luật nền | 8 | `core/laws.json`, mọi kênh đều có; luật riêng của từng kênh nằm trong workspace của kênh đó (`channels/<id>/laws.json`) |
+| Luật nền | 11 | `core/laws.json`, mọi kênh đều có; luật riêng của từng kênh nằm trong workspace của kênh đó (`channels/<id>/laws.json`) |
 
 ## Luồng
 
@@ -124,15 +124,18 @@ minh hoạ hiện dần hay không (chỉ minh hoạ SVG của Hoạ sĩ, không
 Chống lặp: Đạo diễn được xem định hướng của các dự án trước như danh sách cấm lặp, và máy từ chối bảng
 màu quá gần một dự án đã có.
 
-## Vệ tinh
+## Provider và router
 
-Vedee đứng ở giữa; các nền tảng AI (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…) là vệ tinh. Vedee giữ
-cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, ba cổng duyệt. Vệ tinh tự quyết
-làm thế nào. Vedee tự gọi vệ tinh có dòng lệnh hoặc API (đẩy); vệ tinh trong chat hỏi Vedee việc kế tiếp (kéo).
-`vedee doctor` cho biết máy có gì, thiếu gì và Vedee làm gì thay; `vedee next` cho phiếu giao việc kế tiếp dưới
-dạng dữ liệu (`core/pipeline/satellites.mjs`); vệ tinh nộp ảnh raster bằng `vedee submit`, qua cùng kiểm tra máy
-như ảnh Vedee tự gọi công cụ vẽ (`core/pipeline/raster.mjs`). Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ giao cho
-vệ tinh. Quyết định và kế hoạch theo giai đoạn: [docs/satellites.md](docs/satellites.md).
+Vedee giữ cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, ba cổng duyệt. Provider
+(Anthropic, OpenAI, Google, Antigravity) và model của nó quyết làm thế nào. Provider registry
+(`core/pipeline/providers/`) biết bốn provider, tìm từng cách truy cập (subscription: CLI đã cài và đăng nhập; api:
+khoá trong biến môi trường), và chỉ tính một capability khi capability-probe đã xác minh trên máy đó
+(`vedee doctor --probe`). Router chọn provider cho từng request: capability, quota, người duyệt khác người làm (D11),
+chất lượng, rồi subscription trước api; ảnh không ai vẽ được thì vẽ vector. Provider không vào dấu vân tay.
+Hai cửa vào dự án: Vedee tự gọi provider (sync-call), hoặc việc làm ngoài nộp bằng `vedee submit` sau khi đọc phiếu
+bằng `vedee next` (async-submission); ảnh raster qua cả hai cửa đều qua cùng kiểm tra máy (`core/pipeline/raster.mjs`).
+Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ giao cho model. Quyết định:
+[ADR 0008](docs/adr/0008-provider-registry-and-router.md); chi tiết: [docs/providers.md](docs/providers.md).
 
 ## Luật và tái lập
 
@@ -148,12 +151,27 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/ro
 
 - Bố cục cảnh vẫn chọn từ 13 mẫu (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh
   biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất. Kế hoạch: cảnh `tableau`, trong đó đồ vật của đề
-  tài biến đổi theo lời đọc ([docs/animation.md](docs/animation.md)).
+  tài biến đổi theo lời đọc ([docs/animation.md](docs/animation.md)), thí điểm ở một dự án trước (P1) rồi mới vào core (G).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
-- Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
+- Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
+  (kế hoạch P0b: thêm khung dọc mỗi lần di chuyển).
 - Chưa hỗ trợ khổ hình khác 9:16.
-- Ảnh raster đi qua công cụ tạo hình bên ngoài. Antigravity CLI (`agy`) đã được khai báo trong
-  `vedee.tools.json`, nhưng mới thử với lệnh giả lập, chưa thử với công cụ thật.
-- Vệ tinh mới nộp được ảnh raster (`vedee submit`); các pha chữ vẫn chỉ do Claude làm. Xem
-  [docs/satellites.md](docs/satellites.md), giai đoạn 3 trở đi.
+- Router chưa được nối vào các pha: các lần hỏi chữ vẫn đi tới Anthropic (hoặc host-provider), và ảnh raster vẫn đi
+  qua công cụ tự khai trong `vedee.tools.json` (Antigravity CLI `agy`, mới thử với lệnh giả lập). Provider chữ và
+  provider ảnh qua router là các bước tiếp theo của làn M ([docs/providers.md](docs/providers.md), mục 6).
+- Async-submission mới nhận ảnh raster (`vedee submit`).
 - Chưa đóng gói để chạy theo lịch trên máy chủ.
+- Chưa chạy trọn một video qua host-provider (H1): hiện Vedee tự gọi Claude, chưa để một phiên Claude Code điều khiển cả video.
+
+## Dựng ở đâu
+
+Video phát hành chỉ dựng trên Linux (Ubuntu, hoặc WSL2 trên máy Windows): Chrome trên Windows vẽ cùng một khung
+khác nhau giữa hai lần dựng (quyết định O17). Windows chỉ để viết, xem thử, `vedee check` và `vedee lint`. CI chạy
+`check` trên Ubuntu và Windows, còn `test:render` và `test:e2e` chỉ chạy trên Ubuntu. Cách dựng máy WSL2 ở
+[README.md](README.md).
+
+## Cách làm việc song song
+
+Nhiều phiên làm việc cùng lúc theo làn sở hữu file, có một phiên điều phối giữ lượt gộp; một pull request nhỏ cho mỗi
+việc, CI xanh mới gộp, và pull request chạm luật hay quy tắc nền thì chờ chủ kênh. Chi tiết ở `CLAUDE.md` (mục
+Shipping), [docs/roadmap.md](docs/roadmap.md) (mục "Làn") và ADR 0007.
