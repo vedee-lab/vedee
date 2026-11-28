@@ -7,8 +7,8 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
-import { captionPhrases } from "../pipeline/captions.mjs";
-import { CHECK_SINCE, checkOf, checkScript, checkStoryboard, loadCatalog } from "../pipeline/phases.mjs";
+import { captionPhrases, videoSrt } from "../pipeline/captions.mjs";
+import { captionRun, CHECK_SINCE, checkOf, checkScript, checkStoryboard, loadCatalog } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -59,6 +59,15 @@ describe("caption-split (law L-014)", () => {
   test("a closing quote or bracket after the word does not hide it", () => {
     assert.match(split("Và của là “những” các một chưa xong.").join(), /ends on "“những" \("Và của là “những”"/);
     assert.match(split("Và của là (những) các một chưa xong.").join(), /ends on "\(những"/);
+  });
+  test("beats of one scene are cut together, as the video cuts them, and the fault goes to the beat it ends in", () => {
+    const s = story(["Và của là những", "các một chưa xong.", "Bạn nghĩ sao?"]);
+    assert.deepEqual(checkScript(s, null, channel).filter((p) => checkOf(p) === "caption-split"), [], "each beat alone cuts fine");
+    const scenes = [{ id: "s1", type: "stamp", beats: ["b1", "b2"], props: { word: "Phở", chips: [] } }, stamp(3)];
+    const p = checkStoryboard({ scenes }, s, catalog, validateProps, {}).filter((x) => checkOf(x) === "caption-split");
+    assert.equal(p.length, 1);
+    assert.match(p[0], /^scene s1: beat b1: a caption ends on "những" \("Và của là những" \| "các một chưa xong\."\)/);
+    assert.deepEqual(checkStoryboard({ scenes: [stamp(1), stamp(2), stamp(3)] }, s, catalog, validateProps, {}).filter((x) => checkOf(x) === "caption-split"), [], "in two scenes they are cut apart");
   });
   test("ordinary sentences pass: phrases cut at commas, full stops, or after a word that can end one", () => {
     assert.deepEqual(split("Phở ra đời ở miền Bắc, rồi theo người đi khắp nơi."), []);
@@ -154,6 +163,35 @@ describe("art-parts-named (law L-003), on spot and lineup", () => {
     const scenes = [spot(1, "art1", "Phở"), stamp(2), spot(3, "art1", "phở ")];
     assert.deepEqual(found("art-parts-named", scenes, filler(3), new Map([["art1", null]])), []);
   });
+});
+
+describe("the check cuts captions exactly as the video does", () => {
+  // The .srt is cut like the video (captions.mjs: the same captionPhrases on each scene's timed words, which voice.py
+  // makes from `text` split on spaces). A timeline built from the text alone gives the same words, so the phrases of
+  // the .srt must be the phrases the check judges, scene by scene.
+  for (const id of fs.readdirSync(path.join(ROOT, "core/tests/fixtures/studio"))) {
+    test(`${id}: every phrase of the .srt is a phrase the check judges`, () => {
+      const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/studio", id, f), "utf8"));
+      const script = read("4-script.json");
+      const sb = read("6-storyboard.json");
+      const beats = {};
+      const clips = {};
+      let t = 0;
+      for (const ch of script.chapters) {
+        const start = t;
+        for (const b of ch.beats) beats[b.id] = { words: b.text.split(/\s+/).filter(Boolean).map((w) => ({ w, start: (t += 0.3) - 0.3, end: t })) };
+        clips[ch.id] = { duration: t - start };
+        t = 0;
+      }
+      const srt = videoSrt(script, sb.scenes, { beats, clips }, channel);
+      const fromSrt = srt.trim().split(/\n\s*\n/).map((block) => block.split("\n").slice(2).join(" ").trim());
+      const byId = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, b])));
+      const fromCheck = script.chapters.flatMap((ch) =>
+        sb.scenes.filter((sc) => ch.beats.some((b) => b.id === sc.beats[0])).flatMap((sc) => captionRun(sc.beats.map((b) => byId.get(b))).map((p) => p.map((w) => w.w).join(" "))),
+      );
+      assert.deepEqual(fromCheck, fromSrt);
+    });
+  }
 });
 
 describe("the real storyboards (vedee-studio, core/tests/fixtures/studio)", () => {

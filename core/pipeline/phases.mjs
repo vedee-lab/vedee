@@ -391,16 +391,25 @@ const checkHook = (s) => {
  * so a phrase that still ends on such a word means the clause left no other cut. The writer fixes it with other
  * words or a comma where the phrase should end. A beat ends a sentence, so it is cut on its own.
  */
-const checkCaptionSplit = (b) => {
-  const phrases = captionPhrases(b.text.split(/\s+/).filter(Boolean).map((w) => ({ w })));
+/**
+ * The caption phrases of a run of beats, cut as the video cuts them: the video joins the caption words (`text`, split
+ * on spaces, as voice.py's caption_times does) of every beat of a scene and cuts them with captionPhrases
+ * (timing.ts, chrome.tsx). Each word keeps the id of its beat.
+ */
+export const captionRun = (beats) => captionPhrases(beats.flatMap((b) => b.text.split(/\s+/).filter(Boolean).map((w) => ({ w, beat: b.id }))));
+/** The caption-split faults of a run of beats; each is put on the beat that holds the phrase's last word. */
+const captionSplits = (beats) => {
+  const phrases = captionRun(beats);
   const show = (q) => q.map((w) => w.w).join(" ");
   return phrases.slice(0, -1).flatMap((p, i) => {
     // Closing quotes and brackets after a word are not where the phrase ends: "chưa”" ends on "chưa", "rõ.”" on a stop.
     const last = p[p.length - 1].w.replace(/["'”’»)\]]+$/u, "");
     if (canEndPhrase(last)) return [];
-    return [`beat ${b.id}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
+    return [`beat ${p[p.length - 1].beat}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
   });
 };
+/** Before there is a storyboard, each beat is cut on its own; a beat that ends a sentence is cut the same in its scene. */
+const checkCaptionSplit = (b) => captionSplits([b]);
 
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
@@ -903,6 +912,15 @@ const labelsOn = (sc) => {
  */
 const checkMeaning = (scenes, beat, script, artParts) => {
   const problems = [];
+  // check "caption-split" (law L-014), as the video cuts it: the beats of a scene run together, so a beat that ends
+  // without punctuation shares a phrase with the next. Faults the script check already reports beat by beat are not
+  // reported twice; what is left comes from how beats are grouped into scenes.
+  const byId = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, b])));
+  for (const sc of scenes) {
+    const own = sc.beats.map((id) => byId.get(id)).filter(Boolean);
+    const alone = new Set(own.flatMap((b) => checkCaptionSplit(b)));
+    problems.push(...captionSplits(own).filter((p) => !alone.has(p)).map((p) => `scene ${sc.id}: ${p}`));
+  }
   const textOf = (sc) => sc.beats.filter((id) => beat.has(id)).map((id) => beat.get(id).text);
   const cta = new Set(script.chapters.flatMap((ch) => ch.beats.filter((b) => b.role === "cta").map((b) => b.id)));
   for (const sc of scenes) {
