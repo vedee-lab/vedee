@@ -97,3 +97,30 @@ export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURN
   // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
   return true;
 }
+
+/**
+ * The director's notes on the scenes of the storyboard, kept in work/storyboard-notes.json from the moment the review
+ * returns them until the storyboard phase has applied them, so that a run that follows a failure applies the same notes
+ * to the same scenes (and not a fresh storyboard) instead of starting again from scratch.
+ */
+const STORYBOARD_NOTES = path.join("work", "storyboard-notes.json");
+export const saveStoryboardNotes = (dir, notes) => writeJson(path.join(dir, STORYBOARD_NOTES), notes);
+export const savedStoryboardNotes = (dir) => {
+  const notes = readJson(path.join(dir, STORYBOARD_NOTES), []);
+  return Array.isArray(notes) ? notes.filter((n) => typeof n === "string") : [];
+};
+
+/**
+ * Returns the scenes of the storyboard to the scene designer: the director's notes are saved first, so that if the
+ * redo fails (or is interrupted) the next run applies the same notes to the same scenes, then `redo(notes)` runs.
+ * @returns {Promise<boolean>} what `redo` returns
+ */
+export async function returnStoryboardScenes(dir, notes, redo) {
+  saveStoryboardNotes(dir, notes);
+  return redo(notes);
+}
+
+/** What `vedee resolve <project> storyboard` drops once the person has mended the scenes by hand. */
+export const dropStoryboardNotes = (dir) => {
+  for (const f of ["storyboard-notes.json", "storyboard-rejected.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
+};
