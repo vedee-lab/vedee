@@ -1101,6 +1101,31 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   /** The writer drafts; the editor reads the draft against the confirmed claims and returns beats (at most twice). */
   async scriptReviewed(id) {
     if (!(await runPhase(id, "script", {}, { holdGate: true }))) return false;
+    for (let round = 1; round <= 2; round++) {
+      const { dir, channel } = load(id);
+      const review = await reviewScript({ workspace: WORKSPACE, dir, channel });
+      const returned = review.beats.filter((b) => !b.ok && b.severity === "blocker");
+      console.log(`  editor on the script (round ${round}): ${review.summary}`);
+      if (!returned.length) break;
+      for (const b of returned) console.log(`    ↩ ${b.id}: ${b.note}`);
+      if (!(await runPhase(id, "script", { notes: returned.map((b) => `${b.id}: ${b.note}`) }, { holdGate: true }))) return false;
+    }
+    return closePhase(id, "script");
+  },
+
+  /** Render the sheet of this project's illustrations on its real background: what the director reviews. */
+  sheet(id) {
+    const { dir } = load(id);
+    const out = path.join(dir, "out", "art-sheet.png");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
+    if (!ok) fail("could not render the illustration sheet");
+    return out;
+  },
+
+  /** Draw the illustrations, then let the director look at them and return what is not right (at most twice). */
+  async artReviewed(id, notes = {}) {
+    if (!(await runPhase(id, "art", { notes }))) return false;
     const { dir, channel } = load(id);
     return reviewArtRounds({
       dir,
