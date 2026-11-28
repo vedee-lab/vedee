@@ -126,9 +126,18 @@ const python = () => {
 };
 
 const coreRequire = createRequire(corePath("cli", "vedee.mjs"));
+/**
+ * Makes "@vedee/core" (the renderer's public API, core/renderer/kit.ts) resolvable in a bundle Vedee makes through
+ * Remotion's Node API, which does not read remotion.config.ts. Pass it as `bundlerOverride`: with rspack, Remotion
+ * 4.0.547 never calls `webpackOverride`, while `bundlerOverride` runs for both bundlers. The CLI's own render path
+ * does the same in remotion.config.ts (Config.overrideBundlerConfig).
+ */
+const coreAliasOverride = (config) => ({ ...config, resolve: { ...config.resolve, alias: { ...config.resolve?.alias, "@vedee/core": corePath("renderer", "kit.ts") } } });
+
 const binOf = (pkg, bin) => path.join(path.dirname(coreRequire.resolve(`${pkg}/package.json`)), bin);
 
 export {
+  coreAliasOverride,
   CORE_VERSION,
   PHASES,
   PARALLEL,
