@@ -1816,6 +1816,7 @@ export const rasterRequests = ({ workspace, dir, project, channel, artHashes, wa
   const { parts } = artStyleOf(dir, channel);
   const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule }));
   const present = rasterArt(dir);
+  const usage = artUsage(dir);
   return rasterItems(dir, channel)
     .filter((a) => !(a.name in present && artHashes[a.name] === a.fingerprint))
     .map((a) => {
@@ -1828,6 +1829,7 @@ export const rasterRequests = ({ workspace, dir, project, channel, artHashes, wa
         kind: "subject",
         aspect: "square",
         prompt: rasterOrderPrompt(a, asked),
+        usedIn: [...new Set(usage[a.name] ?? [])],
         style: parts,
         paper: a.paper,
         minSide: 1024,

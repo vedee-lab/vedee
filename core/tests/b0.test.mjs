@@ -3,6 +3,7 @@
 // contradicts itself, art() and reviewArt share one order list, and one function words the raster order.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -134,5 +135,11 @@ test("raster: the order's prompt and the one submit hashes are one function, wit
   fs.writeFileSync(path.join(dir, "work", "image-requests.json"), JSON.stringify(asked));
   const [req] = rasterRequests({ workspace: path.join(ROOT, "core/workspace/template"), dir, project: { id: "p" }, channel, artHashes: {} });
   assert.equal(req.prompt, rasterOrderPrompt(item, asked));
+  // Where the picture is used goes in the order's data, not in its prompt, and the order still follows its schema.
+  assert.deepEqual(req.usedIn, ["versus scene, about 450px wide"]);
+  assert.doesNotMatch(req.prompt, /versus scene/);
+  const Ajv = createRequire(path.join(ROOT, "package.json"))("ajv");
+  const ajv = new Ajv({ allErrors: true });
+  assert.ok(ajv.validate(JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas/image-request.schema.json"), "utf8")), req), JSON.stringify(ajv.errors));
   assert.equal(artFingerprint(artStyleOf(dir, channel).styleHash, "A bowl."), item.fingerprint);
 });
