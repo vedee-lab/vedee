@@ -9,6 +9,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
+import { submissionProblems } from "../pipeline/providers/ledger.mjs";
 import { PHASE_INFO, probeEnvironment } from "../pipeline/satellites.mjs";
 import { subjectOn } from "./make-png.mjs";
 
@@ -148,8 +149,11 @@ test("next lists what a satellite should paint, as requests that follow their sc
   const n = JSON.parse(vedee("next", id, "--json").out);
   const art = n.items.find((i) => i.phase === "art");
   assert.equal(art.satellite, "raster");
-  assert.equal(art.requests.length, 1);
-  const [r] = art.requests;
+  assert.equal(art.requests, undefined, "v1 carried the requests in the items; v2 lists them as orders");
+  const painting = n.orders.filter((o) => o.handIn.via === "submit");
+  assert.equal(painting.length, 1);
+  assert.deepEqual([painting[0].call, painting[0].handIn.item], ["art", `art/${name}`]);
+  const [r] = painting.map((o) => o.request);
   const ajv = new Ajv({ allErrors: true });
   assert.ok(ajv.validate(schemaOf("image-request"), r), JSON.stringify(ajv.errors));
   assert.equal(r.item, `art/${name}`);
@@ -161,8 +165,7 @@ test("next lists what a satellite should paint, as requests that follow their sc
 
 test("a request issued before usedIn existed still validates, and usedIn is accepted as optional", () => {
   const { vedee, id } = atArt();
-  const art = JSON.parse(vedee("next", id, "--json").out).items.find((i) => i.phase === "art");
-  const old = { ...art.requests[0] };
+  const old = { ...JSON.parse(vedee("next", id, "--json").out).orders.find((o) => o.handIn.via === "submit").request };
   delete old.usedIn;
   const ajv = new Ajv({ allErrors: true });
   const validate = ajv.compile(schemaOf("image-request"));
@@ -194,8 +197,13 @@ test("submit takes a good picture, fingerprints it and keeps who painted it; the
   const manifest = read(path.join(dir, "art", "manifest.json"));
   assert.equal(lock.art[name], manifest.art[name]);
   assert.deepEqual([manifest.provenance[name].provider, manifest.provenance[name].model, manifest.provenance[name].snapshotId], ["muse", "muse-image", "snap-1"]);
+  // The ledger: the hand-in is a valid submission v1 naming the file and who painted it.
+  const [sub] = JSON.parse(fs.readFileSync(path.join(dir, "work", "asks.json"), "utf8")).asks;
+  assert.deepEqual(submissionProblems(sub), []);
+  assert.deepEqual([sub.via, sub.item, sub.by.provider, sub.by.model, sub.files.map((f) => f.path)], ["submit", `art/${name}`, "muse", "muse-image", [`art/${name}.png`]]);
+  assert.match(sub.files[0].sha256, /^[0-9a-f]{64}$/);
   // Nothing left to paint, and a second picture for the same description is refused.
-  assert.equal(JSON.parse(vedee("next", id, "--json").out).items.find((i) => i.phase === "art").requests, undefined);
+  assert.equal(JSON.parse(vedee("next", id, "--json").out).orders.filter((o) => o.handIn.via === "submit").length, 0);
   assert.match(vedee("submit", id, `art/${name}`, picture("again.png"), "--provider", "muse", "--model", "muse-image").err, /already painted/);
 });
 
@@ -208,7 +216,8 @@ test("the art phase waits for the satellite instead of failing, and finishes onc
   const art = JSON.parse(vedee("next", id, "--json").out).items.find((i) => i.phase === "art");
   assert.equal(art.state, "waiting-for-satellite");
   assert.equal(art.who, "satellite");
-  assert.ok(art.requests[0].askedAt && art.requests[0].waitUntil);
+  const [waiting] = JSON.parse(vedee("next", id, "--json").out).orders.filter((o) => o.handIn.via === "submit");
+  assert.ok(waiting.request.askedAt && waiting.request.waitUntil);
   assert.ok(vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image").ok);
   assert.ok(vedee("art", id).ok);
   assert.equal(read(path.join(dir, "project.json")).phases.art.status, "done");

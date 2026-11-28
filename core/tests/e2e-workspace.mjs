@@ -7,6 +7,7 @@
 // takes a few minutes, so it is not part of `npm test`.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { submissionProblems } from "../pipeline/providers/ledger.mjs";
 import { limiterArgs, limitToCeiling, mixLevels, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
 import os from "node:os";
 import path from "node:path";
@@ -47,7 +48,7 @@ const host = () => {
     vedee("run", id);
     const next = vedee("next", id, "--json");
     if (!next.ok) fail("vedee next --json");
-    const { asks } = JSON.parse(next.out.slice(next.out.indexOf("{")));
+    const asks = JSON.parse(next.out.slice(next.out.indexOf("{"))).orders.filter((o) => o.handIn.via === "answer");
     if (!asks.length) return;
     for (const ask of asks) {
       if (answered.has(ask.id)) fail(`ticket ${ask.id} (${ask.call}) waits again after it was answered: the replay did not find its answer`);
@@ -91,6 +92,14 @@ const missing = ["video", "timeline.json", "6-storyboard.json", "work/layout.jso
 if (missing.length) fail(`work/metrics.json does not say what it was measured from: ${missing.join(", ")}`);
 const lock = JSON.parse(fs.readFileSync(path.join(ws, "projects", id, "project.lock.json"), "utf8"));
 if (lock.phases?.review?.inputs?.video !== inputs.video) fail("work/metrics.json was measured from another render than the one the director reviewed");
+// K5: an answer left a valid submission v1 in the ledger.
+const asksFile = path.join(ws, "projects", id, "work", "asks.json");
+const submissions = fs.existsSync(asksFile) ? JSON.parse(fs.readFileSync(asksFile, "utf8")).asks.filter((a) => a.via === "answer") : [];
+if (!submissions.length) fail("the host's answers left no submission in work/asks.json");
+for (const a of submissions) {
+  const problems = submissionProblems(a);
+  if (problems.length) fail(`a submission in work/asks.json breaks its schema: ${problems.join("; ")}`);
+}
 // Q8: the final mix peaks under the ceiling (the render limits it when it would not).
 const { peak } = mixLevels(video);
 if (peak === null || peak > PEAK_CEILING_DB) fail(`the video's sound peaks at ${peak} dBFS, over ${PEAK_CEILING_DB} dBFS`);
