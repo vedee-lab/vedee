@@ -13,6 +13,34 @@ import { CORE_VERSION, coreRequire, fail, load, projectDir, read, write } from "
 
 /** Frames in a scene's strip for the director: its last checkpoints, at most this many (Q+2). */
 const STRIP_FRAMES = 6;
+/** Frames cut along each motion for the director (P0b): its start, its end, and evenly between. */
+const MOTION_STEPS = 4;
+/** A motion shorter than this many frames, once cut to where its scene is alone on screen, is not shown. */
+const MOTION_MIN_FRAMES = 6;
+
+/**
+ * Each motion a scene's layout report records (a span with `motion`, ADR 0006), as the frames, relative to the
+ * scene, at which to see it: MOTION_STEPS of them evenly from its start to its end. Only where the scene is alone on
+ * screen (from the end of its arrival to its last frame, like the checkpoints); a motion that starts after the scene
+ * is over is its exit, and one that repeats another's span (several elements moving together) is shown once.
+ * @param {{ spans?: { start: number, end: number, motion: boolean }[], duration: number, arrive?: number }} scene
+ * @returns {{ start: number, end: number, frames: number[] }[]}
+ */
+const motionSteps = ({ spans = [], duration, arrive = 0 }) => {
+  const first = Math.min(Math.max(0, arrive), duration - 1);
+  const last = duration - 1;
+  const seen = new Set();
+  const out = [];
+  for (const s of spans) {
+    if (!s.motion || s.start >= duration) continue;
+    const start = Math.max(first, Math.round(s.start));
+    const end = Math.min(last, Math.round(s.end));
+    if (end - start < MOTION_MIN_FRAMES || seen.has(`${start}-${end}`)) continue;
+    seen.add(`${start}-${end}`);
+    out.push({ start, end, frames: Array.from({ length: MOTION_STEPS }, (_, i) => Math.round(start + (i * (end - start)) / (MOTION_STEPS - 1))) });
+  }
+  return out.sort((a, b) => a.start - b.start || a.end - b.end);
+};
 
 /**
  * For each scene, the frame of the whole video at which everything in it has appeared: just before its last word
@@ -63,6 +91,30 @@ const sceneTimes = (dir, channel, script, sb, tl) => {
   return out;
 };
 
+/**
+ * The pictures of one motion (P0b) from the video, at the times `at` (seconds) along it: `<out>_a.png`, the frames in
+ * a row, numbered; `<out>_b.png`, the same frames laid over each other (onion skin), each twice as strong as the one
+ * before, so the path shows faintly and where it ends shows clearly. Null when ffmpeg could not make them.
+ * `fontDir` holds Lexend.ttf (see frames: ffmpeg's drawtext runs there).
+ */
+const motionImages = ({ video, at, label, out, fontDir }) => {
+  // Only letters, digits and a few signs reach drawtext: a quote or colon there would end the filter.
+  const text = (words, size) => `drawtext=fontfile=Lexend.ttf:text='${words.replace(/[^\p{L}\p{N} >/-]/gu, "")}':x=12:y=h-${Math.round(size * 1.6)}:fontsize=${size}:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`;
+  const ff = (args) => spawnSync("ffmpeg", ["-v", "error", "-y", ...args], { cwd: fontDir }).status === 0;
+  const raw = (i) => `${out}_raw${i + 1}.png`;
+  const step = (i) => `${out}_step${i + 1}.png`;
+  const inputs = (file) => at.flatMap((_, i) => ["-i", file(i)]);
+  const streams = at.map((_, i) => `[${i}]`).join("");
+  const strip = `${out}_a.png`;
+  const onion = `${out}_b.png`;
+  const ok =
+    at.every((t, i) => ff(["-ss", t.toFixed(3), "-i", video, "-frames:v", "1", "-vf", "scale=720:-1", raw(i)]) && ff(["-i", raw(i), "-vf", `scale=360:-1,${text(`${label} ${i + 1}/${at.length}`, 19)}`, step(i)])) &&
+    ff(["-i", `${out}_step%d.png`, "-vf", `tile=${at.length}x1:padding=6`, strip]) &&
+    ff([...inputs(raw), "-filter_complex", `${streams}mix=inputs=${at.length}:weights='${at.map((_, i) => 2 ** i).join(" ")}',${text(label, 38)}`, "-frames:v", "1", onion]);
+  for (let i = 0; i < at.length; i++) for (const f of [raw(i), step(i)]) fs.rmSync(f, { force: true });
+  return ok ? [strip, onion] : null;
+};
+
 export const frameCommands = {
   /**
    * One frame per scene, taken when everything in it has appeared, tiled into sheets with the scene id on each; the
@@ -100,6 +152,7 @@ export const frameCommands = {
     // so the director sees every step, not only the settled frame.
     const layoutFile = path.join(dir, "work", "layout.json");
     const strips = [];
+    const motions = [];
     if (fs.existsSync(layoutFile)) {
       const from = new Map(sceneTimes(dir, channel, script, sb, tl).map((sc) => [sc.id, sc.from]));
       for (const m of read(layoutFile).scenes ?? []) {
@@ -109,6 +162,17 @@ export const frameCommands = {
         steps.forEach((f, i) => labelled(((from.get(m.id) + f) / fps).toFixed(3), `${m.id.replace(/[^a-z0-9-]/g, "")} ${i + 1}`, `${base}_${i + 1}.png`, 360));
         spawnSync("ffmpeg", ["-v", "error", "-y", "-i", `${base}_%d.png`, "-vf", `tile=${steps.length}x1:padding=6`, path.join(tmp, `strip_${String(strips.length + 1).padStart(2, "0")}.png`)]);
         strips.push(m.id);
+      }
+      // P0b: every motion, as MOTION_STEPS frames along it in a row and the same frames laid over each other
+      // (onion skin), the later ones stronger, so the director sees the path it takes and where it ends.
+      for (const m of read(layoutFile).scenes ?? []) {
+        if (!from.has(m.id)) continue;
+        const name = m.id.replace(/[^a-z0-9-]/g, "");
+        motionSteps(m).forEach((mo, k) => {
+          const label = `${name} > ${k + 1}`;
+          const images = motionImages({ video, at: mo.frames.map((f) => (from.get(m.id) + f) / fps), label, out: path.join(tmp, `move_${String(motions.length + 1).padStart(2, "0")}`), fontDir });
+          if (images) motions.push({ scene: m.id, label, from: mo.start, to: mo.end, images });
+        });
       }
     }
     // A still of a settled scene cannot show a broken transition, so every scene that arrives with a moving one
@@ -125,7 +189,8 @@ export const frameCommands = {
     const sheets = fs.readdirSync(tmp).filter((f) => order(f) >= 0).sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((f) => path.join(tmp, f));
     if (!sheets.length) fail("could not extract frames from the video");
     console.log(`  frames: ${sheets.length} sheet(s) in ${path.relative(WORKSPACE, tmp)}${strips.length ? `, with step strips for ${strips.join(", ")}` : ""}`);
-    return { sheets, scenes, transitions: transitions.map((sc) => ({ id: sc.id, transition: sc.transition })), strips };
+    if (motions.length) console.log(`  motions: ${motions.length} (move_*_a.png: ${MOTION_STEPS} steps in a row; move_*_b.png: laid over each other, the last strongest): ${motions.map((m) => m.label).join(", ")}`);
+    return { sheets, scenes, transitions: transitions.map((sc) => ({ id: sc.id, transition: sc.transition })), strips, motions };
   },
 
   /**
@@ -196,4 +261,4 @@ export const frameCommands = {
   },
 };
 
-export { STRIP_FRAMES, settledFrames, sceneTimes };
+export { STRIP_FRAMES, MOTION_STEPS, motionImages, motionSteps, settledFrames, sceneTimes };

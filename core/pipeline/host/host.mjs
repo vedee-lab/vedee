@@ -89,6 +89,8 @@ export function hostAsk({ call, system, user, schema, search = 0, effort = "medi
 const scope = new AsyncLocalStorage();
 /** Run `fn` (one phase) with the project's work folder, so phases running side by side in a process never share it. */
 export const hostScope = (work, fn) => scope.run({ work }, fn);
+/** The work folder of the enclosing hostScope, or null: where the router keeps the project's asks.json. */
+export const scopeWork = () => scope.getStore()?.work ?? null;
 
 /** `ask()`'s entry for the host backend: the work folder of the enclosing hostScope, else VEDEE_HOST_DIR. */
 export function askHost(request) {

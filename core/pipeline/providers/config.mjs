@@ -1,7 +1,7 @@
 // A workspace's vedee.tools.json, read into one shape (docs/providers.md, ADR 0008).
 //
 //   { "providers": [ { "provider": "openai", "access": "api", "models": { "image-generation": "gpt-image-1" } } ],
-//     "routing": { "quality": { "image-generation": ["google", "openai"] }, "budget": { "apiUsdPerProject": 5 } } }
+//     "routing": { "quality": { "image-generation": ["google", "openai"] }, "budget": { "apiTokensPerProject": 2000000 } } }
 //
 // `providers` only narrows or tunes: with no entry, every known provider found on the machine may be used; with
 // entries, only those listed (and an entry with `enabled: false` turns one off). Credentials never live here.

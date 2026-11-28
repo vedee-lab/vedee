@@ -1,4 +1,4 @@
-/* global fetch, AbortSignal */
+/* global fetch, AbortSignal, process */
 // How Vedee sends a request to a provider's HTTP endpoint: the credential header each company expects, and an
 // error that says what to fix. The credential is read from the environment at the moment of the call and never
 // written anywhere (not in a log, a lock or a work file).
@@ -29,7 +29,7 @@ export function authHeaders(provider, env) {
  * rejects with a ProviderError whose `kind` tells a rejected credential, an exhausted quota, an unknown model, a
  * network failure and a reply that is not JSON apart.
  */
-export async function requestJson(provider, pathname, { method = "GET", body, env, doFetch = fetch, timeoutMs = 120000 } = {}) {
+export async function requestJson(provider, pathname, { method = "GET", body, env = process.env, doFetch = fetch, timeoutMs = 120000 } = {}) {
   const api = accessOf(provider, "api");
   const headers = { ...authHeaders(provider, env), ...(body ? { "content-type": "application/json" } : {}) };
   let res;

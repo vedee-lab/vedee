@@ -64,6 +64,8 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
   const llm = probe.llm !== undefined ? probe.llm : (() => {
     try {
       const b = backend();
+      // host: the agent driving Vedee answers every ask itself (docs/host-mode.md 6.3); nothing to look for here.
+      if (b === "host") return b;
       if (b === "api") return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? b : null;
       return runs(...commandLine("claude", ["--version"])) ? b : null;
     } catch {
@@ -93,7 +95,7 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
     {
       key: "llm",
       ok: Boolean(llm),
-      found: llm ? `Claude qua ${llm === "cli" ? "Claude CLI (claude -p)" : "Claude API (ANTHROPIC_API_KEY)"}` : "không gọi được Claude",
+      found: llm === "host" ? "chủ nhà tự trả lời từng lần hỏi (provider host: phiếu ở work/asks, nộp bằng vedee answer)" : llm ? `Claude qua ${llm === "cli" ? "Claude CLI (claude -p)" : "Claude API (ANTHROPIC_API_KEY)"}` : "không gọi được Claude",
       neededBy: phasesNeeding("llm"),
       fix: "Cài và đăng nhập Claude CLI (`claude`), hoặc đặt ANTHROPIC_API_KEY. Có thể ép bằng VEDEE_LLM=cli|api.",
       fallback: null,

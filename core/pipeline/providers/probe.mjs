@@ -16,7 +16,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { commandLine } from "../command.mjs";
+import { askGoogle } from "./google.mjs";
+import { LlmError } from "./errors.mjs";
 import { ProviderError, requestJson } from "./http.mjs";
+import { askOpenai } from "./openai.mjs";
 import { accessOf, modelFor } from "./registry.mjs";
 
 /** Where the probes' findings are kept: per workspace and machine. */
@@ -59,20 +62,14 @@ export const runCli = (command, args, { timeoutMs = 180000 } = {}) =>
 const token = () => `VEDEE-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 const lastLine = (s) => s.trim().split("\n").filter(Boolean).pop() ?? "";
 
-/** The text of a reply to one prompt over HTTP, per company. */
+/** The text of a reply to one prompt over HTTP, per company: through the adapter that answers real requests. */
 const HTTP_TEXT = {
   anthropic: async (model, prompt, o) => {
     const r = await requestJson("anthropic", "/v1/messages", { ...o, method: "POST", body: { model, max_tokens: 32, messages: [{ role: "user", content: prompt }] } });
     return (r.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("");
   },
-  openai: async (model, prompt, o) => {
-    const r = await requestJson("openai", "/v1/responses", { ...o, method: "POST", body: { model, input: prompt } });
-    return (r.output ?? []).flatMap((m) => m.content ?? []).filter((c) => c.type === "output_text").map((c) => c.text).join("");
-  },
-  google: async (model, prompt, o) => {
-    const r = await requestJson("google", `/v1beta/models/${encodeURIComponent(model)}:generateContent`, { ...o, method: "POST", body: { contents: [{ parts: [{ text: prompt }] }] } });
-    return (r.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
-  },
+  openai: async (model, prompt, o) => (await askOpenai({ call: "probe.text", system: "Reply exactly as asked.", user: prompt, effort: "low" }, { model, env: o.env, fetch: o.doFetch })).text,
+  google: async (model, prompt, o) => (await askGoogle({ call: "probe.text", system: "Reply exactly as asked.", user: prompt, effort: "low" }, { model, env: o.env, fetch: o.doFetch })).text,
 };
 /** The cheapest call that proves an API credential works: listing the models. */
 const HTTP_MODELS = { anthropic: "/v1/models", openai: "/v1/models", google: "/v1beta/models" };
@@ -140,7 +137,8 @@ export async function probeEntry(entry, ctx = {}) {
       if (r === true) result.verified.push(cap);
       else fail(cap, r);
     } catch (e) {
-      if (!(e instanceof ProviderError)) throw e;
+      // An adapter reports a failed call as ProviderError (HTTP) or LlmError (the Claude CLI and SDK).
+      if (!(e instanceof ProviderError || e instanceof LlmError)) throw e;
       fail(cap, e.message);
     }
   }

@@ -62,6 +62,8 @@ import {
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
+import { HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject, pendingTickets } from "../pipeline/host/host.mjs";
+import { answerCommands } from "./answer.mjs";
 import { commands } from "./commands.mjs";
 import {
   CORE_VERSION,
@@ -316,8 +318,9 @@ const runPhase = async (id, phase, extra = {}, { holdGate = false } = {}) => {
   const artHashes = { ...lock.art };
   let result;
   try {
-    result = await PHASE_FN[phase]({ workspace: WORKSPACE, dir, project, channel, validateProps, artHashes, ...extra });
+    result = await hostScope(path.join(dir, "work"), () => PHASE_FN[phase]({ workspace: WORKSPACE, dir, project, channel, validateProps, artHashes, ...extra }));
   } catch (e) {
+    if (e instanceof HostWaiting) return waitForHost(id, phase, e);
     setPhase(dir, phase, "failed", e.message);
     if (e instanceof LlmError) fail(e.message);
     fail(`${phase} failed: ${e.message}`);
@@ -346,6 +349,46 @@ const runPhase = async (id, phase, extra = {}, { holdGate = false } = {}) => {
   // A lead's review comes between the work and the owner's gate; the caller closes the gate after it.
   if (holdGate) return true;
   return closePhase(id, phase, result.usage);
+};
+
+/**
+ * Runs `fn` on one project: holding its lock (work/.running, docs/host-mode.md 6.4.1), so two `vedee` processes never
+ * work on it at once, and inside its host scope, so an ask that goes to the host writes its ticket there. A command
+ * that runs phases first drops the tickets nobody answered: it asks again for whatever it still needs.
+ */
+const onProject = async (id, command, fn, { runsPhases = false } = {}) => {
+  const work = path.join(projectDir(id), "work");
+  let release;
+  try {
+    release = lockProject(work, command);
+  } catch (e) {
+    if (e instanceof ProjectBusy) fail(`${id}: ${e.message}; run this again when it ends. Left behind by a crash on another machine: delete projects/${id}/work/.running`);
+    throw e;
+  }
+  try {
+    if (runsPhases) clearStaleTickets(work);
+    return await hostScope(work, fn);
+  } finally {
+    release();
+  }
+};
+
+// Commands that only read a project, or that must run beside one at work, take no lock: `answer` is how subagents
+// hand in answers side by side, and `studio` stays open for as long as someone previews.
+const UNLOCKED = new Set(["status", "show", "next", "check", "metrics", "frames", "studio", "answer", "entry"]);
+// Commands that run phases, and so may ask the host.
+const RUNS_PHASES = new Set(["run", "step", "review", "editor", "verifyChecked", "scriptReviewed", "artReviewed", ...PHASES]);
+const isProject = (a) => typeof a === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(a) && fs.existsSync(path.join(projectsPath(WORKSPACE, a), "project.json"));
+
+/**
+ * A line of work stops at an ask the host has not answered (provider `host`, docs/host-mode.md 6.3). Not a failure:
+ * the phase waits, the other lines go on, and the next run replays the answers handed in.
+ */
+const waitForHost = (id, phase, e) => {
+  setPhase(projectDir(id), phase, "waiting", `chờ chủ nhà: ${e.ticket.call}`);
+  console.log(`\n${id}: ${phase} waits for the host to answer ${e.ticket.id} (${e.ticket.call})`);
+  console.log(`  what to answer:  vedee next ${id} --json\n  hand it in:      vedee answer ${id} ${e.ticket.id} <file> --provider <name> --model <name>\n  then:            vedee run ${id}`);
+  return false;
 };
 
 /** Ends a phase that passed: stops at its gate when the owner approves it by hand, otherwise marks it done. */
@@ -660,6 +703,16 @@ Object.assign(commands, {
     const laws = loadLaws(WORKSPACE, project.channel);
     const CRITERIA_ROLE = { research: "research", script: "script", storyboard: "storyboard", art: "art", sound: "sound", review: "video" };
     const rel = (p) => path.relative(WORKSPACE, p);
+    // Asks waiting for the host (provider `host`), from every line of work: the host may answer them side by side.
+    const asks = pendingTickets(path.join(dir, "work")).map((t) => ({
+      id: t.id,
+      call: t.call,
+      needs: { schema: Boolean(t.schema), search: t.search ?? 0, vision: (t.images ?? []).length > 0, effort: t.effort },
+      ...(t.expects ? { expects: t.expects } : {}),
+      ticket: rel(path.join(dir, "work", "asks", `${t.id}.json`)),
+      images: (t.images ?? []).map((i) => rel(path.resolve(i))),
+      answer: `vedee answer ${id} ${t.id} <file> --provider <name> --model <name>`,
+    }));
 
     // The same reading of a phase as `step`, without acting on it.
     const pending = (phase) => {
@@ -667,7 +720,7 @@ Object.assign(commands, {
       if (state === "skipped") return null;
       const gate = GATE_AFTER[phase];
       if (state === "awaiting_approval") return { state: "awaiting-approval", gate };
-      if (state === "waiting") return { state: "waiting-for-satellite" };
+      if (state === "waiting") return { state: String(project.phases[phase].note ?? "").startsWith("chờ chủ nhà") ? "waiting-for-host" : "waiting-for-satellite" };
       if (state !== "done") return { state: state === "failed" ? "failed" : "pending" };
       let changed = staleInputs(id, phase);
       if (PHASE_FN[phase]) changed = changed.filter((k) => !k.startsWith("channel.") && k !== "scene catalog");
@@ -685,6 +738,7 @@ Object.assign(commands, {
       const imageTool = detectImageTool(WORKSPACE);
       const requests = phase === "art" && imageTool?.satellite ? rasterRequests({ workspace: WORKSPACE, dir, project, channel, artHashes: readLock(dir).art ?? {}, waitMinutes: imageTool.waitMinutes ?? 30 }) : [];
       const satelliteActs = p.state === "waiting-for-satellite" && requests.length > 0;
+      const hostActs = p.state === "waiting-for-host" && asks.length > 0;
       const approve = `vedee approve ${id} ${p.gate}${p.gate === "angle" ? " --pick <id>" : ""}`;
       const missing = env.filter((c) => !c.ok && info.needs.includes(c.key)).map((c) => ({ key: c.key, fix: c.fix, fallback: c.fallback }));
       const criteria = CRITERIA_ROLE[phase] ? criteriaFor(dir, CRITERIA_ROLE[phase]) : [];
@@ -701,10 +755,11 @@ Object.assign(commands, {
         inputs: Object.keys(inputsOf(id, phase)).filter((k) => /\.json$/.test(k) && fs.existsSync(path.join(dir, k))).map((k) => rel(path.join(dir, k))),
         laws: laws.filter((l) => l.applies.includes(phase)).map((l) => ({ id: l.id, rule: l.rule, check: l.check ?? null })),
         criteria,
-        who: ownerActs ? "owner" : satelliteActs ? "satellite" : "vedee",
+        who: ownerActs ? "owner" : satelliteActs ? "satellite" : hostActs ? "host" : "vedee",
         command: ownerActs
           ? p.state === "approved-but-out-of-date" ? [`vedee redo ${id} ${phase}`, approve] : [approve]
-          : satelliteActs ? [...requests.map((r) => r.submit), `vedee run ${id}`] : [`vedee run ${id}`],
+          : satelliteActs ? [...requests.map((r) => r.submit), `vedee run ${id}`]
+          : hostActs ? [...asks.map((a) => a.answer), `vedee run ${id}`] : [`vedee run ${id}`],
         missing,
         // Which phases a satellite can hand work in for today (`vedee submit`), may later, or never will.
         satellite: phase === "art" ? "raster" : info.satellite ? "planned" : "never",
@@ -732,9 +787,10 @@ Object.assign(commands, {
     }
     // How a satellite works with these orders: the guide that ships with Vedee.
     const guide = path.relative(WORKSPACE, path.join(CORE_ROOT, "docs", "satellite-guide.md"));
-    const result = { project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items };
+    const result = { project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items, asks };
     if (flags.includes("--json")) return console.log(JSON.stringify(result, null, 2));
     if (!items.length) return console.log(`${id}: xong, không còn việc nào chờ`);
+    for (const a of asks) console.log(`${id}: phiếu ${a.id} (${a.call}) chờ chủ nhà trả lời: ${a.ticket}\n  lệnh:        ${a.answer}\n`);
     if (items.some((it) => it.who === "satellite")) console.log(`hướng dẫn cho vệ tinh: ${guide}\n`);
     for (const it of items) {
       console.log(`${id}: ${it.phase} (${it.state}) — ${it.deliverable}`);
@@ -1015,6 +1071,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         console.log(`  editor on the research: ${r.summary}`);
         return r;
       } catch (e) {
+        if (e instanceof HostWaiting) throw e;
         setPhase(dir, "verify", "failed", e.message);
         fail(e instanceof LlmError ? e.message : `verify failed: ${e.message}`);
       }
@@ -1079,6 +1136,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
 
   ...frameCommands,
 
+  ...answerCommands,
+
   /**
    * The director watches the finished video, frame by scene. Blockers go back to whoever has to fix them, the
    * video is rendered again and watched once more. Nothing here waits for a person: the gate comes after.
@@ -1088,8 +1147,9 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n▸ ${id}: review`);
     const rounds = [];
     const watch = async () => {
-      const { sheets, scenes, transitions, strips } = commands.frames(id);
-      const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions, strips });
+      // `motions` (P0b) reaches the director once reviewVideo shows them and says how to read them (lane P).
+      const { sheets, scenes, transitions, strips, motions } = commands.frames(id);
+      const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions, strips, motions });
       rounds.push({ summary: r.summary, scenes: r.scenes, cover: r.cover });
       const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
       console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
@@ -1149,6 +1209,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       setPhase(dir, "review", "done");
       return true;
     } catch (e) {
+      if (e instanceof HostWaiting) throw e;
       setPhase(dir, "review", "failed", e.message);
       fail(e instanceof LlmError ? e.message : `review failed: ${e.message}`);
     }
@@ -1436,6 +1497,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       try {
         return await commands.step(id, phase);
       } catch (e) {
+        // A lead's review (outside runPhase) asked the host: its phase waits like one that asked itself.
+        if (e instanceof HostWaiting) return waitForHost(id, phase, e);
         const dir = projectDir(id);
         if (load(id).project.phases[phase].status !== "failed") setPhase(dir, phase, "failed", e.message);
         attempted.add(`${id}/${phase}`);
@@ -1486,7 +1549,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         write(calPath, cal);
       });
     }
-    for (const e of cal.entries) if (e.project) await each(e.project, () => commands.run(e.project));
+    for (const e of cal.entries) if (e.project) await each(e.project, () => onProject(e.project, "vedee plan tick", () => commands.run(e.project), { runsPhases: true }));
   },
 });
 
@@ -1532,14 +1595,22 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee next <project> [--json]             the work the project waits for now, as work orders any agent can follow
   vedee submit <project> art/<name> <file> --provider <name> --model <name> [--snapshot <id>] [--prompt-file <file>]
                                             hand in a raster illustration painted by a satellite
+  vedee answer <project> <ticket> <file> --provider <name> --model <name>
+                                            hand in the host's answer to an ask (provider host; tickets: vedee next)
   vedee law list | add "<rule>" --why "…"   the channel's laws: rules that must never be broken again
   vedee channel show|trim [channel]         the channel's settings over Vedee's base; trim keeps only what differs
   vedee plan tick                           create due projects from plan/calendar.json and advance all`);
   process.exit(cmd ? 1 : 0);
 }
 try {
-  await commands[cmd](...args);
+  if (!UNLOCKED.has(cmd) && isProject(args[0])) await onProject(args[0], `vedee ${[cmd, ...args].join(" ")}`, () => commands[cmd](...args), { runsPhases: RUNS_PHASES.has(cmd) });
+  else await commands[cmd](...args);
 } catch (e) {
+  // An ask made outside any phase (a command run by hand) went to the host and waits for its answer.
+  if (e instanceof HostWaiting) {
+    console.log(`waiting for the host to answer ${e.ticket.id} (${e.ticket.call}): vedee answer ${args[0]} ${e.ticket.id} <file> --provider <name> --model <name>, then run this again`);
+    process.exit(0);
+  }
   if (!(e instanceof VedeeError)) throw e;
   console.error(`vedee: ${e.message}`);
   process.exitCode = 1;
