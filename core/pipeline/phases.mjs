@@ -1078,6 +1078,8 @@ const checkContainerPairs = (sc, knownArt) => {
  * catalog are a project's own scenes; only their beats and cues are checked.
  * @param {object} o
  * @param {Set<string>|null} o.knownArt  when given, every art reference must be in it
+ * @param {Set<string>|null} o.pairArt  the art that exists, for check "container-pair" alone (`vedee check` gives it
+ *   this, not knownArt, so older projects get no new "does not exist" fault); defaults to knownArt
  * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
  * @param {Map<string, string[]|null>|null} o.artParts  this video's own illustrations and the parts each must show
  *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
@@ -1086,7 +1088,7 @@ const checkContainerPairs = (sc, knownArt) => {
  * @param {object|null} o.pace  the channel's speech and pacing ({ speech, pacing, format }, as in channel.json); null
  *   skips check "cue-gap"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -1161,7 +1163,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
     if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
     // Check "container-pair": a container's own art name is the base of its two pictures, so only the pair must exist.
-    problems.push(...checkContainerPairs(sc, knownArt));
+    problems.push(...checkContainerPairs(sc, pairArt));
     const containerArt = new Set(containersOf(sc).map((c) => c.art));
     walk(sc.props, (k, v) => {
       if (isCueKey(k) && !hasCue(texts, v)) problems.push(`scene ${sc.id}: cue "${v}" is not a phrase in the text of its beats`);

@@ -603,6 +603,14 @@ describe("container-pair (a tableau container is two pictures)", () => {
   test("an object that is not a container is one picture", () => {
     assert.deepEqual(tableau([{ name: "plate", art: "plate" }], ["plate"]), []);
   });
+  test("pairArt (what vedee check passes) runs the check without the \"art does not exist\" fault", () => {
+    const sb = { scenes: [scene("c1-s1", "tableau", ["b1"], { cast: jar })] };
+    const cat = { ...catalog, scenes: { ...catalog.scenes, tableau: { props: {} } } };
+    const run = (pairArt) => checkStoryboard(sb, script, cat, () => [], { pairArt });
+    assert.deepEqual(run(new Set(["jar-back", "jar-front"])).filter((p) => checkOf(p) === "container-pair"), []);
+    assert.match(run(new Set(["jar-front"])).join(), /missing "jar-back".*\[check container-pair\]/);
+    assert.ok(!run(new Set(["jar-front"])).some((p) => p.includes("does not exist")));
+  });
   test("the check warns, not blocks, on a project made before it", () => {
     const p = tableau(jar, [])[0];
     assert.equal(splitBySince([p], "2026-11-20").problems.length, 0);
