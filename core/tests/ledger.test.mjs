@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { appendSubmission, LOCK_DEAD_MS, readAsks, recordSubmission, submissionProblems } from "../pipeline/providers/ledger.mjs";
 
 const LEDGER = path.join(import.meta.dirname, "..", "pipeline", "providers", "ledger.mjs");
@@ -15,7 +16,7 @@ const workDir = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), "vedee-led
 
 const child = (work, n) =>
   new Promise((resolve) => {
-    const code = `import(${JSON.stringify(LEDGER)}).then((m) => m.appendSubmission(${JSON.stringify(work)}, ${JSON.stringify(sub(n))}))`;
+    const code = `import(${JSON.stringify(pathToFileURL(LEDGER).href)}).then((m) => m.appendSubmission(${JSON.stringify(work)}, ${JSON.stringify(sub(n))}))`;
     const p = spawn(process.execPath, ["-e", code], { stdio: ["ignore", "ignore", "pipe"] });
     let err = "";
     p.stderr.on("data", (d) => (err += d));
