@@ -848,7 +848,7 @@ Object.assign(commands, {
       if (it.changed) console.log(`  đã đổi:      ${it.changed.join(", ")}`);
       if (it.note) console.log(`  ghi chú:     ${it.note}`);
       for (const m of it.missing) console.log(`  thiếu ${m.key}: ${m.fallback ?? m.fix}`);
-      for (const o of orders.filter((o) => o.handIn.via === "submit" && it.phase === "art")) console.log(`  ảnh cần vẽ:  ${o.request.name}${o.request.waitUntil ? ` (chờ tới ${o.request.waitUntil})` : ""}${o.request.directorNote ? `, đạo diễn trả lại: ${o.request.directorNote}` : ""}`);
+      for (const o of orders.filter((o) => o.handIn.via === "submit" && it.phase === "art")) console.log(`  ảnh cần vẽ:  ${o.handIn.item.replace(/^art\//, "")}${o.order?.asset?.operation === "edit" ? " (sửa hình đã có)" : ""}${o.order?.previous ? `, đạo diễn trả lại: ${o.order.previous.note}` : ""}`);
       console.log(`  lệnh:        ${it.command.join("  &&  ")}\n`);
     }
   },

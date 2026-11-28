@@ -2090,6 +2090,17 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
         },
         target: (format) => `art/${a.name}.${format}`,
         write: (rel, bytes) => fs.writeFileSync(path.join(dir, rel), bytes),
+        // The same checks as a picture handed in by a satellite, on the bytes before anything is written to art/.
+        check: (bytes, format) => {
+          const temp = path.join(dir, "work", `painted-${a.name}.${format}`);
+          fs.mkdirSync(path.dirname(temp), { recursive: true });
+          fs.writeFileSync(temp, bytes);
+          try {
+            return checkRasterImage(a.name, temp, { aspect: "square", paper });
+          } finally {
+            fs.rmSync(temp, { force: true });
+          }
+        },
         // What a test hands in to keep the network and the machine out of it: report, env, fetch, now.
         ...painting,
       };
@@ -2101,17 +2112,17 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
         continue;
       }
       if (result.fallback) {
-        paintProblems.push(`${a.name}: ${result.reason} (falling back)`);
+        // An edit that nothing could make, with no image tool or satellite to go on to, leaves the picture as it stands: a
+        // worse picture, or a vector drawing beside it, would replace what the director had.
+        if (order.asset.operation === "edit" && !tool) {
+          paintProblems.push(`${a.name}: ${result.reason} (the picture stands as it was)`);
+          artHashes[a.name] = fingerprint(a);
+          routed.add(a.name);
+          delete notes[a.name];
+        } else paintProblems.push(`${a.name}: ${result.reason} (falling back)`);
         continue;
       }
       const file = path.join(dir, result.painted.path);
-      // The same checks as a picture handed in by a satellite.
-      const bad = checkRasterImage(a.name, file, { aspect: "square", paper });
-      if (bad.length) {
-        fs.rmSync(file, { force: true });
-        paintProblems.push(`${a.name}: ${bad.join("; ")} (falling back)`);
-        continue;
-      }
       for (const ext of [".svg", ".png", ".jpg", ".jpeg", ".webp"]) if (`${a.name}${ext}` !== path.basename(file)) fs.rmSync(path.join(artDir, `${a.name}${ext}`), { force: true });
       artHashes[a.name] = fingerprint(a);
       provenance[a.name] = { provider: result.painted.provider, model: result.painted.model, promptHash: crypto.createHash("sha1").update(order.instructions.user).digest("hex").slice(0, 12), references: order.asset.images.map((i) => i.sha256), at: new Date().toISOString() };

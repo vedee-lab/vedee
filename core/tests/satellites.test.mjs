@@ -173,6 +173,23 @@ test("next lists what a satellite should paint, as work orders that follow their
   assert.match(painting[0].command, new RegExp(`^vedee submit ${id} art/${name} `));
 });
 
+test("vedee next, in words, names the picture to paint (and, for an edit, the note) from the work order", () => {
+  const { vedee, id, dir, name, picture } = atArt();
+  const fresh = vedee("next", id);
+  assert.ok(fresh.ok, fresh.err);
+  assert.match(fresh.out, new RegExp(`ảnh cần vẽ:  ${name}\\s*$`, "m"));
+  assert.ok(vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image").ok);
+  const lockFile = path.join(dir, "project.lock.json");
+  const lock = read(lockFile);
+  const fingerprint = lock.art[name];
+  delete lock.art[name];
+  fs.writeFileSync(lockFile, JSON.stringify(lock, null, 2));
+  fs.writeFileSync(path.join(dir, "work", "image-requests.json"), JSON.stringify({ [name]: { fingerprint, askedAt: new Date().toISOString(), note: "The rim is cut off", returns: 1 } }));
+  const edit = vedee("next", id);
+  assert.ok(edit.ok, edit.err);
+  assert.match(edit.out, new RegExp(`ảnh cần vẽ:  ${name} \\(sửa hình đã có\\), đạo diễn trả lại: The rim is cut off`));
+});
+
 test("a picture the director returned is ordered as an edit of that picture, with the note as its instruction", () => {
   const { vedee, id, dir, name, picture } = atArt();
   assert.ok(vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image").ok);

@@ -48,7 +48,7 @@ nhận việc.
 | 3 | Luật gửi tác nhân | `lawsFor` (văn xuôi `{id, rule, why}`), `rasterRequests` (`{id, rule}`), `next --json` (`{id, rule, check}`) | `laws.json` hai lớp | 3 hình dạng | pha, CLI | Nằm trong prompt | Một nguồn cho ra ba hình dạng |
 | 4 | Schema trả lời | `core/schemas/{brief, angles, research, verification, script, review-script, storyboard-draft, direction, art, sound, review-art, review-video}` | — | `data` | `ask`, câu trả lời của chủ nhà | Gửi nguyên văn cho mô hình (chỉ bỏ `$id`), nên vào `askFingerprint` | 3 hình dạng phán quyết. `review-video` cho phép `blocker` đi kèm `fix: none` (hủ tiếu 2 lần). `review-art` không có `severity`. 18/20 schema không có `title` |
 | 5 | `PHASE_INFO` | `core/pipeline/satellites.mjs` | — | maker, acceptor, schema, needs của từng pha | `next`, `doctor`, hướng dẫn vệ tinh | Không | `schema` là schema của file dự án, không phải của câu trả lời (storyboard so với storyboard-draft; music so với sound). `sound.acceptor: "director"` nhưng không ai nghiệm thu tiếng |
-| 6 | Phiếu ảnh raster `image-request` v1 | `image-request.schema.json`, `rasterRequests`, `rasterPrompt` | `6-art-brief.json` (`medium: raster`) | `{version: 1, kind: subject, aspect: square, prompt, references: [], laws}` | `next --json`, công cụ nộp ảnh từ ngoài (async-submission) | Giờ chờ tính theo `artFingerprint` | Không có `usedIn`. Chỉ `square`. `references` luôn rỗng. Không runtime nào validate theo schema này. Muse, bên dùng duy nhất, đã gỡ (S1) |
+| 6 | Phiếu ảnh raster (`image-request` v1; từ P10 là work order có khối `asset`, `image-request.schema.json` đã xoá) | `rasterOrders`, `rasterOrder`, `rasterPrompt` (trước P10: `image-request.schema.json`, `rasterRequests`) | `6-art-brief.json` (`medium: raster`) | `{version: 1, kind: subject, aspect: square, prompt, references: [], laws}` | `next --json`, công cụ nộp ảnh từ ngoài (async-submission) | Giờ chờ tính theo `artFingerprint` | Không có `usedIn`. Chỉ `square`. `references` luôn rỗng. Không runtime nào validate theo schema này. Muse, bên dùng duy nhất, đã gỡ (S1) |
 | 7 | Phiếu và câu trả lời của chủ nhà | `hostAsk`, `askFingerprint`, `askId`, `writeAnswer` (`core/pipeline/host/host.mjs`) | một lần hỏi | ticket, `answers/<id>.json` | agent chủ nhà, `vedee answer` (nhánh `host-cli`) | id = call cộng 12 ký tự hex của băm system+user+schema+search+effort+images | Không có `version`, `phase`, `item`. Đổi một chữ prompt là ra id mới |
 | 8 | `vedee next --json` | `core/cli/vedee.mjs` | trạng thái dự án | `{project, channel, core, guide, finished, items[]}`; `host-cli` thêm `asks[]` | vệ tinh, chủ nhà | Không | Không có `version`. Sau `host-cli` có hai danh sách việc khác hình dạng |
 | 9 | `vedee submit` | `submit` trong `vedee.mjs` | `art/<name>` raster | `manifest.provenance {provider, model, promptHash, references: []}`, `work/submit.json` | vệ tinh | Ảnh vào lock qua `dirHash` của `art/` | Không có `version`. `promptHash` tính từ prompt không có ghi chú của đạo diễn, nên lệch với phiếu đã phát. Chỉ nhận raster |
@@ -275,7 +275,7 @@ Sau tag G chỉ thêm loại mới vào bảng, không đổi hình dạng phi�
 
 | Thứ | Quy tắc |
 |---|---|
-| Phong bì (`work-order`, `submission`, `next --json`, ticket, answer, `image-request`) | `version` là số nguyên. Không còn bên đọc nào ngoài Vedee: đổi version thì đổi bên ghi, bên đọc, test và `docs/host-guide.md` trong cùng PR. Bên đọc coi bản không có `version` là 1. Trong v1 chỉ được thêm trường tuỳ chọn |
+| Phong bì (`work-order`, `submission`, `next --json`, ticket, answer) | `version` là số nguyên. Không còn bên đọc nào ngoài Vedee: đổi version thì đổi bên ghi, bên đọc, test và `docs/host-guide.md` trong cùng PR. Bên đọc coi bản không có `version` là 1. Trong v1 chỉ được thêm trường tuỳ chọn |
 | File dự án | Kỷ nguyên theo `project.core` major.minor. Tới tag G chỉ thêm trường. Trường bắt buộc thêm sau ghi vào `core/schemas/since.json` (K4), thay regex `addedLater` |
 | Schema trả lời | Là một phần của prompt. Không thêm `if/then`, `allOf`, `oneOf`. Muốn đổi thì cập nhật golden và có review độc lập |
 | Tên `call` | Đóng băng |
@@ -315,7 +315,7 @@ Mọi việc do một trong hai người làm:
 | P · Pipeline | như roadmap | P1, P2, P3, P5–P11 |
 | K · CLI | như roadmap | K1, K3, K4, K5 |
 | H · Chủ nhà | như roadmap | H1a, H1b |
-| M · Provider | như roadmap; giữ `tools.schema.json`, `image-request.schema.json` | M1, M2, M3 |
+| M · Provider | như roadmap; giữ `tools.schema.json` | M1, M2, M3 |
 | N · Tài liệu | như roadmap | Đ2, Đ3 (ĐP làm) |
 | S · Studio | vedee-studio | S1 (ĐP làm) |
 

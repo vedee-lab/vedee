@@ -20,7 +20,7 @@ const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const TEXT = ["text", "structured-output", "vision", "web-search", "svg-generation"];
 const openai = { id: "openai:api", provider: "openai", access: "api", interface: "http", usable: true, models: { "image-generation": "gpt-image-test" }, capabilities: { verified: [...TEXT, "image-generation", "image-edit", "image-reference"], declared: [] } };
 
-const setup = () => {
+const setup = ({ badEdit = false } = {}) => {
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-routed-"));
   fs.cpSync(path.join(ROOT, "core/workspace/template"), ws, { recursive: true });
   // The workspace turns the router on by naming its provider.
@@ -33,7 +33,8 @@ const setup = () => {
   const made = [];
   const picture = (n) => {
     const file = path.join(ws, `painted-${n}.png`);
-    subjectOn(file, PAPER, { ink: n === 1 ? "#c0392b" : "#2b6cb0" });
+    // An edit that comes back too small to use, when asked to.
+    subjectOn(file, PAPER, { ink: n === 1 ? "#c0392b" : "#2b6cb0", ...(badEdit && n === 2 ? { width: 512, height: 512 } : {}) });
     return fs.readFileSync(file);
   };
   const calls = [];
@@ -93,4 +94,30 @@ test("a workspace that has not turned the router on paints nothing through it", 
     else process.env.VEDEE_LLM_FIXTURES = before;
   }
   assert.equal(calls.length, 0);
+});
+
+test("an edit that comes back unusable leaves the picture it was made from as it was, and the ledger says it failed", async () => {
+  const { ws, dir, calls, made, painting } = setup({ badEdit: true });
+  const artHashes = {};
+  assert.deepEqual((await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting })).problems, []);
+  const fileOf = () => fs.readdirSync(path.join(dir, "art")).find((f) => f.startsWith("bowl."));
+  const before = fs.readFileSync(path.join(dir, "art", fileOf()));
+  // The director returns it; the edit comes back 512 pixels wide, which no picture here may be.
+  const second = await art({ workspace: ws, dir, channel, artHashes, notes: { bowl: "The rim is cut off" }, painting });
+  assert.match(calls[1].url, /\/v1\/images\/edits$/);
+  assert.deepEqual(fs.readdirSync(path.join(dir, "art")).filter((f) => f.startsWith("bowl.")), [fileOf()], "one picture, and no vector drawing beside it");
+  assert.ok(fileOf() && !fileOf().endsWith(".svg"));
+  assert.equal(sha(fs.readFileSync(path.join(dir, "art", fileOf()))), sha(before), "the picture is byte for byte as it was");
+  assert.equal(sha(before), sha(made[0]));
+  assert.ok(artHashes.bowl, "and it stands");
+  assert.deepEqual(second.problems, []);
+  // The ledger: the painting was paid for, so it is there, as failed, with no file and with its usage.
+  const { asks } = readAsks(path.join(dir, "work"));
+  assert.equal(asks.length, 2);
+  for (const sub of asks) assert.deepEqual(submissionProblems(sub), []);
+  assert.equal(asks[1].check.ok, false);
+  assert.ok(asks[1].check.problems.length > 0);
+  assert.deepEqual(asks[1].files, []);
+  assert.deepEqual([asks[1].usage.input, asks[1].usage.output], [11, 22]);
+  assert.equal(asks[0].check.ok, true);
 });

@@ -121,3 +121,15 @@ test("a source that is not the picture the order was built for is refused before
   assert.equal(calls.length, 0);
   assert.deepEqual(readAsks(work).asks, []);
 });
+
+test("a picture that fails ctx.check is not written, and the ledger records it as failed, with its usage", async () => {
+  const { dir, work, ctx } = setup([painter]);
+  const res = await paintRaster(order({}), { ...ctx, check: () => ["art \"bowl\": the picture is not square"] });
+  assert.equal(res.fallback, "svg-generation");
+  assert.match(res.reason, /failed the checks and was not kept: art "bowl": the picture is not square/);
+  assert.deepEqual(fs.readdirSync(path.join(dir, "art")), [], "nothing was written");
+  const { asks } = readAsks(work);
+  assert.equal(asks.length, 1);
+  assert.deepEqual(submissionProblems(asks[0]), []);
+  assert.deepEqual([asks[0].check.ok, asks[0].files, asks[0].usage.input], [false, [], 10]);
+});

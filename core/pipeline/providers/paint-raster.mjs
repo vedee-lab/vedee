@@ -9,7 +9,8 @@
 // asset: { operation: "generate"|"edit", images: [{ role, item, sha256, instruction }], preserve, composition, output } }.
 // An edit has the picture the director returned as its one `source`; each image's sha256 must be that of the bytes
 // `ctx.load` returns, or the order is stale and nothing is sent.
-// `ctx`: { work (the project's work folder: the ledger lives there), prompt (what to paint),
+// `ctx`: { work (the project's work folder: the ledger lives there), prompt (what to paint), check?(bytes, format) -> problems
+//   (run before anything is kept; a picture with problems is recorded in the ledger as failed and not written),
 //   load(image) -> { bytes, mediaType }, target(format) -> the project-relative path to keep the picture at,
 //   write(path, bytes), workspace, config, report, now, env, fetch }.
 // Nothing is written but the picture (through ctx.write) and the ledger entry.
@@ -72,8 +73,12 @@ export async function paintRaster(order, ctx) {
       failures.push(`${id}: ${shortError(e)}`);
       continue;
     }
-    const file = ctx.target(res.format);
-    ctx.write(file, res.bytes);
+    // The picture is checked before anything is kept (`ctx.check(bytes, format)` gives the problems): a picture that fails
+    // is never written, so an edit cannot replace the picture it was made from with a worse one. The painting was paid
+    // for, so it is recorded (with what was wrong) and the caller falls back.
+    const problems = ctx.check ? await ctx.check(res.bytes, res.format) : [];
+    const file = problems.length ? null : ctx.target(res.format);
+    if (file) ctx.write(file, res.bytes);
     const ref = (i) => ({ item: i.item, sha256: i.sha256 });
     const why = [r.reason, ...(failures.length ? [`fell back past ${failures.join("; ")}`] : [])].join("; ");
     recordSubmission(ctx.work, {
@@ -85,16 +90,17 @@ export async function paintRaster(order, ctx) {
       role: "maker",
       by: { provider: way.provider, access: way.access ?? null, model: res.model, declared: false },
       via: "ask",
-      files: [{ path: file, sha256: sha(res.bytes) }],
+      files: file ? [{ path: file, sha256: sha(res.bytes) }] : [],
       promptHash: sha(JSON.stringify([ctx.prompt, sent.operation, sent.preserve, sent.composition, sent.output])),
       images: { sources: degraded ? [] : sources.map(ref), references: degraded ? [] : references.map(ref) },
       usage: { input: res.usage.input, output: res.usage.output, searches: 0, images: res.usage.images },
-      check: { ok: true, problems: [] },
+      check: { ok: problems.length === 0, problems },
       at: (ctx.now ?? new Date()).toISOString(),
       call: "art",
       phase: "art",
       route: { interface: way.interface, d11: r.d11, reason: why },
     });
+    if (problems.length) return { fallback: "svg-generation", reason: `${way.provider}'s picture failed the checks and was not kept: ${problems.join("; ")}` };
     return { painted: { path: file, sha256: sha(res.bytes), format: res.format, model: res.model, provider: way.provider, usage: res.usage, route: why, ...(degraded ? { degradedFrom: r.degradedFrom } : {}) } };
   }
   return { fallback: "svg-generation", reason: `${r.reason}; no way could paint it: ${failures.join("; ")}` };
