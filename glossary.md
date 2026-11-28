@@ -266,7 +266,7 @@ tên cũ (đổi tên thì phải dựng lại video).
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
 | **Roadmap** | lộ trình | Thứ tự làm việc duy nhất của Vedee, trong `docs/roadmap.md`. |
-| **Stage** (of the roadmap) | giai đoạn | Một khối việc trong lộ trình, có mã: `0`, `0b`, `N`, `Q`, `P1`, `P2`, `H1`–`H5`, `G`, `C`. Khác **stage** (sân khấu) ở mục 6. |
+| **Stage** (of the roadmap) | giai đoạn | Một khối việc trong lộ trình, có mã: `0`, `N`, `Q`, `P1`, `P2`, `H1`–`H5`, `G`, `C`. Khác **stage** (sân khấu) ở mục 6. |
 | **Stage gate** | cổng giai đoạn | Điều kiện để bắt đầu giai đoạn sau. Khác **approval gate** (cổng duyệt video của chủ kênh). |
 | **WIP limit** | giới hạn việc dở dang | Tối đa hai luồng code và một luồng nội dung cùng lúc, mỗi luồng một worktree. |
 | **Pilot** | thí điểm | Thử một kỹ thuật mới trong một dự án trước khi đưa lên kênh hoặc core. |

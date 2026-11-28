@@ -31,7 +31,7 @@ khi nào.
 | [metrics.md](metrics.md) | Kế hoạch | Định nghĩa chỉ số, nguồn dữ liệu, mốc, mục tiêu | Có số đo mới, đổi mục tiêu |
 | [host-mode.md](host-mode.md) | Kế hoạch | Chi tiết giai đoạn N (nền móng), Q (chất lượng), H (chủ nhà), C (video cũ) | Đổi phạm vi N, Q, H, C |
 | [animation.md](animation.md) | Kế hoạch | Hệ thống kỹ thuật hình động và thiết kế cảnh `tableau` | Đổi danh mục kỹ thuật hoặc thiết kế |
-| [satellites.md](satellites.md) | Quyết định | Vedee ở giữa, AI là vệ tinh; giai đoạn 0–2 xong, giai đoạn 3 có hướng dẫn nhưng còn chờ chạy thử với Muse; phần sau thay bằng host-mode.md | Không sửa nội dung cũ |
+| [satellites.md](satellites.md) | Quyết định | Vedee ở giữa, AI là vệ tinh; giai đoạn 0–2 xong, giai đoạn 3 có hướng dẫn nhưng còn chờ chạy thử với Muse; phần sau đã thay bằng host-mode.md | Không sửa nội dung cũ; phần đã bị thay thì xoá |
 | [adr/](adr/README.md) | Quyết định | Các quyết định kiến trúc, mỗi file một quyết định | Có quyết định mới |
 
 Ngoài thư mục này: luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy tắc cho workspace của

@@ -1,6 +1,6 @@
 # 0002. Cảnh `tableau` thay cho track vật xuyên cả video
 
-Trạng thái: đề xuất
+Trạng thái: đã duyệt (28/11/2026, chủ kênh). `carry` đã bỏ (28/11/2026): vật chỉ sống trong một cảnh
 Ngày: 27/11/2026
 
 ## Bối cảnh
