@@ -343,6 +343,27 @@ export function estimateSeconds(s, channel) {
   return { words, seconds: words / channel.speech.wordsPerSec + pauses };
 }
 
+/**
+ * Law L-014 (check "certainty-from-verdict"): what the editor confirmed only in part ("partly") or could not check
+ * ("unverified") is never said firmly. Such a claim is not cited in the hook, its numbers are not shown in a title,
+ * label or figure, and a beat that cites it says so with one of these hedges. Bánh mì, 27/11/2026: the hook
+ * "Hơn 150 năm trước, bánh mì là đồ ăn của lính" rested on a "partly" claim; phở c06: the stamp "8/2024" on a
+ * claim the editor allowed only as "năm 2024".
+ */
+export const WEAK_VERDICTS = ["partly", "unverified"];
+export const HEDGES = [
+  "khoảng", "chừng", "ước tính", "có thể", "có lẽ", "dường như", "hình như", "nghe nói", "được cho là",
+  "cho rằng", "kể", "bảo", "theo lời", "tương truyền", "giai thoại", "truyền thuyết", "chưa rõ", "chưa chắc",
+  "không rõ", "nhiều nguồn", "một số nguồn", "có nguồn", "có ý kiến", "theo một số", "theo nhiều",
+];
+/** True when `text` contains one of HEDGES as whole words. */
+export const isHedged = (text) => {
+  const hedgeWords = HEDGES.map((h) => h.split(/\s+/).map(normWord));
+  const words = text.split(/\s+/).map(normWord).filter(Boolean);
+  return hedgeWords.some((h) => words.some((_, i) => h.every((t, k) => words[i + k] === t)));
+};
+const isWeak = (verdict) => WEAK_VERDICTS.includes(verdict);
+
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
   const problems = [];
@@ -370,6 +391,14 @@ export function checkScript(s, r, channel, verification = null) {
         else if (c.confidence === "low") problems.push(`beat ${b.id} relies on low-confidence claim ${cid}: "${c.text}"`);
         else if (verdict.get(cid)?.verdict === "unsupported") problems.push(`beat ${b.id} relies on claim ${cid}, which the editor found its source does not support: ${verdict.get(cid).note}`);
         else if (c.sourceIds.length === 0) problems.push(`beat ${b.id} relies on unsourced claim ${cid}`);
+      }
+      // Check "certainty-from-verdict" (law L-014): a claim the editor confirmed only in part is said as uncertain.
+      const weak = b.claimIds.filter((cid) => claims.has(cid) && isWeak(verdict.get(cid)?.verdict));
+      const tag = "[law L-014] [check certainty-from-verdict]";
+      for (const cid of weak) {
+        const why = `claim ${cid} is "${verdict.get(cid).verdict}" (${verdict.get(cid).note})`;
+        if (ci === 0) problems.push(`beat ${b.id} is in the hook, which states the video's tension firmly, but ${why} ${tag}; open on a confirmed claim`);
+        else if (!isHedged(b.text)) problems.push(`beat ${b.id} states "${b.text}" firmly, but ${why} ${tag}; say only what the editor confirms, with a hedge (${HEDGES.slice(0, 6).join(", ")}, …)`);
       }
     }
   });
@@ -408,7 +437,7 @@ Brief:\n${JSON.stringify(b, null, 2)}\n\nAngle:\n${JSON.stringify(chosen, null, 
 
 Questions the research set out to answer:\n${JSON.stringify(r.questions, null, 2)}
 
-Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out:\n${JSON.stringify(usableClaims, null, 2)}
+Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (${HEDGES.join(", ")}), and the hook never cites one (law L-014):\n${JSON.stringify(usableClaims, null, 2)}
 
 Insights:\n${JSON.stringify(r.insights, null, 2)}\n\nKnown gaps (do not paper over these):\n${JSON.stringify(r.gaps, null, 2)}
 
@@ -690,6 +719,7 @@ const checkFigures = (sc, entry, sceneBeats, claims) => {
       else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-010]`);
       else if (!cited.has(id)) problems.push(`${where}: claim ${id} is not cited by the beats of this scene (${[...cited].join(", ") || "none"}) [law L-010]`);
       else if (!found(claim.text)) problems.push(`${where}: that figure is not in claim ${id} ("${claim.text}") [law L-010]`);
+      else if (isWeak(claim.editor?.verdict)) problems.push(`${where}: claim ${id} is "${claim.editor.verdict}", so its figure is not shown on screen [law L-014] [check certainty-from-verdict]`);
       else if (!found(said)) problems.push(`${where}: that figure is not said in this scene's narration [law L-010]`);
     }
   }
@@ -732,6 +762,8 @@ const checkTextFigures = (sc, sceneBeats, claims) => {
       const where = `scene ${sc.id}: ${at} "${text}" shows ${f.value}${f.percent ? "%" : ""}`;
       if (!claims) problems.push(`${where}, but this project has no confirmed research ${tag}; write it in words or drop it`);
       else if (!sources.some((c) => found(c.text))) problems.push(`${where}, which is in no confirmed claim the scene's beats cite (${cited.join(", ") || "none"}) ${tag}; show only numbers a claim states`);
+      else if (sources.every((c) => !found(c.text) || isWeak(c.editor?.verdict)))
+        problems.push(`${where}, which only ${sources.filter((c) => found(c.text)).map((c) => `claim ${c.id} ("${c.editor.verdict}")`).join(", ")} states, and the editor did not confirm it in full [law L-014] [check certainty-from-verdict]; leave the number off the screen`);
       else if (!found(said)) problems.push(`${where}, which this scene's narration does not say ${tag}; show the number the narration says, or drop it`);
     }
   }
@@ -794,7 +826,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -1046,7 +1078,7 @@ export async function storyboard({ workspace, dir, channel, validateProps, notes
   const claims = hasArtifact(dir, "research") ? usableClaimsOf(dir) : null;
   const glyphs = channelGlyphs(workspace, channel.id);
   const cited = new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds ?? [])));
-  const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text }));
+  const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text, ...(c.editor ? { editor: c.editor.verdict } : {}) }));
 
   const previous = notes.length && fs.existsSync(path.join(dir, "6-storyboard.json")) ? read(path.join(dir, "6-storyboard.json")) : null;
   const base = `${workOrder(dir, "storyboard", { deliverable: "the storyboard for the whole video, and the list of illustrations it needs", purpose: "it decides what the viewer sees while each sentence is spoken" })}
@@ -1055,7 +1087,7 @@ ${previous ? `The director reviewed the finished video and returned these scenes
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
 
-${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text:
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-014):
 ${JSON.stringify(facts, null, 2)}
 ` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes, and write no numbers in titles or labels."}
 

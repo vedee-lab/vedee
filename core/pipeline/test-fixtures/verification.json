@@ -8,7 +8,7 @@
     },
     {
       "id": "c2",
-      "verdict": "partly",
+      "verdict": "supported",
       "note": "(giả lập) nguồn nói đúng như vậy"
     },
     {
@@ -33,7 +33,7 @@
     },
     {
       "id": "c7",
-      "verdict": "supported",
+      "verdict": "partly",
       "note": "(giả lập) nguồn nói đúng như vậy"
     }
   ]

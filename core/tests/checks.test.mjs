@@ -14,7 +14,7 @@ import { resolveChannel } from "../pipeline/channel.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
-import { checkArtBrief, checkDirection, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -176,6 +176,59 @@ describe("font-glyphs (law L-013)", () => {
   test("a channel with no font file of its own is not checked; no glyph set, no check", () => {
     assert.equal(channelGlyphs(fs.mkdtempSync(path.join(os.tmpdir(), "vedee-font-")), "none"), null);
     assert.deepEqual(checkStoryboard({ scenes: [scene("s1", "stamp", ["b4"], { word: "粿條", chips: [] })] }, script, catalog, validateProps, {}).filter((p) => checkOf(p) === "font-glyphs"), []);
+  });
+});
+
+describe("certainty-from-verdict (law L-014)", () => {
+  // Bánh mì, 27/11/2026: the hook "Hơn 150 năm trước, bánh mì là đồ ăn của lính" on a "partly" claim.
+  // Phở c06: the stamp "8/2024" on a claim the editor allowed only as "năm 2024".
+  const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
+  const research = { claims: [{ id: "c1", text: "Bánh mì đến cùng quân Pháp năm 1859.", sourceIds: ["s1"], confidence: "high" }, { id: "c2", text: "Bánh mì được làm để nuôi lính Pháp.", sourceIds: ["s1"], confidence: "medium" }, { id: "c3", text: "Phở thành di sản quốc gia tháng 8/2024.", sourceIds: ["s1"], confidence: "high" }] };
+  const verification = { claims: [{ id: "c1", verdict: "supported", note: "" }, { id: "c2", verdict: "partly", note: "chỉ nói: nuôi lính" }, { id: "c3", verdict: "unverified", note: "chỉ nói: năm 2024" }] };
+  const beatOf = (id, text, claimIds, role = "body") => ({ id, role, text, say: "", highlights: [], breath: "short", claimIds, visual: "" });
+  const scriptOf = (hook, body) => ({
+    publish: { title: "t" },
+    chapters: [
+      { id: "hook", label: "", question: "Vì sao?", beats: [{ ...hook, role: "hook" }] },
+      { id: "c01", label: "Một", question: "Rồi sao?", beats: [body, beatOf("outro-b1", "Bạn nghĩ sao?", [], "cta")] },
+    ],
+  });
+  const certainty = (s) => checkScript(s, research, channel, verification).filter((p) => checkOf(p) === "certainty-from-verdict");
+  test("the hook never cites a claim the editor confirmed only in part", () => {
+    const p = certainty(scriptOf(beatOf("hook-b1", "Hơn 150 năm trước, bánh mì là đồ ăn của lính.", ["c1", "c2"]), beatOf("c01-b1", "Khoảng năm 1859, bánh mì đến.", ["c1"])));
+    assert.equal(p.length, 1);
+    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-014\]/);
+  });
+  test("a beat on a partly or unverified claim must carry a hedge", () => {
+    const firm = certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Đến tháng 8 năm 2024, phở thành di sản.", ["c3"])));
+    assert.match(firm.join(), /beat c01-b1 states .* firmly, but claim c3 is "unverified"/);
+    assert.deepEqual(certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Người ta kể, bánh được làm để nuôi lính.", ["c2"]))), []);
+  });
+  test("a supported claim needs no hedge, and a script without verdicts is not held to it", () => {
+    const s = scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Bánh được làm để nuôi lính.", ["c2"]));
+    assert.deepEqual(checkScript(s, research, channel, null).filter((p) => checkOf(p) === "certainty-from-verdict"), []);
+    assert.deepEqual(certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Bánh mì đến năm 1859.", ["c1"]))), []);
+  });
+  test("hedges are whole words: \"gần đây\" or \"theo quân Pháp\" hedge nothing", () => {
+    for (const h of HEDGES) assert.ok(isHedged(`Xưa kia, ${h} là vậy.`), h);
+    assert.ok(isHedged("CÓ LẼ là vậy"));
+    assert.ok(!isHedged("Gần đây, bánh mì theo quân Pháp đến."));
+    assert.ok(!isHedged("Nhiều nguồ"));
+  });
+  // On screen: claims as checkStoryboard gets them (usableClaimsOf), each with the editor's verdict.
+  const weakClaims = claims.map((c) => (c.id === "c4" ? { ...c, editor: { verdict: "partly", note: "chỉ nói: năm 2024" } } : c));
+  const onScreen = (scenes) => problemsOf(scenes, { claimList: weakClaims }).filter((p) => checkOf(p) === "certainty-from-verdict");
+  test("phở c06: a number only a partly claim states stays off the screen, even when the narration says it", () => {
+    const b8 = { chapters: [{ id: "c1", beats: [{ id: "b8", text: "Đến tháng 8 năm 2024, phở thành di sản.", claimIds: ["c4"] }] }] };
+    const p = checkStoryboard({ scenes: [scene("s1", "stamp", ["b8"], { word: "8/2024", chips: [] })] }, b8, catalog, validateProps, { claims: weakClaims }).filter((x) => checkOf(x) === "certainty-from-verdict");
+    assert.equal(p.length, 2);
+    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-014\]/);
+  });
+  test("a figure on a partly claim fails; one a supported claim also states passes", () => {
+    const weakC1 = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    const stat = [scene("s1", "stat", ["b1"], { value: 2, unit: "xu", label: "giá một bát", claim: "c1" })];
+    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-014\]/);
+    assert.deepEqual(onScreen([scene("s1", "stamp", ["b1"], { word: "Năm 1913", chips: [] })]), []);
   });
 });
 
