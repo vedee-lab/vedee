@@ -144,7 +144,7 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Focus** | máy quay tiến vào | Trường `focus` của cảnh: máy quay tiến vào một điểm (1,2–2 lần) khi lời đọc tới mốc. Tối đa hai lần mỗi video. |
 | **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-010). |
 | **Props** | tham số | Dữ liệu điền vào một kiểu cảnh. |
-| **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. `catalog.json`. |
+| **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. Phần mô tả cho prompt nằm ở `core/pipeline/scene-catalog.json`; renderer chỉ giữ `core/renderer/shared.json`; kênh thêm `channels/<id>/catalog.json`. |
 | **Cue** | mốc theo lời | Cụm từ trong `text`; chi tiết gắn cue sẽ xuất hiện đúng lúc cụm từ đó được đọc. Thuộc tính `at`. |
 | **Art** | minh hoạ | Hình vẽ gọi theo tên: file `.svg` trong `art/` hoặc component đăng ký bằng mã. Luôn vừa khung 400×400, đặt theo tâm. |
 | **Art brief** | đề bài minh hoạ | Danh sách hình cần vẽ kèm mô tả. `6-art-brief.json`. |
@@ -268,7 +268,17 @@ tên cũ (đổi tên thì phải dựng lại video).
 | **Roadmap** | lộ trình | Thứ tự làm việc duy nhất của Vedee, trong `docs/roadmap.md`. |
 | **Stage** (of the roadmap) | giai đoạn | Một khối việc trong lộ trình, có mã: `0`, `N`, `Q`, `P1`, `P2`, `H1`–`H5`, `G`, `C`. Khác **stage** (sân khấu) ở mục 6. |
 | **Stage gate** | cổng giai đoạn | Điều kiện để bắt đầu giai đoạn sau. Khác **approval gate** (cổng duyệt video của chủ kênh). |
-| **WIP limit** | giới hạn việc dở dang | Tối đa hai luồng code và một luồng nội dung cùng lúc, mỗi luồng một worktree. |
+| **Lane** | làn | Một dải việc sở hữu những file nhất định; mỗi làn một phiên thợ và một pull request mở một lúc: R (renderer), P (pipeline), K (CLI), S (vedee-studio), N (tài liệu). Thay giới hạn "hai luồng code" (`docs/roadmap.md`, mục "Làn"; ADR 0007). |
+| **Coordinator** | điều phối | Phiên giữ hàng đợi gộp, trao lượt gộp, theo dõi các phiên thợ và chạy workflow Release ở mốc. Không viết code sản phẩm. |
+| **Merge turn** | lượt gộp | Lúc điều phối cho đúng một pull request được gộp: thợ rebase lên `main`, nâng `core/VERSION` nếu cần, ghi dòng trạng thái của mình, chờ Check xanh trên đúng commit đó rồi gộp (`CLAUDE.md`, mục Shipping). |
+| **Guard** | guard | Workflow `guard` gắn nhãn "cần chủ kênh" cho pull request chạm luật, `CHECK_SINCE`, workflow CI, `STRUCTURAL_CHECKS`, `eslint.config.mjs` hoặc xoá ca thử. Phiên không tự gộp pull request mang nhãn này. Chưa có workflow thì chỉ điều phối gộp. |
+| **Work package** | gói | Một nhóm việc nhỏ trong `docs/roadmap.md` làm cùng lúc, mỗi gói có điều kiện xong. Bốn gói của vòng chất lượng ở các dòng dưới. |
+| **Package: meaning** (Nghĩa) | gói Nghĩa | Kiểm tra chữ có nghĩa: phụ đề không cắt sau chữ phủ định hay hư từ, câu mở đầu ngắn, `spot` không quá 25%, mỗi nhãn một hình riêng. Làn P. |
+| **Package: rhythm** (Nhịp) | gói Nhịp | `cue-gap`: mỗi cảnh không quá 3,5 giây không có gì mới; mỗi chương 1–3 cảnh. Làn P. |
+| **Package: director** (Đạo diễn) | gói Đạo diễn | Đạo diễn thấy `work/metrics.json`, lỗi nhỏ loại `storyboard` đi kèm lượt làm lại, brief nhạc chỉ nhắc cái bộ tổng hợp có, `label-size-even`. Làn P. |
+| **Package: on-screen text** (Chữ trên màn) | gói Chữ trên màn | Phần renderer vẽ chữ: chia phụ đề không cắt sau chữ phủ định, nhãn anh em cùng cỡ, gạch chân và vòng khoanh đúng chỗ. Làn R. |
+| **Blind comparison** | so sánh mù | Chủ kênh xem hai đoạn khoảng 20 giây không ghi tên (một có `tableau`, một dùng mẫu cảnh thường) và chấm 1–5 theo năm câu; cổng thí điểm P1 (`docs/animation.md`). |
+| **Project scene catalog** | danh mục cảnh của dự án | `projects/<id>/catalog.json`: cảnh riêng của một dự án, `loadCatalog` đọc thêm vào danh mục core và kênh, chỉ nhận tên chưa dùng (giai đoạn P0). Chưa làm. |
 | **Pilot** | thí điểm | Thử một kỹ thuật mới trong một dự án trước khi đưa lên kênh hoặc core. |
 | **Spike** | chạy thử | Việc nghiên cứu ngắn trong worktree tạm, không gộp, để trả lời một câu hỏi kỹ thuật. |
 | **Kill rule** | luật dừng | Điều kiện để dừng một hướng đã thử, ghi trước khi thử. |

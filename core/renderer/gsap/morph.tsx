@@ -52,7 +52,7 @@ export const Morph: React.FC<{ from: Side; to: Side; title?: string; at?: string
   return (
     <AbsoluteFill>
       {p.title ? (
-        <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
+        <Title y={270} size={84} p={pop(frame, 2)} at={2} path={"title"} mark={mark("title")}>
           {p.title}
         </Title>
       ) : null}
@@ -76,10 +76,10 @@ export const Morph: React.FC<{ from: Side; to: Side; title?: string; at?: string
           </Svg>
         </>
       )}
-      <Chip x={540} y={1130} p={pop(frame, cue(p.from.at, 8)) * (1 - t)} tone="paper" size={46} mark={mark("from.label")}>
+      <Chip x={540} y={1130} p={pop(frame, cue(p.from.at, 8)) * (1 - t)} tone="paper" size={46} path={"from.label"} mark={mark("from.label")}>
         {p.from.label}
       </Chip>
-      <Chip x={540} y={1130} p={pop(frame, cue(p.to.at, start + MORPH_FRAMES))} tone="red" size={46} mark={mark("to.label")}>
+      <Chip x={540} y={1130} p={pop(frame, cue(p.to.at, start + MORPH_FRAMES))} tone="red" size={46} path={"to.label"} mark={mark("to.label")}>
         {p.to.label}
       </Chip>
     </AbsoluteFill>

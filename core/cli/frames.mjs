@@ -1,0 +1,199 @@
+/* global console */
+/* eslint-disable @remotion/non-pure-animation -- text here mentions transitions; nothing in this file animates */
+// What the director looks at besides the video itself: `vedee frames` (one frame per scene, the transitions, a strip
+// of each scene that changes as it plays) and `vedee layout` (every scene measured at its checkpoints, law L-015).
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { WORKSPACE, corePath } from "../pipeline/paths.mjs";
+import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
+import { loadCatalog, readDirection, splitBySince } from "../pipeline/phases.mjs";
+import { commands } from "./commands.mjs";
+import { CORE_VERSION, coreRequire, fail, load, projectDir, read, write } from "./context.mjs";
+
+/** Frames in a scene's strip for the director: its last checkpoints, at most this many (Q+2). */
+const STRIP_FRAMES = 6;
+
+/**
+ * For each scene, the frame of the whole video at which everything in it has appeared: just before its last word
+ * ends, when every cue has fired and the cut to the next scene (which can come right at that word's end) has not
+ * happened yet. What the director reviews, and what a cover shows.
+ */
+const settledFrames = (channel, script, sb, tl) => {
+  const { fps } = channel.format;
+  const { lead, gap, tail } = channel.pacing;
+  const start = {};
+  let t = 0;
+  script.chapters.forEach((ch, i) => {
+    start[ch.id] = t;
+    t += lead + Math.ceil(tl.clips[ch.id].duration * fps) + (i === script.chapters.length - 1 ? tail : gap);
+  });
+  return Object.fromEntries(
+    sb.scenes.map((sc) => {
+      const last = tl.beats[sc.beats[sc.beats.length - 1]];
+      return [sc.id, Math.max(0, Math.min(t - 2, start[last.chapter] + lead + Math.round(last.end * fps) - 3))];
+    }),
+  );
+};
+
+/**
+ * Each scene with the transition it arrives with and how long it lasts, in frames, cut the way the renderer
+ * cuts them (timing.ts): a scene starts 6 frames before its first word, never before the previous one's last word.
+ * `from` is the frame of the whole video at which the scene starts.
+ */
+const sceneTimes = (dir, channel, script, sb, tl) => {
+  const d = readDirection(dir);
+  const defaults = d ? { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition } : channel.vfx.transition;
+  const { fps } = channel.format;
+  const { lead, gap, tail } = channel.pacing;
+  const chapterOf = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, ch.id])));
+  const out = [];
+  let t = 0;
+  script.chapters.forEach((ch, ci) => {
+    const f = (sec) => lead + Math.round(sec * fps);
+    const length = lead + Math.ceil(tl.clips[ch.id].duration * fps) + (ci === script.chapters.length - 1 ? tail : gap);
+    const specs = sb.scenes.filter((sc) => chapterOf.get(sc.beats[0]) === ch.id);
+    const cuts = specs.map((sc, i) => (i === 0 ? 0 : Math.max(f(tl.beats[specs[i - 1].beats.at(-1)].end), f(tl.beats[sc.beats[0]].start) - 6)));
+    specs.forEach((sc, i) => {
+      const transition = ci === 0 && i === 0 ? "fade" : (sc.transition ?? (i === 0 ? defaults.chapter : defaults.scene));
+      out.push({ id: sc.id, transition, from: t + cuts[i], duration: (cuts[i + 1] ?? length) - cuts[i] });
+    });
+    t += length;
+  });
+  return out;
+};
+
+export const frameCommands = {
+  /**
+   * One frame per scene, taken when everything in it has appeared, tiled into sheets with the scene id on each; the
+   * transitions halfway; and a strip of the steps of each scene that changes as it plays (Q+2). `vedee frames
+   * <project>` makes them from the rendered video and prints where they are.
+   */
+  frames(id) {
+    if (!fs.existsSync(path.join(projectDir(id), "out", `${id}.mp4`))) fail(`${id} has no rendered video: vedee render ${id}`);
+    const { dir, channel, project } = load(id);
+    const script = read(path.join(dir, "4-script.json"));
+    const sb = read(path.join(dir, "6-storyboard.json"));
+    const tl = read(path.join(dir, "timeline.json"));
+    const { fps } = channel.format;
+    const settled = settledFrames(channel, script, sb, tl);
+    const text = new Map(script.chapters.flatMap((c) => c.beats.map((b) => [b.id, b.text])));
+    const tmp = path.join(WORKSPACE, ".vedee", `${id}-frames`);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.mkdirSync(tmp, { recursive: true });
+    const video = path.join(dir, "out", `${id}.mp4`);
+    // drawtext is given a font file: without one it asks fontconfig, which has no config on Windows builds of
+    // ffmpeg, and ffmpeg crashes. The file is named relative to the font's folder (ffmpeg runs there), because a
+    // Windows path's drive colon would have to be escaped inside a filter.
+    const fontDir = corePath("workspace", "template", "channels", "example", "fonts");
+    // Q+2: frames large enough to read a label (720 wide, half the video's width), 2×2 to a sheet.
+    const labelled = (at, label, out, width = 720) =>
+      spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", `scale=${width}:-1,drawtext=fontfile=Lexend.ttf:text='${label}':x=12:y=h-${Math.round(width / 12)}:fontsize=${Math.round(width / 19)}:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`, out], { cwd: fontDir });
+    const scenes = sb.scenes.map((sc, i) => {
+      const frame = settled[sc.id];
+      const label = sc.id.replace(/[^a-z0-9-]/g, "");
+      labelled((frame / fps).toFixed(3), label, path.join(tmp, `f_${String(i + 1).padStart(3, "0")}.png`));
+      return { id: sc.id, type: sc.type, narration: sc.beats.map((b) => text.get(b)).join(" "), illustrations: [...new Set(JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? [])] };
+    });
+    spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "f_%03d.png"), "-vf", "tile=2x2:padding=6", path.join(tmp, "sheet_%02d.png")]);
+    // Q+2: a strip for each scene that changes as it plays, one frame per checkpoint of the layout check (ADR 0006),
+    // so the director sees every step, not only the settled frame.
+    const layoutFile = path.join(dir, "work", "layout.json");
+    const strips = [];
+    if (fs.existsSync(layoutFile)) {
+      const from = new Map(sceneTimes(dir, channel, script, sb, tl).map((sc) => [sc.id, sc.from]));
+      for (const m of read(layoutFile).scenes ?? []) {
+        const steps = (m.checkpoints ?? []).map((c) => c.frame).slice(-STRIP_FRAMES);
+        if (steps.length < 3 || !from.has(m.id)) continue;
+        const base = path.join(tmp, `s_${m.id.replace(/[^a-z0-9-]/g, "")}`);
+        steps.forEach((f, i) => labelled(((from.get(m.id) + f) / fps).toFixed(3), `${m.id.replace(/[^a-z0-9-]/g, "")} ${i + 1}`, `${base}_${i + 1}.png`, 360));
+        spawnSync("ffmpeg", ["-v", "error", "-y", "-i", `${base}_%d.png`, "-vf", `tile=${steps.length}x1:padding=6`, path.join(tmp, `strip_${String(strips.length + 1).padStart(2, "0")}.png`)]);
+        strips.push(m.id);
+      }
+    }
+    // A still of a settled scene cannot show a broken transition, so every scene that arrives with a moving one
+    // (anything but a cut or a fade) is also shown halfway through its arrival.
+    const frames = loadCatalog(WORKSPACE, project.channel).transitionFrames;
+    const transitions = sceneTimes(dir, channel, script, sb, tl).filter((sc) => sc.transition !== "cut" && sc.transition !== "fade");
+    transitions.forEach((sc, i) => {
+      const at = sc.from + Math.floor(frames[sc.transition] / 2);
+      const label = `${sc.id.replace(/[^a-z0-9-]/g, "")} ~ ${sc.transition}`;
+      labelled((at / fps).toFixed(3), label, path.join(tmp, `t_${String(i + 1).padStart(3, "0")}.png`));
+    });
+    if (transitions.length) spawnSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "t_%03d.png"), "-vf", "tile=3x2:padding=6", path.join(tmp, "transit_%02d.png")]);
+    const order = (f) => ["sheet_", "transit_", "strip_"].findIndex((p) => f.startsWith(p));
+    const sheets = fs.readdirSync(tmp).filter((f) => order(f) >= 0).sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((f) => path.join(tmp, f));
+    if (!sheets.length) fail("could not extract frames from the video");
+    console.log(`  frames: ${sheets.length} sheet(s) in ${path.relative(WORKSPACE, tmp)}${strips.length ? `, with step strips for ${strips.join(", ")}` : ""}`);
+    return { sheets, scenes, transitions: transitions.map((sc) => ({ id: sc.id, transition: sc.transition })), strips };
+  },
+
+  /**
+   * The layout probe (ADR 0006, Q1): every scene of the project, alone, measured at each of its checkpoints. Writes
+   * work/layout.json: per scene its spans, checkpoints, the spans that do not settle before the cut, and at each
+   * checkpoint the box of every text, illustration and decoration. Needs the voice (the timeline gives the frames).
+   */
+  async layout(id) {
+    const { dir } = load(id);
+    if (!fs.existsSync(path.join(dir, "timeline.json"))) fail(`${id} has no voice yet, so its scenes have no frames: vedee voice ${id}`);
+    const sb = read(path.join(dir, "6-storyboard.json"));
+    const { bundle } = coreRequire("@remotion/bundler");
+    const { openBrowser, renderStill, selectComposition } = coreRequire("@remotion/renderer");
+    console.log(`\n▸ ${id}: layout (${sb.scenes.length} scenes)`);
+    // As remotion.config.ts sets up the CLI's bundler (the Node APIs do not read it): rspack, and "@vedee/core".
+    const serveUrl = await bundle({
+      entryPoint: commands.entry(id),
+      publicDir: path.join(dir, "media"),
+      rspack: true,
+      webpackOverride: (config) => ({ ...config, resolve: { ...config.resolve, alias: { ...config.resolve?.alias, "@vedee/core": corePath("renderer", "kit.ts") } } }),
+    });
+    const browser = await openBrowser("chrome");
+    const report = async (composition, frame) => {
+      let found = null;
+      await renderStill({
+        serveUrl,
+        composition,
+        frame,
+        output: null,
+        imageFormat: "jpeg",
+        scale: 0.25,
+        puppeteerInstance: browser,
+        inputProps: composition.props,
+        onBrowserLog: (log) => {
+          if (log.text.startsWith(LAYOUT_REPORT)) found = JSON.parse(log.text.slice(LAYOUT_REPORT.length));
+        },
+      });
+      if (!found) throw new Error(`the layout probe sent no report for frame ${frame}`);
+      return found;
+    };
+    const scenes = [];
+    try {
+      for (const sc of sb.scenes) {
+        const composition = await selectComposition({ serveUrl, id: "Layout", inputProps: { scene: sc.id }, puppeteerInstance: browser });
+        // Spans come from every element that renders; some render only once their cue has come, so ask at both ends.
+        const atEnd = await report(composition, composition.durationInFrames - 1);
+        const atStart = await report(composition, 0);
+        const spans = [...new Map([...atStart.spans, ...atEnd.spans].map((s) => [`${s.start}:${s.end}:${s.motion}`, s])).values()].sort((a, b) => a.start - b.start || a.end - b.end);
+        const { frames, settled, late } = checkpoints({ spans, duration: atEnd.duration, arrive: atEnd.arrive });
+        const measured = [];
+        for (const f of frames) measured.push(f === atEnd.frame ? atEnd : await report(composition, f));
+        scenes.push({ id: sc.id, type: sc.type, duration: atEnd.duration, arrive: atEnd.arrive, spans, settled, late, checkpoints: measured.map((m) => ({ frame: m.frame, boxes: m.boxes })) });
+        console.log(`  ${sc.id} (${sc.type}): ${frames.length} checkpoint(s) ${frames.join(", ")}${late.length ? `; ${late.length} span(s) end after the cut` : ""}`);
+      }
+    } finally {
+      await browser.close({ silent: true });
+    }
+    const out = path.join(dir, "work", "layout.json");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    write(out, { core: CORE_VERSION, scenes });
+    console.log(`layout: ${path.relative(WORKSPACE, out)}`);
+    // Check "layout" (law L-015). A project made before the check came in is only warned (CHECK_SINCE).
+    const { problems, warnings } = splitBySince(checkLayout(scenes), load(id).project.created);
+    for (const w of warnings) console.log(`${id}: warning (made before check layout, does not block): ${w}`);
+    if (problems.length) fail(`${id}: the layout has ${problems.length} problem(s); fix the storyboard (vedee redo ${id} storyboard) or the art:\n  - ${problems.join("\n  - ")}`);
+    console.log(`${id}: layout passed`);
+    return scenes;
+  },
+};
+
+export { STRIP_FRAMES, settledFrames, sceneTimes };

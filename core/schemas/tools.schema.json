@@ -1,0 +1,74 @@
+{
+  "$id": "tools",
+  "title": "vedee.tools.json: the model providers a workspace allows and how requests are routed among them (docs/providers.md). The older `image` list is still read.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider"],
+        "properties": {
+          "provider": { "enum": ["anthropic", "openai", "google", "antigravity"] },
+          "access": { "enum": ["subscription", "api"] },
+          "enabled": { "type": "boolean" },
+          "models": {
+            "type": "object",
+            "propertyNames": { "enum": ["text", "structured-output", "vision", "image-generation", "svg-generation", "web-search"] },
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          },
+          "timeout": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quality": {
+          "type": "object",
+          "propertyNames": { "enum": ["text", "structured-output", "vision", "image-generation", "svg-generation", "web-search"] },
+          "additionalProperties": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "apiUsdPerProject": { "type": "number", "minimum": 0 },
+            "apiImagesPerProject": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "asyncSubmission": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "art": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "enabled": { "type": "boolean" }, "timeout": { "type": "number", "exclusiveMinimum": 0 } }
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "description": "Older form, still read: a command line image tool ({name, detect, run, timeoutMinutes, hint}) or an async-submission entry ({name, satellite: true, waitMinutes}).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "detect": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "run": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "timeoutMinutes": { "type": "number", "exclusiveMinimum": 0 },
+          "hint": { "type": "string" },
+          "satellite": { "type": "boolean" },
+          "waitMinutes": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
 import { evolvePath } from "@remotion/paths";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { Chip } from "../chrome";
+import { Chip, siblingSize } from "../chrome";
 import { useMarks } from "../marks";
 import { Art, DrawContext } from "../registry";
 import { C } from "../theme";
@@ -29,16 +29,19 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
     { ...p.left, x: 290, from: 14, side: "left" },
     { ...p.right, x: 790, from: 20, side: "right" },
   ];
+  // Sibling labels share one size (the two tags, the two notes).
+  const tagSize = siblingSize([p.left.tag, p.right.tag], 40, COLUMN[2], [mark("left.tag"), mark("right.tag")]);
+  const noteSize = siblingSize([p.left.note, p.right.note], 42, COLUMN[2], [mark("left.note"), mark("right.note")]);
   return (
     <AbsoluteFill>
       {/* One line always: a longer title shrinks to fit instead of wrapping into the subtitle. */}
-      <Title y={210 + (170 - Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))) / 2} size={Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))} p={pop(frame, 0, 12)} at={0} mark={mark("title")}>
+      <Title y={210 + (170 - Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))) / 2} size={Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)))} p={pop(frame, 0, 12)} at={0} path={"title"} mark={mark("title")}>
         {p.title}
       </Title>
-      <Title y={410} size={72} p={ease(frame, 6)} at={6} color={C.ink} weight={700} mark={mark("subtitle")}>
+      <Title y={410} size={72} p={ease(frame, 6)} at={6} color={C.ink} weight={700} path={"subtitle"} mark={mark("subtitle")}>
         {p.subtitle}
       </Title>
-      <Title y={506} size={50} p={ease(frame, 10)} at={10} color={C.ink} weight={500} mark={mark("tagline")}>
+      <Title y={506} size={50} p={ease(frame, 10)} at={10} color={C.ink} weight={500} path={"tagline"} mark={mark("tagline")}>
         {p.tagline}
       </Title>
       {sides.map((s) => (
@@ -48,10 +51,10 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
       ))}
       {sides.map((s, i) => (
         <React.Fragment key={s.x}>
-          <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2} maxWidth={COLUMN[2]} mark={mark(`${s.side}.tag`)}>
+          <Chip x={s.x} y={680} p={pop(frame, s.from + 4)} rotate={i ? 2 : -2} size={tagSize} maxWidth={COLUMN[2]} path={`${s.side}.tag`} mark={mark(`${s.side}.tag`)}>
             {s.tag}
           </Chip>
-          <Chip x={s.x} y={1130} p={pop(frame, cue(s.at))} tone={i ? "red" : "green"} size={42} maxWidth={COLUMN[2]} mark={mark(`${s.side}.note`)}>
+          <Chip x={s.x} y={1130} p={pop(frame, cue(s.at))} tone={i ? "red" : "green"} size={noteSize} maxWidth={COLUMN[2]} path={`${s.side}.note`} mark={mark(`${s.side}.note`)}>
             {s.note}
           </Chip>
         </React.Fragment>
@@ -69,6 +72,7 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
   const { cue } = useScene();
   const mark = useMarks();
   const card = ease(frame, 0, 12);
+  const chipSize = siblingSize(p.chips.map((c) => c.text), 44, 968, p.chips.map((_, i) => mark(`chips.${i}.text`)));
   return (
     <AbsoluteFill>
       <div
@@ -99,9 +103,10 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
           }}
         />
       </div>
-      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} mark={mark("word")} />
+      {/* The first chip's top is about 712 (760 less half a chip): a ring around the word stays above it. */}
+      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} path={"word"} mark={mark("word")} ringBelow={712 - 520 - 16} />
       {p.chips.map((c, i) => (
-        <Chip key={i} x={540 + (i % 2 ? 60 : -60) * (i < 2 ? 1 : 0)} y={760 + i * 120} p={pop(frame, cue(c.at))} rotate={i % 2 ? 1.5 : -1.5} size={44} mark={mark(`chips.${i}.text`)}>
+        <Chip key={i} x={540 + (i % 2 ? 60 : -60) * (i < 2 ? 1 : 0)} y={760 + i * 120} p={pop(frame, cue(c.at))} rotate={i % 2 ? 1.5 : -1.5} size={chipSize} path={`chips.${i}.text`} mark={mark(`chips.${i}.text`)}>
           {c.text}
         </Chip>
       ))}
@@ -116,7 +121,7 @@ export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) =>
   const mark = useMarks();
   return (
     <AbsoluteFill>
-      <Title y={330} size={130} p={pop(frame, cue(p.at))} at={cue(p.at)} mark={mark("word")}>
+      <Title y={330} size={130} p={pop(frame, cue(p.at))} at={cue(p.at)} path={"word"} mark={mark("word")}>
         {p.word}
       </Title>
       <Svg opacity={ease(frame, 0, 10)}>
@@ -139,9 +144,10 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
   const rad = (tilt * Math.PI) / 180;
   const pans = [-1, 1].map((d) => ({ x: 540 + d * 330 * Math.cos(rad), y: 640 + d * 330 * Math.sin(rad) }));
   const enter = ease(frame, 0, 12);
+  const noteSize = siblingSize([p.left.note, p.right.note], 44, COLUMN[2], [mark("left.note"), mark("right.note")]);
   return (
     <AbsoluteFill>
-      <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))} at={cue(p.titleAt, 4)} mark={mark("title")}>
+      <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))} at={cue(p.titleAt, 4)} path={"title"} mark={mark("title")}>
         {p.title}
       </Title>
       <Svg opacity={enter}>
@@ -159,10 +165,10 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
           </g>
         ))}
       </Svg>
-      <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={44} rotate={-2} maxWidth={COLUMN[2]} mark={mark("left.note")}>
+      <Chip x={250} y={1020} p={pop(frame, cue(p.left.at))} tone="green" size={noteSize} rotate={-2} maxWidth={COLUMN[2]} path={"left.note"} mark={mark("left.note")}>
         {p.left.note}
       </Chip>
-      <Chip x={830} y={1020} p={pop(frame, cue(p.right.at))} tone="red" size={44} rotate={2} maxWidth={COLUMN[2]} mark={mark("right.note")}>
+      <Chip x={830} y={1020} p={pop(frame, cue(p.right.at))} tone="red" size={noteSize} rotate={2} maxWidth={COLUMN[2]} path={"right.note"} mark={mark("right.note")}>
         {p.right.note}
       </Chip>
     </AbsoluteFill>
@@ -182,9 +188,10 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
     { ...p.left, x: 290, tone: "green" as const, side: "left" },
     { ...p.right, x: 790, tone: "red" as const, side: "right" },
   ];
+  const labelSize = siblingSize([p.left.label, p.right.label], 46, COLUMN[2], [mark("left.label"), mark("right.label")]);
   return (
     <AbsoluteFill>
-      <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
+      <Title y={270} size={84} p={pop(frame, 2)} at={2} path={"title"} mark={mark("title")}>
         {p.title}
       </Title>
       {p.emblem ? (
@@ -201,7 +208,7 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
         const a = cue(s.at);
         const pulse = 1 + 0.07 * Math.sin(Math.max(0, frame - a) / 4) * (frame >= a ? 1 : 0);
         return (
-          <Chip key={i} x={s.x} y={y + 200 * scale + 52} p={pop(frame, 14 + i * 4) * pulse} tone={s.tone} size={46} maxWidth={COLUMN[2]} mark={mark(`${s.side}.label`)}>
+          <Chip key={i} x={s.x} y={y + 200 * scale + 52} p={pop(frame, 14 + i * 4) * pulse} tone={s.tone} size={labelSize} maxWidth={COLUMN[2]} path={`${s.side}.label`} mark={mark(`${s.side}.label`)}>
             {s.label}
           </Chip>
         );
@@ -231,10 +238,10 @@ export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: st
       <Svg opacity={enter}>
         <Art name={p.art} x={540} y={780 + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={1.5} draw={drawIn(frame, 0)} />
       </Svg>
-      {p.callouts.map((c, i) => {
+      {p.callouts.map((c, i, all) => {
         const [x, y] = CALLOUT_SLOTS[i % CALLOUT_SLOTS.length];
         return (
-          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={42} mark={mark(`callouts.${i}.text`)}>
+          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={siblingSize(all.map((a) => a.text), 42, 968, all.map((_, k) => mark(`callouts.${k}.text`)))} path={`callouts.${i}.text`} mark={mark(`callouts.${i}.text`)}>
             {c.text}
           </Chip>
         );
@@ -261,11 +268,18 @@ export const Lineup: React.FC<{
   const mark = useMarks();
   const layout = LINEUP[Math.min(4, Math.max(2, p.items.length))];
   const half = 200 * layout.scale;
+  const labelColumn = COLUMN[p.items.length === 3 ? 3 : 2];
+  const labelSize = siblingSize(
+    p.items.slice(0, 4).map((it) => it.label),
+    p.items.length === 3 ? 34 : 40,
+    labelColumn,
+    p.items.slice(0, 4).map((_, i) => mark(`items.${i}.label`)),
+  );
   const drawOn = useContext(DrawContext).on;
   return (
     <AbsoluteFill>
       {p.title ? (
-        <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
+        <Title y={270} size={84} p={pop(frame, 2)} at={2} path={"title"} mark={mark("title")}>
           {p.title}
         </Title>
       ) : null}
@@ -297,7 +311,7 @@ export const Lineup: React.FC<{
       {p.items.slice(0, 4).map((it, i) => {
         const [x, y] = layout.at[i];
         return (
-          <Chip key={i} x={x} y={y + half + 46} p={pop(frame, cue(it.at, 8 + i * 8) + 3)} size={p.items.length === 3 ? 34 : 40} maxWidth={COLUMN[p.items.length === 3 ? 3 : 2]} mark={mark(`items.${i}.label`)}>
+          <Chip key={i} x={x} y={y + half + 46} p={pop(frame, cue(it.at, 8 + i * 8) + 3)} size={labelSize} maxWidth={labelColumn} path={`items.${i}.label`} mark={mark(`items.${i}.label`)}>
             {it.label}
           </Chip>
         );
