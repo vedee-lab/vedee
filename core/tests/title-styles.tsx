@@ -3,6 +3,7 @@
 // focus move, an odometer and ghost bars (scenes.tsx), and a poll fading in under a rising title (outro.tsx).
 import React from "react";
 import { AbsoluteFill, Composition, registerRoot } from "remotion";
+import { useFontReady } from "../renderer/theme";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
 import { ArtKeepOutTest, ClearingSoftTest, ClearingTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
@@ -32,23 +33,35 @@ const TitleStyles: React.FC = () => (
   </AbsoluteFill>
 );
 
+// Nothing is drawn until the channel font is in: text is measured as it is drawn, and a measurement taken before the
+// font has loaded uses a fallback and moves labels (Ghost's "năm ngoái" 20 px, intermittently, between a frame
+// rendered alone and one rendered in a parallel render). VedeeVideo waits already; these test scenes did not.
+const gated = new Map<React.FC, React.FC>();
+const gate = (Inner: React.FC): React.FC => {
+  if (!gated.has(Inner)) {
+    const Gated: React.FC = () => (useFontReady() ? <Inner /> : null);
+    gated.set(Inner, Gated);
+  }
+  return gated.get(Inner)!;
+};
+
 registerRoot(() => (
   <>
-    <Composition id="TitleStyles" component={TitleStyles} durationInFrames={60} fps={30} width={1080} height={1920} />
-    <Composition id="Journey" component={JourneyTest} durationInFrames={120} fps={30} width={1080} height={1920} />
-    <Composition id="Feels" component={FeelsTest} durationInFrames={40} fps={30} width={1080} height={1920} />
-    <Composition id="Units" component={UnitsTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="Morph" component={MorphTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="Focus" component={FocusTest} durationInFrames={60} fps={30} width={1080} height={1920} />
-    <Composition id="Outro" component={OutroTest} durationInFrames={50} fps={30} width={1080} height={1920} />
-    <Composition id="Odometer" component={OdometerTest} durationInFrames={60} fps={30} width={1080} height={1920} />
-    <Composition id="Ghost" component={GhostTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="MorphEarly" component={MorphEarlyTest} durationInFrames={100} fps={30} width={1080} height={1920} />
-    <Composition id="ArtKeepOut" component={ArtKeepOutTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="VietnamSpot" component={VietnamSpotTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="VietnamCallouts" component={VietnamCalloutsTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="ClearingSoft" component={ClearingSoftTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="Clearing" component={ClearingTest} durationInFrames={90} fps={30} width={1080} height={1920} />
-    <Composition id="FullVideo" component={FullVideoTest} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
+    <Composition id="TitleStyles" component={gate(TitleStyles)} durationInFrames={60} fps={30} width={1080} height={1920} />
+    <Composition id="Journey" component={gate(JourneyTest)} durationInFrames={120} fps={30} width={1080} height={1920} />
+    <Composition id="Feels" component={gate(FeelsTest)} durationInFrames={40} fps={30} width={1080} height={1920} />
+    <Composition id="Units" component={gate(UnitsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="Morph" component={gate(MorphTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="Focus" component={gate(FocusTest)} durationInFrames={60} fps={30} width={1080} height={1920} />
+    <Composition id="Outro" component={gate(OutroTest)} durationInFrames={50} fps={30} width={1080} height={1920} />
+    <Composition id="Odometer" component={gate(OdometerTest)} durationInFrames={60} fps={30} width={1080} height={1920} />
+    <Composition id="Ghost" component={gate(GhostTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="MorphEarly" component={gate(MorphEarlyTest)} durationInFrames={100} fps={30} width={1080} height={1920} />
+    <Composition id="ArtKeepOut" component={gate(ArtKeepOutTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="VietnamSpot" component={gate(VietnamSpotTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="VietnamCallouts" component={gate(VietnamCalloutsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="ClearingSoft" component={gate(ClearingSoftTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="Clearing" component={gate(ClearingTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="FullVideo" component={gate(FullVideoTest)} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
   </>
 ));
