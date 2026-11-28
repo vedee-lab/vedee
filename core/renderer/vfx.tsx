@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useContext } from "react";
 import { AbsoluteFill, Easing, Img, interpolate, random, useCurrentFrame } from "remotion";
 import grainUrl from "./assets/grain.png";
 import shared from "./shared.json";
 import { C } from "./theme";
-import { ease, findCue, type SceneSlot } from "./timing";
+import { CameraContext, ease, findCue, type SceneSlot } from "./timing";
 import { inZones, type Zone } from "./zones";
 
 // ---------------------------------------------------------------- names (also listed in core/pipeline/scene-catalog.json)
@@ -191,15 +191,19 @@ const Burst: React.FC<{ x: number; y: number; from: number; seed: string }> = ({
   );
 };
 
-// Where a spotlight's dark fades out, in the scene's coordinates. A camera move that closes in (push-in, up to 5%;
-// a focus zoom draws no spotlight in practice) lowers it a little: 1140 stays above the caption band at 1250.
+// Where a spotlight's dark fades out, in the frame. The scene's slow camera move (push-in, up to 5%) lowers it a
+// little: 1140 stays above the caption band at 1250. A focus move zooms much more (up to 2), so under one the fade is
+// moved up in the scene by as much as the zoom will push it down.
 const SPOT_FADE_FROM = 1040;
 const SPOT_FADE_TO = 1140;
 
 const Spotlight: React.FC<{ x: number; y: number; from: number }> = ({ x, y, from }) => {
   const frame = useCurrentFrame();
+  const camera = useContext(CameraContext);
   // Stays until the scene leaves; the scene's own exit fades it out.
   const on = ease(frame, from, 10);
+  // A scene point y is drawn at camera.y + (y - camera.y) × scale: keep the fade's frame position where it is.
+  const local = (frameY: number) => camera.y + (frameY - camera.y) / Math.max(1, camera.scale);
   if (on <= 0) return null;
   return (
     <AbsoluteFill
@@ -209,7 +213,7 @@ const Spotlight: React.FC<{ x: number; y: number; from: number }> = ({ x, y, fro
         background: `radial-gradient(ellipse 520px 760px at ${x}px ${y - 120}px, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 68%, rgba(0,0,0,0.5) 100%)`,
         // The dark never reaches the caption band (y 1250–1420) or the question pill below it: it fades out above
         // the scene area's foot (y 1180), so the caption reads on plain paper (law L-004; bánh mì c02-s1, 28/11/2026).
-        maskImage: `linear-gradient(to bottom, #000 0px, #000 ${SPOT_FADE_FROM}px, transparent ${SPOT_FADE_TO}px)`,
+        maskImage: `linear-gradient(to bottom, #000 0px, #000 ${local(SPOT_FADE_FROM)}px, transparent ${local(SPOT_FADE_TO)}px)`,
       }}
     />
   );

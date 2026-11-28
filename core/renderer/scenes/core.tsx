@@ -225,7 +225,7 @@ const CALLOUT_SLOTS: [number, number][] = [
   [190, 1060],
   [890, 1060],
   [540, 1150],
-  [540, 400],
+  [540, 370],
 ];
 
 export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: string }[] }> = (p) => {
