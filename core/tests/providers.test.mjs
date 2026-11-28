@@ -130,7 +130,7 @@ test("detection follows the workspace: listed providers only, enabled false, the
 });
 
 test("probe, API: the free model list proves the credential, then the text probe must echo a fresh word", async () => {
-  const doFetch = fakeFetch({ "GET /v1/models": () => [200, { data: [] }], "POST /v1/responses": (b) => [200, { output: [{ content: [{ type: "output_text", text: echo(b) }] }] }] });
+  const doFetch = fakeFetch({ "GET /v1/models": () => [200, { data: [] }], "POST /v1/responses": (b) => [200, { output: [{ type: "message", content: [{ type: "output_text", text: echo(b) }] }] }] });
   const entry = detectProviders({ workspace: tmp(), env: { OPENAI_API_KEY: "sk-test" }, run: nothing }).find((e) => e.id === "openai:api");
   const r = await probeEntry(entry, { env: { OPENAI_API_KEY: "sk-test" }, fetch: doFetch });
   assert.equal(r.access, true);
