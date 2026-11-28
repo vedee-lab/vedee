@@ -117,7 +117,7 @@ test("every routed ask leaves a valid submission v1 in the ledger, and an older 
   assert.match(a.promptHash, /^[0-9a-f]{64}$/);
   // An entry from before submissions had a shape still counts for the router.
   fs.writeFileSync(path.join(work, "asks.json"), JSON.stringify({ version: 1, asks: [{ role: "maker", item: "brief", provider: "openai", access: "api", usage: { input: 5, output: 5 } }, a] }));
-  assert.deepEqual(historyOf(readAsks(work)), { makers: { brief: "anthropic" }, apiTokens: 10 });
+  assert.deepEqual(historyOf(readAsks(work)), { makers: { brief: "anthropic" }, apiTokens: 10, apiImages: 0 });
 });
 
 test("agent and phase reach the host adapter, and are kept from the other adapters", async () => {

@@ -3,12 +3,14 @@
 // read without changing anything.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import Ajv from "ajv";
+import Ajv2019 from "ajv/dist/2019.js";
+
 import { submissionProblems } from "../pipeline/providers/ledger.mjs";
 import { PHASE_INFO, probeEnvironment } from "../pipeline/satellites.mjs";
 import { subjectOn } from "./make-png.mjs";
@@ -130,7 +132,6 @@ test("next says when nothing is left", () => {
 
 // ------------------------------------------------------------------ stage 2: raster pictures from a satellite
 
-const schemaOf = (name) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas", `${name}.schema.json`), "utf8"));
 const PAPER = "#F2EEE4"; // the template channel's page colour
 
 /** A project at the art phase, with a satellite declared and one raster illustration in its art brief. */
@@ -144,7 +145,13 @@ const atArt = ({ waitMinutes = 30, name = "old-street" } = {}) => {
   return { ...w, dir, name, picture };
 };
 
-test("next lists what a satellite should paint, as requests that follow their schema", () => {
+const orderValidator = () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas/work-order.schema.json"), "utf8"));
+  delete schema.$id;
+  return new Ajv2019({ allErrors: true, strict: false }).compile(schema);
+};
+
+test("next lists what a satellite should paint, as work orders that follow their schema", () => {
   const { vedee, id, name } = atArt();
   const n = JSON.parse(vedee("next", id, "--json").out);
   const art = n.items.find((i) => i.phase === "art");
@@ -153,25 +160,53 @@ test("next lists what a satellite should paint, as requests that follow their sc
   const painting = n.orders.filter((o) => o.handIn.via === "submit");
   assert.equal(painting.length, 1);
   assert.deepEqual([painting[0].call, painting[0].handIn.item], ["art", `art/${name}`]);
-  const [r] = painting.map((o) => o.request);
-  const ajv = new Ajv({ allErrors: true });
-  assert.ok(ajv.validate(schemaOf("image-request"), r), JSON.stringify(ajv.errors));
-  assert.equal(r.item, `art/${name}`);
-  assert.equal(r.paper, PAPER);
-  assert.match(r.prompt, /No map and no outline of a country/);
-  assert.ok(r.laws.some((l) => l.id === "L-002"));
-  assert.match(r.submit, new RegExp(`^vedee submit ${id} art/${name} `));
+  assert.equal(painting[0].request, undefined, "the image-request v1 is gone");
+  const o = painting[0].order;
+  const validate = orderValidator();
+  assert.ok(validate(o), JSON.stringify(validate.errors));
+  assert.equal(o.item, `art/${name}`);
+  assert.deepEqual([o.asset.kind, o.asset.medium, o.asset.operation, o.asset.images], ["subject", "raster", "generate", []]);
+  assert.deepEqual(o.asset.output, { aspect: "square", minSide: 1024 });
+  assert.match(o.instructions.user, new RegExp(`colour ${PAPER}`));
+  assert.match(o.instructions.user, /No map and no outline of a country/);
+  assert.ok(o.laws.some((l) => l.id === "L-002"));
+  assert.match(painting[0].command, new RegExp(`^vedee submit ${id} art/${name} `));
 });
 
-test("a request issued before usedIn existed still validates, and usedIn is accepted as optional", () => {
-  const { vedee, id } = atArt();
-  const old = { ...JSON.parse(vedee("next", id, "--json").out).orders.find((o) => o.handIn.via === "submit").request };
-  delete old.usedIn;
-  const ajv = new Ajv({ allErrors: true });
-  const validate = ajv.compile(schemaOf("image-request"));
-  assert.ok(validate(old), JSON.stringify(validate.errors));
-  assert.ok(validate({ ...old, usedIn: ["scene-1"] }), JSON.stringify(validate.errors));
-  assert.ok(!validate({ ...old, usedIn: "scene-1" }));
+test("vedee next, in words, names the picture to paint (and, for an edit, the note) from the work order", () => {
+  const { vedee, id, dir, name, picture } = atArt();
+  const fresh = vedee("next", id);
+  assert.ok(fresh.ok, fresh.err);
+  assert.match(fresh.out, new RegExp(`ảnh cần vẽ:  ${name}\\s*$`, "m"));
+  assert.ok(vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image").ok);
+  const lockFile = path.join(dir, "project.lock.json");
+  const lock = read(lockFile);
+  const fingerprint = lock.art[name];
+  delete lock.art[name];
+  fs.writeFileSync(lockFile, JSON.stringify(lock, null, 2));
+  fs.writeFileSync(path.join(dir, "work", "image-requests.json"), JSON.stringify({ [name]: { fingerprint, askedAt: new Date().toISOString(), note: "The rim is cut off", returns: 1 } }));
+  const edit = vedee("next", id);
+  assert.ok(edit.ok, edit.err);
+  assert.match(edit.out, new RegExp(`ảnh cần vẽ:  ${name} \\(sửa hình đã có\\), đạo diễn trả lại: The rim is cut off`));
+});
+
+test("a picture the director returned is ordered as an edit of that picture, with the note as its instruction", () => {
+  const { vedee, id, dir, name, picture } = atArt();
+  assert.ok(vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image").ok);
+  // The director returns it: its fingerprint leaves the lock and the note is kept with the request.
+  const lockFile = path.join(dir, "project.lock.json");
+  const lock = read(lockFile);
+  const fingerprint = lock.art[name];
+  delete lock.art[name];
+  fs.writeFileSync(lockFile, JSON.stringify(lock, null, 2));
+  fs.writeFileSync(path.join(dir, "work", "image-requests.json"), JSON.stringify({ [name]: { fingerprint, askedAt: new Date().toISOString(), note: "The rim is cut off", returns: 1 } }));
+  const [o] = JSON.parse(vedee("next", id, "--json").out).orders.filter((x) => x.handIn.via === "submit").map((x) => x.order);
+  const validate = orderValidator();
+  assert.ok(validate(o), JSON.stringify(validate.errors));
+  assert.equal(o.asset.operation, "edit");
+  const sha = crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, "art", `${name}.png`))).digest("hex");
+  assert.deepEqual(o.asset.images, [{ role: "source", item: `art/${name}`, sha256: sha, instruction: "The rim is cut off" }]);
+  assert.deepEqual([o.round, o.previous.note, o.previous.fix], [2, "The rim is cut off", "art"]);
 });
 
 test("submit refuses a picture that fails the checks, and writes nothing", () => {
@@ -217,7 +252,7 @@ test("the art phase waits for the satellite instead of failing, and finishes onc
   assert.equal(art.state, "waiting-for-satellite");
   assert.equal(art.who, "satellite");
   const [waiting] = JSON.parse(vedee("next", id, "--json").out).orders.filter((o) => o.handIn.via === "submit");
-  assert.ok(waiting.request.askedAt && waiting.request.waitUntil);
+  assert.equal(waiting.order.asset.operation, "generate");
   assert.ok(vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image").ok);
   assert.ok(vedee("art", id).ok);
   assert.equal(read(path.join(dir, "project.json")).phases.art.status, "done");

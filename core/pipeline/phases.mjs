@@ -11,6 +11,9 @@ import { detectImageTool, generateImage } from "./imagegen.mjs";
 import { checkRasterImage } from "./raster.mjs";
 import { channelGlyphs, missingGlyphs } from "./glyphs.mjs";
 import { ask } from "./llm.mjs";
+import { readToolsConfig } from "./providers/config.mjs";
+import { paintRaster } from "./providers/paint-raster.mjs";
+import { wantsRouter } from "./providers/route-ask.mjs";
 import { buildOrder, renderOrder } from "./orders.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
@@ -1878,6 +1881,8 @@ const sceneSiblings = (dir) => {
 
 /** How many sibling drawings a returned illustration is shown beside (check B0a). */
 const MAX_REFERENCES = 2;
+/** How many edits of a returned picture may come back unusable before the item is left for a person. */
+const MAX_REJECTED_EDITS = 2;
 
 // What the illustrator is told when an item carries `current`: the director returned that drawing.
 const RETURNED_RULE = `
@@ -1938,44 +1943,70 @@ export const rasterItems = (dir, channel) => {
     .map((a) => ({ name: a.name, description: a.description, fingerprint: artFingerprint(styleHash, a.description), style, paper }));
 };
 
+/** The media type of a raster picture file, by its extension. */
+const MEDIA_TYPE = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+
 /**
- * Work orders for the raster illustrations a satellite may paint now: those not yet current. Each is what
- * `vedee next` shows and what `vedee submit` checks against (core/schemas/image-request.schema.json).
+ * The work order of one raster illustration (work-order v1, docs/contracts-plan.md 3.2 and 3.3): what a satellite or a
+ * painting provider is asked, with the `asset` block that says whether to make the picture or to edit one. When the
+ * director returned a picture that stands in `art/`, the order is an edit: that picture is its one `source`, with the
+ * director's note as its instruction; otherwise it makes the picture afresh. The id is the art fingerprint's, as before.
  */
-export const rasterRequests = ({ workspace, dir, project, channel, artHashes, waitMinutes = null }) => {
+export const rasterOrder = ({ workspace, dir, project, channel, item, asked = {} }) => {
+  const was = asked[item.name]?.fingerprint === item.fingerprint ? asked[item.name] : null;
+  const file = rasterArt(dir)[item.name];
+  const operation = was?.note && file ? "edit" : "generate";
+  const bytes = file ? fs.readFileSync(path.join(dir, "art", file)) : null;
+  const images = operation === "edit" ? [{ role: "source", item: `art/${item.name}`, sha256: crypto.createHash("sha256").update(bytes).digest("hex"), instruction: was.note }] : [];
+  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule, why: l.why, check: l.check ?? null }));
+  const prompt = rasterOrderPrompt(item, asked);
+  const base = buildOrder({
+    project: project.id ?? path.basename(dir),
+    call: "art",
+    roles: ROLES,
+    request: { system: "", user: prompt, schema: null, search: 0, effort: "high", images: [] },
+    deliverable: "a raster illustration, handed in as a png or jpg file",
+    criteria: criteriaFor(dir, "art"),
+    laws,
+    inputs: ORDER_INPUTS.filter((f) => fs.existsSync(path.join(dir, f))).map((f) => ({ path: f, sha256: crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex") })),
+    round: (was ? (asked[item.name].returns ?? 1) : 0) + 1,
+    previous: was?.note ? { target: `art/${item.name}`, ok: false, severity: "blocker", fix: "art", note: was.note } : null,
+    asset: {
+      kind: "subject",
+      medium: "raster",
+      operation,
+      images,
+      preserve: operation === "edit" ? ["the subject, its shape and its palette, except what the note asks to change"] : [],
+      composition: null,
+      output: { aspect: "square", minSide: 1024 },
+      usedIn: [...new Set(artUsage(dir)[item.name] ?? [])],
+    },
+  });
+  return {
+    ...base,
+    id: `art-${item.fingerprint.slice(0, 12)}`,
+    item: `art/${item.name}`,
+    needs: { ...base.needs, output: "image" },
+    reply: { schema: null, expects: "a picture file (png or jpg), at least 1024 pixels on its shorter side, handed in with `vedee submit`" },
+    fingerprint: item.fingerprint,
+    handIn: { via: "submit", ticket: null },
+  };
+};
+
+/**
+ * Work orders for the raster illustrations a satellite or a provider may paint now: those not yet current. Each is what
+ * `vedee next` shows (as an `orders` entry handed in with `vedee submit`); it replaces the image-request v1 it was.
+ */
+export const rasterOrders = ({ workspace, dir, project, channel, artHashes }) => {
   const asked = readImageRequests(dir);
-  const { parts } = artStyleOf(dir, channel);
-  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule }));
   const present = rasterArt(dir);
-  const usage = artUsage(dir);
   return rasterItems(dir, channel)
     .filter((a) => !(a.name in present && artHashes[a.name] === a.fingerprint))
-    .map((a) => {
-      const was = asked[a.name]?.fingerprint === a.fingerprint ? asked[a.name] : null;
-      return {
-        version: 1,
-        project: project.id,
-        item: `art/${a.name}`,
-        name: a.name,
-        kind: "subject",
-        aspect: "square",
-        prompt: rasterOrderPrompt(a, asked),
-        usedIn: [...new Set(usage[a.name] ?? [])],
-        style: parts,
-        paper: a.paper,
-        minSide: 1024,
-        formats: ["png", "jpg"],
-        forbidden: RASTER_FORBIDDEN,
-        laws,
-        references: [],
-        fingerprint: a.fingerprint,
-        askedAt: was?.askedAt ?? null,
-        waitUntil: was?.askedAt && waitMinutes != null ? new Date(Date.parse(was.askedAt) + waitMinutes * 60000).toISOString() : null,
-        ...(was?.note ? { directorNote: was.note } : {}),
-        submit: `vedee submit ${project.id} art/${a.name} <file> --provider <name> --model <name>`,
-      };
-    });
+    .map((item) => rasterOrder({ workspace, dir, project, channel, item, asked }));
 };
+
+/** The command that hands a raster picture in, for the order of an item. */
+export const submitCommand = (project, item) => `vedee submit ${project} ${item} <file> --provider <name> --model <name>`;
 
 /**
  * Everything the art phase draws, in the order it is drawn and the order the director reviews it: the art brief's
@@ -1996,7 +2027,7 @@ export const orderedArt = (dir) => {
   return wanted;
 };
 
-export async function art({ workspace, dir, channel, artHashes = {}, notes = {} }) {
+export async function art({ workspace, dir, channel, artHashes = {}, notes = {}, painting = {} }) {
   const d = readDirection(dir);
   const wanted = orderedArt(dir);
   const { style, styleHash, paper } = artStyleOf(dir, channel);
@@ -2045,20 +2076,113 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
   const paintProblems = [];
   const waiting = [];
   const rasterTodo = wanted.filter((x) => x.medium === "raster" && !isCurrent(x));
+  // A raster picture is painted through the router when the workspace turned it on and a provider can (docs/providers.md,
+  // brief P10): an edit of the picture the director returned, or a new picture. What no provider can paint goes on to an
+  // image tool, a satellite or a vector drawing, as before.
+  const routed = new Set();
+  const held = new Set();
+  const heldProblems = [];
+  const toolConfig = readToolsConfig(workspace);
+  if (rasterTodo.length && wantsRouter({ env: {}, config: toolConfig })) {
+    const items = new Map(rasterItems(dir, channel).map((i) => [i.name, i]));
+    const project = { id: path.basename(dir) };
+    for (const a of rasterTodo) {
+      const item = items.get(a.name);
+      if (!item) continue;
+      const book = readImageRequests(dir);
+      // The director's note stands across runs: the one given now, or the one kept from an edit that was rejected.
+      const kept = book[a.name]?.fingerprint === item.fingerprint ? book[a.name] : null;
+      const standing = notes[a.name] ?? kept?.note;
+      if (standing && (kept?.rejected ?? 0) >= MAX_REJECTED_EDITS && rasterArt(dir)[a.name]) {
+        // Two edits came back unusable: no more are paid for; the item is left open for a person to decide.
+        held.add(a.name);
+        heldProblems.push(`art ${a.name}: the edit was rejected ${kept.rejected} times; the director's note stands and the item is left for a person (hand in a picture: ${submitCommand(project.id, `art/${a.name}`)}; or start the art over: vedee redo ${project.id} art)`);
+        continue;
+      }
+      if (notes[a.name]) book[a.name] = { fingerprint: item.fingerprint, askedAt: new Date().toISOString(), note: notes[a.name], returns: book[a.name]?.fingerprint === item.fingerprint ? (book[a.name].returns ?? 0) : 0 };
+      const order = rasterOrder({ workspace, dir, project, channel, item, asked: book });
+      const ctx = {
+        work: path.join(dir, "work"),
+        prompt: order.instructions.user,
+        config: toolConfig,
+        workspace,
+        load: (image) => {
+          const file = rasterArt(dir)[image.item.replace(/^art\//, "")];
+          if (!file) throw new Error(`${image.item} has no picture in art/`);
+          return { bytes: fs.readFileSync(path.join(dir, "art", file)), mediaType: MEDIA_TYPE[path.extname(file).toLowerCase()] ?? "image/png" };
+        },
+        target: (format) => `art/${a.name}.${format}`,
+        write: (rel, bytes) => fs.writeFileSync(path.join(dir, rel), bytes),
+        // The same checks as a picture handed in by a satellite, on the bytes before anything is written to art/.
+        check: (bytes, format) => {
+          const temp = path.join(dir, "work", `painted-${a.name}.${format}`);
+          fs.mkdirSync(path.dirname(temp), { recursive: true });
+          fs.writeFileSync(temp, bytes);
+          try {
+            return checkRasterImage(a.name, temp, { aspect: "square", paper });
+          } finally {
+            fs.rmSync(temp, { force: true });
+          }
+        },
+        // What a test hands in to keep the network and the machine out of it: report, env, fetch, now.
+        ...painting,
+      };
+      let result;
+      try {
+        result = await paintRaster(order, ctx);
+      } catch (e) {
+        paintProblems.push(`${a.name}: ${e.message} (falling back)`);
+        continue;
+      }
+      if (result.fallback) {
+        // An edit that nothing could make, with no image tool or satellite to go on to, keeps the picture file as it is (a
+        // worse picture, or a vector drawing beside it, would replace what the director had) but is NOT taken for done: the
+        // picture is not marked current and the director's note stands, so the item stays open for another try or for a
+        // person. A maker never accepts its own work.
+        if (order.asset.operation === "edit" && !tool) {
+          held.add(a.name);
+          heldProblems.push(`art ${a.name}: edit rejected (${result.reason}); the director's note stands`);
+          // The picture is not current, and the note and the count of rejected edits are kept (work/image-requests.json), so a
+          // later run orders the same edit again, up to MAX_REJECTED_EDITS times, and not a run that forgets the note.
+          delete artHashes[a.name];
+          const saved = readImageRequests(dir);
+          const before = saved[a.name]?.fingerprint === item.fingerprint ? saved[a.name] : null;
+          saved[a.name] = { fingerprint: item.fingerprint, askedAt: before?.askedAt ?? new Date().toISOString(), note: standing, returns: before?.returns ?? 1, rejected: (before?.rejected ?? 0) + 1 };
+          fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+          write(path.join(dir, IMAGE_REQUESTS), saved);
+        } else paintProblems.push(`${a.name}: ${result.reason} (falling back)`);
+        continue;
+      }
+      const file = path.join(dir, result.painted.path);
+      for (const ext of [".svg", ".png", ".jpg", ".jpeg", ".webp"]) if (`${a.name}${ext}` !== path.basename(file)) fs.rmSync(path.join(artDir, `${a.name}${ext}`), { force: true });
+      artHashes[a.name] = fingerprint(a);
+      provenance[a.name] = { provider: result.painted.provider, model: result.painted.model, promptHash: crypto.createHash("sha1").update(order.instructions.user).digest("hex").slice(0, 12), references: order.asset.images.map((i) => i.sha256), at: new Date().toISOString() };
+      painted.push(a.name);
+      routed.add(a.name);
+      delete notes[a.name];
+      // The note is answered: it is not kept for another run.
+      const saved = readImageRequests(dir);
+      if (saved[a.name]) {
+        delete saved[a.name];
+        write(path.join(dir, IMAGE_REQUESTS), saved);
+      }
+    }
+  }
+  const toolTodo = rasterTodo.filter((a) => !routed.has(a.name) && !held.has(a.name));
   if (tool?.satellite) {
     const now = Date.now();
-    for (const a of rasterTodo) {
+    for (const a of toolTodo) {
       if (asked[a.name]?.fingerprint !== fingerprint(a)) asked[a.name] = { fingerprint: fingerprint(a), askedAt: new Date(now).toISOString() };
       if (now - Date.parse(asked[a.name].askedAt) < (tool.waitMinutes ?? 30) * 60000) waiting.push(a.name);
       else paintProblems.push(`${a.name}: ${tool.name} handed in nothing within ${tool.waitMinutes ?? 30} minutes (falling back to a vector drawing)`);
     }
     // Only what is still asked for stays on the list.
-    for (const name of Object.keys(asked)) if (!rasterTodo.some((a) => a.name === name)) delete asked[name];
+    for (const name of Object.keys(asked)) if (!toolTodo.some((a) => a.name === name)) delete asked[name];
     fs.mkdirSync(path.join(dir, "work"), { recursive: true });
     write(path.join(dir, IMAGE_REQUESTS), asked);
   } else if (tool) {
     // One at a time: an image tool is an agent with its own rate limits, and each call takes about a minute.
-    for (const a of rasterTodo) {
+    for (const a of toolTodo) {
       // The director's note goes to the painter as it goes to a satellite (rasterRequests); Q8, 27/11/2026.
       const prompt = rasterPrompt(a.description, style, paper, notes[a.name]);
       const { file, error } = await generateImage(tool, prompt, path.join(artDir, a.name));
@@ -2139,7 +2263,7 @@ no XML declaration, comment or anything else before or after it.
   };
 
   // What a satellite is still painting is not drawn as vector while it is awaited.
-  const todo = wanted.filter((a) => !isCurrent(a) && !waiting.includes(a.name));
+  const todo = wanted.filter((a) => !isCurrent(a) && !waiting.includes(a.name) && !held.has(a.name));
   const batches = [];
   for (let i = 0; i < todo.length; i += ART_BATCH) batches.push(todo.slice(i, i + ART_BATCH));
   const results = await Promise.all(batches.map(drawBatch));
@@ -2158,7 +2282,7 @@ no XML declaration, comment or anything else before or after it.
     ...(Object.keys(provenance).length ? { provenance } : {}),
   });
   return {
-    problems: results.flatMap((r) => r.problems),
+    problems: [...results.flatMap((r) => r.problems), ...heldProblems],
     usage: results.reduce((u, r) => addUsage(u, r.usage), { input: 0, output: 0, searches: 0 }),
     waiting,
     summary: `${wanted.length} illustrations (${todo.length} drawn as vector in ${batches.length} parallel batch${batches.length === 1 ? "" : "es"}, ${painted.length} painted by ${tool && !tool.satellite ? tool.name : "no image tool"}${waiting.length ? `, ${waiting.length} awaited from ${tool.name}` : ""})${d ? "" : "; channel default style"}`,

@@ -139,8 +139,8 @@ Hạng mục art brief có `"medium": "raster"` cần một ảnh vẽ. Hai cử
 
 - **sync-call**: Vedee gọi provider ảnh (hiện là công cụ tự khai trong `image[]`; qua router tới openai, google,
   antigravity ở bước tiếp theo của làn M), từng ảnh một;
-- **async-submission**: nơi vẽ ngoài Vedee đọc phiếu bằng `vedee next <project> --json` (phần tử `orders` có `handIn.via: "submit"`, trường `request`, schema
-  `core/schemas/image-request.schema.json`, prompt dựng bằng đúng `rasterPrompt()` của đường sync-call), vẽ, rồi nộp
+- **async-submission**: nơi vẽ ngoài Vedee đọc phiếu bằng `vedee next <project> --json` (phần tử `orders` có `handIn.via: "submit"`, trường `order`, một work-order v1 có khối
+  `asset`, prompt dựng bằng đúng `rasterPrompt()` của đường sync-call, nằm trong `instructions.user`), vẽ, rồi nộp
   bằng `vedee submit <project> art/<name> <file> --provider <p> --model <m>`. Cách làm ở
   [provider-guide.md](provider-guide.md).
 

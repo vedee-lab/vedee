@@ -73,7 +73,7 @@ Mỗi phần tử:
 | `needs` | `schema` (trả JSON theo schema), `search` (số lần tìm web tối đa; 0 là không tìm), `vision` (phải nhìn ảnh), `effort` (mức suy luận cần: `low` … `high`) |
 | `expects` | Hình dạng câu trả lời, bằng một câu |
 | `order` | Đơn hàng (`work-order` v1) của lần hỏi, khi có: ai làm, tiêu chí, luật, đầu vào. Prompt trong đơn là prompt trong file phiếu, từng byte |
-| `request` | Chỉ với `submit`: image-request của hình cần vẽ |
+| `order` | Với `submit`: phiếu giao việc (work-order v1, có khối `asset`: `generate` hoặc `edit`) của hình cần vẽ |
 | `handIn.ticket` | Đường dẫn file phiếu. **Đọc file này**: có `system`, `user` (prompt đầy đủ), `schema` |
 | `images` | Ảnh phải nhìn trước khi trả lời (khi `needs.vision`) |
 | `command` | Lệnh nộp, điền sẵn |
