@@ -19,7 +19,8 @@ nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "v
 | [0006](0006-layout-checkpoints.md) | Điểm kiểm tra bố cục của Q1 suy từ các hàm thời gian của renderer | Đã duyệt |
 | [0007](0007-lanes-and-merge-turns.md) | Làn theo quyền sở hữu file và lượt gộp | Đã duyệt |
 | [0008](0008-provider-registry-and-router.md) | Provider registry và router thay cho vệ tinh | Đã duyệt |
-| [0009](0009-asset-kinds-and-one-work-order.md) | Một danh mục loại tài sản và một phiếu giao việc chung cho mọi hình và tiếng | Đề xuất |
+| [0009](0009-asset-kinds-and-one-work-order.md) | Một danh mục loại tài sản và một phiếu giao việc chung cho mọi hình và tiếng | Đã duyệt |
+| [0010](0010-agent-contracts.md) | Một phong bì đầu vào, một phong bì đầu ra và một sổ cho mọi tác nhân | Đã duyệt |
 
 ## Mẫu
 
