@@ -1,0 +1,127 @@
+{
+  "kinds": {
+    "subject": {
+      "setBy": "scene-designer (newArt)",
+      "medium": [
+        "vector",
+        "raster"
+      ],
+      "name": "kebab-case, free",
+      "canvas": {
+        "viewBox": "0 0 400 400",
+        "aspect": "square"
+      },
+      "check": [
+        "checkSvg",
+        "checkRasterImage"
+      ],
+      "acceptedBy": "director",
+      "fingerprint": "description"
+    },
+    "backdrop": {
+      "setBy": "director (backdrops)",
+      "medium": [
+        "vector"
+      ],
+      "namePrefix": "backdrop-",
+      "canvas": {
+        "viewBox": "0 0 1080 1920",
+        "aspect": "tall"
+      },
+      "check": [
+        "checkSvg"
+      ],
+      "acceptedBy": "director",
+      "fingerprint": "template + description",
+      "description": "BACKDROP, not an object: scenery filling a tall frame, viewBox \"0 0 1080 1920\" (not the usual 400×400). {description} It sits behind the main illustrations and behind text. Draw silhouettes and large quiet shapes in colours close to the background {paper} (use {paperDark} and tones between them and {tan}), with at most a few small accents of {red} or {ink} as points of light. Put the interest in the top third (y 0–640) and along the bottom edge (y 1700–1920); the band from y 1040 to 1720 is hidden behind captions, so leave it empty. No frame, no border, no background rectangle."
+    },
+    "background-tile": {
+      "setBy": "director (background.texture)",
+      "medium": [
+        "vector"
+      ],
+      "name": "background-tile",
+      "canvas": {
+        "viewBox": "0 0 400 400",
+        "aspect": "square"
+      },
+      "check": [
+        "checkSvg"
+      ],
+      "acceptedBy": "director",
+      "fingerprint": "template + texture",
+      "description": "BACKGROUND PATTERN TILE, not an object. {texture} It must tile seamlessly in both directions (what leaves one edge enters the opposite edge), fill the whole 400×400 box, and stay faint: draw it only with {paperDark} at low contrast, thin strokes, no fills darker than that."
+    },
+    "morph-silhouette": {
+      "setBy": "scene-designer (scene type)",
+      "medium": [
+        "vector"
+      ],
+      "name": "kebab-case, free",
+      "canvas": {
+        "viewBox": "0 0 400 400",
+        "aspect": "square"
+      },
+      "check": [
+        "checkSilhouette"
+      ],
+      "acceptedBy": "director",
+      "fingerprint": "description",
+      "usedIn": "morph silhouette: exactly ONE <path> element and nothing else (no circle, rect, g or second path), one solid fill colour from the palette, a bold recognisable outline; it changes shape into the other silhouette of its scene"
+    },
+    "container-back": {
+      "setBy": "scene-designer (cast of tableau)",
+      "medium": [
+        "vector"
+      ],
+      "name": "<name>-back",
+      "canvas": {
+        "viewBox": "0 0 400 400",
+        "aspect": "square"
+      },
+      "check": [
+        "container-pair"
+      ],
+      "acceptedBy": "director",
+      "fingerprint": "description"
+    },
+    "container-front": {
+      "setBy": "scene-designer (cast of tableau)",
+      "medium": [
+        "vector"
+      ],
+      "name": "<name>-front",
+      "canvas": {
+        "viewBox": "0 0 400 400",
+        "aspect": "square"
+      },
+      "check": [
+        "container-pair"
+      ],
+      "acceptedBy": "director",
+      "fingerprint": "description"
+    },
+    "music": {
+      "setBy": "sound-designer",
+      "file": "music.json",
+      "check": [
+        "checkMusic",
+        "L-012",
+        "music-motif",
+        "loop-closure",
+        "register"
+      ],
+      "acceptedBy": "machine, the owner's ear at gate 3",
+      "fingerprint": null
+    },
+    "sfx": {
+      "setBy": "sound-designer",
+      "file": "sfx.json",
+      "check": [
+        "sound() ranges"
+      ],
+      "acceptedBy": "machine",
+      "fingerprint": null
+    }
+  }
+}
