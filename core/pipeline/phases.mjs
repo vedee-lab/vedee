@@ -1929,43 +1929,66 @@ export const rasterItems = (dir, channel) => {
 };
 
 /**
- * Work orders for the raster illustrations a satellite may paint now: those not yet current. Each is what
- * `vedee next` shows and what `vedee submit` checks against (core/schemas/image-request.schema.json).
+ * The work order of one raster illustration (work-order v1, docs/contracts-plan.md 3.2 and 3.3): what a satellite or a
+ * painting provider is asked, with the `asset` block that says whether to make the picture or to edit one. When the
+ * director returned a picture that stands in `art/`, the order is an edit: that picture is its one `source`, with the
+ * director's note as its instruction; otherwise it makes the picture afresh. The id is the art fingerprint's, as before.
  */
-export const rasterRequests = ({ workspace, dir, project, channel, artHashes, waitMinutes = null }) => {
+export const rasterOrder = ({ workspace, dir, project, channel, item, asked = {} }) => {
+  const was = asked[item.name]?.fingerprint === item.fingerprint ? asked[item.name] : null;
+  const file = rasterArt(dir)[item.name];
+  const operation = was?.note && file ? "edit" : "generate";
+  const bytes = file ? fs.readFileSync(path.join(dir, "art", file)) : null;
+  const images = operation === "edit" ? [{ role: "source", item: `art/${item.name}`, sha256: crypto.createHash("sha256").update(bytes).digest("hex"), instruction: was.note }] : [];
+  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule, why: l.why, check: l.check ?? null }));
+  const prompt = rasterOrderPrompt(item, asked);
+  const base = buildOrder({
+    project: project.id ?? path.basename(dir),
+    call: "art",
+    roles: ROLES,
+    request: { system: "", user: prompt, schema: null, search: 0, effort: "high", images: [] },
+    deliverable: "a raster illustration, handed in as a png or jpg file",
+    criteria: criteriaFor(dir, "art"),
+    laws,
+    inputs: ORDER_INPUTS.filter((f) => fs.existsSync(path.join(dir, f))).map((f) => ({ path: f, sha256: crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex") })),
+    round: (was ? (asked[item.name].returns ?? 1) : 0) + 1,
+    previous: was?.note ? { target: `art/${item.name}`, ok: false, severity: "blocker", fix: "art", note: was.note } : null,
+    asset: {
+      kind: "subject",
+      medium: "raster",
+      operation,
+      images,
+      preserve: operation === "edit" ? ["the subject, its shape and its palette, except what the note asks to change"] : [],
+      composition: null,
+      output: { aspect: "square", minSide: 1024 },
+      usedIn: [...new Set(artUsage(dir)[item.name] ?? [])],
+    },
+  });
+  return {
+    ...base,
+    id: `art-${item.fingerprint.slice(0, 12)}`,
+    item: `art/${item.name}`,
+    needs: { ...base.needs, output: "image" },
+    reply: { schema: null, expects: "a picture file (png or jpg), at least 1024 pixels on its shorter side, handed in with `vedee submit`" },
+    fingerprint: item.fingerprint,
+    handIn: { via: "submit", ticket: null },
+  };
+};
+
+/**
+ * Work orders for the raster illustrations a satellite or a provider may paint now: those not yet current. Each is what
+ * `vedee next` shows (as an `orders` entry handed in with `vedee submit`); it replaces the image-request v1 it was.
+ */
+export const rasterOrders = ({ workspace, dir, project, channel, artHashes }) => {
   const asked = readImageRequests(dir);
-  const { parts } = artStyleOf(dir, channel);
-  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule }));
   const present = rasterArt(dir);
-  const usage = artUsage(dir);
   return rasterItems(dir, channel)
     .filter((a) => !(a.name in present && artHashes[a.name] === a.fingerprint))
-    .map((a) => {
-      const was = asked[a.name]?.fingerprint === a.fingerprint ? asked[a.name] : null;
-      return {
-        version: 1,
-        project: project.id,
-        item: `art/${a.name}`,
-        name: a.name,
-        kind: "subject",
-        aspect: "square",
-        prompt: rasterOrderPrompt(a, asked),
-        usedIn: [...new Set(usage[a.name] ?? [])],
-        style: parts,
-        paper: a.paper,
-        minSide: 1024,
-        formats: ["png", "jpg"],
-        forbidden: RASTER_FORBIDDEN,
-        laws,
-        references: [],
-        fingerprint: a.fingerprint,
-        askedAt: was?.askedAt ?? null,
-        waitUntil: was?.askedAt && waitMinutes != null ? new Date(Date.parse(was.askedAt) + waitMinutes * 60000).toISOString() : null,
-        ...(was?.note ? { directorNote: was.note } : {}),
-        submit: `vedee submit ${project.id} art/${a.name} <file> --provider <name> --model <name>`,
-      };
-    });
+    .map((item) => rasterOrder({ workspace, dir, project, channel, item, asked }));
 };
+
+/** The command that hands a raster picture in, for the order of an item. */
+export const submitCommand = (project, item) => `vedee submit ${project} ${item} <file> --provider <name> --model <name>`;
 
 /**
  * Everything the art phase draws, in the order it is drawn and the order the director reviews it: the art brief's

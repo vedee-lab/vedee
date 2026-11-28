@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { HostWaiting, hostScope, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
-import { art, artFingerprint, artStyleOf, direction, orderedArt, rasterItems, rasterOrderPrompt, rasterPrompt, rasterRequests, reviewVideo } from "../pipeline/phases.mjs";
+import { art, artFingerprint, artStyleOf, direction, orderedArt, rasterItems, rasterOrderPrompt, rasterPrompt, rasterOrders, reviewVideo } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(ROOT, "core/workspace/template/channels/example/channel.json"), "utf8")));
@@ -131,16 +131,18 @@ test("raster: the order's prompt and the one submit hashes are one function, wit
   assert.equal(rasterOrderPrompt(item, asked), rasterPrompt("A bowl.", style, paper, "Clearer broth"));
   // A note given for an older description does not count.
   assert.equal(rasterOrderPrompt(item, { bowl: { ...asked.bowl, fingerprint: "old" } }), rasterOrderPrompt(item));
-  // And the request a satellite is given carries exactly that prompt.
+  // And the work order a satellite is given carries exactly that prompt.
   fs.writeFileSync(path.join(dir, "work", "image-requests.json"), JSON.stringify(asked));
-  const [req] = rasterRequests({ workspace: path.join(ROOT, "core/workspace/template"), dir, project: { id: "p" }, channel, artHashes: {} });
-  assert.equal(req.prompt, rasterOrderPrompt(item, asked));
-  // Where the picture is used goes in the order's data, not in its prompt, and the order still follows its schema.
-  assert.deepEqual(req.usedIn, ["versus scene, about 450px wide"]);
-  assert.doesNotMatch(req.prompt, /versus scene/);
-  const Ajv = createRequire(path.join(ROOT, "package.json"))("ajv");
-  const ajv = new Ajv({ allErrors: true });
-  assert.ok(ajv.validate(JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas/image-request.schema.json"), "utf8")), req), JSON.stringify(ajv.errors));
+  const [req] = rasterOrders({ workspace: path.join(ROOT, "core/workspace/template"), dir, project: { id: "p" }, channel, artHashes: {} });
+  assert.equal(req.instructions.user, rasterOrderPrompt(item, asked));
+  // Where the picture is used goes in the order's asset block, not in its prompt, and the order follows its schema.
+  assert.deepEqual(req.asset.usedIn, ["versus scene, about 450px wide"]);
+  assert.doesNotMatch(req.instructions.user, /versus scene/);
+  const Ajv2019 = createRequire(path.join(ROOT, "package.json"))("ajv/dist/2019.js");
+  const schema = JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas/work-order.schema.json"), "utf8"));
+  delete schema.$id;
+  const validate = new Ajv2019({ allErrors: true, strict: false }).compile(schema);
+  assert.ok(validate(req), JSON.stringify(validate.errors));
   assert.equal(artFingerprint(artStyleOf(dir, channel).styleHash, "A bowl."), item.fingerprint);
 });
 

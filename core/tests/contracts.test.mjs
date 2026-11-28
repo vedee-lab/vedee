@@ -38,7 +38,7 @@ const CALL_ANSWER_SCHEMA = {
 };
 
 const SCHEMA_IDS = [
-  "angles", "art", "art-brief", "art-manifest", "brief", "channel", "direction", "image-request", "image-requests", "laws",
+  "angles", "art", "art-brief", "art-manifest", "brief", "channel", "direction", "image-requests", "laws",
   "music", "next", "project", "research", "review-art", "review-file", "review-script", "review-video", "script", "sfx", "sound",
   "storyboard", "storyboard-draft", "submission", "tools", "verification", "work-order",
 ].sort();

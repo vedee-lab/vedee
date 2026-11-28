@@ -57,7 +57,8 @@ import {
   logWork,
   rasterItems,
   rasterOrderPrompt,
-  rasterRequests,
+  rasterOrders,
+  submitCommand,
   readImageRequests,
   readOwnerNotes,
   classifyReview,
@@ -754,7 +755,7 @@ Object.assign(commands, {
       const ownerActs = ["awaiting-approval", "approved-but-out-of-date", "edited-after-approval"].includes(p.state);
       // Raster illustrations a satellite paints: what to paint, and how to hand each in.
       const imageTool = detectImageTool(WORKSPACE);
-      const requests = phase === "art" && imageTool?.satellite ? rasterRequests({ workspace: WORKSPACE, dir, project, channel, artHashes: readLock(dir).art ?? {}, waitMinutes: imageTool.waitMinutes ?? 30 }) : [];
+      const requests = phase === "art" && imageTool?.satellite ? rasterOrders({ workspace: WORKSPACE, dir, project, channel, artHashes: readLock(dir).art ?? {} }) : [];
       const satelliteActs = p.state === "waiting-for-satellite" && requests.length > 0;
       const hostActs = p.state === "waiting-for-host" && asks.length > 0;
       const approve = `vedee approve ${id} ${p.gate}${p.gate === "angle" ? " --pick <id>" : ""}`;
@@ -776,7 +777,7 @@ Object.assign(commands, {
         who: ownerActs ? "owner" : satelliteActs ? "satellite" : hostActs ? "host" : "vedee",
         command: ownerActs
           ? p.state === "approved-but-out-of-date" ? [`vedee redo ${id} ${phase}`, approve] : [approve]
-          : satelliteActs ? [...requests.map((r) => r.submit), `vedee run ${id}`]
+          : satelliteActs ? [...requests.map((r) => submitCommand(id, r.item)), `vedee run ${id}`]
           : hostActs ? [...asks.map((a) => a.answer), `vedee run ${id}`] : [`vedee run ${id}`],
         missing,
         // Which phases a satellite can hand work in for today (`vedee submit`), may later, or never will.
@@ -820,13 +821,13 @@ Object.assign(commands, {
         command: a.answer,
       })),
       ...requestsOf.map((r) => ({
-        id: `art-${r.fingerprint.slice(0, 12)}`,
+        id: r.id,
         call: "art",
         handIn: { via: "submit", item: r.item },
-        needs: { schema: false, search: 0, vision: false, effort: null },
+        needs: { schema: false, search: 0, vision: r.asset?.operation === "edit", effort: null },
         images: [],
-        request: r,
-        command: r.submit,
+        order: r,
+        command: submitCommand(id, r.item),
       })),
     ];
     for (const it of items) delete it._requests;
