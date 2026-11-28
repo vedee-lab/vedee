@@ -31,6 +31,8 @@ import {
   checkResearch,
   checkScript,
   checkStoryboard,
+  checkOf,
+  splitBySince,
   checkVoiceOverMusic,
   hasArtifact,
   loadCatalog,
@@ -417,11 +419,11 @@ const workspaceTsconfig = () => {
   return file;
 };
 
-/** Machine checks that must pass before a render. Returns a list of problems. */
 /** Whether a project made for core `version` is read by this core as it is, or needs `vedee migrate`. */
 const sameRelease = (version) => version.split(".").slice(0, 2).join(".") === CORE_VERSION.split(".").slice(0, 2).join(".");
 
-const check = (id, { anyCore = false } = {}) => {
+/** Every machine check on a project, old and new. Returns a list of problems. */
+const allProblems = (id, { anyCore = false } = {}) => {
   const { dir, project, channel } = load(id);
   const problems = [...validateFile("project", project), ...validateFile("channel", channel)];
   if (!anyCore && !sameRelease(project.core)) problems.push(`project was made for core ${project.core}, this is core ${CORE_VERSION}: run vedee migrate ${id}`);
@@ -436,7 +438,9 @@ const check = (id, { anyCore = false } = {}) => {
 
   const research = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null }));
+  const artBrief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
+  const artParts = new Map(artBrief.map((a) => [a.name, a.parts ?? null]));
+  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
@@ -530,6 +534,16 @@ const check = (id, { anyCore = false } = {}) => {
     if (voice == null || music == null) problems.push("law L-012 (voice-over-music): could not measure the voice and music loudness (is ffmpeg installed?)");
     else problems.push(...checkVoiceOverMusic({ voice, music, volume: channel.audio.music.volume }));
   }
+  return problems;
+};
+
+/**
+ * Machine checks that must pass before a render. What a newer check finds in a project made before that check came
+ * in (CHECK_SINCE) is printed as a warning and does not block: such videos are reviewed in stage C.
+ */
+const check = (id, opts) => {
+  const { problems, warnings } = splitBySince(allProblems(id, opts), load(id).project.created);
+  for (const w of warnings) console.warn(`${id}: warning (made before check ${checkOf(w)}, does not block): ${w}`);
   return problems;
 };
 

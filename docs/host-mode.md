@@ -104,7 +104,7 @@ diễn bắt, và video chỉ tới cổng khi đạo diễn đã nhận.
 | # | Việc | Xong khi |
 |---|---|---|
 | Q1 | **Kiểm tra bố cục từ dữ liệu renderer.** Renderer xuất hộp bao (vị trí, kích thước) của chữ, hình và đồ trang trí ở khung đã dừng của mỗi cảnh; kiểm tra tất định: chữ không bị hình hay đồ trang trí đè, không chạm mép khung, tiêu đề không ngắt dòng ngoài ý | Bắt được c02-s2 (bánh mì), c01-s1 (cà phê trứng) và các lỗi `code` đồ trang trí đè chữ |
-| Q2 | **Sửa kiểm tra L-003:** mỗi nhãn hay mục được gọi tên phải có hình riêng hoặc trỏ vào phần riêng của một hình; thêm ca phải hỏng | Bắt được c02-s1 và c05-s2 (bánh mì) |
+| Q2 | **Sửa kiểm tra L-003:** mỗi nhãn hay mục được gọi tên phải có hình riêng hoặc trỏ vào phần riêng của một hình; thêm ca phải hỏng. Làm bằng kiểm tra `art-parts-named`: hình của cảnh `callouts` khai báo `parts`, mỗi nhãn phải là một phần | Bắt được c02-s1 và c05-s2 (bánh mì) |
 | Q3 | **Mở rộng L-010** sang mọi chữ trên màn hình (nhãn, tiêu đề); **kiểm tra glyph**: chữ ngoài bộ glyph của font kênh (粿條) thì hỏng | Bắt được "2 xu – 5 xu", "8/2024" (phở) và 粿條 (hủ tiếu) |
 | Q4 | **Đường về cho lỗi `code`.** Lỗi đạo diễn gắn `code` ghi vào `work/core-issues.json` của dự án; `vedee doctor`/`status` liệt kê; mỗi lỗi lặp ở từ hai video thì thành một việc cần sửa ở vedee, kèm khung hình | Lỗi đồ trang trí đè chữ có một việc cụ thể ở vedee, và Q1 chặn nó |
 | Q5 | **D6 và D14:** `approve video` từ chối khi còn lỗi chặn hoặc lần nghiệm thu cũ hơn bản render; hết lượt mà còn lỗi chặn thì dừng ở `failed` | Bánh mì hiện tại không duyệt được nếu không `--force` kèm lý do |

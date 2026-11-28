@@ -714,13 +714,62 @@ const checkMarks = (sc, texts, catalog) => {
 };
 
 /**
+ * The day each newer check came in. A project created before it was made without that check, so `vedee check`
+ * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
+ * reviewed in stage C, not blocked). New work is always held to every check.
+ */
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28" };
+
+/** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
+export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
+
+/** Splits problems into what blocks a project created on `created` (YYYY-MM-DD) and what only warns. */
+export const splitBySince = (problems, created) => {
+  const day = String(created ?? "").slice(0, 10);
+  const warns = (p) => {
+    const since = CHECK_SINCE[checkOf(p)];
+    return Boolean(since && day && day < since);
+  };
+  return { problems: problems.filter((p) => !warns(p)), warnings: problems.filter(warns) };
+};
+
+const sameLabel = (a, b) => a.normalize("NFC").trim().toLowerCase() === b.normalize("NFC").trim().toLowerCase();
+
+/** Check "art-parts-named": every label of a callouts scene is one of the parts its illustration must show. */
+const checkCalloutParts = (sc, artParts) => {
+  const art = sc.props.art;
+  const tag = "[law L-003] [check art-parts-named]";
+  if (!artParts.has(art))
+    return [`scene ${sc.id}: callouts on "${art}", which is not this video's own illustration ${tag}; ask for one in newArt and list in its "parts" what each label points at`];
+  const parts = artParts.get(art) ?? [];
+  if (!parts.length) return [`scene ${sc.id}: illustration "${art}" lists no parts, so its labels point at nothing ${tag}; list in its "parts" each thing the picture must show, written as its label`];
+  return (sc.props.callouts ?? [])
+    .filter((c) => !parts.some((p) => sameLabel(p, c.text)))
+    .map((c) => `scene ${sc.id}: label "${c.text}" is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
+};
+
+/** What the illustrator is asked to draw: the description, plus the parts a callouts scene labels, if any. */
+const PARTS_ASK = " It must clearly show, each as its own distinct and recognisable element: ";
+export const withParts = (a) => {
+  if (!a.parts?.length) return a;
+  // A storyboard redone after review copies the description it was given, which may already end with an older list.
+  const cut = a.description.indexOf(PARTS_ASK);
+  const description = (cut < 0 ? a.description : a.description.slice(0, cut)).trimEnd();
+  const list = a.parts.join("; ");
+  const end = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
+  return { ...a, description: `${end(description)}${PARTS_ASK}${end(list)}` };
+};
+
+/**
  * Checks a storyboard against the script and the scene catalog. Scene types that are not in the
  * catalog are a project's own scenes; only their beats and cues are checked.
  * @param {object} o
  * @param {Set<string>|null} o.knownArt  when given, every art reference must be in it
  * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
+ * @param {Map<string, string[]|null>|null} o.artParts  this video's own illustrations and the parts each must show
+ *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -779,6 +828,9 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     const named = [...(Array.isArray(sc.props?.items) ? sc.props.items : []), sc.props?.left, sc.props?.right].map((x) => x?.art).filter(Boolean);
     const repeated = named.filter((a, i) => named.indexOf(a) !== i);
     if (repeated.length) problems.push(`scene ${sc.id}: illustration "${repeated[0]}" is used for more than one item [law L-003]; give each item its own illustration`);
+    // Check "art-parts-named" (law L-003): a callouts scene names several things on one picture, so each label must
+    // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
+    if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
     walk(sc.props, (k, v) => {
       if (isCueKey(k) && !hasCue(texts, v)) problems.push(`scene ${sc.id}: cue "${v}" is not a phrase in the text of its beats`);
       if (knownArt && isArtKey(k) && !knownArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
@@ -967,7 +1019,10 @@ How to build it:
   recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
   textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
-  available and drawn as a vector otherwise, so describe it fully either way. Reuse one illustration across scenes where it is
+  available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
+  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene,
+  written exactly as the label, each a thing the picture can clearly show on its own (law L-003); something the
+  picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
   the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
   or be in newArt.`;
 
@@ -999,7 +1054,8 @@ How to build it:
     for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be English kebab-case ASCII`);
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
-    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims })] };
+    const artParts = new Map(draft.newArt.map((a) => [a.name, a.parts ?? null]));
+    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts })] };
   };
 
   let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });
@@ -1017,7 +1073,7 @@ How to build it:
     ({ sb, problems } = convert(res.data));
   }
   write(path.join(dir, "6-storyboard.json"), sb);
-  write(path.join(dir, "6-art-brief.json"), { art: res.data.newArt });
+  write(path.join(dir, "6-art-brief.json"), { art: res.data.newArt.map(withParts) });
   const scenes = sb.scenes;
   const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${res.data.newArt.length} new illustrations`;
   return { problems, usage, summary };
