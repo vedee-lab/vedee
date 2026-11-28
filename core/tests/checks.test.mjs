@@ -541,8 +541,11 @@ describe("backdrop-name", () => {
   });
   test("it holds new directions only", () => {
     const p = problems("backdrop-x")[0];
+    // Dated the day after every project that exists (cơm tấm, approved, was made on 28/11 with prefixed names): a
+    // project made on 28/11 only warns, one made on 29/11 is blocked.
     assert.equal(splitBySince([p], "2026-11-20").problems.length, 0);
-    assert.equal(splitBySince([p], "2026-11-28").problems.length, 1);
+    assert.equal(splitBySince([p], "2026-11-28").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-29").problems.length, 1);
   });
 });
 
