@@ -12,7 +12,7 @@ khi nào.
 | Người làm phần hình động | [animation.md](animation.md) → [adr/](adr/README.md) |
 | Agent của một provider, nộp việc bằng `vedee next` và `vedee submit` | [provider-guide.md](provider-guide.md) |
 | Agent có shell lái cả một video, trả lời mọi lần hỏi bằng `vedee answer` (host-provider) | [host-guide.md](host-guide.md) |
-| Phiên điều phối mới tiếp quản dự án | [handoff.md](handoff.md) → [roadmap.md](roadmap.md) → [contracts-plan.md](contracts-plan.md) |
+| Phiên điều phối mới tiếp quản dự án | [handoff.md](handoff.md) → [coordinator-playbook.md](coordinator-playbook.md) → [roadmap.md](roadmap.md) → [contracts-plan.md](contracts-plan.md) |
 | Người mới, muốn hiểu một video đi qua những file nào | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) |
 
 ## Danh sách tài liệu
@@ -38,6 +38,7 @@ khi nào.
 | [animation.md](animation.md) | Kế hoạch | Hệ thống kỹ thuật hình động và thiết kế cảnh `tableau` | Đổi danh mục kỹ thuật hoặc thiết kế |
 | [kit-audit.md](kit-audit.md) | Kế hoạch | Rà API công khai `kit.ts` so với thiết kế `tableau`: đã có gì, thiếu gì cho làn R | Làn R đổi `kit.ts` hoặc thiết kế `tableau` đổi |
 | [handoff.md](handoff.md) | Kế hoạch | Bàn giao điều phối (28/11/2026): ảnh chụp hiện trạng, việc tiếp theo theo thứ tự, vai điều phối, mẫu brief, lời giao cho phiên điều phối mới | Khi đổi người điều phối; xoá ảnh chụp khi đã cũ |
+| [coordinator-playbook.md](coordinator-playbook.md) | Quy tắc | Quy tắc điều phối thực thi: chỉ bước gộp tuần tự, giữ mọi làn bận, kiểm song song, phản ứng theo sự kiện, tài nguyên, lời giao cho phiên điều phối | Đổi cách điều phối |
 | [providers.md](providers.md) | Kế hoạch | Provider registry, capability-probe, router, ảnh raster qua sync-call và async-submission; các bước của làn M | Một bước của làn M bắt đầu hoặc xong |
 | [adr/](adr/README.md) | Quyết định | Các quyết định kiến trúc, mỗi file một quyết định | Có quyết định mới |
 
