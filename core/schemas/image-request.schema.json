@@ -34,6 +34,7 @@
     "fingerprint": { "type": "string" },
     "askedAt": { "type": ["string", "null"] },
     "waitUntil": { "type": ["string", "null"] },
+    "usedIn": { "type": "array", "items": { "type": "string" } },
     "directorNote": { "type": "string" },
     "submit": { "type": "string" }
   }
