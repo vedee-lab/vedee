@@ -6,7 +6,7 @@
       "beats": [
         "hook-b1"
       ],
-      "propsJson": "{\"word\": \"Giả lập\", \"at\": \"giả lập\", \"chips\": []}",
+      "propsJson": "{\"word\": \"Giả lập\", \"at\": \"giả lập\", \"chips\": [{\"text\": \"kiểm tra\", \"at\": \"kiểm tra\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
@@ -21,7 +21,7 @@
         "c01-b1",
         "c01-b2"
       ],
-      "propsJson": "{\"word\": \"1911\", \"at\": \"năm 1911\", \"chips\": [{\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"word\": \"1911\", \"at\": \"năm 1911\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
@@ -42,7 +42,7 @@
         "c02-b1",
         "c02-b2"
       ],
-      "propsJson": "{\"word\": \"1912\", \"at\": \"năm 1912\", \"chips\": [{\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"word\": \"1912\", \"at\": \"năm 1912\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
@@ -57,7 +57,7 @@
         "c03-b1",
         "c03-b2"
       ],
-      "propsJson": "{\"word\": \"1913\", \"at\": \"năm 1913\", \"chips\": [{\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"word\": \"1913\", \"at\": \"năm 1913\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
@@ -72,7 +72,7 @@
         "c04-b1",
         "c04-b2"
       ],
-      "propsJson": "{\"word\": \"1914\", \"at\": \"năm 1914\", \"chips\": [{\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"word\": \"1914\", \"at\": \"năm 1914\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
@@ -87,7 +87,7 @@
         "c05-b1",
         "c05-b2"
       ],
-      "propsJson": "{\"word\": \"1915\", \"at\": \"năm 1915\", \"chips\": [{\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"word\": \"1915\", \"at\": \"năm 1915\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
@@ -102,7 +102,7 @@
         "c06-b1",
         "c06-b2"
       ],
-      "propsJson": "{\"word\": \"1916\", \"at\": \"năm 1916\", \"chips\": [{\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"word\": \"1916\", \"at\": \"năm 1916\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
