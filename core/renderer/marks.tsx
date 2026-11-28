@@ -12,8 +12,11 @@ import { tween, useScene } from "./timing";
 export const MARK_STYLES = ["circle", "underline", "highlight", "strike", "box"] as const;
 export type MarkStyle = (typeof MARK_STYLES)[number];
 
-/** A mark resolved for one text: its style, the frame of the scene it starts drawing at, and its seed. */
-export type Mark = { style: MarkStyle; at: number; seed: number };
+/**
+ * A mark resolved for one text: its style, the frame of the scene it starts drawing at, its seed, and the text's
+ * path in the scene's props ("title", "chips.1.text"), which the layout probe pairs the mark with.
+ */
+export type Mark = { style: MarkStyle; at: number; seed: number; target: string };
 
 /** How rough the strokes are, from the project's direction (0 = ruler-straight, 3 = scribbled). */
 export const MarkContext = createContext({ roughness: 1.5 });
@@ -42,7 +45,7 @@ export const useMarks = () => {
   const { slot, cue } = useScene();
   return (target: string): Mark | undefined => {
     const m = slot.spec.marks?.find((x) => x.target === target);
-    return m ? { style: m.style, at: cue(m.at, 12), seed: seedOf(`${slot.spec.id}:${target}`) } : undefined;
+    return m ? { style: m.style, at: cue(m.at, 12), seed: seedOf(`${slot.spec.id}:${target}`), target } : undefined;
   };
 };
 
@@ -51,9 +54,21 @@ export const useMarks = () => {
  * stroke width and padding follow; `stroke` is the colour of rings, lines and boxes.
  */
 export const Marked: React.FC<{ mark?: Mark; size: number; stroke: string; children: React.ReactNode }> = ({ mark, size, stroke, children }) => {
+  if (!mark) return <>{children}</>;
+  // For the layout probe: a mark is measured by its strokes and names the text it is drawn on (data-for, matching
+  // that text's data-path). `display: contents` keeps the wrapper out of the layout.
+  return (
+    <span data-box="mark" data-name={mark.style} data-for={mark.target} style={{ display: "contents" }}>
+      <Strokes mark={mark} size={size} stroke={stroke}>
+        {children}
+      </Strokes>
+    </span>
+  );
+};
+
+const Strokes: React.FC<{ mark: Mark; size: number; stroke: string; children: React.ReactNode }> = ({ mark, size, stroke, children }) => {
   const frame = useCurrentFrame();
   const { roughness } = useContext(MarkContext);
-  if (!mark) return <>{children}</>;
   const progress = tween(frame, [mark.at, mark.at + DRAW_FRAMES], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -71,7 +86,9 @@ export const Marked: React.FC<{ mark?: Mark; size: number; stroke: string; child
       );
     case "underline":
       return (
-        <Underline {...shared} color={stroke} strokeWidth={strokeWidth} iterations={2}>
+        // Below the box, clear of the dots under the letters (dấu nặng: "chạy bộ"), which reach about 0.06 em below a
+        // box of line height 1.1: an underline across them read "Gà chạy bộ" as "Gà chay bô" (cà phê trứng c06-s2).
+        <Underline {...shared} color={stroke} strokeWidth={strokeWidth} padding={{ top: size * 0.12 + strokeWidth / 2 }} iterations={2}>
           {children}
         </Underline>
       );

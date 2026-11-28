@@ -65,7 +65,7 @@ export const Units: React.FC<{ total: number; value: number; shape?: UnitShape; 
           </div>
         );
       })}
-      <Title y={AREA.top + rows * cell + 30} size={60} p={counted} at={start + SPREAD + 8} color={C.ink} weight={700} mark={mark("label")}>
+      <Title y={AREA.top + rows * cell + 30} size={60} p={counted} at={start + SPREAD + 8} color={C.ink} weight={700} path={"label"} mark={mark("label")}>
         {p.label}
       </Title>
     </AbsoluteFill>
