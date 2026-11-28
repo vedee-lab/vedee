@@ -13,7 +13,7 @@ kênh xem.
 | Chỉ số | Định nghĩa | Nguồn | Mốc | Mục tiêu | Loại |
 |---|---|---|---|---|---|
 | Đăng đúng lịch | Số mục trong lịch đã đến hạn và đã đăng, chia số mục đã đến hạn | `plan/calendar.json`, `plan/published.json` | 0 video đã đăng; mục đầu đến hạn 1/12 | 100% | Báo cáo |
-| Thời gian từ từ khoá tới cổng video | Từ `vedee new` tới lúc chủ kênh duyệt video | `project.json` (mốc thời gian từng pha) | Chưa tổng hợp | Đo ở 0b | Báo cáo |
+| Thời gian từ từ khoá tới cổng video | Từ `vedee new` tới lúc chủ kênh duyệt video | `project.json` (mốc thời gian từng pha) | Chưa tổng hợp | Đo khi 0b mở lại | Báo cáo |
 
 ## 2. Đúng và an toàn
 
@@ -60,7 +60,7 @@ có 1 điểm cắt cảnh; phần lớn lần đổi hình là vật biến đ�
 |---|---|---|---|---|---|
 | Token mỗi pha | | `project.json` | Đã ghi | Theo dõi | Báo cáo |
 | Chi phí mỗi video | Tiền gọi mô hình và công cụ vẽ | `work/asks.json` (H3) | Chưa có | Trần do chủ kênh đặt (H3) | Chặn khi có trần |
-| Thời gian render | Từ lúc bắt đầu tới lúc xong `out/<id>.mp4` | Nhật ký render (0b) | Bánh mì khoảng 7,5 phút (theo mốc thời gian các pha) | Không tăng quá 20% khi thêm `tableau` | Cổng P1 |
+| Thời gian render | Từ lúc bắt đầu tới lúc xong `out/<id>.mp4` | Nhật ký render (S3, Q+3) | Bánh mì khoảng 7,5 phút (theo mốc thời gian các pha) | Không tăng quá 20% khi thêm `tableau` | Cổng P1 |
 | Số lần hỏi lại mỗi pha | | `work/asks.json` (H3) | Chưa có | Theo dõi | Báo cáo |
 | `tableau` đạt kiểm tra trong số lần hỏi lại cho phép | | Nhật ký pha storyboard | — | ≥ 80% | Cổng P2 |
 

@@ -190,9 +190,10 @@ P1 đạt khi đủ tất cả:
 - Render hai lần ra cùng file.
 - Thời gian render tăng không quá 20%.
 - Chủ kênh nói rõ chương `tableau` hay hơn các chương dùng mẫu cảnh.
-- Sau khi đăng, giữ chân ở đoạn `tableau` không kém đoạn dùng mẫu cảnh ([metrics.md](metrics.md)).
+- Sau khi đăng, giữ chân ở đoạn `tableau` không kém đoạn dùng mẫu cảnh ([metrics.md](metrics.md)). Chỉ áp khi 0b mở lại
+  (0b hoãn từ 28/11/2026); trong lúc hoãn, cổng dựa vào các điều kiện còn lại.
 
-**Luật dừng:** nếu hai thí điểm (P1, P2) không cải thiện được đánh giá của chủ kênh hay số giữ chân, dừng ở mức cảnh
+**Luật dừng:** nếu hai thí điểm (P1, P2) không cải thiện được đánh giá của chủ kênh hay số giữ chân (khi đã có), dừng ở mức cảnh
 riêng của dự án, không đưa vào core.
 
 ## Đưa vào core (G)

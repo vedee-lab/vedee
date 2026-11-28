@@ -14,7 +14,7 @@ làm video, mục 6 là để mở rộng.
 
 | # | Mục tiêu | Đo bằng (xem metrics.md) | Hiện trạng 27/11/2026 | Giai đoạn phục vụ |
 |---|---|---|---|---|
-| 1 | **Video đến tay khán giả, đều đặn** | Video đăng đúng lịch | 0 video đã đăng; bánh mì hẹn 1/12, còn 4 lỗi chặn | 0b |
+| 1 | **Video đến tay khán giả, đều đặn** | Video đăng đúng lịch | 0 video đã đăng; bánh mì hoãn (28/11/2026); 0b hoãn, xây Vedee trước | 0b (hoãn) |
 | 2 | **Đúng và an toàn** | Lỗi luật lọt tới cổng; chữ và số trên màn không có nguồn | Còn lọt: nhãn "2 xu – 5 xu" (phở), mở đầu "Hơn 150 năm trước" (bánh mì) | Q |
 | 3 | **Chủ kênh chỉ duyệt nội dung** | Video tới cổng đã được đạo diễn nhận; lỗi chặn mỗi video | 0/4 video được nhận sạch; 2 video tới cổng còn lỗi chặn | Q |
 | 4 | **Chạy ổn trên máy chủ kênh, render lại ra như cũ** | CI xanh trên Ubuntu và Windows; render lặp lại cùng file | 6 lỗi chỉ có trên Windows trong một ngày; N xong (`v0.2.22`): `check` đã chạy trên Windows, `test:render` chưa (Q+4) | N, Q+4 |
@@ -42,7 +42,7 @@ Không gắn ngày: mỗi chặng xong khi các cổng trong roadmap.md đạt.
 
 | Chặng | Vedee làm được | Giai đoạn |
 |---|---|---|
-| **Ngắn hạn: chắc nền** | Chạy ổn trên Windows của chủ kênh. Máy bắt được các lỗi khung tĩnh mà đạo diễn từng bắt bằng mắt. Video tới cổng là video đạo diễn đã nhận. Video được đăng, và có số liệu người xem đầu tiên. | 0, 0b, N, Q |
+| **Ngắn hạn: chắc nền** | Chạy ổn trên Windows của chủ kênh. Máy bắt được các lỗi khung tĩnh mà đạo diễn từng bắt bằng mắt. Video tới cổng là video đạo diễn đã nhận. Đăng video và lấy số liệu người xem: hoãn tới khi chủ kênh mở lại 0b. | 0, N, Q |
 | **Trung hạn: hình biết kể** | Trong một cảnh, đồ vật của đề tài biến đổi theo lời đọc (cảnh `tableau`), đã thử trên hai video ẩm thực có số liệu. Một môi trường AI có shell chạy trọn một video. | P1, P2, H1 |
 | **Dài hạn: mở rộng có đo** | `tableau` và các kỹ thuật đã qua thí điểm vào core. Nhiều mô hình AI được chọn theo số đo. Render và lịch chạy lên máy chủ khi số đo cần. Cân nhắc khổ hình khác 9:16 và kênh thứ hai. | G, H2–H5 |
 
