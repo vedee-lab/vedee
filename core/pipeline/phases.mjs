@@ -2096,7 +2096,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
       if (standing && (kept?.rejected ?? 0) >= MAX_REJECTED_EDITS && rasterArt(dir)[a.name]) {
         // Two edits came back unusable: no more are paid for; the item is left open for a person to decide.
         held.add(a.name);
-        heldProblems.push(`art ${a.name}: the edit was rejected ${kept.rejected} times; the director's note stands and the item is left for a person (mend the picture, or run vedee redo <project> art)`);
+        heldProblems.push(`art ${a.name}: the edit was rejected ${kept.rejected} times; the director's note stands and the item is left for a person (hand in a picture: ${submitCommand(project.id, `art/${a.name}`)}; or start the art over: vedee redo ${project.id} art)`);
         continue;
       }
       if (notes[a.name]) book[a.name] = { fingerprint: item.fingerprint, askedAt: new Date().toISOString(), note: notes[a.name], returns: book[a.name]?.fingerprint === item.fingerprint ? (book[a.name].returns ?? 0) : 0 };

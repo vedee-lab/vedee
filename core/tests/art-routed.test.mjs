@@ -150,7 +150,8 @@ test("after two edits come back unusable no more are paid for: the item is left 
   assert.match(second.problems[0], /edit rejected/);
   const third = await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting });
   assert.equal(calls.length, 3, "no third edit is paid for");
-  assert.match(third.problems[0], /^art bowl: the edit was rejected 2 times; the director's note stands and the item is left for a person/);
+  assert.match(third.problems[0], /^art bowl: the edit was rejected 2 times; the director.s note stands and the item is left for a person/);
+  assert.ok(third.problems[0].includes("vedee submit p art/bowl <file> --provider <name> --model <name>") && third.problems[0].includes("vedee redo p art"), "it names the ways out");
   assert.equal(artHashes.bowl, undefined, "still not current");
   const kept = JSON.parse(fs.readFileSync(path.join(dir, "work", "image-requests.json"), "utf8")).bowl;
   assert.deepEqual([kept.note, kept.rejected], ["The rim is cut off", 2]);
