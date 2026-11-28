@@ -61,6 +61,7 @@ describe("caption-split (law L-014)", () => {
   });
   test("a closing quote or bracket after the word does not hide it, nor turn a full stop into a split", () => {
     assert.match(split("Nguồn gốc ấy vẫn “chưa” được ai xác minh.").join(), /ends on "“chưa" \("Nguồn gốc ấy vẫn “chưa”" \| "được ai xác minh\."\)/);
+    assert.match(split("Nguồn gốc ấy vẫn (chưa) được ai xác minh.").join(), /ends on "\(chưa"/);
     assert.deepEqual(split("Ông nói: “Nguồn gốc bánh mì đến nay vẫn chưa rõ.” Rồi ông im lặng hồi lâu."), []);
   });
   test("a word of the list that ends a clause on purpose passes", () => {
@@ -147,6 +148,7 @@ describe("art-parts-named (law L-003), on spot and lineup", () => {
   });
   test("one label that contains the other names the same thing", () => {
     assert.deepEqual(found("art-parts-named", [spot(1, "art1", "Ổ ngắn"), stamp(2), spot(3, "art1", "Ổ ngắn vừa tay")], filler(3)), []);
+    assert.match(found("art-parts-named", [spot(1, "art1", "Bánh"), stamp(2), spot(3, "art1", "Bánh tây")], filler(3)).join(), /labelled as 2 different things/, "a one-word label is not merged");
   });
   test("the same label on the same picture, or a picture without listed parts, passes", () => {
     const scenes = [spot(1, "art1", "Phở"), stamp(2), spot(3, "art1", "phở ")];

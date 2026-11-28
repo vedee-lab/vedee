@@ -973,9 +973,14 @@ const checkMeaning = (scenes, beat, script, artParts) => {
     }
   }
   for (const [a, ls] of named) {
-    // One label that contains another names the same thing ("Ổ ngắn", "Ổ ngắn vừa tay").
+    // One label that contains another names the same thing ("Ổ ngắn", "Ổ ngắn vừa tay"), when the shorter one is
+    // at least two words: "Bánh" and "Bánh tây" are two things.
     const key = (l) => l.text.normalize("NFC").trim().toLowerCase();
-    const texts = ls.filter((l, i) => !ls.slice(0, i).some((m) => key(m).includes(key(l)) || key(l).includes(key(m))));
+    const same = (a, b) => {
+      const [short, long] = key(a).length <= key(b).length ? [key(a), key(b)] : [key(b), key(a)];
+      return short === long || (countWords(short) >= 2 && long.includes(short));
+    };
+    const texts = ls.filter((l, i) => !ls.slice(0, i).some((m) => same(l, m)));
     if (texts.length > 1) problems.push(`illustration "${a}" is labelled as ${texts.length} different things (${texts.map((l) => `"${l.text}" in ${l.scene}`).join(", ")}) [law L-003] [check art-parts-named]; each label gets its own picture`);
   }
   return problems;
