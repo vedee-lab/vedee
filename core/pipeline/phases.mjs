@@ -638,27 +638,32 @@ const atPath = (node, keys) => keys.reduce((n, k) => (n == null ? undefined : n[
 /**
  * Law L-010 (check "numbers-from-claims"): every figure a scene shows names the claim it comes from; that claim
  * is one the editor confirmed and one the scene's own beats cite, and the figure (times its scale) appears both
- * in the claim and in what the scene's narration says. A percentage must be a percentage in both.
+ * in the claim and in what the scene's narration says. A percentage must be a percentage in both. The paths a scene
+ * type lists under `percentFigures` (a bar's change) are percentages whatever the scene's unit and scale, and are
+ * looked for without their sign: "-10,7" is said "giảm 10,7%".
  */
 const checkFigures = (sc, entry, sceneBeats, claims) => {
   const problems = [];
   if (!entry?.figures) return problems;
   const scale = SCALE[sc.props?.scale] ?? 1;
-  const percent = sc.props?.unit === "%";
+  const percentPaths = new Set(entry.percentFigures ?? []);
   const said = sceneBeats.map((b) => b.text).join(" ");
   const cited = new Set(sceneBeats.flatMap((b) => b.claimIds ?? []));
   for (const [figurePath, claimPath] of Object.entries(entry.figures)) {
     // "bars[].value" → one figure per item of bars.
     const [list, rest] = figurePath.split("[].");
     const items = rest ? (atPath(sc.props, list.split(".")) ?? []).map((_, i) => i) : [null];
+    const ownPercent = percentPaths.has(figurePath);
+    const percent = ownPercent || sc.props?.unit === "%";
     for (const i of items) {
       const at = (pathText) => (i === null ? pathText : pathText.replace("[]", `.${i}`)).split(".");
       const value = atPath(sc.props, at(figurePath));
       if (typeof value !== "number" || (figurePath === "from" && value === 0)) continue;
-      const where = `scene ${sc.id}: figure ${(i === null ? figurePath : figurePath.replace("[]", `.${i}`))} = ${value}${sc.props.scale ? ` ${sc.props.scale}` : ""}${sc.props.unit ? ` ${sc.props.unit}` : ""}`;
+      const shownAs = ownPercent ? "%" : `${sc.props.scale ? ` ${sc.props.scale}` : ""}${sc.props.unit ? ` ${sc.props.unit}` : ""}`;
+      const where = `scene ${sc.id}: figure ${(i === null ? figurePath : figurePath.replace("[]", `.${i}`))} = ${value}${shownAs}`;
       const id = atPath(sc.props, at(claimPath));
       const claim = claims?.find((c) => c.id === id);
-      const needed = value * scale;
+      const needed = ownPercent ? Math.abs(value) : value * scale;
       const found = (text) => figuresIn(text).some((f) => sameFigure(f.value, needed) && (!percent || f.percent));
       if (!claims) problems.push(`${where}: this project has no confirmed research, so it cannot show figures [law L-010]`);
       else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-010]`);
@@ -753,6 +758,16 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (sc.focus.at && !hasCue(texts, sc.focus.at)) problems.push(`scene ${sc.id}: focus cue "${sc.focus.at}" is not a phrase in the text of its beats`);
     }
     if (sc.type === "units" && sc.props?.value > sc.props?.total) problems.push(`scene ${sc.id}: units value ${sc.props.value} is more than its total ${sc.props.total}`);
+    // A bar's change pill must say what its ghost and its bar show (law L-010): each figure can come from its claim
+    // and still disagree with the others when one of them is misread. A source's own rounding is allowed for.
+    if (sc.type === "compare") {
+      for (const [i, b] of (sc.props?.bars ?? []).entries()) {
+        if (typeof b?.change !== "number" || typeof b.was !== "number" || b.was === 0) continue;
+        const real = ((b.value - b.was) / Math.abs(b.was)) * 100;
+        if (Math.abs(real - b.change) > Math.max(1, Math.abs(b.change) * 0.02))
+          problems.push(`scene ${sc.id}: bar ${i} shows a change of ${b.change}% but goes from ${b.was} to ${b.value}, a change of ${real.toFixed(1)}% [law L-010]`);
+      }
+    }
     if (sc.type === "morph") {
       // A morph changes one drawn silhouette into another, so both are this video's own new art, never shared art.
       for (const side of ["from", "to"]) if (sc.props?.[side]?.art in catalog.art) problems.push(`scene ${sc.id}: morph ${side}.art "${sc.props[side].art}" is shared art; a morph needs this video's own silhouettes (ask for them in newArt)`);

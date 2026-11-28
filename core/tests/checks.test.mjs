@@ -39,6 +39,7 @@ const script = {
         { id: "b3", text: "Hôm nay, 13 trong 40 quán vẫn bán phở gánh.", claimIds: ["c3"] },
         { id: "b4", text: "Từ gánh rong trên phố, phở dần vào quán và có biển hiệu riêng.", claimIds: [] },
         { id: "b5", text: "Nhìn kỹ cái nồi nước dùng, rồi chuyện năm 2024.", claimIds: [] },
+        { id: "b6", text: "Quán bán từ 600 tỷ lên 795 tỷ, tăng 32,5%; xe gánh từ 150 tỷ xuống 120 tỷ, giảm 20%.", claimIds: ["c4"] },
       ],
     },
   ],
@@ -48,6 +49,7 @@ const claims = [
   { id: "c2", text: "Khoảng 1.200.000 người ăn phở mỗi ngày; 70% dưới 35 tuổi." },
   { id: "c3", text: "Khảo sát: 13 trong 40 quán vẫn bán phở gánh." },
   { id: "c9", text: "Có 999 quán." },
+  { id: "c4", text: "Doanh thu quán: 600 tỷ năm trước, 795 tỷ năm nay (tăng 32,5%); xe gánh: 150 tỷ còn 120 tỷ (giảm 20%)." },
 ];
 
 /** The problems a storyboard of these scenes gets, without the beat-coverage ones (the cases cover only some beats). */
@@ -105,6 +107,30 @@ describe("numbers-from-claims (law L-010)", () => {
     assert.deepEqual(problemsOf(units({})), []);
     assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-010/);
     assert.match(problemsOf(units({ value: 41 })).join(), /more than its total/);
+  });
+  describe("a bar with a ghost and a change", () => {
+    const bars = (first = {}, second = {}) => [
+      scene("s1", "compare", ["b6"], {
+        scale: "tỷ",
+        wasLabel: "năm trước",
+        bars: [
+          { label: "Quán", value: 795, was: 600, change: 32.5, claim: "c4", ...first },
+          { label: "Xe gánh", value: 120, was: 150, change: -20, claim: "c4", ...second },
+        ],
+      }),
+    ];
+    test("was and a signed change, both in the claim and said, pass", () => {
+      assert.deepEqual(problemsOf(bars()), []);
+    });
+    test("a change is a percentage, not a figure in the scene's scale", () => {
+      assert.match(problemsOf(bars({ change: 600 })).join(), /bars\.0\.change = 600%.*L-010/);
+    });
+    test("an earlier figure that is not in the claim is caught", () => {
+      assert.match(problemsOf(bars({ was: 610, change: 30.3 })).join(), /bars\.0\.was = 610 tỷ: that figure is not in claim c4/);
+    });
+    test("a change that disagrees with its bar is caught, even when each figure is in the claim", () => {
+      assert.match(problemsOf(bars({}, { change: 32.5 })).join(), /bar 1 shows a change of 32.5% but goes from 150 to 120, a change of -20.0%/);
+    });
   });
 });
 

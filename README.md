@@ -560,7 +560,9 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   another machine. A render machine needs at least 4 CPU threads.
 
 Scenes: core has `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, and the figure scenes
-`stat` (one figure counted up) and `compare` (2–4 bars), and `journey` (an illustration travels along a drawn
+`stat` (one figure, its digits rolling into place like an odometer's) and `compare` (2–4 bars; a bar can show
+the earlier figure as a dashed ghost it grows past or falls short of, and its change in percent as a green or red
+pill, which must agree with the two figures), and `journey` (an illustration travels along a drawn
 path from a start to an end: GSAP MotionPath, in `core/renderer/gsap/`; symbolic roads only, real places go on
 the map scene), `units` (a unit chart, e.g. 13 of 40 shops: one mark per unit coming in from the centre, ordered
 by GSAP's `utils.distribute`, then the counted ones turning to the accent; both figures held to law L-010) and

@@ -1,10 +1,12 @@
 // Test compositions for `npm run test:render`: a unit chart, a morph and a focus move (gsap/units.tsx, morph.tsx,
-// focus.ts), each in a scene context of its own.
+// focus.ts), and a figure rolling in and bars growing past their ghosts (scenes/data.tsx), each in a scene context
+// of its own.
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { focusScale } from "../renderer/gsap/focus";
 import { Morph } from "../renderer/gsap/morph";
 import { Units } from "../renderer/gsap/units";
+import { Compare, Stat } from "../renderer/scenes/data";
 import { registerSvgArt } from "../renderer/registry";
 import { SceneContext, type SceneSlot } from "../renderer/timing";
 
@@ -31,6 +33,27 @@ const morph = { from: { art: "test-cart", label: "Gánh rong" }, to: { art: "tes
 export const MorphTest: React.FC = () => (
   <Scene type="morph" props={morph}>
     <Morph {...morph} />
+  </Scene>
+);
+
+const stat = { value: 1234.5, from: 980, scale: "tỷ" as const, label: "doanh thu cả năm", claim: "c1" };
+export const OdometerTest: React.FC = () => (
+  <Scene type="stat" props={stat}>
+    <Stat {...stat} />
+  </Scene>
+);
+
+const compare = {
+  title: "Năm nay",
+  wasLabel: "năm ngoái",
+  bars: [
+    { label: "Quán", value: 795, was: 600, change: 32.5, claim: "c1" },
+    { label: "Xe gánh", value: 120, was: 150, change: -20, claim: "c1" },
+  ],
+};
+export const GhostTest: React.FC = () => (
+  <Scene type="compare" props={compare}>
+    <Compare {...compare} />
   </Scene>
 );
 
