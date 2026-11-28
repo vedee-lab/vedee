@@ -8,8 +8,9 @@
 # the pipeline, the template workspace or the dependencies changed. No token is needed: it only checks this repository.
 # Every job restores node_modules from a cache (per OS and lockfile) and runs `npm ci` only on a miss; "render" and
 # "e2e" also cache Remotion's Chrome Headless Shell, and "e2e" a static ffmpeg instead of installing it with apt-get.
-# "e2e" caches the voice's venv too. `npm test` runs its files in parallel, the e2e render uses every CPU thread (at
-# most 4), and on Windows Defender is kept off the work folders.
+# "e2e" caches the voice's venv too. `npm test` runs its files in parallel and the e2e render uses every CPU thread
+# (at most 4). A cache saved on a branch serves only that branch, and "render" and "e2e" often skip on main, so
+# "warm-caches" fills main's caches (Chrome, venv, ffmpeg) on every push there, to serve every pull request.
 name: Check
 
 on:
@@ -35,20 +36,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      # Windows' real-time scan reads every file npm, tsc, eslint and the tests touch. Keep it off the work folder,
-      # node's cache and the temp folder when it is on (it prints which).
-      - if: runner.os == 'Windows'
-        name: Keep Defender off the work folders
-        shell: pwsh
-        run: |
-          $status = Get-MpComputerStatus -ErrorAction SilentlyContinue
-          if ($status -and $status.RealTimeProtectionEnabled) {
-            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, "$env:LOCALAPPDATA\npm-cache"
-            Add-MpPreference -ExclusionProcess node.exe
-            Write-Output "Defender real-time scan is on: work folders excluded."
-          } else {
-            Write-Output "Defender real-time scan is off: nothing to exclude."
-          }
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -220,7 +207,8 @@ jobs:
           key: hf-${{ hashFiles('core/pipeline/requirements.txt') }}
       # A static ffmpeg (BtbN's GPL build of the 9.0 branch, with libfreetype for drawtext) instead of apt-get, which
       # took over a minute. Raise the key's last number to fetch a fresh build of the branch. BtbN keeps only the
-      # newest release branches: when the download answers 404, move URL and key to the branch it now offers.
+      # newest release branches: when the download answers 404, move URL and key to the branch it now offers, here and in
+      # "warm-caches".
       - if: steps.changed.outputs.needed == 'true'
         name: Cache ffmpeg
         id: ffmpeg
@@ -276,3 +264,83 @@ jobs:
           npm run test:e2e
       - if: steps.changed.outputs.needed != 'true'
         run: echo "No change to the command, the pipeline, the template or the dependencies, so test:e2e is not needed."
+
+  # Fills, on main, the caches "render" and "e2e" use, with the same keys, so a new pull request finds them. It only
+  # looks each one up (nothing downloaded) and builds what is missing. Not a required check.
+  warm-caches:
+    name: warm-caches
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Find the Remotion version
+        id: remotion
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@remotion/renderer'].version")" >> "$GITHUB_OUTPUT"
+      - name: Look up Chrome Headless Shell
+        id: chrome
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
+          lookup-only: true
+      - if: steps.chrome.outputs.cache-hit != 'true'
+        name: Restore node_modules
+        id: modules
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.chrome.outputs.cache-hit != 'true' && steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.chrome.outputs.cache-hit != 'true'
+        name: Download Chrome Headless Shell
+        run: npx remotion browser ensure
+      - if: steps.chrome.outputs.cache-hit != 'true'
+        name: Save Chrome Headless Shell
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ steps.chrome.outputs.cache-primary-key }}
+      - id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Look up the voice
+        id: venv
+        uses: actions/cache/restore@v4
+        with:
+          path: .venv
+          key: ${{ runner.os }}-venv-${{ steps.python.outputs.python-version }}-${{ hashFiles('core/pipeline/requirements.txt') }}
+          lookup-only: true
+      - if: steps.venv.outputs.cache-hit != 'true'
+        name: Install the voice
+        run: python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
+      - if: steps.venv.outputs.cache-hit != 'true'
+        name: Save the voice
+        uses: actions/cache/save@v4
+        with:
+          path: .venv
+          key: ${{ steps.venv.outputs.cache-primary-key }}
+      - name: Look up ffmpeg
+        id: ffmpeg
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/ffmpeg
+          key: ffmpeg-n9.0-linux64-gpl-1
+          lookup-only: true
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        name: Download a static ffmpeg
+        env:
+          FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz
+        run: |
+          mkdir -p ~/ffmpeg
+          curl -sSfL --retry 3 "$FFMPEG_URL" | tar -xJ --strip-components=1 -C ~/ffmpeg
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        name: Save ffmpeg
+        uses: actions/cache/save@v4
+        with:
+          path: ~/ffmpeg
+          key: ffmpeg-n9.0-linux64-gpl-1
