@@ -65,7 +65,7 @@ test("no vedee.tools.json: every known provider may be used, nothing is wrong", 
 test("the new form is read: providers, models, routing", () => {
   const c = readToolsConfig(tmp(), {
     providers: [{ provider: "openai", access: "api", models: { "image-generation": "gpt-image-1" } }, { provider: "google", enabled: false }],
-    routing: { quality: { "image-generation": ["google", "openai"] }, budget: { apiUsdPerProject: 5 }, asyncSubmission: { art: { timeout: 45 } } },
+    routing: { quality: { "image-generation": ["google", "openai"] }, budget: { apiTokensPerProject: 2000000 }, asyncSubmission: { art: { timeout: 45 } } },
   });
   assert.deepEqual(c.problems, []);
   assert.deepEqual(c.providers[0], { provider: "openai", access: "api", enabled: true, models: { "image-generation": "gpt-image-1" }, timeout: null });
@@ -154,10 +154,11 @@ test("probe, API: a rejected credential or a model that does not echo is reporte
 test("probe, subscription: the CLI answering the word proves it is installed and logged in", async () => {
   const entry = detectProviders({ workspace: tmp(), env: NO_KEYS, run: (a) => a[0] === "claude" }).find((e) => e.id === "anthropic:subscription");
   const answers = async (cmd, args) => ({ code: 0, stdout: `${/(VEDEE-[0-9A-F]+)/.exec(args.join(" "))[1]}\n`, stderr: "" });
-  const ok = await probeEntry(entry, { env: NO_KEYS, runCli: answers });
+  // Only the text probe here: the other probes of the Claude CLI would start the real `claude`.
+  const ok = await probeEntry(entry, { env: NO_KEYS, runCli: answers, capabilities: ["text"] });
   assert.equal(ok.access, true);
   assert.deepEqual(ok.verified, ["text"]);
-  const loggedOut = await probeEntry(entry, { env: NO_KEYS, runCli: async () => ({ code: 1, stdout: "", stderr: "Invalid API key · Please run /login" }) });
+  const loggedOut = await probeEntry(entry, { env: NO_KEYS, capabilities: ["text"], runCli: async () => ({ code: 1, stdout: "", stderr: "Invalid API key · Please run /login" }) });
   assert.match(loggedOut.access, /logged in\? run `claude` once/);
   assert.deepEqual(loggedOut.verified, []);
 });
@@ -165,7 +166,7 @@ test("probe, subscription: the CLI answering the word proves it is installed and
 test("report: unprobed ways are unknown, probed ones carry what was verified, the cache keeps no secret", async () => {
   const ws = tmp();
   const env = { ANTHROPIC_API_KEY: "sk-ant-secret" };
-  const ctx = { env, run: nothing, fetch: fakeFetch({ "GET /v1/models": () => [200, { data: [] }], "POST /v1/messages": (b) => [200, { content: [{ type: "text", text: echo(b) }] }] }), now: new Date("2026-11-28T10:00:00Z") };
+  const ctx = { env, run: nothing, fetch: fakeFetch({ "GET /v1/models": () => [200, { data: [] }], "POST /v1/messages": (b) => [200, { content: [{ type: "text", text: echo(b) }] }] }), now: new Date("2026-11-28T10:00:00Z"), capabilities: ["text"] };
   const before = await providerReport({ workspace: ws, ctx });
   const api = (r) => r.providers.find((p) => p.id === "anthropic:api");
   assert.equal(api(before).usable, null);

@@ -464,6 +464,16 @@ Single phases: `brief [--ask]`, `angle`, `research`, `verify`, `script`, `direct
 
 Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
 
+Host mode ([docs/host-mode.md](docs/host-mode.md)): with `VEDEE_LLM=host`, or `"llm": "host"` in the workspace's
+`vedee.tools.json`, the agent driving Vedee answers every ask itself. An ask it has not answered becomes a ticket,
+`projects/<id>/work/asks/<ticket>.json`, and its line of work waits (the phase shows `waiting`, not failed).
+`vedee next <project> --json` lists the tickets under `asks`, each with what it `expects`; `vedee answer <project>
+<ticket> <file> --provider <name> --model <name>` hands one in (the JSON the schema asks for; for an ask that searched,
+`{ "text", "urls" }` with the pages actually opened), checked before anything is written; the next `vedee run` replays
+it. Only one `vedee` works on a project at a time (`work/.running`); reading commands and `answer` take no lock, so
+subagents can answer side by side. `npm run test:e2e` runs the whole pipeline this way, with a fake host answering
+from the test fixtures.
+
 Vedee keeps what is made and whether it passes; model providers (Anthropic, OpenAI, Google, Antigravity) decide how.
 `doctor` lists each provider with its access (subscription or API), interface and the capabilities a probe has
 verified on this machine (`--probe [<provider>]` runs the probes; nothing is called without it); `next` gives any
