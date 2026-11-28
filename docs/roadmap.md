@@ -46,7 +46,7 @@ flowchart LR
 | 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Gần xong (28/11/2026): bước 1–2 xong; PR #16 mở, chờ gộp cùng Q1 (lấy số phiên bản kế tiếp khi rebase) |
 | 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Hoãn (28/11/2026): chủ kênh ưu tiên xây Vedee trước; bánh mì hoãn |
 | N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
-| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2, R1, Q7, Q5, Q3 xong (PR #19–#23); Q6 |
+| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2, R1, Q7, Q5, Q3, Q6 xong (PR #19–#24); Q+1 |
 | P1 | Thí điểm `tableau` trong một dự án | 5 | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | 5 | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 6 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
@@ -84,7 +84,7 @@ Bốn việc nhỏ, rút từ phản biện chéo ngày 27/11/2026, phục vụ 
 
 | # | Việc | Xong khi |
 |---|---|---|
-| Q+1 | Hộp bao của Q1 nhận **nhiều điểm kiểm tra mỗi cảnh** (khung đã dừng và từng bước), không chỉ một khung. Chốt trước khi làm Q1 | Thiết kế Q1 có danh sách điểm kiểm tra theo cảnh |
+| Q+1 | Hộp bao của Q1 nhận **nhiều điểm kiểm tra mỗi cảnh** (khung đã dừng và từng bước), không chỉ một khung. Chốt trước khi làm Q1 | Thiết kế Q1 có danh sách điểm kiểm tra theo cảnh. Đề xuất: [ADR 0006](adr/0006-layout-checkpoints.md) |
 | Q+2 | `frames()` (`core/cli/vedee.mjs`): ảnh đủ to để đọc; thêm dải khung theo mốc lời, cắt từ MP4 cuối | Đạo diễn thấy được mọi lần đổi hình của một cảnh |
 | Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md) |
 | Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, đoạn hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành |
@@ -141,6 +141,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q+1: [ADR 0006](adr/0006-layout-checkpoints.md) (đề xuất): điểm kiểm tra bố cục suy từ `pop`, `ease`, `drawIn` và hàm mới `tween`, có bảng điểm kiểm tra theo từng loại cảnh |
 | 28/11/2026 | Q6: luật nền mới L-014, kiểm tra `certainty-from-verdict`: claim `partly`/`unverified` không ở mở đầu, số của nó không lên màn hình, câu dựa vào nó phải có từ rào đón (`HEDGES`). Trên 4 video thật: bắt mở đầu bánh mì và "8/2024" phở (c06), cùng 14 chỗ khác ở cả 4 video (chỉ cảnh báo) |
 | 28/11/2026 | Q3: L-010 thêm kiểm tra `numbers-in-text` (mọi con số trong tiêu đề, nhãn); luật nền mới L-013 với kiểm tra `font-glyphs` (chữ ngoài bộ ký tự của font kênh thì hỏng). Cả hai chỉ cảnh báo trên dự án tạo trước 28/11. Trên 4 video thật: bắt "2 xu – 5 xu" (phở), 粿條 (hủ tiếu, cả phụ đề), thêm "→" (bánh mì), "Hơn 100 năm" và "Đầu TK 20" (phở). "8/2024" khớp lời đọc và claim c32, chỉ sai vì c32 kiểm chứng "partly": chuyển sang Q6 |
 | 28/11/2026 | Q5: `approve video` chỉ mở cho bản render đạo diễn đã nhận (D6); hết lượt còn lỗi chặn thì `review` dừng ở `failed` (D14) |
