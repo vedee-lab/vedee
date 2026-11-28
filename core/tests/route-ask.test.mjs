@@ -69,6 +69,14 @@ test("a provider whose key, quota or network fails is passed for the next; a ref
   const res = await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, openai), adapters: { "anthropic:cli": quota, "openai:http": answer("ok") } });
   assert.equal(res.text, "ok");
   assert.match(readAsks(work).asks[0].reason, /fell back past anthropic:subscription: anthropic: 429/);
+  // The way that answered records the model it really used, not null.
+  assert.equal(readAsks(work).asks[0].model, "gpt-5");
+  const long = async () => {
+    throw new ProviderError(`anthropic: 500 ${"x".repeat(500)}\nsecond line`, { kind: "network" });
+  };
+  await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, openai), adapters: { "anthropic:cli": long, "openai:http": answer("ok") } });
+  const reason = readAsks(work).asks.at(-1).reason;
+  assert.ok(reason.length < 400 && !reason.includes("second line"), reason);
   const refuse = async () => {
     throw new ProviderError("brief: the model declined this request", { kind: "reply" });
   };

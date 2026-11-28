@@ -3,9 +3,10 @@ import { Easing, useCurrentFrame } from "remotion";
 import { measureText } from "@remotion/layout-utils";
 import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
-import { Marked, roomForMark, type Mark } from "../marks";
+import { Marked, RING_PAD_X, RING_PAD_Y, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { CameraContext, ease, tween } from "../timing";
+import { Background } from "../stage";
 import { useTextZone } from "../zones";
 
 /**
@@ -59,13 +60,42 @@ export const Title: React.FC<{
   // while the picture closes in. Without this a 960-wide title runs off both edges and into the chapter label.
   const camera = useContext(CameraContext);
   const zone = useTextZone();
+  // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
+  const lines = typeof children !== "string" ? 1 : mark ? 1 : breakLines(children.normalize("NFC"), size, 960, weight).length;
+  const widest =
+    typeof children !== "string"
+      ? 960
+      : Math.min(960, Math.max(...(mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight)).map((l) => measureText({ text: l, fontFamily, fontSize: size, fontWeight: weight }).width)));
+  const textHeight = lines * size * 1.1;
   if (typeof children === "string") {
-    // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
-    const lines = mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight);
-    const widest = Math.max(...lines.map((l) => measureText({ text: l, fontFamily, fontSize: size, fontWeight: weight }).width));
-    zone(540, y + (lines.length * size * 1.1) / 2, Math.min(960, widest) + size * 0.3, lines.length * size * 1.1 + size * 0.3);
+    // In the scene's coordinates: a title scaled back against a focus move covers less of the scene than it seems.
+    const k = 1 / camera.scale;
+    zone(camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k);
   }
-  const title = (
+  // A clearing behind the letters, fading out at its edges: the chapter's backdrop (lamp posts, washing lines,
+  // clouds) never runs behind a title, whatever the illustrator drew there (bánh mì Q trial, rounds 1 and 2: hook-s1,
+  // c04-s1, c04-s2, c06-s1, outro-s2, outro-s3; cơm tấm's hook). It comes in with the title, under it and its halo.
+  // Whole pixels: a gradient box at a fractional position rasterised differently between renders.
+  const pad = size * 0.9;
+  const shown = split ? ease(frame, at, 10) : Math.min(1, p * 1.5);
+  // The clearing shows the video's own paper (base colour and texture, as the stage draws them, lined up with the
+  // frame), so the backdrop simply is not there behind the title rather than covered by a glow.
+  const box = {
+    left: Math.round(540 - widest / 2 - pad),
+    top: Math.round(y - pad * 0.75),
+    width: Math.round(widest + pad * 2),
+    height: Math.round(textHeight + pad * 1.5),
+  };
+  const fade = "radial-gradient(closest-side, #000 72%, transparent 100%)";
+  const clearing =
+    shown > 0 ? (
+      <div style={{ position: "absolute", ...box, opacity: shown, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}>
+        <div style={{ position: "absolute", left: -box.left, top: -box.top, width: 1080, height: 1920 }}>
+          <Background />
+        </div>
+      </div>
+    ) : null;
+  const text = (
     <div
       data-box="text"
       data-role="title"
@@ -95,6 +125,12 @@ export const Title: React.FC<{
         </Marked>
       )}
     </div>
+  );
+  const title = (
+    <>
+      {clearing}
+      {text}
+    </>
   );
   if (camera.scale === 1) return title;
   return <div style={{ position: "absolute", inset: 0, scale: 1 / camera.scale, transformOrigin: `${camera.x}px ${camera.y}px` }}>{title}</div>;
@@ -143,7 +179,8 @@ export const Stamp: React.FC<{
     mark?.style === "circle" && ringBelow < Infinity
       ? (() => {
           const m = measureText({ text: word, fontFamily, fontSize: fitted, fontWeight: 800, letterSpacing: "4px" });
-          const below = ((m.height + 0.36 * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 0.6 * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
+          const below =
+            ((m.height + 2 * RING_PAD_Y * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 2 * RING_PAD_X * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
           // Never below 90 px (or the fitted size, if that is smaller): the word stays readable at stamp size.
           return below > ringBelow ? Math.max(Math.min(fitted, 90), Math.floor((fitted * ringBelow) / below)) : fitted;
         })()
