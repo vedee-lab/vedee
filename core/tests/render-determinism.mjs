@@ -1,4 +1,4 @@
-/* global console, process, setTimeout, URL, window */
+/* global Buffer, console, process, setTimeout, URL, window */
 // `npm run test:render`: what GSAP animates (titles, journeys) must render the same frame identically every time,
 // whether a frame is rendered on its own or inside a parallel render, and must actually move. Remotion does not
 // officially support GSAP plugins (SplitText, MotionPath, MorphSVG...), so run this after every upgrade of remotion,
@@ -20,12 +20,39 @@ import { openBrowser, renderFrames, renderStill, selectComposition } from "@remo
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-render-test-"));
+// Frames are compared at the size videos are rendered. At half size Chrome scales images and shadows down, and does
+// so a little differently for the first frame a page draws than for the next ones: the whole-video case below
+// differed only at half size (Q+4, 28/11/2026), which says nothing about a real video.
+const SCALE = 1;
 const md5 = (file) => crypto.createHash("md5").update(fs.readFileSync(file)).digest("hex");
 const problems = [];
+
+// The whole-video case (full-video.tsx) plays a narration take: a second of silence, written here as a WAV.
+const publicDir = path.join(tmp, "public");
+fs.mkdirSync(path.join(publicDir, "test"), { recursive: true });
+const silence = (seconds, rate = 16000) => {
+  const data = rate * seconds * 2;
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0);
+  h.writeUInt32LE(36 + data, 4);
+  h.write("WAVEfmt ", 8);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(rate, 24);
+  h.writeUInt32LE(rate * 2, 28);
+  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36);
+  h.writeUInt32LE(data, 40);
+  return Buffer.concat([h, Buffer.alloc(data)]);
+};
+fs.writeFileSync(path.join(publicDir, "test", "silence.wav"), silence(5));
 
 const serveUrl = await bundle({
   entryPoint: path.join(ROOT, "core/tests/title-styles.tsx"),
   rootDir: ROOT,
+  publicDir,
   webpackOverride: (c) => ({ ...c, resolve: { ...c.resolve, alias: { ...(c.resolve?.alias ?? {}), "@vedee/core": path.join(ROOT, "core/renderer/kit.ts") } } }),
 });
 // Each composition: the frames compared, and three of them that must all differ because things move.
@@ -40,6 +67,9 @@ const CASES = [
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
   { id: "Odometer", frames: [8, 14, 21, 30, 50], moving: [8, 14, 30], what: "the odometer's digits" },
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
+  // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
+  // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
+  { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving" },
 ];
 
 // The page Remotion renders in, opened in Remotion's own browser and driven frame by frame over the DevTools
@@ -98,7 +128,7 @@ for (const c of CASES) {
   const composition = await selectComposition({ serveUrl, id: c.id, inputProps: {} });
   const still = async (frame, name) => {
     const output = path.join(tmp, `${c.id}-${name}-${frame}.png`);
-    await renderStill({ serveUrl, composition, frame, output, scale: 0.5 });
+    await renderStill({ serveUrl, composition, frame, output, scale: SCALE });
     return md5(output);
   };
   const first = {};
@@ -109,7 +139,7 @@ for (const c of CASES) {
   // The frames, rendered together by 4 browser tabs that each take frames out of order.
   const seqDir = path.join(tmp, `${c.id}-seq`);
   // At most the machine's cores: Remotion refuses more (the GitHub runner has 2).
-  await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: Math.min(4, os.cpus().length), scale: 0.5, onStart: () => {}, onFrameUpdate: () => {} });
+  await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: Math.min(4, os.cpus().length), scale: SCALE, onStart: () => {}, onFrameUpdate: () => {} });
   const seq = Object.fromEntries(fs.readdirSync(seqDir).map((f) => [Number(f.match(/(\d+)\.png$/)?.[1]), path.join(seqDir, f)]));
   for (const f of c.frames) if (!seq[f] || md5(seq[f]) !== first[f]) problems.push(`${c.id}: frame ${f} differs between a single render and a parallel render`);
   if (new Set(c.moving.map((f) => first[f])).size !== c.moving.length) problems.push(`${c.id}: ${c.what} do not move: GSAP or one of its plugins may have stopped working`);
