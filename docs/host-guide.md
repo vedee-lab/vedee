@@ -1,8 +1,7 @@
 # Hướng dẫn cho agent lái Vedee (host-provider)
 
-Trạng thái: đang làm (28/11/2026). Viết trước dựa trên nhánh `claude/host-cli` của làn K (`vedee answer`, `vedee next
---json` có `asks` và `expects`, khoá dự án quanh lệnh); đúng với `main` khi nhánh đó gộp. Phần lõi (phiếu, phát lại,
-khoá, chọn host trong `vedee.tools.json`) đã có trên `main` từ #46 và #71.
+Trạng thái: xong (28/11/2026). Khớp với `main` sau #46 (phiếu, phát lại, khoá), #71 (chọn host trong
+`vedee.tools.json`) và #76 (`vedee answer`, `vedee next --json` có `asks` và `expects`, khoá dự án quanh lệnh).
 
 Trang này viết cho agent có shell (Claude Code, Codex, Gemini CLI, Antigravity…) **đang lái một video từ đầu tới cổng
 duyệt video**: nó trả lời mọi lần hỏi cho Vedee bằng chính model của nó. Đây là host-provider
@@ -36,6 +35,10 @@ Một trong hai cách, theo thứ tự ưu tiên:
 
 Không chọn gì thì Vedee tự gọi Claude (CLI rồi API) như trước và bạn không nhận phiếu nào. `VEDEE_LLM` thắng
 `vedee.tools.json`. Khi chọn host, **lệnh `vedee run` không tự gọi model nào**: mỗi lần hỏi thành một phiếu chờ bạn.
+
+Nếu workspace bật router (có `providers` hoặc chính sách điều phối trong `vedee.tools.json`, và không ép `VEDEE_LLM`),
+router chọn provider cho từng lần hỏi ([providers.md](providers.md)) và chỉ giao cho host những lần nó chọn host. Khi đó
+bạn chỉ nhận phiếu của các lần hỏi ấy; phần còn lại do provider khác trả lời và ghi vào `work/asks.json`.
 
 ## 3. Vòng làm việc
 

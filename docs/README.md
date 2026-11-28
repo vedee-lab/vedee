@@ -27,7 +27,7 @@ khi nào.
 | [`glossary.md`](../glossary.md) | Hiện trạng | Thuật ngữ Anh–Việt và vị trí trong code | Thêm khái niệm mới |
 | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) | Hiện trạng | Một thư mục dự án qua từng pha | Đổi file của dự án |
 | [provider-guide.md](provider-guide.md) | Hiện trạng | Hướng dẫn agent làm việc với Vedee, nộp bằng async-submission (phát hành cùng Vedee) | Đổi `next`, `submit`, `doctor` |
-| [host-guide.md](host-guide.md) | Hiện trạng | Hướng dẫn agent lái Vedee: bật host, đọc phiếu (`next --json`), trả lời bằng `vedee answer`, song song và khoá, phát lại (phát hành cùng Vedee; đúng khi `vedee answer` gộp) | Đổi `answer`, `next`, phiếu, khoá |
+| [host-guide.md](host-guide.md) | Hiện trạng | Hướng dẫn agent lái Vedee: bật host, đọc phiếu (`next --json`), trả lời bằng `vedee answer`, song song và khoá, phát lại (phát hành cùng Vedee) | Đổi `answer`, `next`, phiếu, khoá |
 | [vision.md](vision.md) | Kế hoạch | Tầm nhìn kỹ thuật: mục tiêu, nguyên tắc, đích đến, việc không làm | Chủ kênh đổi hướng |
 | [roadmap.md](roadmap.md) | Kế hoạch | **Thứ tự làm việc duy nhất**: các giai đoạn, cổng, trạng thái | Mỗi khi một giai đoạn bắt đầu hoặc xong |
 | [metrics.md](metrics.md) | Kế hoạch | Định nghĩa chỉ số, nguồn dữ liệu, mốc, mục tiêu | Có số đo mới, đổi mục tiêu |
