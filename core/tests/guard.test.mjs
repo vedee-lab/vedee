@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { checkNames, loadBaseLaws } from "../pipeline/phases.mjs";
 
 /** Every base law on 28/11/2026. */
-const BASE_LAW_IDS = ["L-001", "L-002", "L-003", "L-004", "L-009", "L-010", "L-011", "L-012", "L-013", "L-014", "L-015"];
+const BASE_LAW_IDS = ["L-001", "L-002", "L-003", "L-004", "L-009", "L-010", "L-011", "L-012", "L-013", "L-014", "L-015", "L-016"];
 
 /** The checks each base law had on 28/11/2026. A law may gain checks; it may not lose these. */
 const PINNED_CHECKS = {

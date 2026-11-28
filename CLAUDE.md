@@ -61,8 +61,10 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   skip or disable a test to get green, never push to `main` directly or rewrite its history.
 - Several sessions work at once in lanes that own files (`docs/roadmap.md`, "Làn"; owner's decision 28/11/2026):
   one coordinator, lane R (`core/renderer/`, the only lane that moves `picture`), lane P (`phases.mjs`), lane K
-  (`core/cli/`), lane S (vedee-studio); at most 5 open pull requests, one per lane. A worker touches only what its
-  brief lists and asks the coordinator before anything else.
+  (`core/cli/`), lane H (`core/pipeline/host/`), lane M (`core/pipeline/providers/`), lane N (documentation), lane X
+  (agent contracts: their tests and schemas, `docs/contracts-plan.md`), lane C (old videos), lane S (vedee-studio);
+  at most 5 open pull requests, one per lane. A worker touches only what its brief lists and asks the coordinator
+  before anything else. Briefs for the contracts work are in `docs/contracts-plan.md` §9.
 - Merge turn: the coordinator gives one pull request at a time its turn. On its turn the worker rebases on `main`,
   raises `core/VERSION` if needed (`npm run bump` once it exists, so two lanes never take the same number), writes
   its own row of the roadmap status table, waits for Check to pass on that exact commit, merges with the head SHA

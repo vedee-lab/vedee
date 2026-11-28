@@ -120,6 +120,14 @@
       ],
       "check": "layout, text-halo",
       "origin": "2026-11-27, bánh mì c02-s2: tiêu đề \"Chưa vào mâm\" ngắt hai dòng, dòng dưới bị tờ giấy có ổ bánh che; cà phê trứng c01-s1: hơi nước bốc từ phin đè lên chữ \"Nội\"; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render. 2026-11-28 (Q4b, O16): nền trang trí của chương chạm hay chạy sau chữ ở 7 chỗ (bánh mì, hủ tiếu); renderer làm quầng màu giấy quanh mọi chữ lớn (textHalo, kiểm tra cấu trúc text-halo)."
+    },
+    {
+      "id": "L-016",
+      "rule": "Minh hoạ không chứa chữ, số, biển hiệu hay logo. Mọi chữ trên màn hình do Vedee dàn.",
+      "why": "Chữ do mô hình vẽ hay sai chính tả, sai dấu tiếng Việt, và đưa vào video những con số không có nguồn (L-010).",
+      "applies": ["art"],
+      "check": null,
+      "origin": "2026-11-28, chủ kênh duyệt khi chuẩn hoá phiếu giao việc cho hình (docs/contracts-plan.md, Q6). Hình vector đã bị checkSvg cấm <text>; hình raster chưa có máy kiểm."
     }
   ]
 }

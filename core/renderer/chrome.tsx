@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLines, fitOneLine } from "./fit";
-import { Marked, roomForMark, type Mark } from "./marks";
+import { Marked, RING_PAD_X, roomForMark, type Mark } from "./marks";
 import { captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene } from "./timing";
@@ -24,7 +24,7 @@ const chipFit = (text: string, wanted: number, maxWidth: number, ringed = false)
  * Half the width of the ring around a chip's text of `chars` characters at `size` (estimate, generous): the ellipse
  * around the text and its padding, 15% more for the hand-drawn wobble (measured 8% on c03-s1), and the stroke.
  */
-const ringHalf = (chars: number, size: number) => ((chars * size * 0.58 + 0.6 * size) * Math.SQRT2 * 1.15) / 2 + Math.max(5, size * 0.1);
+const ringHalf = (chars: number, size: number) => ((chars * size * 0.58 + 2 * RING_PAD_X * size) * Math.SQRT2 * 1.15) / 2 + Math.max(5, size * 0.1);
 
 /**
  * One font size for sibling chips (the two sides of a comparison, a lineup's labels, a picture's callouts): the size
@@ -78,7 +78,9 @@ export const Chip: React.FC<{
         left: x,
         top: y,
         translate: "-50% -50%",
-        scale: p,
+        // Grows only the last 15% into place: popping up from a dot reads as a jump (law L-011; bánh mì Q trial,
+        // round 2: hook-s1 "Bây giờ", c04-s2, c05-s1). The fade carries the arrival.
+        scale: 0.85 + 0.15 * Math.min(1, p),
         rotate: `${rotate}deg`,
         opacity: Math.min(1, p * 2),
         background: bg,
