@@ -1,8 +1,10 @@
 /* global console, process */
 // `npm run test:e2e`: what a new user does, end to end, without Claude. A new workspace from the template
-// (vedee init), a project in it, the whole pipeline on the test fixtures (core/pipeline/test-fixtures) with the two
-// first gates approved, a rendered video, and the workspace's code passing vedee lint. Needs the Python voice
-// (VieNeu, see README) and takes a few minutes, so it is not part of `npm test`.
+// (vedee init), a project in it, the whole pipeline with the two first gates approved, a rendered video, and the
+// workspace's code passing vedee lint. Every ask goes through provider `host` (VEDEE_LLM=host, docs/host-mode.md
+// 6.4.7): a fake host answers each ticket `vedee next --json` lists with `vedee answer`, from the test fixtures
+// (core/pipeline/test-fixtures), and the runs replay the answers. Needs the Python voice (VieNeu, see README) and
+// takes a few minutes, so it is not part of `npm test`.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { limiterArgs, limitToCeiling, mixLevels, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
@@ -12,7 +14,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ws = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-e2e-"));
-const env = { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM_FIXTURES: path.join(ROOT, "core/pipeline/test-fixtures") };
+const FIXTURES = path.join(ROOT, "core/pipeline/test-fixtures");
+const env = { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM: "host" };
+delete env.VEDEE_LLM_FIXTURES;
 
 const vedee = (...args) => {
   const r = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, env, encoding: "utf8" });
@@ -32,11 +36,39 @@ if (!vedee("init", ws, "--channel", "test-channel", "--name", "Kênh thử").ok)
 if (!vedee("new", "thử nghiệm").ok) fail("vedee new");
 const id = fs.readdirSync(path.join(ws, "projects"))[0];
 if (!id) fail("no project folder was created");
-vedee("run", id);
+// The fake host: run, answer every ticket that waits, run again, until the project stops with none waiting (a gate,
+// or done). A ticket that comes back after it was answered means the replay did not find its answer.
+const answers = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-e2e-answers-"));
+const asked = [];
+const fixtureUrls = [...new Set(fs.readFileSync(path.join(FIXTURES, "research.json"), "utf8").match(/https?:\/\/[^"\s]+/g) ?? [])];
+const host = () => {
+  const answered = new Set();
+  for (;;) {
+    vedee("run", id);
+    const next = vedee("next", id, "--json");
+    if (!next.ok) fail("vedee next --json");
+    const { asks } = JSON.parse(next.out.slice(next.out.indexOf("{")));
+    if (!asks.length) return;
+    for (const ask of asks) {
+      if (answered.has(ask.id)) fail(`ticket ${ask.id} (${ask.call}) waits again after it was answered: the replay did not find its answer`);
+      const file = path.join(answers, `${ask.id}.answer`);
+      if (ask.needs.schema) fs.copyFileSync(path.join(FIXTURES, `${ask.call}.json`), file);
+      // An ask that searched names the pages it opened: the research check holds every source to them.
+      else fs.writeFileSync(file, ask.needs.search ? JSON.stringify({ text: "(fixture notes)", urls: fixtureUrls }) : "(fixture notes)\n");
+      if (!vedee("answer", id, ask.id, file, "--provider", "fake-host", "--model", "fixtures").ok) fail(`vedee answer refused the fixture for ${ask.call}`);
+      answered.add(ask.id);
+      asked.push(ask.call);
+    }
+  }
+};
+host();
 if (!vedee("approve", id, "angle", "--pick", "a1").ok) fail("approving the angle");
-vedee("run", id);
+host();
 if (!vedee("approve", id, "script").ok) fail("approving the script");
-vedee("run", id);
+host();
+const unasked = ["brief", "angle", "research", "verification", "script", "review-script", "direction", "storyboard", "art", "review-art", "sound", "review-video"].filter((c) => !asked.includes(c));
+if (unasked.length) fail(`these asks never reached the host: ${unasked.join(", ")}`);
+console.log(`host answered ${asked.length} tickets: ${[...new Set(asked)].join(", ")}\n`);
 
 const project = JSON.parse(fs.readFileSync(path.join(ws, "projects", id, "project.json"), "utf8"));
 const notDone = Object.entries(project.phases).filter(([phase, p]) => p.status !== "done" && !(phase === "review" && p.status === "awaiting_approval"));

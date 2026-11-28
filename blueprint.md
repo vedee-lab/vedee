@@ -21,7 +21,7 @@ thứ tự làm việc ở [docs/roadmap.md](docs/roadmap.md).
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
 | Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 5 phép xử lý |
-| Luật nền | 11 | `core/laws.json`, mọi kênh đều có; luật riêng của từng kênh nằm trong workspace của kênh đó (`channels/<id>/laws.json`) |
+| Luật nền | 12 | `core/laws.json`, mọi kênh đều có; luật riêng của từng kênh nằm trong workspace của kênh đó (`channels/<id>/laws.json`) |
 
 ## Luồng
 
@@ -160,6 +160,9 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/ro
   qua công cụ tự khai trong `vedee.tools.json` (Antigravity CLI `agy`, mới thử với lệnh giả lập). Provider chữ và
   provider ảnh qua router là các bước tiếp theo của làn M ([docs/providers.md](docs/providers.md), mục 6).
 - Async-submission mới nhận ảnh raster (`vedee submit`).
+- Các tác nhân chưa nhận và nộp việc qua một phong bì chung: phiếu giao việc còn là văn xuôi trong prompt, bảng call và
+  vai nằm ở sáu chỗ. Kế hoạch: `work-order`, `submission`, sổ `work/asks.json` ([ADR 0010](docs/adr/0010-agent-contracts.md),
+  [docs/contracts-plan.md](docs/contracts-plan.md)).
 - Chưa đóng gói để chạy theo lịch trên máy chủ.
 - Chưa chạy trọn một video qua host-provider (H1): hiện Vedee tự gọi Claude, chưa để một phiên Claude Code điều khiển cả video.
 
