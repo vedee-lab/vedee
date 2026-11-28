@@ -1,10 +1,10 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Chip } from "../chrome";
 import { Art } from "../registry";
 import { Svg } from "../scenes/parts";
 import { C, fontFamily } from "../theme";
-import { ease, pop, useScene } from "../timing";
+import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
 
 
@@ -32,7 +32,8 @@ export const MapScene: React.FC<{
     const lastWord = slot.words.length ? slot.words[slot.words.length - 1].end : slot.duration;
     const end = Math.min(cue(route.until, cue(route.at) + 30), Math.max(lastWord, cue(route.at) + 12));
     const start = Math.min(cue(route.at), end - 12);
-    const t = interpolate(frame, [start, end], [0, 1], {
+    const t = tween(frame, [start, end], [0, 1], {
+      motion: true,
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     });

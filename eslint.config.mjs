@@ -1,5 +1,5 @@
 import { config } from "@remotion/eslint-config-flat";
-import { restrictions } from "./core/workspace/restrictions.mjs";
+import { noBareInterpolate, restrictions } from "./core/workspace/restrictions.mjs";
 
 // The import rules live in core/workspace/restrictions.mjs, shared with what `vedee lint` applies to a workspace:
 // no map libraries anywhere (laws L-001, L-002: "no-map-libraries"), GSAP only in core/renderer/gsap/, and
@@ -25,6 +25,13 @@ export default [
         { ...restrictions({ gsap: true }), paths: [...restrictions({ gsap: true }).paths, { name: "gsap", message: "Import gsap from ./gsap: it is configured there for rendering." }] },
       ],
     },
+  },
+  {
+    // ADR 0006: animation goes through timing.ts (tween and friends), so the layout check sees every span. Sound and
+    // the transitions between scenes are not part of a scene's layout.
+    files: ["core/renderer/**/*.{ts,tsx}", "channels/**/*.{ts,tsx}", "projects/**/*.{ts,tsx}"],
+    ignores: ["core/renderer/timing.ts", "core/renderer/sound.tsx", "core/renderer/vfx.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...noBareInterpolate] },
   },
   {
     files: ["channels/**", "projects/**"],

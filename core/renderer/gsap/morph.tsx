@@ -2,13 +2,13 @@ import React from "react";
 import { useGsapTimeline } from "@remotion/gsap";
 import { gsap } from "./gsap";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { Chip } from "../chrome";
 import { useMarks } from "../marks";
 import { Art, getSvgArt } from "../registry";
 import { Svg, Title } from "../scenes/parts";
 import { C } from "../theme";
-import { pop, useScene } from "../timing";
+import { pop, tween, useScene } from "../timing";
 
 // A morph: one silhouette becomes another as the narration says so ("the street cart became a shop"). The shape
 // is changed by GSAP's MorphSVG on a paused timeline that Remotion seeks to each frame (@remotion/gsap), and its
@@ -48,7 +48,7 @@ export const Morph: React.FC<{ from: Side; to: Side; title?: string; at?: string
     },
     { dependencies: [a?.d, b?.d, start, fps] },
   );
-  const t = interpolate(frame, [start, start + MORPH_FRAMES], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const t = tween(frame, [start, start + MORPH_FRAMES], [0, 1], { motion: true, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill>
       {p.title ? (

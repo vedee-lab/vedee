@@ -1,10 +1,10 @@
 import React from "react";
 import { measureText } from "@remotion/layout-utils";
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Easing, useCurrentFrame } from "remotion";
 import { fitOneLine } from "../fit";
 import { Marked, useMarks } from "../marks";
 import { C, fontFamily } from "../theme";
-import { ease, pop, useScene } from "../timing";
+import { ease, pop, tween, useScene } from "../timing";
 import { Title } from "./parts";
 
 // Scenes that show figures. Every figure comes from a fact the editor confirmed and the narration of the scene
@@ -71,7 +71,7 @@ const Odometer: React.FC<{ text: string; from: string; frame: number; at: number
         const place = wholeDigits - 1 - d;
         const a = start.get(place) ?? 0;
         const steps = (1 + Math.min(3, d)) * 10 + ((Number(ch) - a + 10) % 10);
-        const p = a + steps * interpolate(frame, [at, at + ROLL_FRAMES + d * stagger], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const p = a + steps * tween(frame, [at, at + ROLL_FRAMES + d * stagger], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
         const base = Math.floor(p);
         // Clipped above and below only: a bold digit may reach a little past its own width.
         return (
@@ -113,6 +113,8 @@ export const Stat: React.FC<{ value: number; from?: number; scale?: Scale; unit?
   return (
     <AbsoluteFill>
       <div
+        data-box="text"
+        data-role="figure"
         style={{
           position: "absolute",
           left: 60,
@@ -183,7 +185,7 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
         const at = cue(b.at, 10 + i * 8);
         const ghost = b.was !== undefined;
         const growAt = ghost ? at + GHOST_LEAD : at;
-        const grow = interpolate(frame, [growAt, growAt + 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const grow = tween(frame, [growAt, growAt + 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
         const y = top + i * row;
         const hot = p.highlight === i;
         const labelSize = fitOneLine(b.label, 46, b.change === undefined ? 900 : 900 - PILL_ROOM, 700);
@@ -195,7 +197,7 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
         if (frame < at) return null;
         return (
           <React.Fragment key={i}>
-            <div style={{ position: "absolute", left: BAR_LEFT, top: y, fontFamily, fontSize: labelSize, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", opacity: ease(frame, at, 8) }}>
+            <div data-box="text" data-role="label" style={{ position: "absolute", left: BAR_LEFT, top: y, fontFamily, fontSize: labelSize, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", opacity: ease(frame, at, 8) }}>
               <Marked mark={mark(`bars.${i}.label`)} size={labelSize} stroke={C.red}>
                 {b.label}
               </Marked>
@@ -205,6 +207,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
               <div style={{ position: "absolute", left: BAR_LEFT, top: y + 66, width: ghostWidth + 8, height: BAR_HEIGHT + 8, borderRadius: 14, background: C.ink, opacity: 0.1 * ghostIn }} />
             ) : null}
             <div
+              data-box="art"
+              data-name="bar"
               style={{
                 position: "absolute",
                 left: BAR_LEFT,
@@ -236,6 +240,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
             ) : null}
             {i === labelledGhost ? (
               <div
+                data-box="text"
+                data-role="label"
                 style={{
                   position: "absolute",
                   left: Math.max(BAR_LEFT, BAR_LEFT + ghostWidth + 8 - wasLabelWidth),
@@ -253,6 +259,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
             ) : null}
             {b.change !== undefined ? <ChangePill change={b.change} y={y} p={pop(frame, growAt + 18)} /> : null}
             <div
+              data-box="text"
+              data-role="figure"
               style={{
                 position: "absolute",
                 left: BAR_LEFT + Math.max(width, ghostWidth) + 24,
@@ -279,6 +287,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
 /** A bar's change in percent, a pill at the right end of its label's line: green when it went up, red when down. */
 const ChangePill: React.FC<{ change: number; y: number; p: number }> = ({ change, y, p }) => (
   <div
+    data-box="text"
+    data-role="label"
     style={{
       position: "absolute",
       right: BAR_LEFT,

@@ -1,10 +1,10 @@
 import React, { useContext } from "react";
-import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { Easing, useCurrentFrame } from "remotion";
 import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
-import { CameraContext, ease } from "../timing";
+import { CameraContext, ease, tween } from "../timing";
 
 /**
  * A full-frame drawing in the scene's 1080×1920 coordinates. `opacity` fades the whole drawing.
@@ -44,6 +44,8 @@ export const Title: React.FC<{
   const camera = useContext(CameraContext);
   const title = (
     <div
+      data-box="text"
+      data-role="title"
       style={{
         position: "absolute",
         left: 60,
@@ -85,7 +87,7 @@ export const Title: React.FC<{
 const RiseLines: React.FC<{ lines: string[]; at: number; frame: number }> = ({ lines, at, frame }) => (
   <>
     {lines.map((line, i) => {
-      const t = interpolate(frame, [at + i * 5, at + i * 5 + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+      const t = tween(frame, [at + i * 5, at + i * 5 + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
       return (
         <div key={i} style={{ overflow: "hidden", padding: "0.25em 0", margin: "-0.25em 0" }}>
           <div style={{ translate: `0 ${(1 - t) * 140}%` }}>{line}</div>
@@ -108,6 +110,8 @@ export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; s
   const p = ease(frame, at, 9);
   return (
     <div
+      data-box="text"
+      data-role="stamp"
       style={{
         position: "absolute",
         left: x,
