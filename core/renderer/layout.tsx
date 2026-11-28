@@ -43,36 +43,66 @@ export type LayoutBox = {
  */
 export type LayoutReport = { scene: string; frame: number; duration: number; arrive: number; leave: number; spans: Span[]; boxes: LayoutBox[] };
 
-// The line fragments of a text's text nodes: where its letters are, whatever the size of the box around them.
-// Fragments at the same height are one line (words of a title that rises word by word are each in their own span).
-const textOf = (el: Element) => {
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const range = document.createRange();
-  const rects: DOMRect[] = [];
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    range.selectNodeContents(n);
-    for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) rects.push(r);
-  }
-  const rows: { top: number; height: number }[] = [];
-  for (const r of rects) if (!rows.some((row) => Math.abs(row.top - r.top) < Math.min(row.height, r.height) / 2)) rows.push({ top: r.top, height: r.height });
-  return { rects, lines: Math.max(1, rows.length) };
-};
-
 const opacityOf = (el: Element, root: Element) => {
   let o = 1;
   for (let e: Element | null = el; e && e !== root.parentElement; e = e.parentElement) o *= Number(getComputedStyle(e).opacity || 1);
   return o;
 };
 
+// What is left of a rectangle once every ancestor that hides its overflow has cut it; null when nothing is left.
+const clipped = (r: DOMRect, from: Element, root: Element): DOMRect | null => {
+  let { left, top, right, bottom } = r;
+  for (let e: Element | null = from; e && e !== root; e = e.parentElement) {
+    const st = getComputedStyle(e);
+    if (st.overflowX === "visible" && st.overflowY === "visible") continue;
+    const c = e.getBoundingClientRect();
+    left = Math.max(left, c.left);
+    top = Math.max(top, c.top);
+    right = Math.min(right, c.right);
+    bottom = Math.min(bottom, c.bottom);
+  }
+  return right - left > 0.5 && bottom - top > 0.5 ? new DOMRect(left, top, right - left, bottom - top) : null;
+};
+
+// The line fragments of a text's text nodes that can be seen: where its letters are, whatever the size of the box
+// around them. A title that rises word by word fades each word in its own span, so each fragment carries its own
+// opacity. Fragments at the same height are one line.
+const textOf = (el: Element, root: Element) => {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const rects: DOMRect[] = [];
+  let opacity = 0;
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const o = n.parentElement ? opacityOf(n.parentElement, root) : 0;
+    if (o < 0.5) continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) {
+      // A line that rises from behind its mask (rise-lines) is laid out but cut off by its parent until it rises.
+      const c = n.parentElement ? clipped(r, n.parentElement, root) : null;
+      if (!c) continue;
+      opacity = Math.max(opacity, o);
+      rects.push(c);
+    }
+  }
+  const rows: { top: number; height: number }[] = [];
+  for (const r of rects) if (!rows.some((row) => Math.abs(row.top - r.top) < Math.min(row.height, r.height) / 2)) rows.push({ top: r.top, height: r.height });
+  return { rects, lines: rows.length, opacity };
+};
+
 const measure = (root: HTMLElement): LayoutBox[] => {
   const frame = root.getBoundingClientRect();
   const k = 1080 / frame.width;
-  return [...root.querySelectorAll("[data-box]")].map((el, order) => {
+  // A decoration made of scattered pieces (sparkles, a burst) is measured piece by piece: the box around all of them
+  // covers the gaps between them too.
+  const elements = [...root.querySelectorAll("[data-box]")].flatMap((el) =>
+    el.getAttribute("data-box") === "decor" && el.firstElementChild?.children.length ? [...el.firstElementChild.children].map((piece) => ({ el: piece, as: el })) : [{ el, as: el }],
+  );
+  return elements.map(({ el, as }, order) => {
     const r = el.getBoundingClientRect();
-    const kind = el.getAttribute("data-box") as LayoutBox["kind"];
+    const kind = as.getAttribute("data-box") as LayoutBox["kind"];
     const box: LayoutBox = {
       kind,
-      role: el.getAttribute(kind === "text" ? "data-role" : "data-name") ?? kind,
+      role: as.getAttribute(kind === "text" ? "data-role" : "data-name") ?? kind,
       x: Math.round((r.left - frame.left) * k),
       y: Math.round((r.top - frame.top) * k),
       w: Math.round(r.width * k),
@@ -81,12 +111,14 @@ const measure = (root: HTMLElement): LayoutBox[] => {
       order,
     };
     if (kind === "text") {
-      const { rects, lines } = textOf(el);
+      const { rects, lines, opacity } = textOf(el, root);
       const left = Math.min(...rects.map((q) => q.left));
       const top = Math.min(...rects.map((q) => q.top));
       Object.assign(box, {
         text: ((el as HTMLElement).innerText ?? "").replace(/\s+/g, " ").trim(),
         lines,
+        // A text is as visible as its most visible letters.
+        opacity: Math.round(opacity * 100) / 100,
         ...(rects.length
           ? { ink: { x: Math.round((left - frame.left) * k), y: Math.round((top - frame.top) * k), w: Math.round((Math.max(...rects.map((q) => q.right)) - left) * k), h: Math.round((Math.max(...rects.map((q) => q.bottom)) - top) * k) } }
           : {}),
@@ -112,22 +144,32 @@ export const LayoutProbe: React.FC<VideoProps & { scene: string }> = ({ script, 
   useLayoutEffect(() => {
     if (!fontReady || !root.current) return;
     const spans = takeSpans();
-    // GSAP timelines set their tweens in their own effects; measure on the next frame of the page, once they ran.
-    const id = requestAnimationFrame(() => {
-      const report: LayoutReport = {
-        scene,
-        frame,
-        duration: placed.slot.duration,
-        arrive: transitionFrames(placed.arrival),
-        leave: placed.leave.frames,
-        spans,
-        boxes: measure(root.current as HTMLDivElement),
-      };
-      // The report is how `vedee layout` receives the measurements.
-      console.log(`${LAYOUT_REPORT}${JSON.stringify(report)}`);
+    // The scene is not done when its own effects have run: a title that rises word by word is split and seeked by
+    // GSAP over later renders, and art may still be loading. Measure once nothing else holds the frame back and two
+    // measurements a couple of page frames apart agree.
+    let cancelled = false;
+    const others = () => Object.keys((window as unknown as { remotion_delayRenderTimeouts?: Record<string, unknown> }).remotion_delayRenderTimeouts ?? {}).filter((h) => h !== String(handle)).length;
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    (async () => {
+      let last = "";
+      for (let tries = 0; tries < 60 && !cancelled; tries++) {
+        await nextFrame();
+        if (cancelled || !root.current) return;
+        const boxes = measure(root.current);
+        const now = JSON.stringify(boxes);
+        if (now === last && others() === 0) {
+          const report: LayoutReport = { scene, frame, duration: placed.slot.duration, arrive: transitionFrames(placed.arrival), leave: placed.leave.frames, spans, boxes };
+          // The report is how `vedee layout` receives the measurements.
+          console.log(`${LAYOUT_REPORT}${JSON.stringify(report)}`);
+          break;
+        }
+        last = now;
+      }
       continueRender(handle);
-    });
-    return () => cancelAnimationFrame(id);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [fontReady, frame, handle, placed, scene]);
   if (!fontReady) return null;
   const { vfx } = channel;
