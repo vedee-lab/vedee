@@ -1,7 +1,7 @@
 # Kế hoạch chuẩn hoá hợp đồng của các tác nhân
 
-Trạng thái: đã duyệt (28/11/2026, chủ kênh). Mọi việc do phiên Claude điều phối giao cho các phiên Claude thợ; không
-giao việc cho mô hình bên ngoài (chủ kênh, 28/11/2026, thay quyết định giao Codex trước đó).
+Trạng thái: đã duyệt (28/11/2026, chủ kênh). Phiên Claude điều phối giao việc cho các phiên Claude thợ theo brief ở
+mục 9.
 
 Kế hoạch này xếp việc chuẩn hoá vào [roadmap.md](roadmap.md) mà không dời mục tiêu 19/12 (cổng Q, cổng P1, H1). Nó thực
 hiện hướng của [ADR 0009](adr/0009-asset-kinds-and-one-work-order.md) và của ADR 0010 sẽ viết (Đ2). Hội đồng 4 chuyên
@@ -27,8 +27,6 @@ nhận việc.
 
 ### Không làm
 
-- Không giao việc cho mô hình bên ngoài (Codex, ChatGPT). OpenAI và Google vẫn là provider lúc chạy, qua router
-  (ADR 0008); đó không phải người viết code.
 - Không đổi luật ngoài L1 (Q6). Không thêm vai, không thêm cổng duyệt.
 - Không đổi tên `call` (`brief`, `angle.notes`, …, `review-video`). Đó là khoá của fixture, của chủ nhà giả và của
   `CALL_ROLES` trong router.
@@ -877,7 +875,6 @@ Chủ kênh trả lời ngày 28/11/2026 và giao các câu còn lại cho đi�
 | # | Câu hỏi | Quyết định | Ai |
 |---|---|---|---|
 | Q1 | Kế hoạch và làn X · Hợp đồng | Duyệt | chủ kênh |
-| Q2 | Ai làm | Mọi việc do phiên Claude thợ, điều phối giao; không giao Codex hay ChatGPT (thay quyết định giao Codex trước đó) | chủ kênh |
 | Q3 | Tên phông cảnh cơm tấm | Giữ `backdrop-backdrop-*`; sửa tận gốc cho dự án mới ở P3 | chủ kênh |
 | Q4 | ADR 0009 và ADR 0010 | Hướng đã duyệt cùng Q1; Đ2 sửa số liệu, viết ADR 0010, ghi "đã duyệt" | điều phối |
 | Q5 | Nghiệm thu tiếng | Chỉ máy kiểm và tai chủ kênh ở cổng 3; không làm `reviewSound` (M3, P11) | chủ kênh |
