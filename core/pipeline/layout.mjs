@@ -142,10 +142,18 @@ export const checkLayout = (scenes) => {
     const settled = sc.checkpoints.at(-1)?.frame;
     // check "label-size-even": sibling labels are set in one size; one label shrunk to fit beside the others reads as
     // a mistake (the director's "text-size" notes, gói Đạo diễn). Measured once everything has appeared, from the height of a line.
+    // Only siblings are compared: labels of one group (the two tags of a versus scene, its two notes, a stamp's chips),
+    // told apart by the text's path with the side and the index taken out ("left.tag" and "right.tag" are group "tag").
+    // A label with no path is a fixed decoration of the scene (the "VS" chip), set in a size of its own: it is only
+    // compared with other labels that have no path, never with the content labels.
     const labels = (sc.checkpoints.at(-1)?.boxes ?? []).filter((b) => b.kind === "text" && b.role === "label" && b.opacity >= SEEN && b.h > 0);
     const size = (b) => (b.ink ?? b).h / Math.max(1, b.lines ?? 1);
-    if (labels.length >= 2) {
-      const [small, big] = [labels.reduce((a, b) => (size(b) < size(a) ? b : a)), labels.reduce((a, b) => (size(b) > size(a) ? b : a))];
+    const groupOf = (b) => (b.path ? b.path.split(".").filter((seg) => !/^(left|right|\d+)$/.test(seg)).join(".") : "");
+    const groups = new Map();
+    for (const b of labels) groups.set(groupOf(b), [...(groups.get(groupOf(b)) ?? []), b]);
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const [small, big] = [group.reduce((a, b) => (size(b) < size(a) ? b : a)), group.reduce((a, b) => (size(b) > size(a) ? b : a))];
       if (size(big) > size(small) * (1 + LABEL_SIZE_SPREAD))
         problems.push(`scene ${sc.id}, frame ${settled}: label "${small.text}" is set ${Math.round((1 - size(small) / size(big)) * 100)}% smaller than label "${big.text}" (${Math.round(size(small))} vs ${Math.round(size(big))} px a line); labels of one scene share one size: shorten the long one [check label-size-even]`);
     }
