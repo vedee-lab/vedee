@@ -64,8 +64,8 @@
       "applies": [
         "storyboard"
       ],
-      "check": "numbers-from-claims",
-      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng."
+      "check": "numbers-from-claims, numbers-in-text",
+      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng. 2026-11-28 (Q3): luật nói \"mọi con số\" nhưng máy chỉ kiểm cảnh số liệu; ở phở, nhãn \"2 xu – 5 xu\" lên hình khi lời đọc chỉ nói \"vài xu\", và \"8/2024\" không qua kiểm tra nào. Kiểm tra numbers-in-text đưa mọi con số trong tiêu đề và nhãn vào cùng luật."
     },
     {
       "id": "L-011",
@@ -87,6 +87,17 @@
       ],
       "check": "voice-over-music",
       "origin": "2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt (phở, hủ tiếu, cà phê trứng): nhạc dưới giọng khoảng 17 dB, đạt."
+    },
+    {
+      "id": "L-013",
+      "rule": "Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh.",
+      "why": "Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.",
+      "applies": [
+        "script",
+        "storyboard"
+      ],
+      "check": "font-glyphs",
+      "origin": "2026-11-27, hủ tiếu: chữ Hoa 粿條 trên màn hình không có trong Lexend, hiện ra nhờ font dự phòng của máy. Q3 (28/11/2026) thêm kiểm tra font-glyphs, đọc bảng ký tự (cmap) của font kênh."
     }
   ]
 }

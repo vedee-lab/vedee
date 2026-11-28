@@ -53,7 +53,7 @@
     {
       "id": "c1",
       "questionId": "r1",
-      "text": "(giả lập) Dữ kiện số 1.",
+      "text": "(giả lập) Dữ kiện số 1: chuyện xảy ra năm 1911.",
       "sourceIds": [
         "s2"
       ],
@@ -63,7 +63,7 @@
     {
       "id": "c2",
       "questionId": "r2",
-      "text": "(giả lập) Dữ kiện số 2.",
+      "text": "(giả lập) Dữ kiện số 2: chuyện xảy ra năm 1912.",
       "sourceIds": [
         "s3"
       ],
@@ -73,7 +73,7 @@
     {
       "id": "c3",
       "questionId": "r3",
-      "text": "(giả lập) Dữ kiện số 3.",
+      "text": "(giả lập) Dữ kiện số 3: chuyện xảy ra năm 1913.",
       "sourceIds": [
         "s1"
       ],
@@ -83,7 +83,7 @@
     {
       "id": "c4",
       "questionId": "r4",
-      "text": "(giả lập) Dữ kiện số 4.",
+      "text": "(giả lập) Dữ kiện số 4: chuyện xảy ra năm 1914.",
       "sourceIds": [
         "s2"
       ],
@@ -93,7 +93,7 @@
     {
       "id": "c5",
       "questionId": "r5",
-      "text": "(giả lập) Dữ kiện số 5.",
+      "text": "(giả lập) Dữ kiện số 5: chuyện xảy ra năm 1915.",
       "sourceIds": [
         "s3"
       ],
@@ -103,7 +103,7 @@
     {
       "id": "c6",
       "questionId": "r6",
-      "text": "(giả lập) Dữ kiện số 6.",
+      "text": "(giả lập) Dữ kiện số 6: chuyện xảy ra năm 1916.",
       "sourceIds": [
         "s1"
       ],
