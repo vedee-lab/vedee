@@ -59,6 +59,24 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   `npm run test:render` and `npm run test:e2e` on Ubuntu when they run) is green and the change follows this file, merge it
   into `main` yourself and delete the branch. Do not wait for the owner. Never merge on red or pending CI, never
   skip or disable a test to get green, never push to `main` directly or rewrite its history.
+- Several sessions work at once in lanes that own files (`docs/roadmap.md`, "Làn"; owner's decision 28/11/2026):
+  one coordinator, lane R (`core/renderer/`, the only lane that moves `picture`), lane P (`phases.mjs`), lane K
+  (`core/cli/`), lane S (vedee-studio); at most 5 open pull requests, one per lane. A worker touches only what its
+  brief lists and asks the coordinator before anything else.
+- Merge turn: the coordinator gives one pull request at a time its turn. On its turn the worker rebases on `main`,
+  raises `core/VERSION` if needed (`npm run bump` once it exists, so two lanes never take the same number), writes
+  its own row of the roadmap status table, waits for Check to pass on that exact commit, merges with the head SHA
+  pinned, and waits for Check on `main` before reporting back. If `main` goes red after a merge, revert within 30
+  minutes instead of fixing on top. Re-run a red job at most once; red twice is a bug to find, not a flake.
+- Never merge yourself (leave it to the owner) a pull request that the `guard` workflow labels "cần chủ kênh":
+  one that touches `core/laws.json`, a channel's `laws.json`, `core/channel-defaults.json`, `CHECK_SINCE`,
+  `.github/workflows/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case. Until that workflow
+  exists, only the coordinator merges.
+- A pull request that changes `core/renderer/`, a law or `CHECK_SINCE`, or a role's prompt needs an independent
+  review before it merges: another session reads only the diff and the work order, not the maker's conclusions,
+  and answers "mergeable" or names concrete faults. A maker never accepts its own work. Such a pull request also
+  runs `vedee check` and `vedee metrics` on the four videos of vedee-studio and states in its description that no
+  new blocking fault appeared.
 - Each session works in its own git worktree (`git worktree add ../vedee-<topic> -b <branch> origin/main`), never
   in a checkout another session may be using: switching branches or committing there mixes two people's work
   (27/11/2026, a renderer change in progress sat uncommitted in the checkout another session merged from).

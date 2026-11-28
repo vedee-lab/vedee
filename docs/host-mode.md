@@ -226,7 +226,7 @@ lặp:
 | H2 | Sổ năng lực: `codex-cli`, `gemini-cli`, API; `providers test` (D1) | `doctor` in đúng năng lực đã xác minh trên máy thật | tag |
 | H3 | Bộ phân việc, D3, D11, `asks.json`, ngân sách | mỗi lần hỏi đi đúng provider; người duyệt khác người làm khi có thể | tag |
 | H4 | Hướng dẫn chủ nhà: một nguồn sinh `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` (D4); `docs/host-guide.md`; Muse là chủ nhà (D2) | chạy trọn một video thật lần lượt trên Claude Code, Codex, Muse IDE, Antigravity | tag ở mốc |
-| H5 | Đo và chọn mặc định | bảng pha × provider: số lần đạo diễn trả lại, số lần hỏi lại, thời gian, chi phí | không tag |
+| H5 | (Đã bỏ, chủ kênh 28/11/2026) Đo và chọn mặc định | bảng pha × provider: số lần đạo diễn trả lại, số lần hỏi lại, thời gian, chi phí | không tag |
 
 - H1 là mốc chính của chế độ chủ nhà: xong H1 thì mọi chủ nhà có shell, kể cả Muse IDE, chạy được trọn video bằng
   chính mô hình của nó, chưa cần H2–H3.
