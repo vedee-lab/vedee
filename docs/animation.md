@@ -26,9 +26,10 @@ Video mẫu cũng làm hai điều Vedee không làm: đọc số đã làm trò
 
 | Ràng buộc | Nguồn | Hệ quả cho `tableau` |
 |---|---|---|
-| Mọi con số trên màn có claim và được đọc, khớp nhau | L-010 `numbers-from-claims` | Số đếm có nghĩa (`tally`, `accent.count`, `tag.value`) khai báo trong `figures` của catalog; vật trang trí (`count`) không được trùng một số được đọc |
+| Mọi con số trên màn có claim và được đọc, khớp nhau | L-010 `numbers-from-claims`, `numbers-in-text` | Số đếm có nghĩa (`tally`, `accent.count`, `tag.value`) khai báo trong `figures` của catalog; vật trang trí (`count`) không được trùng một số được đọc |
 | Chuyển động nhẹ: không nghiêng, cắt dải, nhoè, lắc | L-011 `calm-motion` | Không `swing`, không xoay. Chủ kênh chốt thêm (27/11/2026): thí điểm không nảy |
 | Mỗi thứ được gọi tên có hình riêng | L-003 `distinct-art-in-scene` | Hai vật trong `cast` không dùng chung một hình |
+| Chữ trên màn chỉ dùng ký tự font kênh có | L-013 `font-glyphs` | Mọi chuỗi chữ trong `props` của `tableau` đều được đọc, như cảnh khác |
 | Khung hình là hàm thuần của số khung; không biến đổi 3D; không `<g opacity>` lồng nhau | `CLAUDE.md` | Tư thế tính từ `props`, mốc lời và số khung; mờ bằng opacity CSS của từng vật |
 | Dải phụ đề ở y 1250–1420; ô câu hỏi ở y 1470; nhãn chương ở góc trên trái | `core/renderer/chrome.tsx` | Mọi vật nằm trong vùng an toàn x 60–1020, y 200–1180 |
 | Phóng (`focus`) tới 2 lần; máy quay trôi suốt cảnh | `core/renderer/vfx.tsx`, `focus.ts` | `tableau` không dùng `focus`, đặt `motion: none` |

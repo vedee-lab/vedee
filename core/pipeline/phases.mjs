@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { detectImageTool, generateImage } from "./imagegen.mjs";
 import { checkRasterImage } from "./raster.mjs";
+import { channelGlyphs, missingGlyphs } from "./glyphs.mjs";
 import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
@@ -695,6 +696,56 @@ const checkFigures = (sc, entry, sceneBeats, claims) => {
   return problems;
 };
 
+/**
+ * The texts a scene puts on screen, with their paths in its props: every string prop except cues, art names and
+ * claim ids (those name things; they are not drawn).
+ */
+export const screenTexts = (props) => {
+  const out = [];
+  const visit = (node, at) => {
+    if (Array.isArray(node)) return node.forEach((n, i) => visit(n, [...at, i]));
+    if (!node || typeof node !== "object") return;
+    for (const [k, v] of Object.entries(node)) {
+      if (typeof v === "string") {
+        if (!isCueKey(k) && !isArtKey(k) && k !== "claim" && v.trim()) out.push({ path: [...at, k].join("."), text: v });
+      } else visit(v, [...at, k]);
+    }
+  };
+  visit(props, []);
+  return out;
+};
+
+/**
+ * Law L-010 (check "numbers-in-text"): a number written in a scene's titles and labels obeys the same rule as a
+ * figure: it is in a claim the editor confirmed and the scene's beats cite, and the scene's narration says it.
+ * Phở, 26/11/2026: the label "2 xu – 5 xu" under narration that said "vài xu"; a title "8/2024".
+ */
+const checkTextFigures = (sc, sceneBeats, claims) => {
+  const problems = [];
+  const said = sceneBeats.map((b) => b.text).join(" ");
+  const cited = [...new Set(sceneBeats.flatMap((b) => b.claimIds ?? []))];
+  const sources = cited.map((id) => claims?.find((c) => c.id === id)).filter(Boolean);
+  const tag = "[law L-010] [check numbers-in-text]";
+  for (const { path: at, text } of screenTexts(sc.props)) {
+    for (const f of figuresIn(text)) {
+      const found = (t) => figuresIn(t).some((g) => sameFigure(g.value, f.value) && (!f.percent || g.percent));
+      const where = `scene ${sc.id}: ${at} "${text}" shows ${f.value}${f.percent ? "%" : ""}`;
+      if (!claims) problems.push(`${where}, but this project has no confirmed research ${tag}; write it in words or drop it`);
+      else if (!sources.some((c) => found(c.text))) problems.push(`${where}, which is in no confirmed claim the scene's beats cite (${cited.join(", ") || "none"}) ${tag}; show only numbers a claim states`);
+      else if (!found(said)) problems.push(`${where}, which this scene's narration does not say ${tag}; show the number the narration says, or drop it`);
+    }
+  }
+  return problems;
+};
+
+/** Check "font-glyphs" (law L-013): `text` at `where` uses only characters the channel font draws. */
+const checkTextGlyphs = (where, text, draws) => {
+  const missing = missingGlyphs(text, draws);
+  return missing.length
+    ? [`${where} "${text}" has ${missing.map((c) => `"${c}" (U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")})`).join(", ")}, which the channel font cannot draw [law L-013] [check font-glyphs]; write it in characters the font has`]
+    : [];
+};
+
 const MARKS_PER_SCENE = 2;
 const MARKS_PER_VIDEO = 6;
 
@@ -743,7 +794,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -793,8 +844,10 @@ export const withParts = (a) => {
  * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
  * @param {Map<string, string[]|null>|null} o.artParts  this video's own illustrations and the parts each must show
  *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
+ * @param {((codePoint: number) => boolean)|null} o.glyphs  what the channel font draws (channelGlyphs); null skips
+ *   check "font-glyphs"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null, glyphs = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -845,6 +898,8 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (hasCue(texts, s.at) && hasCue(texts, s.until) && cueIndex(texts, s.until) <= cueIndex(texts, s.at)) problems.push(`scene ${sc.id}: "until" cue "${s.until}" must come after the "at" cue "${s.at}"`);
     }
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
+    problems.push(...checkTextFigures(sc, known.map((id) => beat.get(id)), claims));
+    if (glyphs) for (const t of screenTexts(sc.props)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
@@ -860,6 +915,13 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (isCueKey(k) && !hasCue(texts, v)) problems.push(`scene ${sc.id}: cue "${v}" is not a phrase in the text of its beats`);
       if (knownArt && isArtKey(k) && !knownArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
     });
+  }
+  // The script's words are on screen too: each chapter's label and question, and every beat as a caption.
+  if (glyphs) {
+    for (const ch of script.chapters) {
+      for (const k of ["label", "question"]) if (ch[k]?.trim()) problems.push(...checkTextGlyphs(`chapter ${ch.id}: ${k}`, ch[k], glyphs));
+      for (const b of ch.beats) problems.push(...checkTextGlyphs(`beat ${b.id}: caption`, b.text, glyphs));
+    }
   }
   // Law L-011 (check "calm-motion"): a special transition marks one real turn in the story, so at most one scene.
   const special = sb.scenes.filter((sc) => catalog.specialTransitions.includes(sc.transition));
@@ -982,6 +1044,7 @@ export async function storyboard({ workspace, dir, channel, validateProps, notes
   const existingArt = { ...catalog.art };
   // The facts the narration rests on, by id: figures shown on screen may come only from these (law L-010).
   const claims = hasArtifact(dir, "research") ? usableClaimsOf(dir) : null;
+  const glyphs = channelGlyphs(workspace, channel.id);
   const cited = new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds ?? [])));
   const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text }));
 
@@ -992,9 +1055,9 @@ ${previous ? `The director reviewed the finished video and returned these scenes
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
 
-${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text:
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text:
 ${JSON.stringify(facts, null, 2)}
-` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes."}
+` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes, and write no numbers in titles or labels."}
 
 ${readDirection(dir) ? `The art director's concept for this video, which your staging and your illustration requests should serve:
 ${readDirection(dir).concept}
@@ -1080,7 +1143,7 @@ How to build it:
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
     const artParts = new Map(draft.newArt.map((a) => [a.name, a.parts ?? null]));
-    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts })] };
+    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs })] };
   };
 
   let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });

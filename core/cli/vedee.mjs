@@ -17,6 +17,7 @@ import { checkRasterImage, imageFormat } from "../pipeline/raster.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { fingerprintBytes } from "../pipeline/bytes.mjs";
+import { channelGlyphs } from "../pipeline/glyphs.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
@@ -454,7 +455,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
   const artBrief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   const artParts = new Map(artBrief.map((a) => [a.name, a.parts ?? null]));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts }));
+  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel) }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {

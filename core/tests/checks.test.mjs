@@ -11,6 +11,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
+import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
 import { checkArtBrief, checkDirection, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
@@ -39,6 +40,8 @@ const script = {
         { id: "b3", text: "Hôm nay, 13 trong 40 quán vẫn bán phở gánh.", claimIds: ["c3"] },
         { id: "b4", text: "Từ gánh rong trên phố, phở dần vào quán và có biển hiệu riêng.", claimIds: [] },
         { id: "b5", text: "Nhìn kỹ cái nồi nước dùng, rồi chuyện năm 2024.", claimIds: [] },
+        { id: "b6", text: "Hồi đó một bát phở chỉ vài xu.", claimIds: ["c1"] },
+        { id: "b7", text: "Gần đây, phở được ghi danh là di sản.", claimIds: ["c4"] },
       ],
     },
   ],
@@ -47,6 +50,7 @@ const claims = [
   { id: "c1", text: "Năm 1913 mỗi bát phở giá 2 xu, có bát 3 xu." },
   { id: "c2", text: "Khoảng 1.200.000 người ăn phở mỗi ngày; 70% dưới 35 tuổi." },
   { id: "c3", text: "Khảo sát: 13 trong 40 quán vẫn bán phở gánh." },
+  { id: "c4", text: "Tháng 8/2024, phở được ghi danh là di sản phi vật thể quốc gia." },
   { id: "c9", text: "Có 999 quán." },
 ];
 
@@ -105,6 +109,73 @@ describe("numbers-from-claims (law L-010)", () => {
     assert.deepEqual(problemsOf(units({})), []);
     assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-010/);
     assert.match(problemsOf(units({ value: 41 })).join(), /more than its total/);
+  });
+});
+
+describe("numbers-in-text (law L-010)", () => {
+  const inText = (scenes, opts) => problemsOf(scenes, opts).filter((p) => checkOf(p) === "numbers-in-text");
+  const stamp = (beats, word, chips = []) => [scene("s1", "stamp", beats, { word, chips })];
+  test("a number in a title or label that the cited claim states and the narration says passes", () => {
+    assert.deepEqual(inText(stamp(["b1"], "Năm 1913", [{ text: "2 xu một bát" }])), []);
+    assert.deepEqual(inText(stamp(["b2"], "70% người trẻ", [{ text: "1,2 triệu người" }])), []);
+  });
+  test("phở: the label \"2 xu – 5 xu\" under narration that says \"vài xu\" fails, for both numbers", () => {
+    const p = inText(stamp(["b6"], "Vài xu", [{ text: "2 xu – 5 xu" }]));
+    assert.equal(p.length, 2);
+    assert.match(p[0], /chips\.0\.text "2 xu – 5 xu" shows 2, which this scene's narration does not say \[law L-010\]/);
+    assert.match(p[1], /shows 5, which is in no confirmed claim the scene's beats cite \(c1\)/);
+  });
+  test("phở: the title \"8/2024\" fails when the narration does not say it, and when no cited claim states it", () => {
+    assert.equal(inText(stamp(["b7"], "8/2024")).length, 2);
+    assert.match(inText(stamp(["b7"], "8/2024"))[0], /shows 8, which this scene's narration does not say/);
+    assert.match(inText(stamp(["b5"], "8/2024")).join(), /shows 8, which is in no confirmed claim the scene's beats cite \(none\)/);
+  });
+  test("a percentage on screen must be one in the claim and the narration", () => {
+    assert.match(inText(stamp(["b3"], "13% quán")).join(), /shows 13%, which is in no confirmed claim/);
+  });
+  test("no research, no numbers in text", () => {
+    assert.match(inText(stamp(["b1"], "Năm 1913"), { claimList: null }).join(), /no confirmed research/);
+  });
+  test("cues, art names and claim ids are not on screen, so their digits are not read", () => {
+    assert.deepEqual(inText([scene("s1", "stat", ["b1"], { value: 2, unit: "xu", label: "giá một bát", claim: "c1", at: "Năm 1913" })]), []);
+    assert.deepEqual(inText([scene("s1", "spot", ["b4"], { art: "a", word: "Gánh rong" })]), []);
+  });
+  test("a project made before the check came in gets a warning", () => {
+    const p = inText(stamp(["b6"], "2 xu"));
+    assert.deepEqual(splitBySince(p, "2026-11-27"), { problems: [], warnings: p });
+  });
+});
+
+describe("font-glyphs (law L-013)", () => {
+  // Hủ tiếu, 27/11/2026: 粿條 on screen, outside Lexend, drawn by the machine's fallback font.
+  const font = channelFontFile(TEMPLATE, "example");
+  const draws = channelGlyphs(TEMPLATE, "example");
+  const glyphProblems = (scenes, s = script) =>
+    checkStoryboard({ scenes }, s, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam"]), glyphs: draws }).filter((p) => checkOf(p) === "font-glyphs");
+  test("the channel font is the file its index.ts loads as fontUrl", () => {
+    assert.equal(path.basename(font), "Lexend.ttf");
+    assert.equal(fontRanges(Buffer.from("not a font at all")), null);
+  });
+  test("Vietnamese, digits and the punctuation of a title are drawn", () => {
+    assert.deepEqual(missingGlyphs("Hủ tiếu Nam Vang – “ngon” 1.200 ₫, 70%! Ạ ặ ữ ỹ Đ đ", draws), []);
+    // Decomposed letters (NFD) are read as the letters they make.
+    assert.deepEqual(missingGlyphs("Phở bò".normalize("NFD"), draws), []);
+  });
+  test("hủ tiếu: 粿條 in a scene's title fails, naming each character", () => {
+    const p = glyphProblems([scene("s1", "stamp", ["b4"], { word: "Hủ tiếu 粿條", chips: [] })]);
+    assert.equal(p.length, 1);
+    assert.match(p[0], /scene s1: word "Hủ tiếu 粿條" has "粿" \(U\+7CBF\), "條" \(U\+689D\), which the channel font cannot draw \[law L-013\]/);
+  });
+  test("the script's words on screen are checked too: chapter questions and captions", () => {
+    const s = { chapters: [{ ...script.chapters[0], question: "粿條 là gì?", beats: [...script.chapters[0].beats, { id: "b9", text: "Ngon 😋", claimIds: [] }] }] };
+    const p = glyphProblems([], s);
+    assert.equal(p.length, 2);
+    assert.match(p[0], /chapter c1: question "粿條 là gì\?"/);
+    assert.match(p[1], /beat b9: caption "Ngon 😋" has "😋"/);
+  });
+  test("a channel with no font file of its own is not checked; no glyph set, no check", () => {
+    assert.equal(channelGlyphs(fs.mkdtempSync(path.join(os.tmpdir(), "vedee-font-")), "none"), null);
+    assert.deepEqual(checkStoryboard({ scenes: [scene("s1", "stamp", ["b4"], { word: "粿條", chips: [] })] }, script, catalog, validateProps, {}).filter((p) => checkOf(p) === "font-glyphs"), []);
   });
 });
 

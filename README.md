@@ -222,7 +222,7 @@ Laws are the memory of serious mistakes. Each law has the rule, the reason, the 
 it came from, and the name of its machine check if it has one. Two layers:
 
 - **Base laws**, `core/laws.json`: come with Vedee and hold for every channel (L-001, L-002 sovereignty; L-003,
-  L-004, L-009, L-010, L-011, L-012 readability, truth, calm motion and a voice the music never covers). A channel cannot drop or replace them; a
+  L-004, L-009, L-010, L-011, L-012, L-013 readability, truth, calm motion, a voice the music never covers and text the channel font can draw). A channel cannot drop or replace them; a
   channel law using a base law's id is refused.
 - **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
   `vedee law add` writes here, numbered from L-101. `vedee law list` shows both.
@@ -497,7 +497,7 @@ stay identical.
 ## Tests
 
 - `npm test` runs `core/tests/checks.test.mjs` with node's own test runner, in a few seconds: every machine check
-  that enforces a law (numbers-from-claims, marks, calm-motion, morph-silhouette, focus, journeys, the direction
+  that enforces a law (numbers-from-claims, numbers-in-text, font-glyphs, marks, calm-motion, morph-silhouette, focus, journeys, the direction
   checks) gets cases that must pass and cases that must fail, plus the reading of Vietnamese numbers. Each check
   was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
   change.
@@ -579,6 +579,16 @@ number property of a scene and the property naming the claim it comes from. The 
 confirmed and one the scene's beats cite, and the number (times its `scale`: nghìn, triệu, tỷ) must appear in
 that claim and in the scene's narration, read the Vietnamese way ("1.234,5", "1,2 triệu", "70%"). Figures are
 written `vi-VN`; a bare year is written as it is and not counted.
+
+The same law holds every number written in a scene's titles and labels (check `numbers-in-text`): each string prop
+that is drawn (not a cue, an art name or a claim id) is read for numbers, and each must be in a claim the scene's
+beats cite and in the scene's narration ("2 xu – 5 xu" under narration that says "vài xu" fails).
+
+Law L-013 (check `font-glyphs`): every text on screen (scene titles and labels, chapter labels and questions,
+captions) uses only characters the channel font draws. The font is the `.ttf` or `.otf` file the channel's
+`index.ts` imports as `fontUrl`; its character map (`cmap`) is read by `core/pipeline/glyphs.mjs`. A channel that
+loads no font file of its own is not checked; one that loads another format (`.woff2`) is refused until it gives
+the `.ttf` or `.otf` of the same font.
 
 `core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates
