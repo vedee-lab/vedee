@@ -4,6 +4,11 @@ Read `blueprint.md` for the structure on one page, `README.md` for how it runs, 
 project's vocabulary (Vietnamese). Keep `blueprint.md` true: when a phase, role or layer changes, update it in
 the same change.
 
+`docs/README.md` maps all documentation. `docs/roadmap.md` is the one order of work: before starting a piece of work,
+check where it sits there; when a stage of it starts or finishes, update its status table in the same pull request.
+Record an architecture decision (one that chooses between directions, is hard to undo, or spans several parts) as an
+ADR in `docs/adr/`.
+
 This repository is Vedee itself, the tool. Channels and videos live in workspaces outside it (`vedee init`), each
 with its own `CLAUDE.md` from `core/workspace/template/CLAUDE.md` (laws, gates, conventions for channels and videos);
 keep the two consistent when a rule they share changes. The owner's own channel and videos are in the separate
@@ -23,7 +28,9 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
   1. add a law (`vedee law add "<rule>" --why "<reason>" --applies <phases>`), with the incident in `origin`;
   2. make it impossible or machine-checked where you can: a structural guarantee in code, or a check in
      `core/pipeline/phases.mjs` (`checkStoryboard`, `checkArtBrief`, `checkDirection`, `checkScript`), and
-     record the check's name in the law's `check` field;
+     record the check's name in the law's `check` field. Mark the code that holds it with `check "<name>"` (a
+     comment is enough), or, for a structural guarantee inside `core/renderer/`, list it in `STRUCTURAL_CHECKS`;
+     `npm test` fails for a name no code holds;
   3. release it at once (raise the version, tag it; see Shipping), then in each workspace that uses Vedee run `vedee check` on every
      project, because the new check often finds the same fault elsewhere.
 - A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.

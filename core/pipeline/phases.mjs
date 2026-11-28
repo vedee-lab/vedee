@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { detectImageTool, generateImage } from "./imagegen.mjs";
 import { checkRasterImage } from "./raster.mjs";
+import { channelGlyphs, missingGlyphs } from "./glyphs.mjs";
 import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
@@ -49,6 +50,31 @@ export const loadChannelLaws = (workspace, channelId) => {
   const file = channelPath(workspace, channelId, "laws.json");
   return fs.existsSync(file) ? read(file).laws : [];
 };
+
+/** The names in a law's `check` field ("a, b" lists two); none for a law only told to the agents. */
+export const checkNames = (law) => (law.check ? law.check.split(",").map((n) => n.trim()).filter(Boolean) : []);
+
+/**
+ * Checks kept by how the code is built rather than by a function that reports problems: each names the file and the
+ * code that holds it. They live in the renderer, whose files are fingerprinted, so they are listed here instead of
+ * being marked in a comment there.
+ */
+export const STRUCTURAL_CHECKS = {
+  "vietnam-shape": { file: "core/renderer/vietnam/VietnamMap.tsx", holds: "export const VietnamShape" },
+  "caption-zone-mask": { file: "core/renderer/stage.tsx", holds: "maskImage: CAPTION_ZONE_MASK" },
+};
+
+/**
+ * The check names in `laws` that no code holds: a law that points at a check that does not exist promises a
+ * guarantee nobody gives. A check is held when some source marks it (`check "name"`, any case) or it is a structural check
+ * whose file still contains its code. `sources` maps a file (relative to the repository) to its text.
+ */
+export const unknownChecks = (laws, sources) =>
+  laws.flatMap(checkNames).filter((name) => {
+    const structural = STRUCTURAL_CHECKS[name];
+    if (structural) return !sources[structural.file]?.includes(structural.holds);
+    return !Object.values(sources).some((text) => text.toLowerCase().includes(`check "${name}"`));
+  });
 /**
  * Law ids: base laws stay below L-100 and never take a number a channel law of the template uses (L-005 to L-008);
  * a channel's new laws are numbered from L-101. A workspace upgrades Vedee on its own schedule, so the two ranges
@@ -74,7 +100,7 @@ const lawsFor = (workspace, channel, phase) => {
   return `\nLaws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:\n${laws.map((l) => `- [${l.id}] ${l.rule} (${l.why})`).join("\n")}\n`;
 };
 
-// An illustrator being asked to draw the country's map or outline (law L-002). An object that is merely
+// An illustrator being asked to draw the country's map or outline (law L-002, check "no-illustrated-maps"). An object that is merely
 // *used on* a map ("an icon for the map") is not that, so that phrase is set aside before looking.
 const asksForMap = (text) =>
   /(vẽ|hình|dáng|đường viền|outline|silhouette|shape)[^.]{0,30}(bản đồ|lãnh thổ|đất nước|nước việt|việt nam|vietnam)|hình chữ s|bản đồ (việt nam|miền|cả nước|đông dương)|\bmap of\b/i.test(
@@ -317,6 +343,27 @@ export function estimateSeconds(s, channel) {
   return { words, seconds: words / channel.speech.wordsPerSec + pauses };
 }
 
+/**
+ * Law L-014 (check "certainty-from-verdict"): what the editor confirmed only in part ("partly") or could not check
+ * ("unverified") is never said firmly. Such a claim is not cited in the hook, its numbers are not shown in a title,
+ * label or figure, and a beat that cites it says so with one of these hedges. Bánh mì, 27/11/2026: the hook
+ * "Hơn 150 năm trước, bánh mì là đồ ăn của lính" rested on a "partly" claim; phở c06: the stamp "8/2024" on a
+ * claim the editor allowed only as "năm 2024".
+ */
+export const WEAK_VERDICTS = ["partly", "unverified"];
+export const HEDGES = [
+  "khoảng", "chừng", "ước tính", "có thể", "có lẽ", "dường như", "hình như", "nghe nói", "được cho là",
+  "cho rằng", "kể", "bảo", "theo lời", "tương truyền", "giai thoại", "truyền thuyết", "chưa rõ", "chưa chắc",
+  "không rõ", "nhiều nguồn", "một số nguồn", "có nguồn", "có ý kiến", "theo một số", "theo nhiều",
+];
+/** True when `text` contains one of HEDGES as whole words. */
+export const isHedged = (text) => {
+  const hedgeWords = HEDGES.map((h) => h.split(/\s+/).map(normWord));
+  const words = text.split(/\s+/).map(normWord).filter(Boolean);
+  return hedgeWords.some((h) => words.some((_, i) => h.every((t, k) => words[i + k] === t)));
+};
+const isWeak = (verdict) => WEAK_VERDICTS.includes(verdict);
+
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
   const problems = [];
@@ -344,6 +391,14 @@ export function checkScript(s, r, channel, verification = null) {
         else if (c.confidence === "low") problems.push(`beat ${b.id} relies on low-confidence claim ${cid}: "${c.text}"`);
         else if (verdict.get(cid)?.verdict === "unsupported") problems.push(`beat ${b.id} relies on claim ${cid}, which the editor found its source does not support: ${verdict.get(cid).note}`);
         else if (c.sourceIds.length === 0) problems.push(`beat ${b.id} relies on unsourced claim ${cid}`);
+      }
+      // Check "certainty-from-verdict" (law L-014): a claim the editor confirmed only in part is said as uncertain.
+      const weak = b.claimIds.filter((cid) => claims.has(cid) && isWeak(verdict.get(cid)?.verdict));
+      const tag = "[law L-014] [check certainty-from-verdict]";
+      for (const cid of weak) {
+        const why = `claim ${cid} is "${verdict.get(cid).verdict}" (${verdict.get(cid).note})`;
+        if (ci === 0) problems.push(`beat ${b.id} is in the hook, which states the video's tension firmly, but ${why} ${tag}; open on a confirmed claim`);
+        else if (!isHedged(b.text)) problems.push(`beat ${b.id} states "${b.text}" firmly, but ${why} ${tag}; say only what the editor confirms, with a hedge (${HEDGES.slice(0, 6).join(", ")}, …)`);
       }
     }
   });
@@ -382,7 +437,7 @@ Brief:\n${JSON.stringify(b, null, 2)}\n\nAngle:\n${JSON.stringify(chosen, null, 
 
 Questions the research set out to answer:\n${JSON.stringify(r.questions, null, 2)}
 
-Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out:\n${JSON.stringify(usableClaims, null, 2)}
+Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (${HEDGES.join(", ")}), and the hook never cites one (law L-014):\n${JSON.stringify(usableClaims, null, 2)}
 
 Insights:\n${JSON.stringify(r.insights, null, 2)}\n\nKnown gaps (do not paper over these):\n${JSON.stringify(r.gaps, null, 2)}
 
@@ -669,10 +724,63 @@ const checkFigures = (sc, entry, sceneBeats, claims) => {
       else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-010]`);
       else if (!cited.has(id)) problems.push(`${where}: claim ${id} is not cited by the beats of this scene (${[...cited].join(", ") || "none"}) [law L-010]`);
       else if (!found(claim.text)) problems.push(`${where}: that figure is not in claim ${id} ("${claim.text}") [law L-010]`);
+      else if (isWeak(claim.editor?.verdict)) problems.push(`${where}: claim ${id} is "${claim.editor.verdict}", so its figure is not shown on screen [law L-014] [check certainty-from-verdict]`);
       else if (!found(said)) problems.push(`${where}: that figure is not said in this scene's narration [law L-010]`);
     }
   }
   return problems;
+};
+
+/**
+ * The texts a scene puts on screen, with their paths in its props: every string prop except cues, art names and
+ * claim ids (those name things; they are not drawn).
+ */
+export const screenTexts = (props) => {
+  const out = [];
+  const visit = (node, at) => {
+    if (Array.isArray(node)) return node.forEach((n, i) => visit(n, [...at, i]));
+    if (!node || typeof node !== "object") return;
+    for (const [k, v] of Object.entries(node)) {
+      if (typeof v === "string") {
+        if (!isCueKey(k) && !isArtKey(k) && k !== "claim" && v.trim()) out.push({ path: [...at, k].join("."), text: v });
+      } else visit(v, [...at, k]);
+    }
+  };
+  visit(props, []);
+  return out;
+};
+
+/**
+ * Law L-010 (check "numbers-in-text"): a number written in a scene's titles and labels obeys the same rule as a
+ * figure: it is in a claim the editor confirmed and the scene's beats cite, and the scene's narration says it.
+ * Phở, 26/11/2026: the label "2 xu – 5 xu" under narration that said "vài xu"; a title "8/2024".
+ */
+const checkTextFigures = (sc, sceneBeats, claims) => {
+  const problems = [];
+  const said = sceneBeats.map((b) => b.text).join(" ");
+  const cited = [...new Set(sceneBeats.flatMap((b) => b.claimIds ?? []))];
+  const sources = cited.map((id) => claims?.find((c) => c.id === id)).filter(Boolean);
+  const tag = "[law L-010] [check numbers-in-text]";
+  for (const { path: at, text } of screenTexts(sc.props)) {
+    for (const f of figuresIn(text)) {
+      const found = (t) => figuresIn(t).some((g) => sameFigure(g.value, f.value) && (!f.percent || g.percent));
+      const where = `scene ${sc.id}: ${at} "${text}" shows ${f.value}${f.percent ? "%" : ""}`;
+      if (!claims) problems.push(`${where}, but this project has no confirmed research ${tag}; write it in words or drop it`);
+      else if (!sources.some((c) => found(c.text))) problems.push(`${where}, which is in no confirmed claim the scene's beats cite (${cited.join(", ") || "none"}) ${tag}; show only numbers a claim states`);
+      else if (sources.every((c) => !found(c.text) || isWeak(c.editor?.verdict)))
+        problems.push(`${where}, which only ${sources.filter((c) => found(c.text)).map((c) => `claim ${c.id} ("${c.editor.verdict}")`).join(", ")} states, and the editor did not confirm it in full [law L-014] [check certainty-from-verdict]; leave the number off the screen`);
+      else if (!found(said)) problems.push(`${where}, which this scene's narration does not say ${tag}; show the number the narration says, or drop it`);
+    }
+  }
+  return problems;
+};
+
+/** Check "font-glyphs" (law L-013): `text` at `where` uses only characters the channel font draws. */
+const checkTextGlyphs = (where, text, draws) => {
+  const missing = missingGlyphs(text, draws);
+  return missing.length
+    ? [`${where} "${text}" has ${missing.map((c) => `"${c}" (U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")})`).join(", ")}, which the channel font cannot draw [law L-013] [check font-glyphs]; write it in characters the font has`]
+    : [];
 };
 
 const MARKS_PER_SCENE = 2;
@@ -719,13 +827,64 @@ const checkMarks = (sc, texts, catalog) => {
 };
 
 /**
+ * The day each newer check came in. A project created before it was made without that check, so `vedee check`
+ * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
+ * reviewed in stage C, not blocked). New work is always held to every check.
+ */
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28" };
+
+/** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
+export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
+
+/** Splits problems into what blocks a project created on `created` (YYYY-MM-DD) and what only warns. */
+export const splitBySince = (problems, created) => {
+  const day = String(created ?? "").slice(0, 10);
+  const warns = (p) => {
+    const since = CHECK_SINCE[checkOf(p)];
+    return Boolean(since && day && day < since);
+  };
+  return { problems: problems.filter((p) => !warns(p)), warnings: problems.filter(warns) };
+};
+
+const sameLabel = (a, b) => a.normalize("NFC").trim().toLowerCase() === b.normalize("NFC").trim().toLowerCase();
+
+/** Check "art-parts-named": every label of a callouts scene is one of the parts its illustration must show. */
+const checkCalloutParts = (sc, artParts) => {
+  const art = sc.props.art;
+  const tag = "[law L-003] [check art-parts-named]";
+  if (!artParts.has(art))
+    return [`scene ${sc.id}: callouts on "${art}", which is not this video's own illustration ${tag}; ask for one in newArt and list in its "parts" what each label points at`];
+  const parts = artParts.get(art) ?? [];
+  if (!parts.length) return [`scene ${sc.id}: illustration "${art}" lists no parts, so its labels point at nothing ${tag}; list in its "parts" each thing the picture must show, written as its label`];
+  return (sc.props.callouts ?? [])
+    .filter((c) => !parts.some((p) => sameLabel(p, c.text)))
+    .map((c) => `scene ${sc.id}: label "${c.text}" is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
+};
+
+/** What the illustrator is asked to draw: the description, plus the parts a callouts scene labels, if any. */
+const PARTS_ASK = " It must clearly show, each as its own distinct and recognisable element: ";
+export const withParts = (a) => {
+  if (!a.parts?.length) return a;
+  // A storyboard redone after review copies the description it was given, which may already end with an older list.
+  const cut = a.description.indexOf(PARTS_ASK);
+  const description = (cut < 0 ? a.description : a.description.slice(0, cut)).trimEnd();
+  const list = a.parts.join("; ");
+  const end = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
+  return { ...a, description: `${end(description)}${PARTS_ASK}${end(list)}` };
+};
+
+/**
  * Checks a storyboard against the script and the scene catalog. Scene types that are not in the
  * catalog are a project's own scenes; only their beats and cues are checked.
  * @param {object} o
  * @param {Set<string>|null} o.knownArt  when given, every art reference must be in it
  * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
+ * @param {Map<string, string[]|null>|null} o.artParts  this video's own illustrations and the parts each must show
+ *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
+ * @param {((codePoint: number) => boolean)|null} o.glyphs  what the channel font draws (channelGlyphs); null skips
+ *   check "font-glyphs"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null, glyphs = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -786,18 +945,30 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (hasCue(texts, s.at) && hasCue(texts, s.until) && cueIndex(texts, s.until) <= cueIndex(texts, s.at)) problems.push(`scene ${sc.id}: "until" cue "${s.until}" must come after the "at" cue "${s.at}"`);
     }
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
+    problems.push(...checkTextFigures(sc, known.map((id) => beat.get(id)), claims));
+    if (glyphs) for (const t of screenTexts(sc.props)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
     }
-    // Law L-003: things that are named separately get separate pictures.
+    // Law L-003 (check "distinct-art-in-scene"): things that are named separately get separate pictures.
     const named = [...(Array.isArray(sc.props?.items) ? sc.props.items : []), sc.props?.left, sc.props?.right].map((x) => x?.art).filter(Boolean);
     const repeated = named.filter((a, i) => named.indexOf(a) !== i);
     if (repeated.length) problems.push(`scene ${sc.id}: illustration "${repeated[0]}" is used for more than one item [law L-003]; give each item its own illustration`);
+    // Check "art-parts-named" (law L-003): a callouts scene names several things on one picture, so each label must
+    // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
+    if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
     walk(sc.props, (k, v) => {
       if (isCueKey(k) && !hasCue(texts, v)) problems.push(`scene ${sc.id}: cue "${v}" is not a phrase in the text of its beats`);
       if (knownArt && isArtKey(k) && !knownArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
     });
+  }
+  // The script's words are on screen too: each chapter's label and question, and every beat as a caption.
+  if (glyphs) {
+    for (const ch of script.chapters) {
+      for (const k of ["label", "question"]) if (ch[k]?.trim()) problems.push(...checkTextGlyphs(`chapter ${ch.id}: ${k}`, ch[k], glyphs));
+      for (const b of ch.beats) problems.push(...checkTextGlyphs(`beat ${b.id}: caption`, b.text, glyphs));
+    }
   }
   // Law L-011 (check "calm-motion"): a special transition marks one real turn in the story, so at most one scene.
   const special = sb.scenes.filter((sc) => catalog.specialTransitions.includes(sc.transition));
@@ -920,8 +1091,9 @@ export async function storyboard({ workspace, dir, channel, validateProps, notes
   const existingArt = { ...catalog.art };
   // The facts the narration rests on, by id: figures shown on screen may come only from these (law L-010).
   const claims = hasArtifact(dir, "research") ? usableClaimsOf(dir) : null;
+  const glyphs = channelGlyphs(workspace, channel.id);
   const cited = new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds ?? [])));
-  const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text }));
+  const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text, ...(c.editor ? { editor: c.editor.verdict } : {}) }));
 
   const previous = notes.length && fs.existsSync(path.join(dir, "6-storyboard.json")) ? read(path.join(dir, "6-storyboard.json")) : null;
   const base = `${workOrder(dir, "storyboard", { deliverable: "the storyboard for the whole video, and the list of illustrations it needs", purpose: "it decides what the viewer sees while each sentence is spoken" })}
@@ -930,9 +1102,9 @@ ${previous ? `The director reviewed the finished video and returned these scenes
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
 
-${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text:
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-014):
 ${JSON.stringify(facts, null, 2)}
-` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes."}
+` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes, and write no numbers in titles or labels."}
 
 ${readDirection(dir) ? `The art director's concept for this video, which your staging and your illustration requests should serve:
 ${readDirection(dir).concept}
@@ -982,7 +1154,10 @@ How to build it:
   recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
   textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
-  available and drawn as a vector otherwise, so describe it fully either way. Reuse one illustration across scenes where it is
+  available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
+  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene,
+  written exactly as the label, each a thing the picture can clearly show on its own (law L-003); something the
+  picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
   the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
   or be in newArt.`;
 
@@ -1014,7 +1189,8 @@ How to build it:
     for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be English kebab-case ASCII`);
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
-    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims })] };
+    const artParts = new Map(draft.newArt.map((a) => [a.name, a.parts ?? null]));
+    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs })] };
   };
 
   let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });
@@ -1032,7 +1208,7 @@ How to build it:
     ({ sb, problems } = convert(res.data));
   }
   write(path.join(dir, "6-storyboard.json"), sb);
-  write(path.join(dir, "6-art-brief.json"), { art: res.data.newArt });
+  write(path.join(dir, "6-art-brief.json"), { art: res.data.newArt.map(withParts) });
   const scenes = sb.scenes;
   const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${res.data.newArt.length} new illustrations`;
   return { problems, usage, summary };
@@ -1122,6 +1298,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   for (const [k, v] of Object.entries(p)) if (!hex(v)) problems.push(`palette.${k} "${v}" is not a #rrggbb colour`);
   if (problems.length) return problems;
   // Legibility is brand, not taste: these pairs carry text.
+  // Law L-004 (check "contrast"): every pair of colours that carries text stays clearly readable.
   for (const [a, b, min, what] of [
     ["ink", "paper", 7, "captions on the background"],
     ["ink", "card", 7, "labels"],

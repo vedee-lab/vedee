@@ -5,7 +5,8 @@ dựng ra video 10 lớp có cấu trúc chung của kênh và diện mạo riê
 
 Tài liệu này là bản chuẩn về cấu trúc. Chi tiết vận hành ở `README.md`, từ vựng ở `glossary.md`,
 quy tắc làm việc cho các phiên sau ở `CLAUDE.md`. Một thư mục dự án đi qua từng file, theo từng pha, ở
-[docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md).
+[docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md). Mục lục mọi tài liệu ở [docs/README.md](docs/README.md);
+thứ tự làm việc ở [docs/roadmap.md](docs/roadmap.md).
 
 ## Các con số
 
@@ -82,8 +83,11 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
 `work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
 Còn lỗi chặn thì đạo diễn không chấp nhận video, kể cả lỗi không ai trong vòng sửa được vì nằm trong code dựng
-hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở, và cổng video ghi rõ là đạo diễn chưa chấp nhận.
-Nếu cổng video để `auto` (không có người duyệt), video còn lỗi chặn làm bước review hỏng chứ không được cho qua.
+hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở.
+Hết lượt mà còn lỗi chặn thì bước review dừng ở `failed` kèm danh sách lỗi, không tới cổng video (D14). Cổng video
+chỉ mở cho video đạo diễn đã chấp nhận, đúng bản render đạo diễn đã xem: `vedee approve <id> video` từ chối nếu còn
+lỗi chặn hay lần xem cũ hơn bản render (D6). Muốn duyệt bất chấp thì phải `--force --reason "<lý do>"`, và lý do
+được ghi vào file khoá.
 
 Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → định hướng → lựa chọn của người làm.
 
@@ -140,8 +144,11 @@ vệ tinh. Quyết định và kế hoạch theo giai đoạn: [docs/satellites.
 
 ## Chưa có
 
+Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/roadmap.md).
+
 - Bố cục cảnh vẫn chọn từ 13 mẫu (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh
-  biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất.
+  biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất. Kế hoạch: cảnh `tableau`, trong đó đồ vật của đề
+  tài biến đổi theo lời đọc ([docs/animation.md](docs/animation.md)).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh.
 - Chưa hỗ trợ khổ hình khác 9:16.

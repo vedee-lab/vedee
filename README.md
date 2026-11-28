@@ -132,7 +132,7 @@ records: [docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md) (Vietnamese)
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | **Sound**: one agent writes the music bed's notes and the effects' settings; a synthesiser plays them |
 | 10 | `voice` | `timeline.json`, `media/audio/` | VieNeu TTS, one take per chapter, + caption word timings |
 | 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt`, `out/<id>.srt` | Video, post text, and a caption file with the phrases the video shows |
-| 12 | `review` | `review.json`, `out/<id>.cover.png` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more, and picks the scene for the cover (rendered without captions; `vedee cover <id> [scene]` renders another). **Gate: you approve the video** |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more, and picks the scene for the cover (rendered without captions; `vedee cover <id> [scene]` renders another). Blockers still open after that stop the phase at `failed`. **Gate: you approve the video**, which opens only on a render the director watched and accepted |
 
 The one-page structural summary is [blueprint.md](blueprint.md).
 
@@ -222,7 +222,7 @@ Laws are the memory of serious mistakes. Each law has the rule, the reason, the 
 it came from, and the name of its machine check if it has one. Two layers:
 
 - **Base laws**, `core/laws.json`: come with Vedee and hold for every channel (L-001, L-002 sovereignty; L-003,
-  L-004, L-009, L-010, L-011, L-012 readability, truth, calm motion and a voice the music never covers). A channel cannot drop or replace them; a
+  L-004, L-009, L-010, L-011, L-012, L-013, L-014 readability, truth, calm motion, a voice the music never covers, text the channel font can draw, and nothing said more firmly than the editor confirmed). A channel cannot drop or replace them; a
   channel law using a base law's id is refused.
 - **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
   `vedee law add` writes here, numbered from L-101. `vedee law list` shows both.
@@ -232,7 +232,11 @@ it came from, and the name of its machine check if it has one. Two layers:
 
 - Every agent a law applies to is told it, with the reason, on every run.
 - Where a check exists it is the guarantee: `vedee check` and the storyboard phase reject a violation
-  (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
+  (the same illustration used for two different things in one scene; a callouts label that is not one of the
+  `parts` its illustration was asked to show, check `art-parts-named`; an illustrator asked to draw a map).
+- A check added after some videos were made (`CHECK_SINCE` in `core/pipeline/phases.mjs`) only warns on a project
+  created before it: `vedee check` prints what it finds as a warning and still passes, so older videos are reviewed
+  in stage C instead of blocking the workspace (owner's decision, 28/11/2026). New work is held to every check.
 - L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
   drawn in exactly one component, which always includes them. The `map` scene and the `vietnam` art that use it
   are core's (`core/renderer/vietnam/owned.json`): a channel, project or illustration registered under either name
@@ -368,7 +372,7 @@ npm run vedee -- doctor [--json]                 # what this machine has, what i
 npm run vedee -- next <project> [--json]         # the work the project waits for, as work orders any agent can follow
 npm run vedee -- approve <project> script
 npm run vedee -- show <project> review           # the director's notes on the finished video
-npm run vedee -- approve <project> video
+npm run vedee -- approve <project> video           # only a render the director accepted; else --force --reason "<why>"
 npm run vedee -- redo <project> <phase>          # reset a phase and everything after it
 npm run vedee -- status
 npm run vedee -- lint                            # ESLint + TypeScript over the workspace's channels and projects
@@ -493,7 +497,7 @@ stay identical.
 ## Tests
 
 - `npm test` runs `core/tests/checks.test.mjs` with node's own test runner, in a few seconds: every machine check
-  that enforces a law (numbers-from-claims, marks, calm-motion, morph-silhouette, focus, journeys, the direction
+  that enforces a law (numbers-from-claims, numbers-in-text, font-glyphs, certainty-from-verdict, marks, calm-motion, morph-silhouette, focus, journeys, the direction
   checks) gets cases that must pass and cases that must fail, plus the reading of Vietnamese numbers. Each check
   was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
   change.
@@ -578,6 +582,22 @@ confirmed and one the scene's beats cite, and the number (times its `scale`: ngh
 that claim and in the scene's narration, read the Vietnamese way ("1.234,5", "1,2 triệu", "70%"). Figures are
 written `vi-VN`; a bare year is written as it is and not counted.
 
+The same law holds every number written in a scene's titles and labels (check `numbers-in-text`): each string prop
+that is drawn (not a cue, an art name or a claim id) is read for numbers, and each must be in a claim the scene's
+beats cite and in the scene's narration ("2 xu – 5 xu" under narration that says "vài xu" fails).
+
+Law L-013 (check `font-glyphs`): every text on screen (scene titles and labels, chapter labels and questions,
+captions) uses only characters the channel font draws. The font is the `.ttf` or `.otf` file the channel's
+`index.ts` imports as `fontUrl`; its character map (`cmap`) is read by `core/pipeline/glyphs.mjs`. A channel that
+loads no font file of its own is not checked; one that loads another format (`.woff2`) is refused until it gives
+the `.ttf` or `.otf` of the same font.
+
+Law L-014 (check `certainty-from-verdict`): a claim the editor confirmed only in part (`partly`) or could not check
+(`unverified`) is never said firmly. The hook never cites one; a beat that cites one carries a hedge from `HEDGES`
+in `core/pipeline/phases.mjs` ("khoảng", "có lẽ", "được cho là", "người ta kể"…, matched as whole words); and its
+numbers stay off the screen: a figure on it fails, and a number in a title or label passes only when a fully
+confirmed claim the scene cites also states it.
+
 `core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates
 props against it. A new scene is not usable by the pipeline until it is in a catalog.
@@ -589,6 +609,9 @@ illustration by the centre of a 400×400 box.
 ## Not built yet
 
 - The `api` backend has not been run live yet (the `cli` backend has).
+
+What comes next, and in what order, is in [docs/roadmap.md](docs/roadmap.md) (in Vietnamese); the direction behind
+it is in [docs/vision.md](docs/vision.md), and every document is listed in [docs/README.md](docs/README.md).
 
 ## Credits
 

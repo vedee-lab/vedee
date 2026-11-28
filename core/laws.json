@@ -30,7 +30,7 @@
       "applies": [
         "storyboard"
       ],
-      "check": "distinct-art-in-scene",
+      "check": "distinct-art-in-scene, art-parts-named",
       "origin": "2026-11-26, video phở: ba giả thuyết nguồn gốc dùng chung một hình bát đậy nắp."
     },
     {
@@ -64,8 +64,8 @@
       "applies": [
         "storyboard"
       ],
-      "check": "numbers-from-claims",
-      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng."
+      "check": "numbers-from-claims, numbers-in-text",
+      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng. 2026-11-28 (Q3): luật nói \"mọi con số\" nhưng máy chỉ kiểm cảnh số liệu; ở phở, nhãn \"2 xu – 5 xu\" lên hình khi lời đọc chỉ nói \"vài xu\", và \"8/2024\" không qua kiểm tra nào. Kiểm tra numbers-in-text đưa mọi con số trong tiêu đề và nhãn vào cùng luật."
     },
     {
       "id": "L-011",
@@ -87,6 +87,28 @@
       ],
       "check": "voice-over-music",
       "origin": "2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt (phở, hủ tiếu, cà phê trứng): nhạc dưới giọng khoảng 17 dB, đạt."
+    },
+    {
+      "id": "L-013",
+      "rule": "Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh.",
+      "why": "Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.",
+      "applies": [
+        "script",
+        "storyboard"
+      ],
+      "check": "font-glyphs",
+      "origin": "2026-11-27, hủ tiếu: chữ Hoa 粿條 trên màn hình không có trong Lexend, hiện ra nhờ font dự phòng của máy. Q3 (28/11/2026) thêm kiểm tra font-glyphs, đọc bảng ký tự (cmap) của font kênh."
+    },
+    {
+      "id": "L-014",
+      "rule": "Điều Biên tập trưởng chỉ xác nhận một phần (partly) hay chưa kiểm chứng được (unverified) thì không nói chắc: không dùng ở mở đầu, không đưa số của nó lên tiêu đề, nhãn hay cảnh số liệu, và câu dựa vào nó phải có từ rào đón (khoảng, có lẽ, được cho là, người ta kể…).",
+      "why": "Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ nhất và tin nhất; một điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu người xem, dù nguồn không nói vậy.",
+      "applies": [
+        "script",
+        "storyboard"
+      ],
+      "check": "certainty-from-verdict",
+      "origin": "2026-11-27, bánh mì: mở đầu \"Hơn 150 năm trước, bánh mì là đồ ăn của lính\" dựa vào claim c2 mà Biên tập trưởng chỉ xác nhận một phần. Phở: dấu \"8/2024\" (c06) dựa vào claim c32, Biên tập trưởng chỉ cho nói \"năm 2024\". Q6 (28/11/2026) thêm kiểm tra certainty-from-verdict."
     }
   ]
 }

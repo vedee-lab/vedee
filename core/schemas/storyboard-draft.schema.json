@@ -167,6 +167,15 @@
               "vector",
               "raster"
             ]
+          },
+          "parts": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "description": "For art used in a callouts scene: the things the picture must clearly show, each written exactly as its callout label."
           }
         }
       }

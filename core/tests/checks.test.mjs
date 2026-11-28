@@ -11,9 +11,10 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
+import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
-import { checkArtBrief, checkDirection, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -39,7 +40,9 @@ const script = {
         { id: "b3", text: "Hôm nay, 13 trong 40 quán vẫn bán phở gánh.", claimIds: ["c3"] },
         { id: "b4", text: "Từ gánh rong trên phố, phở dần vào quán và có biển hiệu riêng.", claimIds: [] },
         { id: "b5", text: "Nhìn kỹ cái nồi nước dùng, rồi chuyện năm 2024.", claimIds: [] },
-        { id: "b6", text: "Quán bán từ 600 tỷ lên 795 tỷ, tăng 32,5%; xe gánh từ 150 tỷ xuống 120 tỷ, giảm 20%.", claimIds: ["c4"] },
+        { id: "b6", text: "Hồi đó một bát phở chỉ vài xu.", claimIds: ["c1"] },
+        { id: "b7", text: "Gần đây, phở được ghi danh là di sản.", claimIds: ["c4"] },
+        { id: "b8", text: "Quán bán từ 600 tỷ lên 795 tỷ, tăng 32,5%; xe gánh từ 150 tỷ xuống 120 tỷ, giảm 20%.", claimIds: ["c5"] },
       ],
     },
   ],
@@ -48,8 +51,9 @@ const claims = [
   { id: "c1", text: "Năm 1913 mỗi bát phở giá 2 xu, có bát 3 xu." },
   { id: "c2", text: "Khoảng 1.200.000 người ăn phở mỗi ngày; 70% dưới 35 tuổi." },
   { id: "c3", text: "Khảo sát: 13 trong 40 quán vẫn bán phở gánh." },
+  { id: "c4", text: "Tháng 8/2024, phở được ghi danh là di sản phi vật thể quốc gia." },
   { id: "c9", text: "Có 999 quán." },
-  { id: "c4", text: "Doanh thu quán: 600 tỷ năm trước, 795 tỷ năm nay (tăng 32,5%); xe gánh: 150 tỷ còn 120 tỷ (giảm 20%)." },
+  { id: "c5", text: "Doanh thu quán: 600 tỷ năm trước, 795 tỷ năm nay (tăng 32,5%); xe gánh: 150 tỷ còn 120 tỷ (giảm 20%)." },
 ];
 
 /** The problems a storyboard of these scenes gets, without the beat-coverage ones (the cases cover only some beats). */
@@ -110,12 +114,12 @@ describe("numbers-from-claims (law L-010)", () => {
   });
   describe("a bar with a ghost and a change", () => {
     const bars = (first = {}, second = {}) => [
-      scene("s1", "compare", ["b6"], {
+      scene("s1", "compare", ["b8"], {
         scale: "tỷ",
         wasLabel: "năm trước",
         bars: [
-          { label: "Quán", value: 795, was: 600, change: 32.5, claim: "c4", ...first },
-          { label: "Xe gánh", value: 120, was: 150, change: -20, claim: "c4", ...second },
+          { label: "Quán", value: 795, was: 600, change: 32.5, claim: "c5", ...first },
+          { label: "Xe gánh", value: 120, was: 150, change: -20, claim: "c5", ...second },
         ],
       }),
     ];
@@ -126,11 +130,185 @@ describe("numbers-from-claims (law L-010)", () => {
       assert.match(problemsOf(bars({ change: 600 })).join(), /bars\.0\.change = 600%.*L-010/);
     });
     test("an earlier figure that is not in the claim is caught", () => {
-      assert.match(problemsOf(bars({ was: 610, change: 30.3 })).join(), /bars\.0\.was = 610 tỷ: that figure is not in claim c4/);
+      assert.match(problemsOf(bars({ was: 610, change: 30.3 })).join(), /bars\.0\.was = 610 tỷ: that figure is not in claim c5/);
     });
     test("a change that disagrees with its bar is caught, even when each figure is in the claim", () => {
       assert.match(problemsOf(bars({}, { change: 32.5 })).join(), /bar 1 shows a change of 32.5% but goes from 150 to 120, a change of -20.0%/);
     });
+  });
+});
+
+describe("numbers-in-text (law L-010)", () => {
+  const inText = (scenes, opts) => problemsOf(scenes, opts).filter((p) => checkOf(p) === "numbers-in-text");
+  const stamp = (beats, word, chips = []) => [scene("s1", "stamp", beats, { word, chips })];
+  test("a number in a title or label that the cited claim states and the narration says passes", () => {
+    assert.deepEqual(inText(stamp(["b1"], "Năm 1913", [{ text: "2 xu một bát" }])), []);
+    assert.deepEqual(inText(stamp(["b2"], "70% người trẻ", [{ text: "1,2 triệu người" }])), []);
+  });
+  test("phở: the label \"2 xu – 5 xu\" under narration that says \"vài xu\" fails, for both numbers", () => {
+    const p = inText(stamp(["b6"], "Vài xu", [{ text: "2 xu – 5 xu" }]));
+    assert.equal(p.length, 2);
+    assert.match(p[0], /chips\.0\.text "2 xu – 5 xu" shows 2, which this scene's narration does not say \[law L-010\]/);
+    assert.match(p[1], /shows 5, which is in no confirmed claim the scene's beats cite \(c1\)/);
+  });
+  test("phở: the title \"8/2024\" fails when the narration does not say it, and when no cited claim states it", () => {
+    assert.equal(inText(stamp(["b7"], "8/2024")).length, 2);
+    assert.match(inText(stamp(["b7"], "8/2024"))[0], /shows 8, which this scene's narration does not say/);
+    assert.match(inText(stamp(["b5"], "8/2024")).join(), /shows 8, which is in no confirmed claim the scene's beats cite \(none\)/);
+  });
+  test("a percentage on screen must be one in the claim and the narration", () => {
+    assert.match(inText(stamp(["b3"], "13% quán")).join(), /shows 13%, which is in no confirmed claim/);
+  });
+  test("no research, no numbers in text", () => {
+    assert.match(inText(stamp(["b1"], "Năm 1913"), { claimList: null }).join(), /no confirmed research/);
+  });
+  test("cues, art names and claim ids are not on screen, so their digits are not read", () => {
+    assert.deepEqual(inText([scene("s1", "stat", ["b1"], { value: 2, unit: "xu", label: "giá một bát", claim: "c1", at: "Năm 1913" })]), []);
+    assert.deepEqual(inText([scene("s1", "spot", ["b4"], { art: "a", word: "Gánh rong" })]), []);
+  });
+  test("a project made before the check came in gets a warning", () => {
+    const p = inText(stamp(["b6"], "2 xu"));
+    assert.deepEqual(splitBySince(p, "2026-11-27"), { problems: [], warnings: p });
+  });
+});
+
+describe("font-glyphs (law L-013)", () => {
+  // Hủ tiếu, 27/11/2026: 粿條 on screen, outside Lexend, drawn by the machine's fallback font.
+  const font = channelFontFile(TEMPLATE, "example");
+  const draws = channelGlyphs(TEMPLATE, "example");
+  const glyphProblems = (scenes, s = script) =>
+    checkStoryboard({ scenes }, s, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam"]), glyphs: draws }).filter((p) => checkOf(p) === "font-glyphs");
+  test("the channel font is the file its index.ts loads as fontUrl", () => {
+    assert.equal(path.basename(font), "Lexend.ttf");
+    assert.equal(fontRanges(Buffer.from("not a font at all")), null);
+  });
+  test("Vietnamese, digits and the punctuation of a title are drawn", () => {
+    assert.deepEqual(missingGlyphs("Hủ tiếu Nam Vang – “ngon” 1.200 ₫, 70%! Ạ ặ ữ ỹ Đ đ", draws), []);
+    // Decomposed letters (NFD) are read as the letters they make.
+    assert.deepEqual(missingGlyphs("Phở bò".normalize("NFD"), draws), []);
+  });
+  test("hủ tiếu: 粿條 in a scene's title fails, naming each character", () => {
+    const p = glyphProblems([scene("s1", "stamp", ["b4"], { word: "Hủ tiếu 粿條", chips: [] })]);
+    assert.equal(p.length, 1);
+    assert.match(p[0], /scene s1: word "Hủ tiếu 粿條" has "粿" \(U\+7CBF\), "條" \(U\+689D\), which the channel font cannot draw \[law L-013\]/);
+  });
+  test("the script's words on screen are checked too: chapter questions and captions", () => {
+    const s = { chapters: [{ ...script.chapters[0], question: "粿條 là gì?", beats: [...script.chapters[0].beats, { id: "b9", text: "Ngon 😋", claimIds: [] }] }] };
+    const p = glyphProblems([], s);
+    assert.equal(p.length, 2);
+    assert.match(p[0], /chapter c1: question "粿條 là gì\?"/);
+    assert.match(p[1], /beat b9: caption "Ngon 😋" has "😋"/);
+  });
+  test("a channel with no font file of its own is not checked; no glyph set, no check", () => {
+    assert.equal(channelGlyphs(fs.mkdtempSync(path.join(os.tmpdir(), "vedee-font-")), "none"), null);
+    assert.deepEqual(checkStoryboard({ scenes: [scene("s1", "stamp", ["b4"], { word: "粿條", chips: [] })] }, script, catalog, validateProps, {}).filter((p) => checkOf(p) === "font-glyphs"), []);
+  });
+});
+
+describe("certainty-from-verdict (law L-014)", () => {
+  // Bánh mì, 27/11/2026: the hook "Hơn 150 năm trước, bánh mì là đồ ăn của lính" on a "partly" claim.
+  // Phở c06: the stamp "8/2024" on a claim the editor allowed only as "năm 2024".
+  const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
+  const research = { claims: [{ id: "c1", text: "Bánh mì đến cùng quân Pháp năm 1859.", sourceIds: ["s1"], confidence: "high" }, { id: "c2", text: "Bánh mì được làm để nuôi lính Pháp.", sourceIds: ["s1"], confidence: "medium" }, { id: "c3", text: "Phở thành di sản quốc gia tháng 8/2024.", sourceIds: ["s1"], confidence: "high" }] };
+  const verification = { claims: [{ id: "c1", verdict: "supported", note: "" }, { id: "c2", verdict: "partly", note: "chỉ nói: nuôi lính" }, { id: "c3", verdict: "unverified", note: "chỉ nói: năm 2024" }] };
+  const beatOf = (id, text, claimIds, role = "body") => ({ id, role, text, say: "", highlights: [], breath: "short", claimIds, visual: "" });
+  const scriptOf = (hook, body) => ({
+    publish: { title: "t" },
+    chapters: [
+      { id: "hook", label: "", question: "Vì sao?", beats: [{ ...hook, role: "hook" }] },
+      { id: "c01", label: "Một", question: "Rồi sao?", beats: [body, beatOf("outro-b1", "Bạn nghĩ sao?", [], "cta")] },
+    ],
+  });
+  const certainty = (s) => checkScript(s, research, channel, verification).filter((p) => checkOf(p) === "certainty-from-verdict");
+  test("the hook never cites a claim the editor confirmed only in part", () => {
+    const p = certainty(scriptOf(beatOf("hook-b1", "Hơn 150 năm trước, bánh mì là đồ ăn của lính.", ["c1", "c2"]), beatOf("c01-b1", "Khoảng năm 1859, bánh mì đến.", ["c1"])));
+    assert.equal(p.length, 1);
+    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-014\]/);
+  });
+  test("a beat on a partly or unverified claim must carry a hedge", () => {
+    const firm = certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Đến tháng 8 năm 2024, phở thành di sản.", ["c3"])));
+    assert.match(firm.join(), /beat c01-b1 states .* firmly, but claim c3 is "unverified"/);
+    assert.deepEqual(certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Người ta kể, bánh được làm để nuôi lính.", ["c2"]))), []);
+  });
+  test("a supported claim needs no hedge, and a script without verdicts is not held to it", () => {
+    const s = scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Bánh được làm để nuôi lính.", ["c2"]));
+    assert.deepEqual(checkScript(s, research, channel, null).filter((p) => checkOf(p) === "certainty-from-verdict"), []);
+    assert.deepEqual(certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Bánh mì đến năm 1859.", ["c1"]))), []);
+  });
+  test("hedges are whole words: \"gần đây\" or \"theo quân Pháp\" hedge nothing", () => {
+    for (const h of HEDGES) assert.ok(isHedged(`Xưa kia, ${h} là vậy.`), h);
+    assert.ok(isHedged("CÓ LẼ là vậy"));
+    assert.ok(!isHedged("Gần đây, bánh mì theo quân Pháp đến."));
+    assert.ok(!isHedged("Nhiều nguồ"));
+  });
+  // On screen: claims as checkStoryboard gets them (usableClaimsOf), each with the editor's verdict.
+  const weakClaims = claims.map((c) => (c.id === "c4" ? { ...c, editor: { verdict: "partly", note: "chỉ nói: năm 2024" } } : c));
+  const onScreen = (scenes) => problemsOf(scenes, { claimList: weakClaims }).filter((p) => checkOf(p) === "certainty-from-verdict");
+  test("phở c06: a number only a partly claim states stays off the screen, even when the narration says it", () => {
+    const b8 = { chapters: [{ id: "c1", beats: [{ id: "b8", text: "Đến tháng 8 năm 2024, phở thành di sản.", claimIds: ["c4"] }] }] };
+    const p = checkStoryboard({ scenes: [scene("s1", "stamp", ["b8"], { word: "8/2024", chips: [] })] }, b8, catalog, validateProps, { claims: weakClaims }).filter((x) => checkOf(x) === "certainty-from-verdict");
+    assert.equal(p.length, 2);
+    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-014\]/);
+  });
+  test("a figure on a partly claim fails; one a supported claim also states passes", () => {
+    const weakC1 = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    const stat = [scene("s1", "stat", ["b1"], { value: 2, unit: "xu", label: "giá một bát", claim: "c1" })];
+    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-014\]/);
+    assert.deepEqual(onScreen([scene("s1", "stamp", ["b1"], { word: "Năm 1913", chips: [] })]), []);
+  });
+});
+
+describe("distinct-art-in-scene (law L-003)", () => {
+  // Phở, 26/11/2026: three origin stories shown with the same covered bowl.
+  const lineup = (arts) => [scene("s1", "lineup", ["b4"], { items: arts.map((art, i) => ({ art, label: `Giả thuyết ${i + 1}` })) })];
+  test("two items of one scene sharing an illustration fail", () => {
+    assert.match(problemsOf(lineup(["a", "b", "a"])).join(), /illustration "a" is used for more than one item \[law L-003\]/);
+  });
+  test("each item with its own illustration passes", () => {
+    assert.ok(!problemsOf(lineup(["a", "b"])).some((p) => p.includes("L-003")));
+  });
+});
+
+describe("art-parts-named (law L-003)", () => {
+  // Bánh mì, 27/11/2026: c02-s1 had four labels on a baguette, c05-s2 six fillings on a loaf drawn with a few dots.
+  const callouts = (art, labels) => [scene("s1", "callouts", ["b4"], { art, callouts: labels.map((text) => ({ text })) })];
+  const partsProblems = (scenes, artParts) =>
+    checkStoryboard({ scenes }, script, catalog, validateProps, { knownArt: new Set(["a", "b", "vietnam"]), artParts })
+      .filter((p) => !p.includes("cover the script"))
+      .filter((p) => checkOf(p) === "art-parts-named");
+  test("every label is a part the picture was asked to show (case and spacing aside)", () => {
+    assert.deepEqual(partsProblems(callouts("a", ["Gánh rong", "biển hiệu "]), new Map([["a", ["gánh rong", "Biển hiệu", "Nồi"]]])), []);
+  });
+  test("a label the picture does not show fails", () => {
+    const p = partsProblems(callouts("a", ["Gánh rong", "Nước tương"]), new Map([["a", ["Gánh rong", "Biển hiệu"]]]));
+    assert.equal(p.length, 1);
+    assert.match(p[0], /label "Nước tương" is not one of the parts "a" shows/);
+  });
+  test("an illustration with no parts fails: its labels point at nothing", () => {
+    assert.match(partsProblems(callouts("a", ["1861", "Bài văn tế"]), new Map([["a", null]]))[0], /lists no parts/);
+    assert.match(partsProblems(callouts("a", ["1861"]), new Map([["a", []]]))[0], /lists no parts/);
+  });
+  test("callouts on shared art fail: nobody asked that picture for these parts", () => {
+    assert.match(partsProblems(callouts("b", ["Gánh rong"]), new Map([["a", ["Gánh rong"]]]))[0], /not this video's own illustration/);
+  });
+  test("only callouts scenes are held to it, and only when the parts are known", () => {
+    assert.deepEqual(partsProblems([scene("s1", "spot", ["b4"], { art: "a", word: "Phở" })], new Map([["a", null]])), []);
+    assert.deepEqual(partsProblems(callouts("a", ["Gánh rong"]), null), []);
+  });
+  test("the illustrator is asked for the parts, once, and a redone storyboard's newer list replaces the older one", () => {
+    const a = withParts({ name: "a", description: "A street stall.", parts: ["Gánh rong", "Nồi"] });
+    assert.equal(a.description, "A street stall. It must clearly show, each as its own distinct and recognisable element: Gánh rong; Nồi.");
+    assert.equal(withParts({ ...a, parts: ["Nồi"] }).description, "A street stall. It must clearly show, each as its own distinct and recognisable element: Nồi.");
+    assert.equal(withParts({ name: "c", description: "a box", parts: ["Bạn nghĩ sao?"] }).description, "a box. It must clearly show, each as its own distinct and recognisable element: Bạn nghĩ sao?");
+    const plain = { name: "b", description: "A bowl." };
+    assert.equal(withParts(plain), plain);
+  });
+  test("a project made before the check came in gets a warning, not a problem; other checks still block it", () => {
+    const newer = 'scene s1: label "X" is not one of the parts [law L-003] [check art-parts-named]';
+    const older = 'scene s1: illustration "a" is used for more than one item [law L-003]';
+    assert.deepEqual(splitBySince([newer, older], "2026-11-27"), { problems: [older], warnings: [newer] });
+    assert.deepEqual(splitBySince([newer, older], "2026-11-28"), { problems: [newer, older], warnings: [] });
+    assert.deepEqual(splitBySince([newer], undefined), { problems: [newer], warnings: [] });
   });
 });
 
@@ -229,6 +407,62 @@ describe("direction checks", () => {
   });
   test("mark roughness is bounded", () => {
     assert.match(directionProblems({ markRoughness: 4 }).join(), /markRoughness must be between 0 and 3/);
+  });
+});
+
+describe("every law's check is real (Q7)", () => {
+  // The code a check can live in: everything Vedee ships except its tests and the laws themselves.
+  const sources = {};
+  const collect = (dir) => {
+    for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      const rel = path.posix.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!["tests", "node_modules", "__pycache__", "test-fixtures"].includes(e.name)) collect(rel);
+      } else if (/\.(mjs|ts|tsx|py)$/.test(e.name)) sources[rel] = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    }
+  };
+  collect("core");
+  const channelLaws = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/laws.json"), "utf8")).laws;
+
+  test("each name in a base or template law's check field is held by code", () => {
+    assert.deepEqual(unknownChecks([...loadBaseLaws(), ...channelLaws], sources), []);
+  });
+  test("a law pointing at a check that does not exist fails", () => {
+    assert.deepEqual(unknownChecks([{ id: "L-099", check: "contrast, no-such-check" }], sources), ["no-such-check"]);
+  });
+  test("a structural check fails when its file no longer holds its code", () => {
+    const name = Object.keys(STRUCTURAL_CHECKS)[0];
+    const gone = { ...sources, [STRUCTURAL_CHECKS[name].file]: "" };
+    assert.deepEqual(unknownChecks([{ id: "L-099", check: name }], gone), [name]);
+  });
+  test("a law with no check names nothing; a list is split on commas", () => {
+    assert.deepEqual(checkNames({ check: null }), []);
+    assert.deepEqual(checkNames({ check: "a, b" }), ["a", "b"]);
+  });
+});
+
+describe("no-illustrated-maps (law L-002)", () => {
+  test("an illustration that asks for the country's map or outline fails", () => {
+    for (const description of ["Bản đồ Việt Nam với các tỉnh", "a map of the coast", "hình chữ S của đất nước", "outline of Vietnam in red"])
+      assert.match(checkArtBrief([{ name: "x", description }]).join(), /asks for a map or outline of the country \[law L-002\]/, description);
+  });
+  test("an object that is only used on a map, or nothing to do with one, passes", () => {
+    assert.deepEqual(checkArtBrief([{ name: "pin", description: "một chiếc ghim đỏ để cắm trên bản đồ" }, { name: "bowl", description: "a bowl of phở" }]), []);
+  });
+});
+
+describe("contrast (law L-004)", () => {
+  test("the fixture's palette passes", () => {
+    assert.ok(!directionProblems({}).some((p) => /has contrast/.test(p)));
+  });
+  test("captions too faint on the background fail", () => {
+    assert.match(directionProblems({}, { ink: "#9a9a9a", paper: "#ffffff" }).join(), /palette: ink on paper has contrast [\d.]+, needs 7/);
+  });
+  test("titles in an accent too pale for the background fail", () => {
+    assert.match(directionProblems({}, { red: "#f4c9c9" }).join(), /palette: red on paper has contrast [\d.]+, needs 3/);
+  });
+  test("labels on a highlight mark that would sink into it fail", () => {
+    assert.match(directionProblems({}, { red: "#000000", ink: "#444444" }).join(), /ink on a highlight mark/);
   });
 });
 

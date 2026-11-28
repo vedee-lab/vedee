@@ -110,7 +110,8 @@ Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `vo
   lỗi chặn về Dựng cảnh (`fix: "storyboard"`) hoặc Hoạ sĩ (`fix: "art"`), dựng lại, xem lần nữa. File giữ các lần
   xem (`rounds`), các ghi chú còn mở (`open`) và cảnh được chọn làm bìa (`cover`); ảnh bìa ra
   `out/<id>.cover.png`. Cà phê trứng: hai lần xem, bìa là cảnh `outro-s2`. **Cổng 3:** xem video và
-  `vedee show <id> review`, rồi `vedee approve <id> video`.
+  `vedee show <id> review`, rồi `vedee approve <id> video`. Cổng này chỉ mở khi đạo diễn đã chấp nhận đúng bản render
+  đó; hết hai lần xem mà còn lỗi chặn thì `review` dừng ở `failed`, không tới cổng.
 - **`work/`**: nhật ký của hai người giao và duyệt: `verify.json`, `review-script.json`, `review-art.json`,
   `review-video.json`, mỗi lần đối chiếu hay nghiệm thu thêm một mục có giờ. Đây là chỗ giữ những ghi chú còn mở
   sau hai lần trả lại.
@@ -151,8 +152,9 @@ hoặc `vedee approve` (giữ).
 
 Phiên bản core là một đầu vào của `render`, và nó tăng mỗi khi thứ bộ dựng vẽ ra có thể đổi. Sau khi nâng cấp,
 `vedee run` thấy `render` lỗi thời và dựng lại video (pha này không có cổng). Video mới đổi đầu vào của `review`,
-mà video cũ đã được bạn duyệt, nên `vedee run` dừng ở đó và hỏi bạn: `vedee redo <id> review` (Đạo diễn xem lại
-rồi cổng video hỏi bạn) hay `vedee approve <id> video` (giữ). Với mỗi video đã xong, nên chọn trước khi chạy:
+mà video cũ đã được bạn duyệt, nên `vedee run` dừng ở đó và chỉ cho bạn `vedee redo <id> review`: Đạo diễn xem
+lại rồi cổng video hỏi bạn. `vedee approve <id> video` không duyệt được video mà đạo diễn chưa xem (D6, từ
+28/11/2026). Vì vậy, với mỗi video đã xong, nên chọn trước khi chạy:
 
 - **Giữ như đã duyệt:** `vedee lock <id>` ghi lại dấu vân tay của mọi pha đã xong theo file hiện có và phiên bản
   mới; các lần duyệt giữ nguyên. `vedee lock` lấy dấu vân tay của `out/<id>.mp4` (đầu ra của `render`, đầu vào

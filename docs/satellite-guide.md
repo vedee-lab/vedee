@@ -145,8 +145,9 @@ Cho chủ kênh, hoặc cho agent có dòng lệnh làm thay chủ kênh:
 
 ## 7. Vệ tinh chưa làm được gì
 
-- Các pha chữ (brief, nghiên cứu, kịch bản…) và định hướng, storyboard, âm thanh vẫn do Claude làm qua Vedee. Mở dần
-  từng pha cho vệ tinh là giai đoạn 5 trong [satellites.md](satellites.md).
+- Các pha chữ (brief, nghiên cứu, kịch bản…) và định hướng, storyboard, âm thanh vẫn do Claude làm qua Vedee. Kế
+  hoạch mở các lần hỏi đó cho môi trường AI có shell là giai đoạn H1 (provider `host`, `vedee answer`) trong
+  [roadmap.md](roadmap.md), chi tiết ở [host-mode.md](host-mode.md) mục 6. Chưa có lệnh nào trong số đó.
 - Giọng đọc, dựng video và mọi kiểm tra máy không bao giờ giao cho vệ tinh: chúng phải ra giống hệt nhau mỗi lần.
 - Phông cảnh, ảnh bìa và hình vector không nhận ảnh raster từ ngoài.
 
