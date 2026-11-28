@@ -47,6 +47,9 @@ const layout = path.join(ws, "projects", id, "work", "layout.json");
 if (!fs.existsSync(layout)) fail("no layout measured before the render");
 const measured = JSON.parse(fs.readFileSync(layout, "utf8")).scenes;
 if (!measured.length || measured.some((sc) => !sc.checkpoints.length || !sc.checkpoints.at(-1).boxes.some((b) => b.kind === "text"))) fail("the layout probe measured a scene with no checkpoint or no text");
+// Q+2: the director saw a strip of steps for the scenes that change as they play.
+const framesDir = path.join(ws, ".vedee", `${id}-frames`);
+if (!fs.existsSync(framesDir) || !fs.readdirSync(framesDir).some((f) => f.startsWith("strip_"))) fail("the director's frames have no step strip");
 if (!vedee("check", id).ok) fail("vedee check");
 if (!vedee("lint").ok) fail("vedee lint");
 
