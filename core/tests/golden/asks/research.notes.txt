@@ -1,0 +1,87 @@
+call: research.notes
+search: 15
+effort: high
+images: 0
+schema-sha256: none
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+WORK ORDER from the editor of this video
+Role: research
+Deliverable: research notes with sources for every question the video must answer
+Why it is needed: the script may state only what this research can back
+You will be judged on:
+- Every claim says only what its source says: no rounding a hedge up into a certainty.
+- Sources are the best available, and their URLs are real.
+- Gaps and disagreements are reported, not smoothed over.
+
+We are making this video.
+
+Brief:
+{
+  "keyword": "TEST",
+  "intent": "(dữ liệu giả lập) người xem muốn biết X",
+  "audience": "test",
+  "goal": "test",
+  "tone": "test",
+  "targetSeconds": 60,
+  "mustInclude": [],
+  "avoid": [],
+  "questions": [
+    {
+      "id": "q1",
+      "question": "(giả lập) So sánh hai miền hay chỉ kể nguồn gốc?",
+      "assumed": "So sánh hai miền",
+      "answer": ""
+    }
+  ]
+}
+
+Chosen angle:
+{
+  "id": "a1",
+  "title": "(giả lập) Góc kể 1",
+  "hook": "Câu mở đầu giả lập?",
+  "coreQuestion": "Câu hỏi lõi giả lập?",
+  "whyItWorks": "t",
+  "evidence": "strong",
+  "risk": "t"
+}
+
+Scout summary:
+{
+  "who": "t",
+  "what": "t",
+  "when": "t",
+  "where": "t",
+  "why": "t",
+  "how": "t",
+  "entities": [
+    "A",
+    "B"
+  ]
+}
+
+Research it properly. Work in this order:
+1. Questions: list the 6 to 9 questions the video must answer to deliver on the angle, in the order a viewer would
+   ask them.
+2. Sources: for each question, search for the best sources available. Prefer primary and academic sources,
+   reference works and established press over blogs and social posts. Read enough to know what the source really
+   says.
+3. Evidence: for each question, write the specific facts you found, each with the URL it came from. Quote or
+   paraphrase closely; do not round a hedged statement up into a certain one.
+4. Gaps: say plainly which questions you could not answer well, and where sources contradict each other.
+5. Insights: what is the non-obvious thing that ties the facts together, that the video can build towards?
+
+Folk etymologies, "the first ever" claims and neat origin stories are often repeated without basis; check them
+with extra care and report them as uncertain when you cannot find a solid source.

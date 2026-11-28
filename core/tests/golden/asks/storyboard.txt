@@ -1,0 +1,1173 @@
+call: storyboard
+search: 0
+effort: high
+images: 0
+schema-sha256: ed7ea92fd6a35573472abce2feecfb34764c6169b0e5be96d6004b3f9a0a430a
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+WORK ORDER from the director of this video
+Role: storyboard
+Deliverable: the storyboard for the whole video, and the list of illustrations it needs
+Why it is needed: it decides what the viewer sees while each sentence is spoken
+You will be judged on:
+- Every beat's point is visible in its scene without the narration.
+- Scene types vary; no three in a row alike; spot scenes are at most a quarter of the video and never the opening.
+- On-screen labels are short and none repeats the caption word for word; a title uses words the narration of its scene says.
+- Each picture stands for one thing: one label per illustration, an illustration in at most 3 scenes and never in two scenes in a row.
+- Marks are rare and each one falls on a word the narration is stressing at that moment.
+- (giả lập) tiêu chí
+
+Turn this narration script into a storyboard: decide, scene by scene, what is on screen while each beat is spoken.
+
+Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
+[
+  {
+    "id": "hook",
+    "label": "",
+    "question": "Câu hỏi mở đầu?",
+    "beats": [
+      {
+        "id": "hook-b1",
+        "text": "Đây là một câu thoại giả lập. Nó dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": []
+      }
+    ]
+  },
+  {
+    "id": "c01",
+    "label": "01 · CHƯƠNG 1",
+    "question": "Câu hỏi 1?",
+    "beats": [
+      {
+        "id": "c01-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c1"
+        ]
+      },
+      {
+        "id": "c01-b2",
+        "text": "Chuyện xảy ra vào năm 1911, theo dữ liệu giả lập.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c02",
+    "label": "02 · CHƯƠNG 2",
+    "question": "Câu hỏi 2?",
+    "beats": [
+      {
+        "id": "c02-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c2"
+        ]
+      },
+      {
+        "id": "c02-b2",
+        "text": "Chuyện xảy ra vào năm 1912, theo dữ liệu giả lập.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c03",
+    "label": "03 · CHƯƠNG 3",
+    "question": "Câu hỏi 3?",
+    "beats": [
+      {
+        "id": "c03-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c3"
+        ]
+      },
+      {
+        "id": "c03-b2",
+        "text": "Chuyện xảy ra vào năm 1913, theo dữ liệu giả lập.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c3"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c04",
+    "label": "04 · CHƯƠNG 4",
+    "question": "Câu hỏi 4?",
+    "beats": [
+      {
+        "id": "c04-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c4"
+        ]
+      },
+      {
+        "id": "c04-b2",
+        "text": "Chuyện xảy ra vào năm 1914, theo dữ liệu giả lập.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c4"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c05",
+    "label": "05 · CHƯƠNG 5",
+    "question": "Câu hỏi 5?",
+    "beats": [
+      {
+        "id": "c05-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c5"
+        ]
+      },
+      {
+        "id": "c05-b2",
+        "text": "Chuyện xảy ra vào năm 1915, theo dữ liệu giả lập.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c5"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c06",
+    "label": "06 · CHƯƠNG 6",
+    "question": "Câu hỏi 6?",
+    "beats": [
+      {
+        "id": "c06-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c6"
+        ]
+      },
+      {
+        "id": "c06-b2",
+        "text": "Chuyện xảy ra vào năm 1916, theo dữ liệu giả lập.",
+        "highlights": [
+          "giả lập"
+        ],
+        "visual": "hình giả lập",
+        "claims": [
+          "c6"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "outro",
+    "label": "",
+    "question": "Bạn nghĩ sao?",
+    "beats": [
+      {
+        "id": "outro-b1",
+        "text": "Còn bạn, bạn nghĩ sao?",
+        "highlights": [],
+        "visual": "hình giả lập",
+        "claims": []
+      }
+    ]
+  }
+]
+
+The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-014):
+[
+  {
+    "id": "c1",
+    "text": "(giả lập) Dữ kiện số 1: chuyện xảy ra năm 1911.",
+    "editor": "supported"
+  },
+  {
+    "id": "c2",
+    "text": "(giả lập) Dữ kiện số 2: chuyện xảy ra năm 1912.",
+    "editor": "supported"
+  },
+  {
+    "id": "c3",
+    "text": "(giả lập) Dữ kiện số 3: chuyện xảy ra năm 1913.",
+    "editor": "supported"
+  },
+  {
+    "id": "c4",
+    "text": "(giả lập) Dữ kiện số 4: chuyện xảy ra năm 1914.",
+    "editor": "supported"
+  },
+  {
+    "id": "c5",
+    "text": "(giả lập) Dữ kiện số 5: chuyện xảy ra năm 1915.",
+    "editor": "supported"
+  },
+  {
+    "id": "c6",
+    "text": "(giả lập) Dữ kiện số 6: chuyện xảy ra năm 1916.",
+    "editor": "supported"
+  }
+]
+
+
+The art director's concept for this video, which your staging and your illustration requests should serve:
+(giả lập) Ý tưởng thử.
+
+Scene types you can use, with what each is for and the JSON Schema of its props:
+{
+  "versus": {
+    "use": "Opening comparison of two things side by side with a big title. Best as the hook.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "subtitle",
+        "tagline",
+        "left",
+        "right"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 14
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 26
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "tag",
+            "note"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string",
+              "maxLength": 12
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        },
+        "right": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "tag",
+            "note"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string",
+              "maxLength": 12
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "title": "title",
+      "subtitle": "title",
+      "tagline": "title",
+      "left.tag": "label",
+      "right.tag": "label",
+      "left.note": "tag@left.at",
+      "right.note": "tag@right.at"
+    }
+  },
+  "stamp": {
+    "use": "A paper card with one key word or year stamped in red, then up to 3 short chips that define or qualify it. For a term, a date, a name.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "word",
+        "chips"
+      ],
+      "properties": {
+        "word": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "at": {
+          "type": "string"
+        },
+        "chips": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "word": "stamp@at",
+      "chips[].text": "label@chips[].at"
+    }
+  },
+  "spot": {
+    "use": "One illustration in the middle and one big red word above it. For a single image that carries one idea.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "word"
+      ],
+      "properties": {
+        "art": {
+          "type": "string"
+        },
+        "word": {
+          "type": "string",
+          "maxLength": 14
+        },
+        "at": {
+          "type": "string"
+        }
+      }
+    },
+    "marks": {
+      "word": "title@at"
+    }
+  },
+  "callouts": {
+    "use": "One large illustration with up to 6 short labels popping up around it as they are spoken. For listing parts, ingredients, features of one thing.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "callouts"
+      ],
+      "properties": {
+        "art": {
+          "type": "string"
+        },
+        "callouts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "callouts[].text": "label@callouts[].at"
+    }
+  },
+  "lineup": {
+    "use": "2 to 4 illustrations side by side, each with a label, appearing in order. For steps of a process (set arrows true), variants, a before/after, a short timeline.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "arrows": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "label"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "title": "title",
+      "items[].label": "label@items[].at"
+    }
+  },
+  "balance": {
+    "use": "A scale weighing two things that turn out equal, with a title. For 'neither is better, they are different'.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "left",
+        "right"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 18
+        },
+        "titleAt": {
+          "type": "string"
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "note"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        },
+        "right": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "note"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "title": "title@titleAt",
+      "left.note": "tag@left.at",
+      "right.note": "tag@right.at"
+    }
+  },
+  "poll": {
+    "use": "Closing question with two choices as buttons. Best as the outro. An optional emblem (a small illustration) is shown in its own band under the title, never behind the choices.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "left",
+        "right"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "label"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 14
+            }
+          }
+        },
+        "right": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "label"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 14
+            }
+          }
+        },
+        "emblem": {
+          "type": "string"
+        }
+      }
+    },
+    "marks": {
+      "title": "title",
+      "left.label": "tag",
+      "right.label": "tag"
+    }
+  },
+  "stat": {
+    "use": "One figure, large, its digits rolling into place like an odometer's as it is said, with a short label under it. For the one number a chapter turns on: a price, a count, a share, a year. The figure must be a fact the narration of this scene states (see figures).",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label",
+        "claim"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "from": {
+          "type": "number"
+        },
+        "scale": {
+          "enum": [
+            "nghìn",
+            "triệu",
+            "tỷ"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 28
+        },
+        "at": {
+          "type": "string"
+        },
+        "claim": {
+          "type": "string"
+        }
+      }
+    },
+    "marks": {
+      "label": "title@at"
+    },
+    "figures": {
+      "value": "claim",
+      "from": "claim"
+    }
+  },
+  "compare": {
+    "use": "2 to 4 figures as horizontal bars with labels, growing in as each is said; one can be highlighted. For comparing amounts of the same kind (prices, counts, shares). A bar can also show where the same thing stood before: was is the earlier figure, drawn first as a dashed ghost that the bar then grows past or falls short of (wasLabel names the earlier time once, e.g. \"năm ngoái\" or \"2019\"), and change is the change in percent, signed (32.5 for a rise, -10.7 for a fall), shown as a green or red pill; it must agree with was and value. Use was and change when the narration tells a rise or a fall, not a ranking. Every figure, was and change included, must be a fact the bar's claim and the narration of this scene state (see figures).",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bars"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "scale": {
+          "enum": [
+            "nghìn",
+            "triệu",
+            "tỷ"
+          ]
+        },
+        "highlight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "wasLabel": {
+          "type": "string",
+          "maxLength": 14
+        },
+        "bars": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "value",
+              "claim"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 18
+              },
+              "value": {
+                "type": "number"
+              },
+              "was": {
+                "type": "number"
+              },
+              "change": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              },
+              "claim": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "title": "title",
+      "bars[].label": "title@bars[].at"
+    },
+    "figures": {
+      "bars[].value": "bars[].claim",
+      "bars[].was": "bars[].claim",
+      "bars[].change": "bars[].claim"
+    },
+    "percentFigures": [
+      "bars[].change"
+    ]
+  },
+  "journey": {
+    "use": "One illustration travels along a drawn path from a start to an end, the path tracing itself behind it. For a change of state told as a road: from street cart to shop, from the village to the city, from one era to the next. Not for real places in Vietnam: those go on the map scene. path: arc rises and comes back down: a trip out and over; wave an S-curve: a road with turns; climb rises from bottom left to top right: growth, success; descend falls from top left to bottom right: decline. Set at to the words where it sets off and until to where it arrives.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "path",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "art": {
+          "type": "string"
+        },
+        "path": {
+          "enum": [
+            "arc",
+            "wave",
+            "climb",
+            "descend"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "at": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        },
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 14
+            },
+            "at": {
+              "type": "string"
+            }
+          }
+        },
+        "to": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 14
+            },
+            "at": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "title": "title",
+      "from.label": "label@from.at",
+      "to.label": "label@to.at"
+    }
+  },
+  "units": {
+    "use": "A unit chart: one mark per unit (dots, squares or plain figures), coming in from the centre, then the counted ones turning to the accent, with the figure as value/total and a label. For a share of a whole told as a count: 13 of 40 shops, 3 in 10 people. Both figures must be facts the narration of this scene states (see figures).",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "value",
+        "label",
+        "claim"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 100
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "shape": {
+          "enum": [
+            "dot",
+            "square",
+            "person"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 28
+        },
+        "at": {
+          "type": "string"
+        },
+        "claim": {
+          "type": "string"
+        }
+      }
+    },
+    "marks": {
+      "label": "title"
+    },
+    "figures": {
+      "value": "claim",
+      "total": "claim"
+    }
+  },
+  "morph": {
+    "use": "One silhouette becomes another as the narration says so: the street cart became a shop, the village became a town. Both illustrations are new, drawn as plain silhouettes (one shape each, one colour); ask for them in newArt with \"morph silhouette\" in the description. A striking effect: at most one morph scene in the video.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "at": {
+          "type": "string"
+        },
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "label"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "at": {
+              "type": "string"
+            }
+          }
+        },
+        "to": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "art",
+            "label"
+          ],
+          "properties": {
+            "art": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "at": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "marks": {
+      "title": "title",
+      "from.label": "label@from.at",
+      "to.label": "tag"
+    }
+  },
+  "map": {
+    "use": "Map of Vietnam. view \"vietnam\" shows the whole country; view \"north\" zooms on the Red River delta. Markers are cities (lon/lat), an optional route is drawn from one marker to another (from/to are indexes into markers), icons are small illustrations placed on the map.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "view"
+      ],
+      "properties": {
+        "view": {
+          "enum": [
+            "vietnam",
+            "north"
+          ]
+        },
+        "markers": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "lon",
+              "lat"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 14
+              },
+              "lon": {
+                "type": "number"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "river": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 14
+            },
+            "at": {
+              "type": "string"
+            }
+          }
+        },
+        "icons": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "art",
+              "lon",
+              "lat"
+            ],
+            "properties": {
+              "art": {
+                "type": "string"
+              },
+              "lon": {
+                "type": "number"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "route": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "type": "integer"
+            },
+            "to": {
+              "type": "integer"
+            },
+            "at": {
+              "type": "string"
+            },
+            "until": {
+              "type": "string"
+            },
+            "art": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+Conventions: Frame is 1080×1920. Chapter label, question pill and karaoke caption are drawn automatically; scenes only fill the area above the caption. Any property named "at" (or ending in "At", or "until") is a cue: a short phrase copied word-for-word from this scene's lines; the element appears when that phrase is spoken. Omit a cue to show the element at the start. "art" values are illustration names. On-screen texts are short labels, not sentences. Under "marks", a scene type lists the texts that can carry a hand-drawn mark: "kind" or "kind@cue", where the cue named after @ is the property whose phrase makes that text appear. Under "figures", a scene type lists its number properties and, for each, the property that names the claim (fact id) it comes from: that claim must be one the scene's beats cite, and the number (times its scale: nghìn, triệu, tỷ) must appear in that claim and in the scene's narration; a unit of "%" must be a percentage in both. The number properties listed under "percentFigures" are percentages whatever the scene's unit and scale: each must be a percentage in both, its sign aside (a change of -10,7 is said "giảm 10,7%").
+
+Illustrations that already exist: {"field":"small rice-paddy icon, for maps","vietnam":"the whole of Vietnam including the Hoàng Sa and Trường Sa archipelagos, for use as the poll scene's emblem; the only permitted picture of the country besides the map scene"}
+
+
+Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
+- [L-001] Mọi hình thể hiện toàn bộ lãnh thổ Việt Nam phải có quần đảo Hoàng Sa và Trường Sa, nhìn thấy rõ và không bị thành phần nào khác che lên. (Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào.)
+- [L-002] Hoạ sĩ không tự vẽ bản đồ hay hình dáng lãnh thổ Việt Nam. Cần bản đồ thì dùng cảnh `map` hoặc hình dùng chung `vietnam` của Vedee. (Hình tự vẽ dễ sai đường biên và thiếu đảo; hình của Vedee được dựng từ dữ liệu bản đồ và luôn có đủ hai quần đảo.)
+- [L-003] Trong một cảnh, không dùng cùng một minh hoạ cho hai đối tượng khác nhau. Mỗi thứ được gọi tên phải có hình riêng. (Ba món khác nhau mà cùng một hình thì người xem không phân biệt được và video trông như lỗi.)
+- [L-004] Chữ phải luôn đọc được: màu chữ (ink) và nền (paper, card) tương phản mạnh. (Chữ khó đọc thì người xem không theo kịp video: phụ đề, nhãn và tiêu đề là thứ được đọc suốt video, trên mọi kênh.)
+- [L-005] Không vẽ chân dung người thật; người chỉ vẽ dạng hình đơn giản, không rõ mặt. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-006] Không dùng logo, nhân vật hay hình ảnh có bản quyền của bên khác. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-007] Không dùng hình ảnh hay âm thanh chế giễu một vùng miền hay nhóm người. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-008] Nhạc và tiếng động phải nhường giọng đọc: không có lời hát, không có tiếng chói gắt. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-010] Mọi con số hiện trên màn hình phải lấy từ một dữ kiện đã được Biên tập trưởng xác nhận, là dữ kiện mà lời đọc của cảnh đó dựa vào, và trùng với con số trong lời đọc. (Cảnh số liệu do Dựng cảnh điền; một con số tự suy, làm tròn hay lấy nhầm sẽ lên hình mà không ai đối chiếu với nguồn.)
+- [L-011] Chuyển cảnh và chuyển động phải nhẹ, gần như người xem không để ý: không dùng hiệu ứng làm nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật (iris, paper-tear) chỉ dùng cho tối đa một cảnh mỗi video, không bao giờ làm mặc định. (Video thử có lật trang mỗi chương và nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung, video khó xem.)
+- [L-013] Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh. (Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.)
+- [L-014] Điều Biên tập trưởng chỉ xác nhận một phần (partly) hay chưa kiểm chứng được (unverified) thì không nói chắc: không dùng ở mở đầu, không đưa số của nó lên tiêu đề, nhãn hay cảnh số liệu, và câu dựa vào nó phải có từ rào đón (khoảng, có lẽ, được cho là, người ta kể…). (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ nhất và tin nhất; một điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu người xem, dù nguồn không nói vậy.)
+- [L-015] Chữ trên màn hình không bị hình hay đồ trang trí đè, không chồng lên chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng; mọi thành phần hiện xong trước khi cảnh chuyển. (Chữ bị che hay bị cắt thì người xem không đọc được, và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
+
+How to build it:
+- Return a flat list of scenes. A scene covers one or more consecutive beats of one chapter, listed by id in
+  "beats"; every beat of the script is covered exactly once, in order. Each chapter gets 1 to 3 scenes: hold a
+  scene across the beats that make one point, and cut only when the picture has to change. Chapter labels,
+  questions and the narration itself come from the script and are not repeated here.
+  Scene ids: <chapterId>-s1, <chapterId>-s2, <chapterId>-s3.
+- Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
+  three times in a row feels like a slideshow. A spot scene (one picture, one word) is a pause, not a way to tell:
+  at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
+  or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
+  lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
+  one (law L-014).
+- A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
+  hear; only the closing call to comment may say it its own way.
+- Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
+  picture of each thing that is named. Show one illustration in at most 3 scenes, and never in two scenes
+  one after the other: when the scene changes, the picture changes.
+- propsJson is the scene's props as a JSON string that satisfies that type's schema. Respect every maxLength:
+  on-screen labels are a few words. Labels are in Tiếng Việt.
+- Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.
+  Something new appears at least every 3.5 seconds of a scene, about every
+  12 words of its narration (pauses at punctuation slow the
+  voice down). Prefer an element on its cue: a chip, a label, an item. Marks are few (6 in the whole
+  video) and effects rarer still, so they cannot carry the rhythm. A new element needs room of its own, clear of the
+  other texts and pictures (law L-015), and a figure on it is one the narration says (law L-010). A long beat with
+  nothing new to show is split into a second or third scene (check "cue-gap").
+  A cue is a phrase copied word for word from the text of that same scene's beats.
+- Sound: routine effects are added automatically (a soft pop for each element that appears on a cue, a whoosh at
+  chapter changes), so leave "sfx" empty for most scenes. For the two or three moments of the whole video that
+  deserve a marked sound, add one: {"pop":"a label or small element appearing (automatic on every cue)","tick":"a small step or count","whoosh":"movement, a route, a chapter turning (automatic at chapter changes)","stamp":"a stamp or something heavy landing (automatic on the stamp scene)","ding":"a reveal, the point landing, a key year or name"}. Each has a sound name and an "at" cue.
+- Picture finish: every scene already gets a transition (cross-fade inside a chapter, a slide at a chapter change)
+  and a slow camera move, so leave "transition" and "motion" as empty strings unless a moment calls for a
+  particular one. Transitions: {"cut":"instant","fade":"cross-fade; the default inside a chapter","zoom":"fades in while settling from slightly larger; for a reveal","push-left":"slides in from the right over the old scene; the default at a chapter change","push-up":"slides up from below; for a step forward in time","wipe":"revealed left to right; for a before/after","iris":"a circle opens from the middle onto the new scene. A special transition: at most one scene per video, set on that scene only, for a real turn in the story","paper-tear":"the old scene is torn away left to right. A special transition: at most one scene per video, set on that scene only, for a sharp turn in the story"}. The special ones (iris, paper-tear)
+  may be set on one scene of the whole video at most, at its sharpest turn; most videos need none. Motions:
+  {"none":"locked off","push-in":"slow move closer; builds attention","pull-out":"slow move back; gives context","drift-left":"slow sideways drift","drift-right":"slow sideways drift"}.
+- Effects are for the few moments that earn them, at most four or five in the video; an effect on every scene is
+  noise. Each has a type, a target and an "at" cue. Types: {"steam":"steam rising above the target, for hot food or drink. Not in spot scenes: their big word sits where the steam goes","sparkle":"a few stars twinkling around the target, for a reveal or something prized","burst":"confetti bursting from the target, for a celebration or a big moment","spotlight":"the frame darkens around the target for a few seconds, to isolate one thing","shake":"a short camera shake for an impact (automatic when a stamp lands)"}.
+  Targets: {"center":"the main illustration of spot, callouts and stamp scenes","left":"the left illustration of versus, balance, poll and two-item lineups","right":"the right one","top":"the title area"}. Leave "effects" empty otherwise.
+- Focus: a focus move: the camera closes in on one point of the scene (target, as for effects) to zoom 1.2–2 as a phrase is spoken, over about a second, then holds; for the one detail the narration is pointing at. At most two in a video; it replaces the scene's slow camera move. Give a scene "focus" as one item (target from ["center","left","right","top"],
+  zoom, and an "at" cue spoken in that scene), or leave it empty; most scenes have none.
+- Marks are hand-drawn strokes on an on-screen text, drawn as a phrase is spoken: for the few words the viewer
+  must take away, at most 6 in the video and 2 in a scene; most scenes have none. The style
+  carries meaning: {"circle":"a hand-drawn ring around the text: the one point of a scene, the answer, the word to remember","underline":"a hand-drawn line under the text: a lighter stress","highlight":"a marker stroke behind the text: a term being defined, a key phrase","strike":"a line struck through the text: a belief or claim the narration rejects","box":"a hand-drawn box around a title: a name, a date or a figure to keep in mind (labels are boxes already)"}. Each scene type lists, under "marks", the texts it can mark
+  and their kind; a kind allows only some styles: {"title":{"styles":["circle","underline","strike","box"],"use":"a large word or heading set straight on the background"},"label":{"styles":["circle","underline","highlight","strike"],"use":"text on a paper chip"},"tag":{"styles":["circle"],"use":"text on a coloured chip"},"stamp":{"styles":["circle","underline"],"use":"the stamped word"}}. A mark gives the text
+  by its path in propsJson ("title", "left.note", array items by position from 0 such as "chips.1.text"), a
+  style, and an "at" cue spoken after that text has appeared. Leave "marks" empty otherwise.
+- Ask for the illustrations this video needs. List each in newArt with an English kebab-case name ("egg-coffee-cup",
+  never unaccented Vietnamese such as "ca-phe-trung"; a proper name keeps its own spelling) and a description an
+  illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
+  recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
+  For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
+  textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
+  available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
+  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene,
+  written exactly as the label, each a thing the picture can clearly show on its own (law L-003); something the
+  picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
+  the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
+  or be in newArt.
