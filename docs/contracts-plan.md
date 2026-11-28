@@ -326,7 +326,7 @@ Mọi việc do một trong hai người làm:
 | W0 · Ngay | 28/11 | Đ1, Đ2, Đ3, Đ4, S1, L1, X1, X3 | Không chạm `phases.mjs`, `satellites.mjs`, `host/`, `llm.mjs`, `core/cli/` ngoài các nhánh đường găng đang có |
 | W1 · Sau H1 | `host-cli` và `director-pack` đã gộp | K1, P2 (B5p, gộp trước 12/12), X2, X5 | Năng lực review dành trước cho Q, H1, P1 |
 | W2 · Sau bài kiểm tra Q | rubric Q đã chạy trên tag mốc Q | P3 (B0), K3, M3, X4, M1 | P3 đổi prompt, nên không gộp khi có dự án đang chạy dở bằng chủ nhà |
-| W3 · H2, trước G3 | 28/11/2026 (chủ kênh dời lên sau khi W1, W2 xong sớm; trước là: sau 19/12) | H1a → P5 → X6 → P6 → P7 → K5 → P8 → P9; H1b, M2, P10, K4, P11; T1 ở cuối | Đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` |
+| W3 · H2, trước G3 | 28/11/2026 (chủ kênh dời lên sau khi W1, W2 xong sớm; trước là: sau 19/12) | H1a → P5 → X6 → P6 → P7 → K5 → P8 → P9; H1b, M2, P10, K4, P11; T1 ở cuối | Đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` Trạng thái: xong 28/11 trừ T1 (tag, chờ chủ kênh). |
 | W4 · Sau G | tag G | Chỉ thêm loại vào `kinds.json` | — |
 
 ### Giữ mốc 19/12
@@ -354,28 +354,28 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | L1 | Luật nền L-016 "hình không chứa chữ", `check: null`; tag ở mốc Q; `vedee check` 5 dự án | P | Thợ | W0 | — | S | có; chủ kênh gộp | Xong (#81, chủ kênh gộp 28/11) Luật trên `main`; check sạch |
 | X1 | `core/tests/contracts.test.mjs` | X | Thợ | W0 | — | S | — | Xong (#82, 28/11) Một file; Check xanh; có lần đỏ cố ý |
 | X3 | `core/tests/fingerprints.test.mjs` | X | Thợ | W0 | X1 | S | — | Xong (#84, 28/11) Đổi một ký tự mẫu BACKDROP thì đỏ |
-| K1 | `version: 1` vào `next --json`, ticket, câu trả lời của chủ nhà; bên đọc nhận bản không có `version` | K | Thợ | W1 | `host-cli` gộp | S | — | Ticket id e2e không đổi |
+| K1 | `version: 1` vào `next --json`, ticket, câu trả lời của chủ nhà; bên đọc nhận bản không có `version` | K | Thợ | W1 | `host-cli` gộp | S | — | Xong (#91, 28/11) Ticket id e2e không đổi |
 | X2 | `docs/contracts.md`: kiểm kê hợp đồng trên `main` | X | Thợ | W1 | K1, X1 | M | — | Xong (#94, 28/11) 15 call; mọi trích dẫn đúng tại SHA |
 | P2 | B5p: hợp đồng vật chứa `-back`/`-front`, check `container-pair` | P | Thợ | W1 | `director-pack` gộp | S | có | Xong (#92, 28/11) Bản nháp `tableau` của cơm tấm qua `vedee check`; gộp trước 12/12 |
-| X5 | Golden prompt cho 15 call | X | Thợ | W1 | K1, `director-pack` gộp | S | — | Đổi một chữ `ROLE_CRITERIA` thì đỏ |
-| P3 | Gói B0: hoạ sĩ sửa trên SVG cũ; chặn tiền tố backdrop thừa; phán quyết nhất quán; prompt raster dùng chung | P (+K một dòng) | Thợ | W2 | X3, X5 | M | có | Golden lượt đầu không đổi; vân tay 4 video không đổi; check và metrics không có lỗi chặn mới |
-| K3 | Đếm số lần trả lại mỗi hình cho cả video; quá 2 thì vào `open` | K | Thợ | W2 | K1 | S | — | Đạo diễn giả luôn trả: đúng 2 lần, lần 3 nằm trong `open` |
-| M3 | `usedIn` tuỳ chọn trong `image-request` v1; `PHASE_INFO.sound.acceptor` = `machine` | M | Thợ | W2 | K1 | S | — | Phiếu cũ vẫn hợp schema |
-| X4 | Schema mô tả cho 4 file dự án chưa có schema, chưa nối vào `vedee check` | X | Thợ | W2 | X1 | S | — | 4 schema nhận mọi file thật của 5 dự án |
-| M1 | Tách năng lực ảnh: `image-generation`, `image-edit`, `image-reference` | M | Thợ | W2 | Đ2 | S | — | Có ca lùi edit → generate → svg; `image[]` cũ vẫn hợp lệ |
-| H1a | `ask()` nhận `agent`, `phase`; call site truyền `role`, `item`; không vào `askFingerprint` | H | Thợ | W3 | X5 | S | — | Golden và ticket id không đổi |
+| X5 | Golden prompt cho 15 call | X | Thợ | W1 | K1, `director-pack` gộp | S | — | Xong (#96, 28/11) Đổi một chữ `ROLE_CRITERIA` thì đỏ |
+| P3 | Gói B0: hoạ sĩ sửa trên SVG cũ; chặn tiền tố backdrop thừa; phán quyết nhất quán; prompt raster dùng chung | P (+K một dòng) | Thợ | W2 | X3, X5 | M | có | Xong (#106, 28/11) Golden lượt đầu không đổi; vân tay 4 video không đổi; check và metrics không có lỗi chặn mới |
+| K3 | Đếm số lần trả lại mỗi hình cho cả video; quá 2 thì vào `open` | K | Thợ | W2 | K1 | S | — | Xong (#104, 28/11) Đạo diễn giả luôn trả: đúng 2 lần, lần 3 nằm trong `open` |
+| M3 | `usedIn` tuỳ chọn trong `image-request` v1; `PHASE_INFO.sound.acceptor` = `machine` | M | Thợ | W2 | K1 | S | — | Xong (#102, 28/11) Phiếu cũ vẫn hợp schema |
+| X4 | Schema mô tả cho 4 file dự án chưa có schema, chưa nối vào `vedee check` | X | Thợ | W2 | X1 | S | — | Xong (#103, 28/11) 4 schema nhận mọi file thật của 5 dự án |
+| M1 | Tách năng lực ảnh: `image-generation`, `image-edit`, `image-reference` | M | Thợ | W2 | Đ2 | S | — | Xong (#105, 28/11) Có ca lùi edit → generate → svg; `image[]` cũ vẫn hợp lệ |
+| H1a | `ask()` nhận `agent`, `phase`; call site truyền `role`, `item`; không vào `askFingerprint` | H | Thợ | W3 | X5 | S | — | Xong (#114, 28/11) Golden và ticket id không đổi |
 | P5 | `core/roles.json`; sáu bảng call/vai đọc từ đó | P (+K, M) | Thợ | W3 | H1a | M | có | Xong (#118, 28/11) Test: mỗi call có vai; golden không đổi |
-| X6 | `core/schemas/work-order.schema.json` với `$defs/asset` | X | Thợ | W3 | Đ2 | S | — | Ca `edit` có `source` qua, thiếu thì hỏng |
-| P6 | `core/pipeline/orders.mjs`: `buildOrder`, `renderOrder` | P | Thợ | W3 | P5, X6 | L | có | Golden và vân tay không đổi; mọi phiếu hợp schema |
-| P7 | `makeChecked` thay 5 vòng làm-kiểm-làm lại | P | Thợ | W3 | P6 | S | — | Golden không đổi; số lượt như cũ |
-| K5 | `submission` v1, sổ `work/asks.json`, `next --json` v2 | K (+M) | Thợ | W3 | P6, K1 | M | có | `answer` và `submit` để lại bản ghi hợp lệ; `next --json` v2 thay v1 |
-| P8 | `core/kinds.json` (B1), mẫu BACKDROP/TILE chuyển vào danh mục | P (+X) | Thợ | W3 | P6, X3 | M | có | X3 xanh mà không sửa bảng ghim |
-| P9 | Phán quyết có `severity`; `review-video` trỏ `art[]`; truy vết cảnh → hình | P (+K) | Thợ | W3 | P6 | S | có | Ghi chú "bat-pho" không trả nhầm `bat-pho-bo` |
-| H1b | Một nguồn cho model chữ; một người đọc `vedee.tools.json` | H (+M) | Thợ | W3 | H1a | S | — | Tên model chỉ còn trong `registry.mjs` |
-| M2 | Adapter ảnh OpenAI và Google nhận khối `asset` (phần provider ảnh của H2–H3, làn M) | M | Thợ | W3 | M1, X6 | M | — | Test với fetch giả; chưa pha nào gọi |
-| P10 | `art()` đi qua router; hình raster bị trả lại dùng `edit` | P (+M, K) | Thợ | W3 | K5, M2 | L | có | Một dự án thử: hình raster qua API, bị trả, sửa bằng `edit`; sổ đủ |
-| K4 | `since.json` thay `addedLater`; `vedee check` kiểm thêm file | K (+X) | Thợ | W3 | X4 | M | có | Tập lỗi chặn trên 5 dự án giống hệt trước |
-| P11 | Check nhạc `music-motif`, `loop-closure`, `register` | P | Thợ | W3 | — | S | có | `music.json` 5 dự án qua hoặc chỉ cảnh báo |
+| X6 | `core/schemas/work-order.schema.json` với `$defs/asset` | X | Thợ | W3 | Đ2 | S | — | Xong (#113, 28/11) Ca `edit` có `source` qua, thiếu thì hỏng |
+| P6 | `core/pipeline/orders.mjs`: `buildOrder`, `renderOrder` | P | Thợ | W3 | P5, X6 | L | có | Xong (#121, 28/11) Golden và vân tay không đổi; mọi phiếu hợp schema |
+| P7 | `makeChecked` thay 5 vòng làm-kiểm-làm lại | P | Thợ | W3 | P6 | S | — | Xong (#122, 28/11) Golden không đổi; số lượt như cũ |
+| K5 | `submission` v1, sổ `work/asks.json`, `next --json` v2 | K (+M) | Thợ | W3 | P6, K1 | M | có | Xong (#123, 28/11) `answer` và `submit` để lại bản ghi hợp lệ; `next --json` v2 thay v1 |
+| P8 | `core/kinds.json` (B1), mẫu BACKDROP/TILE chuyển vào danh mục | P (+X) | Thợ | W3 | P6, X3 | M | có | Xong (#126, 28/11) X3 xanh mà không sửa bảng ghim |
+| P9 | Phán quyết có `severity`; `review-video` trỏ `art[]`; truy vết cảnh → hình | P (+K) | Thợ | W3 | P6 | S | có | Xong (#124, 28/11) Ghi chú "bat-pho" không trả nhầm `bat-pho-bo` |
+| H1b | Một nguồn cho model chữ; một người đọc `vedee.tools.json` | H (+M) | Thợ | W3 | H1a | S | — | Xong (#119, 28/11) Tên model chỉ còn trong `registry.mjs` |
+| M2 | Adapter ảnh OpenAI và Google nhận khối `asset` (phần provider ảnh của H2–H3, làn M) | M | Thợ | W3 | M1, X6 | M | — | Xong (#116, 28/11) Test với fetch giả; chưa pha nào gọi |
+| P10 | `art()` đi qua router; hình raster bị trả lại dùng `edit` | P (+M, K) | Thợ | W3 | K5, M2 | L | có | Xong (#130, 28/11) Một dự án thử: hình raster qua API, bị trả, sửa bằng `edit`; sổ đủ |
+| K4 | `since.json` thay `addedLater`; `vedee check` kiểm thêm file | K (+X) | Thợ | W3 | X4 | M | có | Xong (#115, 28/11) Tập lỗi chặn trên 5 dự án giống hệt trước |
+| P11 | Check nhạc `music-motif`, `loop-closure`, `register` | P | Thợ | W3 | — | S | có | Xong (#112, 28/11) `music.json` 5 dự án qua hoặc chỉ cảnh báo |
 | T1 | Tag hợp đồng cuối W3, chỉ thêm trường | ĐP | ĐP | cuối W3 | K5, P8 | S | — | Release tag được; studio check sạch |
 
 ## 8. Điều phối
