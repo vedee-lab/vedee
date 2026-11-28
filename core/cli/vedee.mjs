@@ -21,7 +21,7 @@ import { codeIssuesOf, coreTasks, projectIssues } from "../pipeline/issues.mjs";
 import { visualMetrics } from "../pipeline/metrics.mjs";
 import { channelGlyphs } from "../pipeline/glyphs.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
-import { integratedLoudness } from "../pipeline/loudness.mjs";
+import { integratedLoudness, limiterArgs, mixLevels, needsLimiter, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
@@ -1241,16 +1241,30 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     const out = path.join(dir, "out", `${id}.mp4`);
     commands.paper(id);
     const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag, ...flags]);
-    setPhase(dir, "render", ok ? "done" : "failed");
-    if (!ok) fail("render failed");
+    if (!ok) {
+      setPhase(dir, "render", "failed");
+      fail("render failed");
+    }
+    // The final mix: voice, music and effects summed must not clip. A peak above the ceiling goes through a limiter
+    // before the video is recorded, so the approved file is the one with the safe sound (Q8: bánh mì peaked at −0.1).
+    let levels = mixLevels(out);
+    if (needsLimiter(levels.peak)) {
+      const limited = `${out}.limited.mp4`;
+      const r = spawnSync("ffmpeg", limiterArgs(out, limited), { encoding: "utf8" });
+      if (r.status !== 0) {
+        setPhase(dir, "render", "failed", "the sound limiter failed");
+        fail(`the sound peaks at ${levels.peak} dBFS and the limiter failed: ${(r.stderr ?? "").trim().split("\n").pop()}`);
+      }
+      fs.renameSync(limited, out);
+      const before = levels.peak;
+      levels = mixLevels(out);
+      console.log(`sound: peak ${before} dBFS was over ${PEAK_CEILING_DB} dBFS; limited to ${levels.peak} dBFS`);
+    }
+    setPhase(dir, "render", "done");
     record(id, "render");
     commands.publish(id);
     console.log(`rendered ${path.relative(WORKSPACE, out)}`);
-    // Measure the final mix: integrated loudness and peak. Sums of voice, music and effects must not clip.
-    const m = spawnSync("ffmpeg", ["-i", out, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr ?? "";
-    const loud = m.match(/I:\s+(-?[\d.]+) LUFS(?![\s\S]*I:)/)?.[1];
-    const peak = m.match(/Peak:\s+(-?[\d.]+) dBFS(?![\s\S]*Peak:)/)?.[1];
-    if (loud) console.log(`sound: ${loud} LUFS, peak ${peak} dBFS${Number(peak) > -1 ? "  ← too close to clipping: lower audio volumes in channel.json" : ""}`);
+    if (levels.loudness !== null) console.log(`sound: ${levels.loudness} LUFS, peak ${levels.peak} dBFS`);
   },
 
   /**

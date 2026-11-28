@@ -157,9 +157,16 @@ for (const c of CASES) {
 await browser.close({ silent: true });
 server.close();
 
+// Q8: a raster illustration that cannot be loaded stops the render, naming the picture (broken-raster.tsx).
+const brokenUrl = await bundle({ entryPoint: path.join(ROOT, "core/tests/broken-raster.tsx"), rootDir: ROOT });
+const broken = await selectComposition({ serveUrl: brokenUrl, id: "BrokenRaster", inputProps: {} }).catch((e) => ({ error: e }));
+const brokenError = broken.error ?? (await renderStill({ serveUrl: brokenUrl, composition: broken, frame: 0, output: path.join(tmp, "broken.png"), scale: 0.25 }).then(() => null, (e) => e));
+if (!brokenError) problems.push("BrokenRaster: a raster illustration that could not be loaded rendered anyway, as an empty card");
+else if (!String(brokenError.message ?? brokenError).includes('Illustration "missing-painting" could not be loaded')) problems.push(`BrokenRaster: the render stopped, but not with the picture's name: ${String(brokenError.message ?? brokenError).split("\n")[0]}`);
+
 fs.rmSync(tmp, { recursive: true, force: true });
 if (problems.length) {
   console.error(`render test failed:\n  - ${problems.join("\n  - ")}`);
   process.exit(1);
 }
-console.log(`render test passed: ${CASES.map((c) => c.id).join(", ")}: every frame identical on repeat and in a parallel render, drawn in one layer, and everything moves`);
+console.log(`render test passed: ${CASES.map((c) => c.id).join(", ")}: every frame identical on repeat and in a parallel render, drawn in one layer, and everything moves; a missing raster picture stops the render with its name`);
