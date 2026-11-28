@@ -83,12 +83,12 @@ test("no painter left: the picture falls back to svg-generation", () => {
 });
 
 test("quota: past the API budget only subscriptions are left; with none, wait or fall back", () => {
-  const policy = { budget: { apiUsdPerProject: 5, apiImagesPerProject: 4 } };
-  assert.equal(route({ call: "art", needs: ["image-generation"] }, [openaiApi, agy], policy, { spentUsd: 5 }).choice.provider, "antigravity");
-  assert.equal(route({ call: "art", needs: ["image-generation"] }, [openaiApi, agy], policy, { spentUsd: 1, apiImages: 4 }).choice.provider, "antigravity");
+  const policy = { budget: { apiTokensPerProject: 500000, apiImagesPerProject: 4 } };
+  assert.equal(route({ call: "art", needs: ["image-generation"] }, [openaiApi, agy], policy, { apiTokens: 500000 }).choice.provider, "antigravity");
+  assert.equal(route({ call: "art", needs: ["image-generation"] }, [openaiApi, agy], policy, { apiTokens: 1000, apiImages: 4 }).choice.provider, "antigravity");
   assert.equal(route({ call: "art", needs: ["image-generation"] }, [openaiApi], policy, { apiImages: 4 }).fallback, "svg-generation");
-  assert.match(route({ call: "script", needs: ["text"] }, [claudeApi], policy, { spentUsd: 7 }).waiting, /budget used up/);
-  assert.equal(route({ call: "script", needs: ["text"] }, [claudeApi], policy, { spentUsd: 4.99 }).choice.id, "anthropic:api");
+  assert.match(route({ call: "script", needs: ["text"] }, [claudeApi], policy, { apiTokens: 700000 }).waiting, /budget used up/);
+  assert.equal(route({ call: "script", needs: ["text"] }, [claudeApi], policy, { apiTokens: 499999 }).choice.id, "anthropic:api");
 });
 
 test("a painter that hands pictures in from outside is used only when no sync-call painter is left", () => {
