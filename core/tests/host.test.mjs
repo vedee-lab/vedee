@@ -1,15 +1,15 @@
 // Provider `host`: tickets, replay by fingerprint, stale answers, the project lock, and the fake host.
-/* global process */
+/* global process, setTimeout, URL */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ask } from "../pipeline/llm.mjs";
-import { fakeHostAnswer } from "../pipeline/host/fake-host.mjs";
-import { AnswerRejected, HostWaiting, ProjectBusy, askFingerprint, hostAsk, lockProject, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
+import { fakeHostAnswer } from "./fake-host.mjs";
+import { AnswerRejected, HostWaiting, ProjectBusy, askFingerprint, askHost, clearStaleTickets, hostAsk, hostScope, lockProject, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "host-fixtures");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-host-"));
@@ -21,17 +21,8 @@ const phase = async (topic) => {
   const outline = await ask({ call: "outline", system: "s", user: `outline of ${topic}`, schema: outlineSchema });
   return ask({ call: "draft", system: "s", user: `draft from ${JSON.stringify(outline.data)}`, schema: draftSchema });
 };
-const withHost = async (work, fn) => {
-  const before = [process.env.VEDEE_LLM, process.env.VEDEE_HOST_DIR];
-  process.env.VEDEE_LLM = "host";
-  process.env.VEDEE_HOST_DIR = work;
-  try {
-    return await fn();
-  } finally {
-    [process.env.VEDEE_LLM, process.env.VEDEE_HOST_DIR] = before;
-    for (const k of ["VEDEE_LLM", "VEDEE_HOST_DIR"]) if (process.env[k] === undefined) delete process.env[k];
-  }
-};
+const withHost = (work, fn) => hostScope(work, fn);
+process.env.VEDEE_LLM = "host";
 
 test("a chain of asks goes through the fake host and replays to the same result", async () => {
   const work = tmp();
@@ -128,14 +119,93 @@ test("the project lock stops a second run, and a dead process's lock is taken ov
   assert.throws(() => lockProject(work, "vedee run e"), ProjectBusy);
 });
 
-test("VEDEE_LLM=host without a work folder is an error that says so", async () => {
-  const before = process.env.VEDEE_HOST_DIR;
+test("without a scope or VEDEE_HOST_DIR the host backend says what it needs; two scopes do not share a folder", async () => {
+  const saved = process.env.VEDEE_HOST_DIR;
   delete process.env.VEDEE_HOST_DIR;
-  process.env.VEDEE_LLM = "host";
   try {
-    await assert.rejects(ask({ call: "x", system: "s", user: "u" }), /VEDEE_HOST_DIR/);
+    await assert.rejects(ask({ call: "x", system: "s", user: "u" }), /hostScope|VEDEE_HOST_DIR/);
+    const a = tmp();
+    const b = tmp();
+    const wait = (work, user) => hostScope(work, async () => (await new Promise((r) => setTimeout(r, 5)), ask({ call: "x", system: "s", user })).catch((e) => e));
+    const [ea, eb] = await Promise.all([wait(a, "A"), wait(b, "B")]);
+    assert.ok(ea instanceof HostWaiting && eb instanceof HostWaiting);
+    assert.deepEqual([pendingTickets(a).map((t) => t.user), pendingTickets(b).map((t) => t.user)], [["A"], ["B"]]);
   } finally {
-    delete process.env.VEDEE_LLM;
-    if (before !== undefined) process.env.VEDEE_HOST_DIR = before;
+    if (saved !== undefined) process.env.VEDEE_HOST_DIR = saved;
   }
+  assert.throws(() => askHost({ call: "x", system: "s", user: "u" }), /work folder/);
+});
+
+test("a ticket id must be a call name and 12 hex digits: nothing climbs out of work/", () => {
+  const work = tmp();
+  for (const id of ["../x", "..\\x", "a/b-0123456789ab", "x", "x-0123456789AB", "x-0123456789abc"]) {
+    assert.throws(() => writeAnswer(work, id, { text: "t", provider: "p", model: "m" }), AnswerRejected, id);
+  }
+  assert.equal(fs.readdirSync(work).length, 0);
+});
+
+test("clearStaleTickets removes waiting tickets and keeps answered ones", () => {
+  const work = tmp();
+  const old = { call: "outline", system: "s", user: "old", schema: outlineSchema };
+  assert.throws(() => hostAsk(old, work), HostWaiting);
+  fakeHostAnswer(work, FIXTURES);
+  assert.throws(() => hostAsk({ ...old, user: "new" }, work), HostWaiting);
+  assert.throws(() => hostAsk({ ...old, user: "newer" }, work), HostWaiting);
+  assert.equal(pendingTickets(work).length, 2);
+  assert.equal(clearStaleTickets(work).length, 2);
+  assert.equal(pendingTickets(work).length, 0);
+  assert.deepEqual(hostAsk(old, work).data, { points: ["một", "hai"] });
+});
+
+test("empty text, and a schema answer without data, do not count as answers", () => {
+  const work = tmp();
+  assert.throws(() => hostAsk({ call: "notes", system: "s", user: "u" }, work), HostWaiting);
+  const [t] = pendingTickets(work);
+  assert.throws(() => writeAnswer(work, t.id, { text: "  ", provider: "p", model: "m" }), AnswerRejected);
+
+  const req = { call: "outline", system: "s", user: "u", schema: outlineSchema };
+  assert.throws(() => hostAsk(req, work), HostWaiting);
+  const [t2] = pendingTickets(work).filter((x) => x.call === "outline");
+  const file = path.join(work, "answers", `${t2.id}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ id: t2.id, fingerprint: t2.fingerprint, data: null }));
+  assert.throws(() => hostAsk(req, work), HostWaiting);
+  assert.equal(pendingTickets(work).some((x) => x.id === t2.id), true);
+});
+
+test("an ask that needs a missing image says so", () => {
+  assert.throws(() => askFingerprint({ system: "s", user: "u", images: ["/no/such/picture.png"] }), /image .* missing: \/no\/such\/picture\.png/);
+});
+
+// Several real processes try to take one project at the same moment.
+const race = (work, n) => {
+  const script = `
+    import { lockProject } from ${JSON.stringify(new URL("../pipeline/host/host.mjs", import.meta.url).href)};
+    try { const r = lockProject(process.argv[1], "child"); console.log("won"); await new Promise((r) => setTimeout(r, 1500)); r(); }
+    catch (e) { console.log(e.constructor.name); }`;
+  return Promise.all(
+    Array.from({ length: n }, () =>
+      new Promise((resolve) => {
+        const c = spawn(process.execPath, ["--input-type=module", "-e", script, work]);
+        let out = "";
+        c.stdout.on("data", (d) => (out += d));
+        c.on("close", () => resolve(out.trim()));
+      }),
+    ),
+  );
+};
+
+test("of several processes starting together, exactly one gets the project", async () => {
+  const work = tmp();
+  const results = await race(work, 6);
+  assert.equal(results.filter((r) => r === "won").length, 1, results.join());
+  assert.equal(results.filter((r) => r === "ProjectBusy").length, 5, results.join());
+});
+
+test("of several processes finding a dead lock together, exactly one takes it over", async () => {
+  const work = tmp();
+  const child = spawnSync(process.execPath, ["-e", ""]);
+  fs.writeFileSync(path.join(work, ".running"), JSON.stringify({ pid: child.pid, host: os.hostname(), command: "old", since: "x" }));
+  const results = await race(work, 6);
+  assert.equal(results.filter((r) => r === "won").length, 1, results.join());
 });

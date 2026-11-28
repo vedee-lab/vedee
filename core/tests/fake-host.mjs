@@ -2,7 +2,7 @@
 // VEDEE_LLM_FIXTURES uses (`<call>.json`, see core/pipeline/test-fixtures).
 import fs from "node:fs";
 import path from "node:path";
-import { pendingTickets, writeAnswer } from "./host.mjs";
+import { pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
 
 /** Answer all waiting tickets of a project. @returns {string[]} ids answered */
 export function fakeHostAnswer(work, fixtures, { model = "fake-host" } = {}) {
