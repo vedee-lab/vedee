@@ -30,7 +30,7 @@
       "applies": [
         "storyboard"
       ],
-      "check": "distinct-art-in-scene",
+      "check": "distinct-art-in-scene, art-parts-named",
       "origin": "2026-11-26, video phở: ba giả thuyết nguồn gốc dùng chung một hình bát đậy nắp."
     },
     {

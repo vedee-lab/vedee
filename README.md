@@ -232,7 +232,11 @@ it came from, and the name of its machine check if it has one. Two layers:
 
 - Every agent a law applies to is told it, with the reason, on every run.
 - Where a check exists it is the guarantee: `vedee check` and the storyboard phase reject a violation
-  (the same illustration used for two different things in one scene; an illustrator asked to draw a map).
+  (the same illustration used for two different things in one scene; a callouts label that is not one of the
+  `parts` its illustration was asked to show, check `art-parts-named`; an illustrator asked to draw a map).
+- A check added after some videos were made (`CHECK_SINCE` in `core/pipeline/phases.mjs`) only warns on a project
+  created before it: `vedee check` prints what it finds as a warning and still passes, so older videos are reviewed
+  in stage C instead of blocking the workspace (owner's decision, 28/11/2026). New work is held to every check.
 - L-001 (Vietnam is always shown with the Hoàng Sa and Trường Sa archipelagos) is structural: the country is
   drawn in exactly one component, which always includes them. The `map` scene and the `vietnam` art that use it
   are core's (`core/renderer/vietnam/owned.json`): a channel, project or illustration registered under either name

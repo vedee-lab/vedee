@@ -140,7 +140,10 @@
     {
       "name": "test-box",
       "description": "a plain box (test)",
-      "medium": "raster"
+      "medium": "raster",
+      "parts": [
+        "Bạn nghĩ sao?"
+      ]
     }
   ]
 }

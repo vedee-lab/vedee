@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
-import { checkArtBrief, checkDirection, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkArtBrief, checkDirection, checkOf, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -105,6 +105,49 @@ describe("numbers-from-claims (law L-010)", () => {
     assert.deepEqual(problemsOf(units({})), []);
     assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-010/);
     assert.match(problemsOf(units({ value: 41 })).join(), /more than its total/);
+  });
+});
+
+describe("art-parts-named (law L-003)", () => {
+  // Bánh mì, 27/11/2026: c02-s1 had four labels on a baguette, c05-s2 six fillings on a loaf drawn with a few dots.
+  const callouts = (art, labels) => [scene("s1", "callouts", ["b4"], { art, callouts: labels.map((text) => ({ text })) })];
+  const partsProblems = (scenes, artParts) =>
+    checkStoryboard({ scenes }, script, catalog, validateProps, { knownArt: new Set(["a", "b", "vietnam"]), artParts })
+      .filter((p) => !p.includes("cover the script"))
+      .filter((p) => checkOf(p) === "art-parts-named");
+  test("every label is a part the picture was asked to show (case and spacing aside)", () => {
+    assert.deepEqual(partsProblems(callouts("a", ["Gánh rong", "biển hiệu "]), new Map([["a", ["gánh rong", "Biển hiệu", "Nồi"]]])), []);
+  });
+  test("a label the picture does not show fails", () => {
+    const p = partsProblems(callouts("a", ["Gánh rong", "Nước tương"]), new Map([["a", ["Gánh rong", "Biển hiệu"]]]));
+    assert.equal(p.length, 1);
+    assert.match(p[0], /label "Nước tương" is not one of the parts "a" shows/);
+  });
+  test("an illustration with no parts fails: its labels point at nothing", () => {
+    assert.match(partsProblems(callouts("a", ["1861", "Bài văn tế"]), new Map([["a", null]]))[0], /lists no parts/);
+    assert.match(partsProblems(callouts("a", ["1861"]), new Map([["a", []]]))[0], /lists no parts/);
+  });
+  test("callouts on shared art fail: nobody asked that picture for these parts", () => {
+    assert.match(partsProblems(callouts("b", ["Gánh rong"]), new Map([["a", ["Gánh rong"]]]))[0], /not this video's own illustration/);
+  });
+  test("only callouts scenes are held to it, and only when the parts are known", () => {
+    assert.deepEqual(partsProblems([scene("s1", "spot", ["b4"], { art: "a", word: "Phở" })], new Map([["a", null]])), []);
+    assert.deepEqual(partsProblems(callouts("a", ["Gánh rong"]), null), []);
+  });
+  test("the illustrator is asked for the parts, once, and a redone storyboard's newer list replaces the older one", () => {
+    const a = withParts({ name: "a", description: "A street stall.", parts: ["Gánh rong", "Nồi"] });
+    assert.equal(a.description, "A street stall. It must clearly show, each as its own distinct and recognisable element: Gánh rong; Nồi.");
+    assert.equal(withParts({ ...a, parts: ["Nồi"] }).description, "A street stall. It must clearly show, each as its own distinct and recognisable element: Nồi.");
+    assert.equal(withParts({ name: "c", description: "a box", parts: ["Bạn nghĩ sao?"] }).description, "a box. It must clearly show, each as its own distinct and recognisable element: Bạn nghĩ sao?");
+    const plain = { name: "b", description: "A bowl." };
+    assert.equal(withParts(plain), plain);
+  });
+  test("a project made before the check came in gets a warning, not a problem; other checks still block it", () => {
+    const newer = 'scene s1: label "X" is not one of the parts [law L-003] [check art-parts-named]';
+    const older = 'scene s1: illustration "a" is used for more than one item [law L-003]';
+    assert.deepEqual(splitBySince([newer, older], "2026-11-27"), { problems: [older], warnings: [newer] });
+    assert.deepEqual(splitBySince([newer, older], "2026-11-28"), { problems: [newer, older], warnings: [] });
+    assert.deepEqual(splitBySince([newer], undefined), { problems: [newer], warnings: [] });
   });
 });
 

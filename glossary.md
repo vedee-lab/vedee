@@ -36,6 +36,8 @@ Phụ thuộc một chiều: dự án → kênh → core.
 | **Approval gate** | cổng duyệt | Chỗ pipeline dừng chờ người duyệt. Có ba: `angle`, `script`, `video`. Người duyệt chỉ duyệt ba cổng này; việc AI tự làm do đạo diễn nghiệm thu. Mỗi cổng đặt `manual` hoặc `auto` trong `channel.json`. |
 | **Human-in-the-loop** | có người duyệt | Cách vận hành mà máy làm, người quyết ở các cổng. |
 | **Machine check** | kiểm tra máy | Các điều kiện tự động phải qua trước cổng hoặc trước khi render. Lệnh `vedee check`. |
+| **Art parts** | phần của hình | Những thứ một minh hoạ phải cho thấy rõ, mỗi thứ một phần riêng (`parts` trong `6-art-brief.json`). Mỗi nhãn của cảnh `callouts` phải là một phần của hình đó (kiểm tra `art-parts-named`, luật L-003). |
+| **Warning** | cảnh báo | Điều một kiểm tra mới tìm thấy ở dự án tạo trước kiểm tra đó (`CHECK_SINCE`): `vedee check` in ra nhưng không chặn. |
 | **Backend** | — | Cách gọi Claude: `cli` (Claude CLI, gói subscription) hoặc `api` (khoá API). |
 | **Satellite** | vệ tinh | Một nền tảng AI làm việc cho Vedee (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…). Vệ tinh quyết cách làm; Vedee giữ phiếu giao việc, kiểm tra, khoá và cổng duyệt. Xem `docs/satellites.md`. |
 | **Push / pull** | đẩy / kéo | Đẩy: Vedee tự gọi vệ tinh có dòng lệnh hoặc API. Kéo: vệ tinh hỏi Vedee việc kế tiếp (`vedee next`) rồi nộp lại. |
