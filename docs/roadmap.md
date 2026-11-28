@@ -37,7 +37,7 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 | Làn | Sở hữu | Chuỗi việc |
 |---|---|---|
 | R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs`, `core/pipeline/catalog.mjs` | #39 Q+4 (xong) → O6 (#52, xong) → gói Chữ trên màn (#61, xong) → export cho `kit.ts` và hai lỗi chặn của bài thử Q (#69, xong) → nền chương không đè chữ (#80, xong, core 0.2.36) → tag mốc Q (v0.2.36, xong) → G1 |
-| P · Pipeline | `core/pipeline/phases.mjs`, `layout.mjs`, `.github/workflows/guard.yml` | T0 (#44, chủ kênh gộp) → gói Nghĩa (xong, #47) → ghi tên kiểm tra vào `laws.json` (chủ kênh gộp) → gói Nhịp → `data-box="mark"` trong kiểm tra bố cục → P0 (sau O6) → gói Đạo diễn (xong, #77) |
+| P · Pipeline | `core/pipeline/phases.mjs`, `layout.mjs`, `.github/workflows/guard.yml` | T0 (#44, chủ kênh gộp) → gói Nghĩa (xong, #47) → ghi tên kiểm tra vào `laws.json` (chủ kênh gộp) → gói Nhịp → `data-box="mark"` trong kiểm tra bố cục → P0 (sau O6) → gói Đạo diễn (xong, #77) → B5p (#92, xong) → luật kịch bản vào prompt (#95, xong) |
 | K · CLI | `core/cli/`, file mới | `npm run bump` (xong, #45) → tách `vedee.mjs` (xong, #65) → P0b (phần CLI xong, #74) → phần CLI của H1 (xong, #76) → `vedee metrics` trước mỗi lần đạo diễn xem (sẵn ở nhánh `claude/review-metrics`, hoãn) |
 | H · Chủ nhà | `core/pipeline/host/`, móc trong `core/pipeline/llm.mjs` | lõi H1: phiếu lần hỏi, phát lại, khoá dự án, chủ nhà giả (xong, #46) → móc vào `llm.mjs` (xong, #71) → hướng dẫn chủ nhà (xong, #79) |
 | M · Provider | `core/pipeline/providers/`, `imagegen.mjs`, `raster.mjs`, `satellites.mjs`, `core/schemas/tools.schema.json`, `image-request.schema.json` | H2 sổ năng lực và H3 bộ phân việc: registry, probe, router (D11), provider chữ và ảnh; gỡ Muse khỏi hạ tầng ảnh |
@@ -50,8 +50,8 @@ Kế hoạch hợp đồng ([contracts-plan.md](contracts-plan.md)) thêm vào c
 trước 12/12) → B0 (P3, sau bài kiểm tra Q); K · K1 → K3; M · M3 → M1. Phần W3 (H1a, P5–P11, K4, K5, H1b, M2) làm ở H2, trước G3.
 
 Tăng tốc, làm ngay, trước W1 (chủ kênh, 28/11/2026; chi tiết ở [handoff.md](handoff.md) mục 3a):
-Merge Queue và bỏ qua job nặng cho PR tài liệu (làn R, chủ kênh gộp); render tất định giữa các máy, cùng commit ra
-cùng mp4 (làn R, rà độc lập, trước tag mốc Q nếu kịp); CI cho vedee-studio (làn S, chủ kênh gộp).
+Merge Queue và bỏ qua job nặng cho PR tài liệu (làn R, chủ kênh gộp; xong 28/11: #93, #97, hàng chờ đã bật);
+render tất định giữa các máy, cùng commit ra cùng mp4 (làn R, rà độc lập, trước tag mốc Q nếu kịp); CI cho vedee-studio (làn S, chủ kênh gộp).
 
 Bắt đầu không chờ cổng Q: T0, các gói của làn P, P0, `npm run bump`, tách `vedee.mjs`, P0b, phần H1 dùng chủ nhà giả.
 Phần H1 chạy trên máy thật và G1 thì chờ.
@@ -170,3 +170,8 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | — | Gỡ Muse khỏi hạ tầng ảnh: ảnh raster đi qua provider (OpenAI, Google, Antigravity); H2, H3 lên ngay sau H1, trước G; mở làn M (chủ kênh, 28/11/2026) | H, M |
 | — | Vật trong `tableau` do Hoạ sĩ SVG của pipeline vẽ (qua `checkSvg`); phông cảnh và hình raster chính đi qua provider ảnh. Ghi vào `5-direction.json` của dự án P1 | P1 |
 | — | Bỏ giai đoạn đăng và đo (0b) cùng hai mục tiêu đăng video và giữ chân người xem | — |
+| — | Render tất định (cùng commit ra cùng mp4 ở mọi số luồng, thời gian render khoảng +55%): làn R chuẩn bị trên nhánh `claude/r-deterministic-render`, có rà độc lập, gộp cùng các sửa renderer khác vào tag sau để `picture` chỉ dời một lần (chủ kênh, 28/11/2026) | R |
+| — | P1 cơm tấm làm ngay, nhánh video ghim commit của `main` (có P2) thay vì đợi tag; P0b nghiệm thu trên lần đạo diễn xem cơm tấm P1 vì mp4 hủ tiếu không có trên cloud (chủ kênh, 28/11/2026) | P1, P0b |
+| — | Luật có `applies: script` vào prompt của `script` và `review-script` (#95); CI cho vedee-studio (studio#52); video đã duyệt cất bằng workflow `video-release` của studio (chủ kênh, 28/11/2026) | P, S |
+| — | W1 và W2 của kế hoạch hợp đồng xong 28/11 (K1, P2, X2, X5; P3, K3, M3, X4, M1); W3 bắt đầu ngay thay vì sau 19/12, đúng thứ tự của [contracts-plan.md](contracts-plan.md) mục 6 (H1a → P5 → X6 → P6 …; song song H1b, M2, P10, K4, P11). Provider ảnh (PR 7) là M2 + P10 trong đó (chủ kênh, 28/11/2026) | H, P, K, M, X |
+| — | Phiên điều phối cũ dừng; chỉ phiên điều phối hiện tại giao việc và gộp vào vedee. Quy tắc thực thi ở [coordinator-playbook.md](coordinator-playbook.md) (chủ kênh, 28/11/2026) | Mọi làn |

@@ -170,7 +170,7 @@ comes from; when you are unsure, say so in the field meant for doubts instead of
 export async function brief({ dir, project, channel, answers }) {
   const [min, max] = channel.format.durationSec;
   const res = await ask({
-    call: "brief",
+    call: "brief", agent: "strategist", role: "maker", phase: "brief", item: "brief",
     system: system(channel),
     schema: schemaOf("brief"),
     effort: "low",
@@ -198,7 +198,7 @@ Work out what video they most likely want and write the brief.
 export async function angle({ dir, channel }) {
   const b = need(dir, "brief");
   const notes = await ask({
-    call: "angle.notes",
+    call: "angle.notes", agent: "strategist", role: "maker", phase: "angle", item: "angle.notes",
     system: system(channel),
     search: 6,
     effort: "medium",
@@ -210,7 +210,7 @@ coming up, where sources disagree, and which surprising or little-known points a
 solid. Write your findings as notes, with the URL next to each point you might rely on.`,
   });
   const res = await ask({
-    call: "angle",
+    call: "angle", agent: "strategist", role: "maker", phase: "angle", item: "angle",
     system: system(channel),
     schema: schemaOf("angle"),
     effort: "high",
@@ -256,7 +256,7 @@ export async function research({ dir, project, channel, editorNotes = [] }) {
   if (!chosen) throw new Error(`no angle chosen yet: vedee approve ${project.id} angle --pick <id>`);
 
   const notes = await ask({
-    call: "research.notes",
+    call: "research.notes", agent: "researcher", role: "maker", phase: "research", item: "research",
     system: system(channel),
     search: 15,
     effort: "high",
@@ -278,7 +278,7 @@ Folk etymologies, "the first ever" claims and neat origin stories are often repe
 with extra care and report them as uncertain when you cannot find a solid source.`,
   });
   const res = await ask({
-    call: "research",
+    call: "research", agent: "researcher", role: "maker", phase: "research", item: "research",
     system: system(channel),
     schema: schemaOf("research"),
     effort: "medium",
@@ -469,7 +469,7 @@ export const usableClaimsOf = (dir) => {
     .map((c) => ({ ...c, editor: verdict.has(c.id) ? { verdict: verdict.get(c.id).verdict, note: verdict.get(c.id).note } : undefined }));
 };
 
-export async function script({ dir, project, channel, notes = [] }) {
+export async function script({ workspace, dir, project, channel, notes = [] }) {
   const b = need(dir, "brief");
   const angles = need(dir, "angle");
   const r = need(dir, "research");
@@ -489,6 +489,7 @@ Questions the research set out to answer:\n${JSON.stringify(r.questions, null, 2
 Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (${HEDGES.join(", ")}), and the hook never cites one (law L-014):\n${JSON.stringify(usableClaims, null, 2)}
 
 Insights:\n${JSON.stringify(r.insights, null, 2)}\n\nKnown gaps (do not paper over these):\n${JSON.stringify(r.gaps, null, 2)}
+${lawsFor(workspace, channel, "script")}
 
 How the script is used: a text-to-speech voice reads each chapter straight through as one take, and an illustrator
 cuts the pictures to the voice. So write narration first, a storyboard second:
@@ -530,13 +531,13 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 
-  let res = await ask({ call: "script", system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
+  let res = await ask({ call: "script", agent: "scriptwriter", role: "maker", phase: "script", item: "script", system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
   let usage = res.usage;
   let problems = checkScript(res.data, r, channel, verification);
   // One self-correction round: hand the machine check's findings back.
   if (problems.length) {
     res = await ask({
-      call: "script",
+      call: "script", agent: "scriptwriter", role: "maker", phase: "script", item: "script",
       system: system(channel),
       schema: schemaOf("script"),
       effort: "high",
@@ -561,7 +562,7 @@ export async function verify({ dir, channel }) {
   const toCheck = r.claims.filter((c) => c.confidence !== "low");
   const sources = r.sources.filter((x) => toCheck.some((c) => c.sourceIds.includes(x.id)));
   const notes = await ask({
-    call: "verify.notes",
+    call: "verify.notes", agent: "editor", role: "reviewer", phase: "verify", item: "research",
     system: system(channel),
     search: 6,
     effort: "high",
@@ -581,7 +582,7 @@ Quote or closely paraphrase the passage you relied on. A claim's wording matters
   const schema = read(corePath("schemas", "verification.schema.json"));
   delete schema.$id;
   const res = await ask({
-    call: "verification",
+    call: "verification", agent: "editor", role: "reviewer", phase: "verify", item: "research",
     system: system(channel),
     schema,
     effort: "medium",
@@ -601,12 +602,12 @@ Notes:\n${notes.text}`,
 }
 
 /** The editor reads the script against the confirmed claims. Returns the beats to rewrite, each with a note. */
-export async function reviewScript({ dir, channel }) {
+export async function reviewScript({ workspace, dir, channel }) {
   const s = need(dir, "script");
   const schema = read(corePath("schemas", "review-script.schema.json"));
   delete schema.$id;
   const res = await ask({
-    call: "review-script",
+    call: "review-script", agent: "editor", role: "reviewer", phase: "script", item: "script",
     system: system(channel),
     schema,
     effort: "high",
@@ -618,7 +619,7 @@ The claims it may rest on, with your own verdicts from checking the sources:\n${
 
 Judge it against these criteria:
 ${criteriaFor(dir, "script").map((c) => `- ${c}`).join("\n")}
-
+${lawsFor(workspace, channel, "script")}
 Read every beat against the claims it cites. Return one entry per beat that is not right, and none for beats that are fine.
 - severity "blocker": it states something its claims do not support, states it more firmly than your verdict allows, states a fact with no claim behind it, or would mislead a viewer. "minor": the telling stumbles there (a sentence that does not follow, a list where a story was asked for) but nothing is wrong.
 - note: what is wrong and how to rewrite it, in one or two sentences the writer can act on.
@@ -858,7 +859,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "file-schema": "2026-11-29" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -1047,11 +1048,39 @@ export const withParts = (a) => {
   return { ...a, description: `${end(description)}${PARTS_ASK}${end(list)}` };
 };
 
+/** The art names of a tableau's containers: a container is drawn as two illustrations, "<art>-back" and "<art>-front". */
+const containerParts = (art) => [`${art}-back`, `${art}-front`];
+
+/** The cast entries of a tableau scene that are containers. */
+const containersOf = (sc) => (sc.type === "tableau" && Array.isArray(sc.props?.cast) ? sc.props.cast.filter((c) => c?.container === true) : []);
+
+/**
+ * Check "container-pair": a tableau object marked `container: true` is two illustrations, the back (inside and rear
+ * rim) and the front (body and front rim), so things can sit between them; naming one without the other draws a
+ * container with nothing to hide the things in it behind.
+ */
+const checkContainerPairs = (sc, knownArt) => {
+  const problems = [];
+  for (const c of containersOf(sc)) {
+    const tag = "[check container-pair]";
+    if (typeof c.art !== "string" || !c.art) {
+      problems.push(`scene ${sc.id}: container "${c.name}" has no "art"; name the container's art, and ask for "<art>-back" and "<art>-front" in newArt ${tag}`);
+      continue;
+    }
+    if (!knownArt) continue;
+    const missing = containerParts(c.art).filter((n) => !knownArt.has(n));
+    if (missing.length) problems.push(`scene ${sc.id}: container "${c.name}" (art "${c.art}") needs both "${c.art}-back" and "${c.art}-front"; missing ${missing.map((n) => `"${n}"`).join(", ")} in newArt or shared art ${tag}`);
+  }
+  return problems;
+};
+
 /**
  * Checks a storyboard against the script and the scene catalog. Scene types that are not in the
  * catalog are a project's own scenes; only their beats and cues are checked.
  * @param {object} o
  * @param {Set<string>|null} o.knownArt  when given, every art reference must be in it
+ * @param {Set<string>|null} o.pairArt  the art that exists, for check "container-pair" alone (`vedee check` gives it
+ *   this, not knownArt, so older projects get no new "does not exist" fault); defaults to knownArt
  * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
  * @param {Map<string, string[]|null>|null} o.artParts  this video's own illustrations and the parts each must show
  *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
@@ -1060,7 +1089,7 @@ export const withParts = (a) => {
  * @param {object|null} o.pace  the channel's speech and pacing ({ speech, pacing, format }, as in channel.json); null
  *   skips check "cue-gap"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -1134,9 +1163,12 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     // Check "art-parts-named" (law L-003): a callouts scene names several things on one picture, so each label must
     // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
     if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
+    // Check "container-pair": a container's own art name is the base of its two pictures, so only the pair must exist.
+    problems.push(...checkContainerPairs(sc, pairArt));
+    const containerArt = new Set(containersOf(sc).map((c) => c.art));
     walk(sc.props, (k, v) => {
       if (isCueKey(k) && !hasCue(texts, v)) problems.push(`scene ${sc.id}: cue "${v}" is not a phrase in the text of its beats`);
-      if (knownArt && isArtKey(k) && !knownArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
+      if (knownArt && isArtKey(k) && !knownArt.has(v) && !containerArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
     });
   }
   // The script's words are on screen too: each chapter's label and question, and every beat as a caption.
@@ -1390,12 +1422,12 @@ How to build it:
     return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
-  let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });
+  let res = await ask({ call: "storyboard", agent: "scene-designer", role: "maker", phase: "storyboard", item: "video", system: system(channel), schema: draftSchema, effort: "high", user: base });
   let usage = res.usage;
   let { sb, problems } = convert(res.data);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
-      call: "storyboard",
+      call: "storyboard", agent: "scene-designer", role: "maker", phase: "storyboard", item: "video",
       system: system(channel),
       schema: draftSchema,
       effort: "high",
@@ -1484,6 +1516,9 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   const taken = new Set();
   for (const b of d.backdrops) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.name)) problems.push(`backdrop name "${b.name}" must be English kebab-case ASCII`);
+    // Check "backdrop-name": the art phase adds BACKDROP_PREFIX itself, so a name that already carries it comes out
+    // "backdrop-backdrop-…" (bánh mì, 28/11/2026). direction() strips it from what it writes; this catches a file edited by hand.
+    if (b.name.startsWith(BACKDROP_PREFIX)) problems.push(`backdrop name "${b.name}" starts with "${BACKDROP_PREFIX}", which the art phase adds itself; write "${b.name.slice(BACKDROP_PREFIX.length)}" [check backdrop-name]`);
     for (const c of b.chapters) {
       if (!chapterIds.has(c)) problems.push(`backdrop "${b.name}" names chapter "${c}", which the script does not have (${[...chapterIds].join(", ")})`);
       if (taken.has(c)) problems.push(`chapter "${c}" has two backdrops; a chapter gets at most one`);
@@ -1577,7 +1612,7 @@ Fill in:
   ${JSON.stringify(catalog.ambience)}; ambienceAmount from 0 (barely there) to 1 (rich).
 - backdrops: up to three pieces of scenery that say where we are, each for the chapters it belongs to (chapter
   ids: ${JSON.stringify(s.chapters.map((c) => c.id))}); a chapter not listed has none. Name each in English
-  kebab-case ("backdrop-hanoi-old-quarter-night", never unaccented Vietnamese such as "backdrop-pho-co-dem"). A backdrop is a tall
+  kebab-case ("hanoi-old-quarter-night", never unaccented Vietnamese such as "pho-co-dem"), without a "backdrop-" prefix: Vedee adds it. A backdrop is a tall
   1080×1920 frame described for an illustrator: skylines, rooftops, shop fronts, landscape, sky, hanging things.
   It sits behind the main illustrations and behind text, so describe silhouettes and large quiet shapes in
   colours close to the background, with at most a few small points of light; the middle band of the frame is
@@ -1614,17 +1649,19 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
   North in a northern one, of the Centre in a central one. When the story is the whole country or no region in
   particular, take the channel's default, ${channel.voice}.`;
 
-  let res = await ask({ call: "direction", system: system(channel), schema, effort: "high", user: base });
+  let res = await ask({ call: "direction", agent: "director", role: "maker", phase: "direction", item: "direction", system: system(channel), schema, effort: "high", user: base });
+  stripBackdropPrefix(res.data);
   let usage = res.usage;
   let problems = checkDirection(res.data, catalog, ledger, s, channel);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
-      call: "direction",
+      call: "direction", agent: "director", role: "maker", phase: "direction", item: "direction",
       system: system(channel),
       schema,
       effort: "high",
       user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Keep the idea, fix them, and return the full direction:\n- ${problems.join("\n- ")}`,
     });
+    stripBackdropPrefix(res.data);
     usage = addUsage(usage, res.usage);
     problems = checkDirection(res.data, catalog, ledger, s, channel);
   }
@@ -1636,6 +1673,10 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
 
 const BACKGROUND_TILE = "background-tile";
 export const BACKDROP_PREFIX = "backdrop-";
+/** The art phase names a backdrop BACKDROP_PREFIX + its name, so a name the director wrote with the prefix loses it (check "backdrop-name"). */
+const stripBackdropPrefix = (direction) => {
+  for (const b of direction?.backdrops ?? []) if (typeof b.name === "string" && b.name.startsWith(BACKDROP_PREFIX)) b.name = b.name.slice(BACKDROP_PREFIX.length);
+};
 export const BACKDROP_VIEWBOX = "0 0 1080 1920";
 const ART_BATCH = 4;
 
@@ -1644,7 +1685,12 @@ const ART_BATCH = 4;
  * Batches are drawn by separate calls in parallel; the direction's style brief is what keeps them one set.
  */
 // Roughly how large an illustration appears in each place it can be used, in screen pixels of 1080.
-const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640 };
+const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640, tableau: 260 };
+
+// What the illustrator is told about the two halves of a tableau container (check "container-pair").
+const CONTAINER_BACK = "container back: the inside and the rear rim only, drawn empty so things can be seen in it; nothing that belongs to the front";
+const CONTAINER_FRONT = "container front: the body and the front rim only, drawn so that it hides the lower part of what sits inside; it lines up exactly with its back (same 400x400 frame, same position and width)";
+const TABLEAU_OBJECT = "tableau object: one clear block, centred, standing on the bottom edge, no background and no shadow";
 
 /** Where each illustration is used, so an illustrator knows the size and the company it keeps. */
 const artUsage = (dir) => {
@@ -1652,14 +1698,24 @@ const artUsage = (dir) => {
   const file = path.join(dir, "6-storyboard.json");
   if (!fs.existsSync(file)) return usage;
   for (const sc of read(file).scenes) {
+    const container = new Set(containersOf(sc).map((c) => c.art));
     const visit = (node) => {
       if (Array.isArray(node)) return node.forEach(visit);
       if (!node || typeof node !== "object") return;
       for (const [k, v] of Object.entries(node)) {
         if (isArtKey(k) && typeof v === "string") {
+          if (sc.type === "tableau" && container.has(v)) {
+            // A container is drawn as two files named after its art.
+            const [back, front] = containerParts(v);
+            const size = `tableau scene, about ${USED_SIZE.tableau}px wide`;
+            (usage[back] ??= []).push(size, CONTAINER_BACK, TABLEAU_OBJECT);
+            (usage[front] ??= []).push(size, CONTAINER_FRONT, TABLEAU_OBJECT);
+            continue;
+          }
           const said = node.label ?? node.note ?? node.tag ?? node.name ?? "";
           (usage[v] ??= []).push(`${sc.type} scene, about ${USED_SIZE[sc.type] ?? 400}px wide${said ? `, labelled "${said}"` : ""}`);
           if (sc.type === "morph") usage[v].push(MORPH_SILHOUETTE);
+          if (sc.type === "tableau") usage[v].push(TABLEAU_OBJECT);
         } else visit(v);
       }
     };
@@ -1667,6 +1723,37 @@ const artUsage = (dir) => {
   }
   return usage;
 };
+
+/** The other illustrations that share a scene with each one, in storyboard order (what a returned drawing must stay a set with). */
+const sceneSiblings = (dir) => {
+  const siblings = new Map();
+  const file = path.join(dir, "6-storyboard.json");
+  if (!fs.existsSync(file)) return siblings;
+  for (const sc of read(file).scenes) {
+    const names = [];
+    const visit = (node) => {
+      if (Array.isArray(node)) return node.forEach(visit);
+      if (!node || typeof node !== "object") return;
+      for (const [k, v] of Object.entries(node)) {
+        if (isArtKey(k) && typeof v === "string") names.push(v);
+        else visit(v);
+      }
+    };
+    visit(sc.props);
+    for (const n of names) siblings.set(n, [...new Set([...(siblings.get(n) ?? []), ...names.filter((m) => m !== n)])]);
+  }
+  return siblings;
+};
+
+/** How many sibling drawings a returned illustration is shown beside (check B0a). */
+const MAX_REFERENCES = 2;
+
+// What the illustrator is told when an item carries `current`: the director returned that drawing.
+const RETURNED_RULE = `
+Items that carry "current" were returned by the director: "current" is the drawing as it stands and "directorNote" is
+what is wrong with it. Do not draw them again from nothing. Return the same drawing with only what the note asks
+changed: keep every shape, colour and proportion the note does not mention. "references" (when present) are drawings of
+the same scene that were accepted: match their style, do not copy them.`;
 
 // ------------------------------------------------------------------ raster illustrations (push and pull)
 //
@@ -1700,6 +1787,16 @@ const IMAGE_REQUESTS = path.join("work", "image-requests.json");
 /** When each raster illustration was first asked of a satellite, for which fingerprint, and any director's note. */
 export const readImageRequests = (dir) => (fs.existsSync(path.join(dir, IMAGE_REQUESTS)) ? read(path.join(dir, IMAGE_REQUESTS)) : {});
 
+/**
+ * The prompt a raster illustration is ordered with: what `rasterRequests` hands a satellite and what `vedee submit`
+ * records as the picture's promptHash, so the hash matches the order that was issued. `asked` is the order book
+ * (readImageRequests); the director's note counts only while it was given for this fingerprint.
+ */
+export const rasterOrderPrompt = (item, asked = {}) => {
+  const was = asked[item.name]?.fingerprint === item.fingerprint ? asked[item.name] : null;
+  return rasterPrompt(item.description, item.style, item.paper, was?.note);
+};
+
 /** The raster illustrations of the art brief, with what a painter needs to know about each. */
 export const rasterItems = (dir, channel) => {
   const file = path.join(dir, "6-art-brief.json");
@@ -1719,11 +1816,11 @@ export const rasterRequests = ({ workspace, dir, project, channel, artHashes, wa
   const { parts } = artStyleOf(dir, channel);
   const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule }));
   const present = rasterArt(dir);
+  const usage = artUsage(dir);
   return rasterItems(dir, channel)
     .filter((a) => !(a.name in present && artHashes[a.name] === a.fingerprint))
     .map((a) => {
       const was = asked[a.name]?.fingerprint === a.fingerprint ? asked[a.name] : null;
-      const note = was?.note ? `\n\nReturned by the director. Fix this: ${was.note}` : "";
       return {
         version: 1,
         project: project.id,
@@ -1731,7 +1828,8 @@ export const rasterRequests = ({ workspace, dir, project, channel, artHashes, wa
         name: a.name,
         kind: "subject",
         aspect: "square",
-        prompt: rasterPrompt(a.description + note, a.style, a.paper),
+        prompt: rasterOrderPrompt(a, asked),
+        usedIn: [...new Set(usage[a.name] ?? [])],
         style: parts,
         paper: a.paper,
         minSide: 1024,
@@ -1748,7 +1846,12 @@ export const rasterRequests = ({ workspace, dir, project, channel, artHashes, wa
     });
 };
 
-export async function art({ workspace, dir, channel, artHashes = {}, notes = {} }) {
+/**
+ * Everything the art phase draws, in the order it is drawn and the order the director reviews it: the art brief's
+ * illustrations, then each backdrop (named with BACKDROP_PREFIX), then the background tile. `art()` draws this list
+ * and `reviewArt` judges it, so the two can never disagree about what was ordered.
+ */
+export const orderedArt = (dir) => {
   const d = readDirection(dir);
   const wanted = [...read(path.join(dir, "6-art-brief.json")).art];
   if (d)
@@ -1759,6 +1862,12 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
         description: `BACKDROP, not an object: scenery filling a tall frame, viewBox "0 0 1080 1920" (not the usual 400×400). ${b.description} It sits behind the main illustrations and behind text. Draw silhouettes and large quiet shapes in colours close to the background ${d.palette.paper} (use ${d.palette.paperDark} and tones between them and ${d.palette.tan}), with at most a few small accents of ${d.palette.red} or ${d.palette.ink} as points of light. Put the interest in the top third (y 0–640) and along the bottom edge (y 1700–1920); the band from y 1040 to 1720 is hidden behind captions, so leave it empty. No frame, no border, no background rectangle.`,
       });
   if (d) wanted.push({ name: BACKGROUND_TILE, description: `BACKGROUND PATTERN TILE, not an object. ${d.background.texture} It must tile seamlessly in both directions (what leaves one edge enters the opposite edge), fill the whole 400×400 box, and stay faint: draw it only with ${d.palette.paperDark} at low contrast, thin strokes, no fills darker than that.` });
+  return wanted;
+};
+
+export async function art({ workspace, dir, channel, artHashes = {}, notes = {} }) {
+  const d = readDirection(dir);
+  const wanted = orderedArt(dir);
   const { style, styleHash, paper } = artStyleOf(dir, channel);
   const artSchema = read(corePath("schemas", "art.schema.json"));
   delete artSchema.$id;
@@ -1786,6 +1895,18 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
   for (const a of wanted) {
     if (usage[a.name]) a.usedIn = [...new Set(usage[a.name])];
     if (notes[a.name]) a.directorNote = `Returned by the director. Fix this: ${notes[a.name]}`;
+  }
+  // A returned vector drawing is corrected, not drawn from nothing: it goes back to the illustrator with the drawing
+  // as it stands and up to two drawings of the same scene to stay a set with. An item not returned is unchanged.
+  const siblings = sceneSiblings(dir);
+  const svgOf = (name) => (fs.existsSync(path.join(artDir, `${name}.svg`)) ? cleanSvg(fs.readFileSync(path.join(artDir, `${name}.svg`), "utf8")) : null);
+  for (const a of wanted) {
+    if (!notes[a.name] || a.medium === "raster") continue;
+    const current = svgOf(a.name);
+    if (!current) continue;
+    a.current = current;
+    const refs = (siblings.get(a.name) ?? []).filter((n) => !(n in notes) && svgOf(n)).slice(0, MAX_REFERENCES);
+    if (refs.length) a.references = refs.map((n) => ({ name: n, svg: svgOf(n) }));
   }
 
   const oldManifest = fs.existsSync(path.join(artDir, "manifest.json")) ? read(path.join(artDir, "manifest.json")) : {};
@@ -1834,7 +1955,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
     let problems = [];
     for (let round = 0; round < 2 && todo.length; round++) {
       const res = await ask({
-        call: "art",
+        call: "art", agent: "illustrator", role: "maker", phase: "art", item: "art",
         system: system(channel),
         schema: artSchema,
         effort: "high",
@@ -1854,7 +1975,7 @@ no XML declaration, comment or anything else before or after it.
   text, ids, gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
   side by side into one page.
 - Aim for a clear silhouette first, then a few details that make the thing unmistakable. Draw back-to-front so
-  nearer shapes cover farther ones.${problems.length ? `\n\nA previous attempt had these problems; avoid them:\n- ${problems.join("\n- ")}` : ""}`,
+  nearer shapes cover farther ones.${todo.some((a) => a.current) ? RETURNED_RULE : ""}${problems.length ? `\n\nA previous attempt had these problems; avoid them:\n- ${problems.join("\n- ")}` : ""}`,
       });
       usage = addUsage(usage, res.usage);
       problems = [];
@@ -1977,11 +2098,11 @@ Each part has a reason: one sentence on how it serves the brief.`;
     if (x.sfx.decay < 0.6 || x.sfx.decay > 1.6) problems.push("sfx decay is outside 0.6–1.6");
     return problems;
   };
-  let res = await ask({ call: "sound", system: system(channel), schema, effort: "medium", user: base });
+  let res = await ask({ call: "sound", agent: "sound-designer", role: "maker", phase: "sound", item: "sound", system: system(channel), schema, effort: "medium", user: base });
   let usage = res.usage;
   let problems = check(res.data);
   if (problems.length) {
-    res = await ask({ call: "sound", system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
+    res = await ask({ call: "sound", agent: "sound-designer", role: "maker", phase: "sound", item: "sound", system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
     usage = addUsage(usage, res.usage);
     problems = check(res.data);
   }
@@ -2011,10 +2132,10 @@ ${lawsFor(workspace, channel, phase)}`;
 
 /** Reviews the sheet of illustrations. Returns the items to redraw, each with a note for its illustrator. */
 export async function reviewArt({ workspace, dir, channel, sheet }) {
-  const brief = read(path.join(dir, "6-art-brief.json")).art;
+  const brief = orderedArt(dir);
   const usage = artUsage(dir);
   const res = await ask({
-    call: "review-art",
+    call: "review-art", agent: "director", role: "reviewer", phase: "art", item: "art",
     system: system(channel),
     schema: reviewSchema("review-art"),
     effort: "medium",
@@ -2048,7 +2169,9 @@ export function classifyReview(scenes) {
   const minors = returned.some((x) => x.fix === "storyboard")
     ? scenes.filter((x) => !x.ok && x.severity === "minor" && x.fix === "storyboard").map((x) => ({ ...x, note: `(minor, fix it if the scene changes anyway) ${x.note}` }))
     : [];
-  return { open, returned: [...returned, ...minors], inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art") };
+  // A blocker whose fix is "none" contradicts itself (something needs doing, and nobody is to do it): that is a fault
+  // of the director's answer, not of the video, so reviewVideo asks once more before the answer is used.
+  return { open, returned: [...returned, ...minors], inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art"), invalid: open.filter((x) => x.fix === "none") };
 }
 
 /**
@@ -2087,13 +2210,7 @@ ${facts.join(" ")} A stretch over ${CUE_GAP_SEC} s with nothing new reads as a s
 };
 
 export async function reviewVideo({ workspace, dir, channel, sheets, scenes, transitions = [], strips = [], motions = [] }) {
-  const res = await ask({
-    call: "review-video",
-    system: system(channel),
-    schema: reviewSchema("review-video"),
-    effort: "high",
-    images: [...sheets, ...motions.flatMap((m) => m.images)],
-    user: `${directorIntro(workspace, dir, channel, "storyboard")}
+  const user = `${directorIntro(workspace, dir, channel, "storyboard")}
 The images are frames of the finished video, one per scene, each taken at the moment everything in the scene has appeared. The scene id is printed in the corner of each frame. In order:
 ${JSON.stringify(scenes, null, 2)}
 ${transitions.length ? `
@@ -2122,8 +2239,16 @@ Return one entry per scene id.
   "contrast", "map-label" (a map label over the land), "transition", or "other".
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
-Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`,
-  });
+Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`;
+  const request = (text) => ({ call: "review-video", agent: "director", role: "reviewer", phase: "review", item: "video", system: system(channel), schema: reviewSchema("review-video"), effort: "high", images: [...sheets, ...motions.flatMap((m) => m.images)], user: text });
+  let res = await ask(request(user));
+  // A blocker with fix "none" is a fault of the answer (classifyReview): ask once more, handing the answer back.
+  const invalid = classifyReview(res.data.scenes).invalid;
+  if (invalid.length) {
+    const again = await ask(request(`${user}\n\nYour previous answer:\n${JSON.stringify(res.data, null, 2)}\n\nThese entries are blockers with fix "none", which contradicts itself: a blocker needs a fix of "storyboard", "art" or "code"; "none" is only for a scene where nothing needs doing. Correct them and return the full answer:\n- ${invalid.map((x) => `${x.id}: ${x.note}`).join("\n- ")}`));
+    again.usage = addUsage(res.usage, again.usage);
+    res = again;
+  }
   logWork(dir, "review-video", { review: res.data });
   return { ...res.data, usage: res.usage };
 }

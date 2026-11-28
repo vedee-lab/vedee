@@ -112,3 +112,47 @@ test("the choice names the model for the main capability, and the provider never
   assert.equal(r.choice.access, "api");
   assert.match(r.reason, /image-generation: openai ranks first/);
 });
+
+// ------------------------------------------------------------------ image-edit and image-reference
+
+test("needs: an edit needs image-edit, a painting with references image-reference, a plain picture image-generation", () => {
+  assert.deepEqual(needsOf({ call: "art", output: "image", operation: "edit" }), ["image-edit"]);
+  assert.deepEqual(needsOf({ call: "art", output: "image", references: 2 }), ["image-reference"]);
+  assert.deepEqual(needsOf({ call: "art", output: "image", operation: "generate", references: 0 }), ["image-generation"]);
+  assert.deepEqual(needsOf({ call: "art", output: "image" }), ["image-generation"]);
+  assert.deepEqual(DEFAULT_QUALITY["image-edit"], ["openai", "google"]);
+  assert.deepEqual(DEFAULT_QUALITY["image-reference"], ["openai", "google"]);
+});
+
+const painter = way("openai", "api", [...ALL_TEXT, "image-generation", "image-edit", "image-reference"]);
+const plainPainter = way("openai", "api", [...ALL_TEXT, "image-generation"]);
+
+test("edit: a provider that can edit is chosen; failing that it falls back to generate, with a reason", () => {
+  const ok = route({ call: "art", needs: ["image-edit"] }, [claudeCli, painter]);
+  assert.equal(ok.choice.id, "openai:api");
+  assert.equal(ok.choice.model, "gpt-image-1");
+  assert.equal(ok.degradedFrom, undefined);
+  const down = route({ call: "art", needs: ["image-edit"] }, [claudeCli, plainPainter]);
+  assert.equal(down.choice.id, "openai:api");
+  assert.equal(down.degradedFrom, "image-edit");
+  assert.match(down.reason, /image-edit not available.*falling back to image-generation/);
+  // The failing case: nobody edits or generates, so it ends as svg, not as a hang.
+  const svg = route({ call: "art", needs: ["image-edit"] }, [claudeCli]);
+  assert.equal(svg.fallback, "svg-generation");
+  assert.match(svg.reason, /falling back to image-generation/);
+});
+
+test("references: a provider that takes references is chosen; failing that generate, then svg", () => {
+  assert.equal(route({ call: "art", needs: ["image-reference"] }, [painter]).choice.id, "openai:api");
+  const down = route({ call: "art", needs: ["image-reference"] }, [plainPainter]);
+  assert.equal(down.degradedFrom, "image-reference");
+  assert.match(down.reason, /image-reference not available/);
+  assert.equal(route({ call: "art", needs: ["image-reference"] }, [claudeApi]).fallback, "svg-generation");
+});
+
+test("a workspace's own image tool claims only generation, so an edit through it becomes generation", () => {
+  const outside = { id: "custom:muse", provider: "muse", access: null, interface: "async-submission", usable: true, models: {}, capabilities: { verified: [], declared: ["image-generation"] } };
+  const r = route({ call: "art", needs: ["image-edit"] }, [outside]);
+  assert.equal(r.choice.provider, "muse");
+  assert.equal(r.degradedFrom, "image-edit");
+});

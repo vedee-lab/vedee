@@ -522,6 +522,33 @@ describe("the director's verdict on a video", () => {
   });
 });
 
+describe("a blocker with fix none is a fault of the answer", () => {
+  const scene = (id, severity, fix) => ({ id, ok: severity === "none", severity, fix, note: severity === "none" ? "" : "x" });
+  test("classifyReview lists it as invalid; a minor with fix none and a blocker with a fix are not", () => {
+    const r = classifyReview([scene("s1", "blocker", "none"), scene("s2", "minor", "none"), scene("s3", "blocker", "code"), scene("s4", "blocker", "art")]);
+    assert.deepEqual(r.invalid.map((x) => x.id), ["s1"]);
+  });
+});
+
+describe("backdrop-name", () => {
+  const backdrop = (name) => ({ name, chapters: ["c1"], description: "Mái nhà xa" });
+  const problems = (name) => checkDirection({ ...fixtureDirection, backdrops: [backdrop(name)] }, catalog, [], script).filter((p) => checkOf(p) === "backdrop-name");
+  test("a name written without the prefix passes", () => {
+    assert.deepEqual(problems("hanoi-old-quarter-night"), []);
+  });
+  test("a name that already carries the prefix fails, saying what to write", () => {
+    assert.match(problems("backdrop-hanoi-old-quarter-night").join(), /starts with "backdrop-".*write "hanoi-old-quarter-night" \[check backdrop-name\]/);
+  });
+  test("it holds new directions only", () => {
+    const p = problems("backdrop-x")[0];
+    // Dated the day after every project that exists (cơm tấm, approved, was made on 28/11 with prefixed names): a
+    // project made on 28/11 only warns, one made on 29/11 is blocked.
+    assert.equal(splitBySince([p], "2026-11-20").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-28").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-29").problems.length, 1);
+  });
+});
+
 describe("the narrator", () => {
   const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
   const voiceProblems = (voice) => checkDirection({ ...fixtureDirection, backdrops: [], voice }, catalog, [], script, channel).filter((p) => p.startsWith("voice"));
@@ -579,6 +606,42 @@ describe("core-map (laws L-001, L-002)", () => {
     const c = loadCatalog(ws, "demo");
     assert.deepEqual(c.scenes.map, coreCatalog.scenes.map);
     assert.equal(c.art.vietnam, coreCatalog.art.vietnam);
+  });
+});
+
+describe("container-pair (a tableau container is two pictures)", () => {
+  const tableau = (cast, art) => {
+    const sb = { scenes: [scene("c1-s1", "tableau", ["b1"], { cast })] };
+    return checkStoryboard(sb, script, { ...catalog, scenes: { ...catalog.scenes, tableau: { props: {} } } }, () => [], { knownArt: new Set(art) }).filter((p) => checkOf(p) === "container-pair" || p.includes("does not exist"));
+  };
+  const jar = [{ name: "jar", art: "jar", container: true }];
+  test("a container with both its back and its front passes", () => {
+    assert.deepEqual(tableau(jar, ["jar-back", "jar-front"]), []);
+  });
+  test("a front without a back is caught", () => {
+    assert.match(tableau(jar, ["jar-front"]).join(), /needs both "jar-back" and "jar-front"; missing "jar-back".*\[check container-pair\]/);
+  });
+  test("a back without a front is caught", () => {
+    assert.match(tableau(jar, ["jar-back"]).join(), /missing "jar-front"/);
+  });
+  test("a container with no art is caught", () => {
+    assert.match(tableau([{ name: "jar", container: true }], []).join(), /has no "art".*\[check container-pair\]/);
+  });
+  test("an object that is not a container is one picture", () => {
+    assert.deepEqual(tableau([{ name: "plate", art: "plate" }], ["plate"]), []);
+  });
+  test("pairArt (what vedee check passes) runs the check without the \"art does not exist\" fault", () => {
+    const sb = { scenes: [scene("c1-s1", "tableau", ["b1"], { cast: jar })] };
+    const cat = { ...catalog, scenes: { ...catalog.scenes, tableau: { props: {} } } };
+    const run = (pairArt) => checkStoryboard(sb, script, cat, () => [], { pairArt });
+    assert.deepEqual(run(new Set(["jar-back", "jar-front"])).filter((p) => checkOf(p) === "container-pair"), []);
+    assert.match(run(new Set(["jar-front"])).join(), /missing "jar-back".*\[check container-pair\]/);
+    assert.ok(!run(new Set(["jar-front"])).some((p) => p.includes("does not exist")));
+  });
+  test("the check warns, not blocks, on a project made before it", () => {
+    const p = tableau(jar, [])[0];
+    assert.equal(splitBySince([p], "2026-11-20").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-28").problems.length, 1);
   });
 });
 

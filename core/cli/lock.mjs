@@ -3,7 +3,7 @@ import path from "node:path";
 import { WORKSPACE, channelPath } from "../pipeline/paths.mjs";
 import { loadCatalog, loadLaws, projectVoice } from "../pipeline/phases.mjs";
 import { readStamp, renderStillCurrent } from "../pipeline/stamp.mjs";
-import { CORE_VERSION, GATE_AFTER, PHASES, PHASE_OF_GATE, load, projectDir, read, setPhase, sha, shaFile, shaOf, write } from "./context.mjs";
+import { CORE_VERSION, GATE_AFTER, PARALLEL, PHASES, PHASE_OF_GATE, load, projectDir, read, setPhase, sha, shaFile, shaOf, write } from "./context.mjs";
 
 // ------------------------------------------------------------------ lock: what each phase was built from
 //
@@ -27,19 +27,36 @@ const outputOf = (dir, id, phase) =>
     review: "review.json",
   })[phase];
 
-const dirHash = (dir, exts) =>
-  fs.existsSync(dir)
-    ? shaOf(
-        fs
-          .readdirSync(dir)
-          .filter((f) => exts.some((e) => f.endsWith(e)))
-          .sort()
-          .map((f) => [f, shaFile(path.join(dir, f))]),
-      )
-    : "missing";
+// Git keeps no empty folder, so a folder with nothing of the kind in it fingerprints like one that is not there
+// ("missing"). Locks written before that hashed an existing empty folder as the empty list and a missing one as
+// "missing", per folder: such a lock still holds. staleInputs tries every way of reading each folder that has nothing
+// in it (`mask`: bit i set reads the i-th such folder as the empty list), `ambiguous` counts them.
+const reading = { mask: 0, ambiguous: 0 };
+const dirHash = (dir, exts) => {
+  const files = fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter((f) => exts.some((e) => f.endsWith(e)))
+        .sort()
+        .map((f) => [f, shaFile(path.join(dir, f))])
+    : [];
+  if (files.length) return shaOf(files);
+  const i = reading.ambiguous++;
+  return (reading.mask >> i) & 1 ? shaOf([]) : "missing";
+};
 
 /** Fingerprints of everything a phase reads, as of now. */
-const inputsOf = (id, phase) => {
+const inputsOf = (id, phase, mask = 0) => {
+  reading.mask = mask;
+  reading.ambiguous = 0;
+  try {
+    return inputsNow(id, phase);
+  } finally {
+    reading.mask = 0;
+  }
+};
+
+const inputsNow = (id, phase) => {
   const { dir, project, channel } = load(id);
   const f = (name) => ({ [name]: shaFile(path.join(dir, name)) });
   const angle = { "decision.angle": project.decisions?.angle ?? "none" };
@@ -123,7 +140,16 @@ const staleInputs = (id, phase) => {
   const rec = readLock(projectDir(id)).phases[phase];
   if (!rec) return [];
   const now = inputsOf(id, phase);
-  return Object.keys({ ...rec.inputs, ...now }).filter((k) => !inputHolds(k, rec.inputs[k], now[k]));
+  const changed = Object.keys({ ...rec.inputs, ...now }).filter((k) => !inputHolds(k, rec.inputs[k], now[k]));
+  if (!changed.length) return changed;
+  // A lock written before an empty folder read as a missing one still holds, however each folder was read then.
+  const folders = Math.min(reading.ambiguous, 12);
+  let left = changed;
+  for (let mask = 1; left.length && mask < 2 ** folders; mask++) {
+    const old = inputsOf(id, phase, mask);
+    left = left.filter((k) => !inputHolds(k, rec.inputs[k], old[k]));
+  }
+  return left;
 };
 
 const approvalOf = (id, gate) => readLock(projectDir(id)).approvals[gate];
@@ -153,15 +179,30 @@ const recordApproval = (id, gate, extra = {}) => {
   saveLock(dir, lock);
 };
 
+/**
+ * The phases a redo of `phase` resets: the phase, those after it, except a parallel line it is not part of (storyboard
+ * and art, sound, voice do not read each other, so redoing one never touches another), and everything after the
+ * parallel lines, which reads them all (render, review). A phase outside the lines resets everything after it.
+ */
+const phasesToReset = (phase) => {
+  const from = PHASES.indexOf(phase);
+  const inLine = PARALLEL.find((line) => line.includes(phase));
+  if (!inLine) return PHASES.slice(from);
+  const lastParallel = Math.max(...PARALLEL.flat().map((p) => PHASES.indexOf(p)));
+  return PHASES.filter((p, i) => i >= from && (inLine.includes(p) || i > lastParallel));
+};
+
 const resetFrom = (id, phase) => {
   const dir = projectDir(id);
   const lock = readLock(dir);
-  for (const p of PHASES.slice(PHASES.indexOf(phase))) {
+  for (const p of phasesToReset(phase)) {
     if (read(path.join(dir, "project.json")).phases[p].status !== "skipped") setPhase(dir, p, "pending");
     delete lock.phases[p];
+    // Q7: a redrawn art phase starts the count of returns again.
+    if (p === "art") for (const f of ["art-returns.json", "art-open.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
     if (GATE_AFTER[p]) delete lock.approvals[GATE_AFTER[p]];
   }
   saveLock(dir, lock);
 };
 
-export { outputOf, dirHash, inputsOf, lockPath, readLock, saveLock, record, inputHolds, staleInputs, approvalOf, videoGateProblems, outputHash, recordApproval, resetFrom };
+export { outputOf, dirHash, inputsOf, lockPath, readLock, saveLock, record, inputHolds, staleInputs, approvalOf, videoGateProblems, outputHash, recordApproval, resetFrom, phasesToReset };

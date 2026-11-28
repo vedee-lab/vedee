@@ -326,7 +326,7 @@ Mọi việc do một trong hai người làm:
 | W0 · Ngay | 28/11 | Đ1, Đ2, Đ3, Đ4, S1, L1, X1, X3 | Không chạm `phases.mjs`, `satellites.mjs`, `host/`, `llm.mjs`, `core/cli/` ngoài các nhánh đường găng đang có |
 | W1 · Sau H1 | `host-cli` và `director-pack` đã gộp | K1, P2 (B5p, gộp trước 12/12), X2, X5 | Năng lực review dành trước cho Q, H1, P1 |
 | W2 · Sau bài kiểm tra Q | rubric Q đã chạy trên tag mốc Q | P3 (B0), K3, M3, X4, M1 | P3 đổi prompt, nên không gộp khi có dự án đang chạy dở bằng chủ nhà |
-| W3 · H2, trước G3 | sau 19/12 | H1a → P5 → X6 → P6 → P7 → K5 → P8 → P9; H1b, M2, P10, K4, P11; T1 ở cuối | Đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` |
+| W3 · H2, trước G3 | 28/11/2026 (chủ kênh dời lên sau khi W1, W2 xong sớm; trước là: sau 19/12) | H1a → P5 → X6 → P6 → P7 → K5 → P8 → P9; H1b, M2, P10, K4, P11; T1 ở cuối | Đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` |
 | W4 · Sau G | tag G | Chỉ thêm loại vào `kinds.json` | — |
 
 ### Giữ mốc 19/12
@@ -355,8 +355,8 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | X1 | `core/tests/contracts.test.mjs` | X | Thợ | W0 | — | S | — | Xong (#82, 28/11) Một file; Check xanh; có lần đỏ cố ý |
 | X3 | `core/tests/fingerprints.test.mjs` | X | Thợ | W0 | X1 | S | — | Xong (#84, 28/11) Đổi một ký tự mẫu BACKDROP thì đỏ |
 | K1 | `version: 1` vào `next --json`, ticket, câu trả lời của chủ nhà; bên đọc nhận bản không có `version` | K | Thợ | W1 | `host-cli` gộp | S | — | Ticket id e2e không đổi |
-| P2 | B5p: hợp đồng vật chứa `-back`/`-front`, check `container-pair` | P | Thợ | W1 | `director-pack` gộp | S | có | Bản nháp `tableau` của cơm tấm qua `vedee check`; gộp trước 12/12 |
-| X2 | `docs/contracts.md`: kiểm kê hợp đồng trên `main` | X | Thợ | W1 | K1, X1 | M | — | 15 call; mọi trích dẫn đúng tại SHA |
+| X2 | `docs/contracts.md`: kiểm kê hợp đồng trên `main` | X | Thợ | W1 | K1, X1 | M | — | Xong (#94, 28/11) 15 call; mọi trích dẫn đúng tại SHA |
+| P2 | B5p: hợp đồng vật chứa `-back`/`-front`, check `container-pair` | P | Thợ | W1 | `director-pack` gộp | S | có | Xong (#92, 28/11) Bản nháp `tableau` của cơm tấm qua `vedee check`; gộp trước 12/12 |
 | X5 | Golden prompt cho 15 call | X | Thợ | W1 | K1, `director-pack` gộp | S | — | Đổi một chữ `ROLE_CRITERIA` thì đỏ |
 | P3 | Gói B0: hoạ sĩ sửa trên SVG cũ; chặn tiền tố backdrop thừa; phán quyết nhất quán; prompt raster dùng chung | P (+K một dòng) | Thợ | W2 | X3, X5 | M | có | Golden lượt đầu không đổi; vân tay 4 video không đổi; check và metrics không có lỗi chặn mới |
 | K3 | Đếm số lần trả lại mỗi hình cho cả video; quá 2 thì vào `open` | K | Thợ | W2 | K1 | S | — | Đạo diễn giả luôn trả: đúng 2 lần, lần 3 nằm trong `open` |

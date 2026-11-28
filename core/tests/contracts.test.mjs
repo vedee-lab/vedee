@@ -7,6 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
+import Ajv2019 from "ajv/dist/2019.js";
 import { PHASE_INFO } from "../pipeline/satellites.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -33,9 +34,9 @@ const CALL_ANSWER_SCHEMA = {
 };
 
 const SCHEMA_IDS = [
-  "angles", "art", "brief", "channel", "direction", "image-request", "laws", "music", "project", "research",
-  "review-art", "review-script", "review-video", "script", "sfx", "sound", "storyboard", "storyboard-draft",
-  "tools", "verification",
+  "angles", "art", "art-brief", "art-manifest", "brief", "channel", "direction", "image-request", "image-requests", "laws",
+  "music", "project", "research", "review-art", "review-file", "review-script", "review-video", "script", "sfx", "sound",
+  "storyboard", "storyboard-draft", "tools", "verification", "work-order",
 ].sort();
 
 // Calls with an answer schema that have no fixture on main. Empty on main; add one with a reason, never a fixture here.
@@ -98,4 +99,132 @@ test("every fixture is a call with an answer schema and validates against it; ev
       `call ${call} has no fixture and no entry in FIXTURE_EXCEPTIONS`,
     );
   }
+});
+
+// The four schemas for project files that had none (brief X4). Descriptive only: `vedee check` does not use them
+// yet. One sample each that must pass, as the code writes the file, and one that must fail.
+const FILE_SAMPLES = {
+  "art-brief": {
+    pass: { art: [{ name: "bowl", description: "A bowl.", medium: "vector" }, { name: "cup", description: "A cup.", parts: ["tay cầm"] }] },
+    fail: { art: [{ name: "bowl" }] },
+  },
+  "art-manifest": {
+    pass: {
+      style: "ab12cd34",
+      art: { bowl: "0123456789ab", cup: null },
+      provenance: { cup: { provider: "example-painter", model: null, promptHash: "0123456789ab", references: [], at: "2026-11-28T00:00:00.000Z" } },
+    },
+    fail: { style: "ab12cd34", art: { bowl: 7 } },
+  },
+  "image-requests": {
+    pass: { cup: { fingerprint: "0123456789ab", askedAt: "2026-11-28T00:00:00.000Z", note: "darker", returns: 1 } },
+    fail: { cup: { fingerprint: "0123456789ab" } },
+  },
+  "review-file": {
+    pass: {
+      rounds: [{ summary: "ok", scenes: [{ id: "s1", ok: false, severity: "blocker", fix: "art", note: "cut off" }], cover: "s1" }],
+      open: [{ id: "s1", ok: false, severity: "blocker", fix: "art", note: "cut off" }],
+      cover: "s1",
+    },
+    fail: { rounds: [{ scenes: [{ id: "s1", ok: false, severity: "terrible" }] }], open: [] },
+  },
+};
+
+test("each schema for a project file accepts a file as the code writes it and refuses a broken one", () => {
+  assert.deepEqual(Object.keys(FILE_SAMPLES).sort(), ["art-brief", "art-manifest", "image-requests", "review-file"]);
+  for (const [id, { pass, fail }] of Object.entries(FILE_SAMPLES)) {
+    const validate = validatorOf(id);
+    assert.ok(validate(pass), `${id}: the passing sample was refused: ${JSON.stringify(validate.errors)}`);
+    assert.ok(!validate(fail), `${id}: the failing sample was accepted`);
+  }
+});
+
+test("the real 6-art-brief.json files in the test fixtures match art-brief", () => {
+  const validate = validatorOf("art-brief");
+  const studio = path.join(ROOT, "core/tests/fixtures/studio");
+  const files = fs.readdirSync(studio).map((d) => path.join(studio, d, "6-art-brief.json")).filter((f) => fs.existsSync(f));
+  assert.ok(files.length > 0);
+  for (const f of files) assert.ok(validate(readJson(f)), `${f}: ${JSON.stringify(validate.errors)}`);
+});
+
+// work-order v1 (brief X6, docs/contracts-plan.md 3.2 and 3.3). The envelope is never sent to a model, so it uses
+// minContains and maxContains, which need a draft 2019-09 validator.
+const orderValidator = () => {
+  const schema = readJson(path.join(SCHEMAS, "work-order.schema.json"));
+  delete schema.$id;
+  return new Ajv2019({ allErrors: true, strict: false }).compile(schema);
+};
+// The example of docs/contracts-plan.md 3.3: a vector picture returned by the director and edited from its old version.
+const ORDER = () => ({
+  version: 1,
+  id: "art-3f9c1e0a7b21",
+  project: "2026-12-nuoc-mam",
+  phase: "art",
+  call: "art",
+  agent: "illustrator",
+  lead: "director",
+  role: "maker",
+  item: "art/rice-bowl-front",
+  round: 2,
+  previous: { target: "art/rice-bowl-front", ok: false, severity: "blocker", fix: "art", note: "Vành bát lệch so với rice-bowl-back; giữ nguyên dáng bát." },
+  deliverable: "minh hoạ SVG theo đơn hàng",
+  criteria: ["Recognisable at the size it is used.", "Nothing touches or leaves the edge of its box."],
+  laws: [{ id: "L-002", rule: "…", why: "…", check: "no-illustrated-maps, no-map-libraries" }],
+  inputs: [{ path: "6-art-brief.json", sha256: "9d1c" }, { path: "5-direction.json", sha256: "41ab" }],
+  needs: { output: "svg", vision: false, search: 0, effort: "high" },
+  reply: { schema: "art", expects: "JSON that matches `schema`" },
+  asset: {
+    kind: "container-front",
+    medium: "vector",
+    operation: "edit",
+    images: [
+      { role: "source", item: "art/rice-bowl-front", sha256: "c0ff", instruction: "Chỉ sửa vành bát." },
+      { role: "reference", item: "art/rice-bowl-back", sha256: "be11", instruction: "Khớp màu men và độ dày nét." },
+    ],
+    preserve: ["dáng bát", "bảng màu"],
+    composition: null,
+    output: { aspect: "square", minSide: 400 },
+    usedIn: ["scene/c03-s1"],
+  },
+  instructions: { system: "…", user: "WORK ORDER from the director of this video\nRole: art\n…" },
+  fingerprint: "3f9c1e0a7b21d4",
+  handIn: { via: "answer", ticket: "art-3f9c1e0a7b21" },
+});
+const changed = (edit) => {
+  const o = ORDER();
+  edit(o);
+  return o;
+};
+
+test("work-order: the example of contracts-plan 3.3 passes, and so does a text order with no asset", () => {
+  const validate = orderValidator();
+  assert.ok(validate(ORDER()), JSON.stringify(validate.errors));
+  const text = changed((o) => {
+    delete o.asset;
+    Object.assign(o, { call: "script", agent: "scriptwriter", item: "script", previous: null, reply: { schema: "script", expects: "JSON" }, needs: { output: "json", vision: false, search: 0, effort: "high" } });
+  });
+  assert.ok(validate(text), JSON.stringify(validate.errors));
+});
+
+test("work-order: an edit needs exactly one source image; a generate order needs none", () => {
+  const validate = orderValidator();
+  assert.ok(!validate(changed((o) => (o.asset.images = o.asset.images.filter((i) => i.role !== "source")))), "an edit with no source passed");
+  assert.ok(!validate(changed((o) => o.asset.images.push({ ...o.asset.images[0] }))), "an edit with two sources passed");
+  assert.ok(validate(changed((o) => Object.assign(o.asset, { operation: "generate", images: [] }))), "a generate order with no images was refused");
+});
+
+test("work-order: aspect is square or tall, role is maker or reviewer, version is 1", () => {
+  const validate = orderValidator();
+  assert.ok(!validate(changed((o) => (o.asset.output.aspect = "wide"))), "aspect wide passed");
+  assert.ok(validate(changed((o) => (o.asset.output.aspect = "tall"))), "aspect tall was refused");
+  assert.ok(!validate(changed((o) => (o.role = "author"))), "role author passed");
+  assert.ok(validate(changed((o) => (o.role = "reviewer"))), "role reviewer was refused");
+  assert.ok(!validate(changed((o) => (o.version = 2))), "version 2 passed");
+});
+
+test("work-order: `call` is exactly the 15 frozen names, in the same order as CALL_ANSWER_SCHEMA", () => {
+  const schema = readJson(path.join(SCHEMAS, "work-order.schema.json"));
+  assert.deepEqual(schema.properties.call.enum, Object.keys(CALL_ANSWER_SCHEMA));
+  const validate = orderValidator();
+  assert.ok(!validate(changed((o) => (o.call = "paint"))), "an unknown call passed");
 });

@@ -17,7 +17,7 @@
           "enabled": { "type": "boolean" },
           "models": {
             "type": "object",
-            "propertyNames": { "enum": ["text", "structured-output", "vision", "image-generation", "svg-generation", "web-search"] },
+            "propertyNames": { "enum": ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"] },
             "additionalProperties": { "type": "string", "minLength": 1 }
           },
           "timeout": { "type": "number", "exclusiveMinimum": 0 }
@@ -30,7 +30,7 @@
       "properties": {
         "quality": {
           "type": "object",
-          "propertyNames": { "enum": ["text", "structured-output", "vision", "image-generation", "svg-generation", "web-search"] },
+          "propertyNames": { "enum": ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"] },
           "additionalProperties": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
         },
         "budget": {

@@ -55,14 +55,15 @@ import {
   artStyleOf,
   logWork,
   rasterItems,
-  rasterPrompt,
+  rasterOrderPrompt,
   rasterRequests,
+  readImageRequests,
   readOwnerNotes,
   classifyReview,
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
-import { HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject, pendingTickets } from "../pipeline/host/host.mjs";
+import { HOST_CONTRACT_VERSION, HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject, pendingTickets } from "../pipeline/host/host.mjs";
 import { answerCommands } from "./answer.mjs";
 import { commands } from "./commands.mjs";
 import {
@@ -93,7 +94,10 @@ import {
   binOf,
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
-import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
+import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
+import { fileSchemaProblems, schemaProblems } from "./since.mjs";
+import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
+import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
 
@@ -202,7 +206,11 @@ const allProblems = (id, { anyCore = false } = {}) => {
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
   const artBrief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   const artParts = new Map(artBrief.map((a) => [a.name, a.parts ?? null]));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel, id), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel }));
+  const storyCatalog = loadCatalog(WORKSPACE, project.channel, id);
+  // The art that exists, for check "container-pair" only (not knownArt, which would add "art does not exist" faults).
+  const artDir = path.join(dir, "art");
+  const pairArt = new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name), ...(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)) : [])]);
+  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
@@ -210,6 +218,9 @@ const allProblems = (id, { anyCore = false } = {}) => {
       if (fs.existsSync(file)) problems.push(...checkSilhouette(sc.props[side].art, fs.readFileSync(file, "utf8")));
     }
   }
+  // The files of the phases before the script, the sound effects and the art brief are held to their schemas too. A
+  // project created before this check came in (CHECK_SINCE "file-schema") is only warned.
+  problems.push(...fileSchemaProblems(dir, project.created));
   const brief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   problems.push(...checkArtBrief(brief));
   // The checks a phase runs on what it makes run again here, so a file edited by hand or handed in from outside is
@@ -217,14 +228,12 @@ const allProblems = (id, { anyCore = false } = {}) => {
   // question for when it is made, and later videos would count against an older one).
   const catalog = loadCatalog(WORKSPACE, project.channel, id);
   const direction = readDirection(dir);
-  // Fields added to the direction after some videos were made are required of every new direction, but an older one
-  // may lack them: the renderer and the director then use the defaults those videos were made with.
-  const addedLater = /must have required property '(voice|acceptance|markRoughness|paper|drawOn|titleStyle|feel)'$/;
+  // Fields added to the direction after some videos were made (core/schemas/since.json) are required of every new
+  // direction, but an older one may lack them: the renderer and the director then use the defaults those videos were
+  // made with.
   if (direction)
     problems.push(
-      ...validateFile("direction", direction)
-        .filter((m) => !addedLater.test(m))
-        .map((m) => `5-direction.json: ${m}`),
+      ...schemaProblems("direction", direction, project.created).map((m) => `5-direction.json: ${m}`),
       ...checkDirection(direction, catalog, [], script, channel).map((m) => `5-direction.json: ${m}`),
     );
   const viewBoxOf = new Map([...brief.map((a) => [a.name, a.viewBox]), ...(direction?.backdrops ?? []).map((b) => [`${BACKDROP_PREFIX}${b.name}`, BACKDROP_VIEWBOX])]);
@@ -508,7 +517,8 @@ Object.assign(commands, {
     const typeOf = new Map(sb.scenes.map((sc) => [sc.id, sc.type]));
     const times = sceneTimes(dir, channel, script, sb, read(path.join(dir, "timeline.json"))).map((t) => ({ ...t, type: typeOf.get(t.id) }));
     const m = visualMetrics(read(layoutFile), times, channel.format.fps);
-    write(path.join(dir, "work", "metrics.json"), { core: CORE_VERSION, ...m });
+    // `inputs`: what these numbers were measured from, so a reader can tell they are stale without trusting file times.
+    write(path.join(dir, "work", "metrics.json"), { core: CORE_VERSION, inputs: metricsInputs(dir), ...m });
     console.log(`${id}: ${m.seconds} giây, ${m.scenes} cảnh, ${m.events} sự kiện hình (${m.eventsPerMinute}/phút), ${m.motions} chuyển động`);
     console.log(`  khoảng không có sự kiện hình dài nhất: ${m.longestQuiet.seconds} giây (sau một sự kiện ở ${m.longestQuiet.after})`);
     console.log(`  loại cảnh: ${Object.entries(m.sceneTypes).map(([t, v]) => `${t} ${v.count} (${v.share}%)`).join(", ")}`);
@@ -787,7 +797,7 @@ Object.assign(commands, {
     }
     // How a satellite works with these orders: the guide that ships with Vedee.
     const guide = path.relative(WORKSPACE, path.join(CORE_ROOT, "docs", "satellite-guide.md"));
-    const result = { project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items, asks };
+    const result = { version: HOST_CONTRACT_VERSION, project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items, asks };
     if (flags.includes("--json")) return console.log(JSON.stringify(result, null, 2));
     if (!items.length) return console.log(`${id}: xong, không còn việc nào chờ`);
     for (const a of asks) console.log(`${id}: phiếu ${a.id} (${a.call}) chờ chủ nhà trả lời: ${a.ticket}\n  lệnh:        ${a.answer}\n`);
@@ -841,7 +851,7 @@ Object.assign(commands, {
     if (problems.length) fail(`${id}: art/${name} was not accepted; nothing was written:\n  - ${problems.join("\n  - ")}`);
     const promptFile = flag("--prompt-file");
     if (promptFile && !fs.existsSync(promptFile)) fail(`no file ${promptFile}`);
-    const prompt = promptFile ? fs.readFileSync(promptFile, "utf8") : rasterPrompt(a.description, a.style, a.paper);
+    const prompt = promptFile ? fs.readFileSync(promptFile, "utf8") : rasterOrderPrompt(a, readImageRequests(dir));
 
     const artDir = path.join(dir, "art");
     fs.mkdirSync(artDir, { recursive: true });
@@ -1121,17 +1131,13 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   /** Draw the illustrations, then let the director look at them and return what is not right (at most twice). */
   async artReviewed(id, notes = {}) {
     if (!(await runPhase(id, "art", { notes }))) return false;
-    for (let round = 1; round <= 2; round++) {
-      const { dir, channel } = load(id);
-      const review = await reviewArt({ workspace: WORKSPACE, dir, channel, sheet: commands.sheet(id) });
-      const returned = review.items.filter((i) => !i.ok && i.note);
-      console.log(`  director on the illustrations (round ${round}): ${review.summary}`);
-      if (!returned.length) return true;
-      for (const i of returned) console.log(`    ↩ ${i.name}: ${i.note}`);
-      if (!(await runPhase(id, "art", { notes: Object.fromEntries(returned.map((i) => [i.name, i.note])) }))) return false;
-    }
-    // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
-    return true;
+    const { dir, channel } = load(id);
+    return reviewArtRounds({
+      dir,
+      review: () => reviewArt({ workspace: WORKSPACE, dir, channel, sheet: commands.sheet(id) }),
+      redraw: (notes) => runPhase(id, "art", { notes }),
+      log: (line) => console.log(line),
+    });
   },
 
   ...frameCommands,
@@ -1147,6 +1153,17 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n▸ ${id}: review`);
     const rounds = [];
     const watch = async () => {
+      // The director reads work/metrics.json (quiet stretches, events, scene types): measure this video first, so
+      // the numbers are never those of an earlier cut. A failure to measure is reported, not a reason to skip the
+      // review, but then no older file is left for the director to read.
+      try {
+        commands.metrics(id);
+      } catch (e) {
+        if (!(e instanceof VedeeError)) throw e;
+        dropStaleMetrics(dir);
+        console.log(`  metrics: not measured (${e.message}); the director sees the video without them`);
+      }
+      dropStaleMetrics(dir);
       // `motions` (P0b) reaches the director once reviewVideo shows them and says how to read them (lane P).
       const { sheets, scenes, transitions, strips, motions } = commands.frames(id);
       const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions, strips, motions });
@@ -1165,24 +1182,33 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         const names = read(path.join(dir, "6-art-brief.json")).art.map((a) => a.name);
         const stageNotes = blockers.filter((b) => b.fix === "storyboard").map((b) => `${b.id}: ${b.note}`);
         const artNotes = {};
+        const artSeverity = {};
         for (const b of blockers.filter((x) => x.fix === "art")) {
           const inScene = scenes.find((x) => x.id === b.id)?.illustrations ?? [];
           const named = names.filter((n) => b.note.includes(n));
-          for (const n of named.length ? named : inScene) artNotes[n] = b.note;
+          for (const n of named.length ? named : inScene) {
+            artNotes[n] = b.note;
+            artSeverity[n] = b.severity;
+          }
         }
+        // Q7: an illustration already returned twice (here or at the art review) is not sent back a third time.
+        const { allowed } = takeReturns(dir, artNotes, artSeverity);
+        for (const n of Object.keys(artNotes)) if (!(n in allowed)) delete artNotes[n];
         console.log(`  returning ${stageNotes.length} scene(s) to the scene designer and ${Object.keys(artNotes).length} illustration(s) to the illustrators`);
         if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
-        if (!(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
+        if (Object.keys(artNotes).length && !(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
         commands.render(id);
         ({ open: openBlockers } = await watch());
       }
       const last = rounds[rounds.length - 1];
-      write(path.join(dir, "review.json"), { rounds, open: last.scenes.filter((x) => !x.ok && x.severity !== "none"), cover: last.cover });
+      write(path.join(dir, "review.json"), { rounds, open: [...last.scenes.filter((x) => !x.ok && x.severity !== "none"), ...refusedOpen(dir)], cover: last.cover });
       // Q4: what no maker can fix goes back to Vedee, with the frame it was seen in (vedee issues).
       writeCoreIssues(id);
       record(id, "review");
       commands.cover(id);
-      const open = openBlockers.length;
+      // What was not sent back a third time still blocks the gate (D14).
+      const stuck = refusedOpen(dir).filter((x) => x.severity === "blocker");
+      const open = openBlockers.length + stuck.length;
       const inCode = classifyReview(openBlockers).inCode.length;
       const note = open ? `${open} blocker(s) still open` : undefined;
       // The owner reads this at the video gate, so it is in the channel's language.
@@ -1406,11 +1432,11 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`${id}: ${gate} approved (this exact content). Continue with: vedee run ${id}`);
   },
 
-  /** Mark a phase and everything after it as not done, so `run` redoes them. Files stay until overwritten. */
+  /** Mark a phase and what depends on it as not done, so `run` redoes them: its own parallel line (storyboard, art) and the phases after the lines (render, review), never another line (sound, voice). Files stay until overwritten. */
   redo(id, phase) {
     if (!PHASES.includes(phase)) fail(`usage: vedee redo <project> <${PHASES.join("|")}>`);
     resetFrom(id, phase);
-    console.log(`${id}: ${phase} and later phases reset`);
+    console.log(`${id}: reset ${phasesToReset(phase).join(", ")}`);
   },
 
   /** Bring one phase up to date. Returns true when the pipeline may go on past it. */

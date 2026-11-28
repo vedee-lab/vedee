@@ -1,0 +1,30 @@
+{
+  "$id": "art-manifest",
+  "title": "art/manifest.json: the fingerprint of each illustration that stands, and who painted the raster ones (written by the art phase and by `vedee submit`)",
+  "type": "object",
+  "required": ["style", "art"],
+  "properties": {
+    "style": { "description": "The style hash (artStyleOf) the illustrations were drawn in.", "type": "string" },
+    "art": {
+      "description": "Illustration name to the fingerprint of the description and style it was drawn from; null when it is not drawn yet.",
+      "type": "object",
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "provenance": {
+      "description": "Raster illustrations only: who made each, kept while the picture is current.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["provider", "promptHash"],
+        "properties": {
+          "provider": { "type": "string" },
+          "model": { "description": "null when an image tool Vedee ran does not say.", "type": ["string", "null"] },
+          "snapshotId": { "type": "string" },
+          "promptHash": { "type": "string" },
+          "references": { "type": "array", "items": { "type": "string" } },
+          "at": { "type": "string" }
+        }
+      }
+    }
+  }
+}

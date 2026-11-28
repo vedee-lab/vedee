@@ -1,0 +1,42 @@
+# Remotion's Chrome Headless Shell, in node_modules/.remotion (getDownloadsCacheDir: the folder of the nearest
+# package.json, here the repository, since the CLI runs from CORE_ROOT). Cached on its own, per @remotion/renderer
+# version as package-lock.json records it, shared by "render", "e2e" and "warm-caches". On a miss it is downloaded and
+# saved at once (installing node_modules first if the job has not). With lookup-only it only checks the cache and
+# downloads nothing on a hit: "warm-caches" fills main's cache that way.
+name: chrome
+description: Restore Remotion's Chrome Headless Shell from the cache, or download and save it
+inputs:
+  lookup-only:
+    description: '"true" to check the cache without restoring it'
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Find the Remotion version
+      id: remotion
+      shell: bash
+      run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@remotion/renderer'].version")" >> "$GITHUB_OUTPUT"
+    - name: Restore Chrome Headless Shell
+      id: chrome
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules/.remotion
+        key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
+        lookup-only: ${{ inputs.lookup-only }}
+    - if: steps.chrome.outputs.cache-hit != 'true'
+      name: Is node_modules there?
+      id: modules
+      shell: bash
+      run: echo "present=$([ -d node_modules/@remotion/renderer ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+    - if: steps.chrome.outputs.cache-hit != 'true' && steps.modules.outputs.present != 'true'
+      uses: ./.github/actions/node-modules
+    - if: steps.chrome.outputs.cache-hit != 'true'
+      name: Download Chrome Headless Shell
+      shell: bash
+      run: npx remotion browser ensure
+    - if: steps.chrome.outputs.cache-hit != 'true'
+      name: Save Chrome Headless Shell
+      uses: actions/cache/save@v4
+      with:
+        path: node_modules/.remotion
+        key: ${{ steps.chrome.outputs.cache-primary-key }}

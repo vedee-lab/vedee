@@ -1,0 +1,295 @@
+call: review-script
+search: 0
+effort: high
+images: 0
+schema-sha256: dfe7f200e72eff49ccd7bf5bb7c2f0fdb0d41954afebfafbe5fbe02ae2fcf1a9
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+You are the editor of this video. You ordered this script and now you accept or return it. A person approves it after you, and trusts that what reaches them is sound.
+
+The script:
+[
+  {
+    "chapter": "hook",
+    "question": "Câu hỏi mở đầu?",
+    "beats": [
+      {
+        "id": "hook-b1",
+        "text": "Đây là một câu thoại giả lập. Nó dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "say": "",
+        "claimIds": []
+      }
+    ]
+  },
+  {
+    "chapter": "c01",
+    "question": "Câu hỏi 1?",
+    "beats": [
+      {
+        "id": "c01-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "say": "",
+        "claimIds": [
+          "c1"
+        ]
+      },
+      {
+        "id": "c01-b2",
+        "text": "Chuyện xảy ra vào năm 1911, theo dữ liệu giả lập.",
+        "say": "Chuyện xảy ra vào năm một chín mười một, theo dữ liệu giả lập.",
+        "claimIds": [
+          "c1"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": "c02",
+    "question": "Câu hỏi 2?",
+    "beats": [
+      {
+        "id": "c02-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "say": "",
+        "claimIds": [
+          "c2"
+        ]
+      },
+      {
+        "id": "c02-b2",
+        "text": "Chuyện xảy ra vào năm 1912, theo dữ liệu giả lập.",
+        "say": "Chuyện xảy ra vào năm một chín mười hai, theo dữ liệu giả lập.",
+        "claimIds": [
+          "c2"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": "c03",
+    "question": "Câu hỏi 3?",
+    "beats": [
+      {
+        "id": "c03-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "say": "",
+        "claimIds": [
+          "c3"
+        ]
+      },
+      {
+        "id": "c03-b2",
+        "text": "Chuyện xảy ra vào năm 1913, theo dữ liệu giả lập.",
+        "say": "Chuyện xảy ra vào năm một chín mười ba, theo dữ liệu giả lập.",
+        "claimIds": [
+          "c3"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": "c04",
+    "question": "Câu hỏi 4?",
+    "beats": [
+      {
+        "id": "c04-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "say": "",
+        "claimIds": [
+          "c4"
+        ]
+      },
+      {
+        "id": "c04-b2",
+        "text": "Chuyện xảy ra vào năm 1914, theo dữ liệu giả lập.",
+        "say": "Chuyện xảy ra vào năm một chín mười bốn, theo dữ liệu giả lập.",
+        "claimIds": [
+          "c4"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": "c05",
+    "question": "Câu hỏi 5?",
+    "beats": [
+      {
+        "id": "c05-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "say": "",
+        "claimIds": [
+          "c5"
+        ]
+      },
+      {
+        "id": "c05-b2",
+        "text": "Chuyện xảy ra vào năm 1915, theo dữ liệu giả lập.",
+        "say": "Chuyện xảy ra vào năm một chín mười lăm, theo dữ liệu giả lập.",
+        "claimIds": [
+          "c5"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": "c06",
+    "question": "Câu hỏi 6?",
+    "beats": [
+      {
+        "id": "c06-b1",
+        "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+        "say": "",
+        "claimIds": [
+          "c6"
+        ]
+      },
+      {
+        "id": "c06-b2",
+        "text": "Chuyện xảy ra vào năm 1916, theo dữ liệu giả lập.",
+        "say": "Chuyện xảy ra vào năm một chín mười sáu, theo dữ liệu giả lập.",
+        "claimIds": [
+          "c6"
+        ]
+      }
+    ]
+  },
+  {
+    "chapter": "outro",
+    "question": "Bạn nghĩ sao?",
+    "beats": [
+      {
+        "id": "outro-b1",
+        "text": "Còn bạn, bạn nghĩ sao?",
+        "say": "",
+        "claimIds": []
+      }
+    ]
+  }
+]
+
+The claims it may rest on, with your own verdicts from checking the sources:
+[
+  {
+    "id": "c1",
+    "questionId": "r1",
+    "text": "(giả lập) Dữ kiện số 1: chuyện xảy ra năm 1911.",
+    "sourceIds": [
+      "s2"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c2",
+    "questionId": "r2",
+    "text": "(giả lập) Dữ kiện số 2: chuyện xảy ra năm 1912.",
+    "sourceIds": [
+      "s3"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c3",
+    "questionId": "r3",
+    "text": "(giả lập) Dữ kiện số 3: chuyện xảy ra năm 1913.",
+    "sourceIds": [
+      "s1"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c4",
+    "questionId": "r4",
+    "text": "(giả lập) Dữ kiện số 4: chuyện xảy ra năm 1914.",
+    "sourceIds": [
+      "s2"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c5",
+    "questionId": "r5",
+    "text": "(giả lập) Dữ kiện số 5: chuyện xảy ra năm 1915.",
+    "sourceIds": [
+      "s3"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c6",
+    "questionId": "r6",
+    "text": "(giả lập) Dữ kiện số 6: chuyện xảy ra năm 1916.",
+    "sourceIds": [
+      "s1"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c7",
+    "questionId": "r6",
+    "text": "(giả lập) Dữ kiện số 7.",
+    "sourceIds": [
+      "s2"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "partly",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  }
+]
+
+Judge it against these criteria:
+- Every factual sentence rests on confirmed claims and says no more than they do.
+- It is one told story: each sentence leans on the one before.
+- Uncertain things are said as uncertain; nothing is stated more firmly than the editor's verdict allows.
+
+Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
+- [L-013] Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh. (Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.)
+- [L-014] Điều Biên tập trưởng chỉ xác nhận một phần (partly) hay chưa kiểm chứng được (unverified) thì không nói chắc: không dùng ở mở đầu, không đưa số của nó lên tiêu đề, nhãn hay cảnh số liệu, và câu dựa vào nó phải có từ rào đón (khoảng, có lẽ, được cho là, người ta kể…). (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ nhất và tin nhất; một điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu người xem, dù nguồn không nói vậy.)
+
+Read every beat against the claims it cites. Return one entry per beat that is not right, and none for beats that are fine.
+- severity "blocker": it states something its claims do not support, states it more firmly than your verdict allows, states a fact with no claim behind it, or would mislead a viewer. "minor": the telling stumbles there (a sentence that does not follow, a list where a story was asked for) but nothing is wrong.
+- note: what is wrong and how to rewrite it, in one or two sentences the writer can act on.
+summary: two sentences on whether the script is ready for the owner.

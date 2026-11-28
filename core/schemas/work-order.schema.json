@@ -1,0 +1,145 @@
+{
+  "$id": "work-order",
+  "title": "work-order v1: the one envelope in which Vedee hands a piece of work to an agent (docs/contracts-plan.md 3.2 and 3.3). Never sent to a model, so it may use any keyword; it needs a validator of JSON Schema 2019-09 or later for minContains and maxContains (ajv/dist/2019).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "project", "phase", "call", "agent", "lead", "role", "item", "round", "previous", "deliverable", "criteria", "laws", "inputs", "needs", "reply", "instructions", "fingerprint", "handIn"],
+  "$defs": {
+    "verdict": {
+      "description": "The verdict of an earlier round, in the one shape of docs/contracts-plan.md 3.5; severity and fix take the values review-video already uses.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "ok", "severity", "fix", "note"],
+      "properties": {
+        "target": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "severity": { "enum": ["blocker", "minor", "none"] },
+        "fix": { "enum": ["storyboard", "art", "code", "none"] },
+        "note": { "type": "string" }
+      }
+    },
+    "asset": {
+      "description": "Only in a work order for an asset (a picture): what to make or to change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "medium", "operation", "images", "preserve", "composition", "output", "usedIn"],
+      "properties": {
+        "kind": { "description": "One of the kinds in core/kinds.json (contracts-plan 3.8; the file does not exist yet, so only the shape is checked here).", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "medium": { "enum": ["vector", "raster"] },
+        "operation": { "enum": ["generate", "edit"] },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "item", "sha256", "instruction"],
+            "properties": {
+              "role": { "enum": ["source", "reference"] },
+              "item": { "type": "string" },
+              "sha256": { "type": "string" },
+              "instruction": { "type": "string" }
+            }
+          }
+        },
+        "preserve": { "description": "What must stay as it is when editing.", "type": "array", "items": { "type": "string" } },
+        "composition": { "type": ["string", "null"] },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["aspect", "minSide"],
+          "properties": {
+            "aspect": { "enum": ["square", "tall"] },
+            "minSide": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "usedIn": { "description": "Where the picture is used; worked out when the order is built, never written to 6-art-brief.json (invariant I4).", "type": "array", "items": { "type": "string" } }
+      },
+      "if": { "properties": { "operation": { "const": "edit" } }, "required": ["operation"] },
+      "then": {
+        "properties": {
+          "images": { "contains": { "type": "object", "properties": { "role": { "const": "source" } }, "required": ["role"] }, "minContains": 1, "maxContains": 1 }
+        }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "description": "askId of the host: the call and 12 hex digits, so the ticket ids that exist stay as they are.", "type": "string", "pattern": "^[a-z0-9.-]+-[0-9a-f]{12}$" },
+    "project": { "type": "string" },
+    "phase": { "type": "string" },
+    "call": {
+      "description": "One of the 15 frozen call names (core/tests/contracts.test.mjs).",
+      "enum": ["brief", "angle.notes", "angle", "research.notes", "research", "script", "verify.notes", "verification", "review-script", "storyboard", "direction", "art", "sound", "review-art", "review-video"]
+    },
+    "agent": { "description": "The agent role (core/roles.json, contracts-plan 3.7).", "type": "string" },
+    "lead": { "description": "Who hands out the work; null for a role with no lead.", "type": ["string", "null"] },
+    "role": { "enum": ["maker", "reviewer"] },
+    "item": { "description": "What is made or judged: research, script, art/<name>…", "type": "string" },
+    "round": { "type": "integer", "minimum": 1 },
+    "previous": { "description": "The verdict of the round before, or null.", "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/verdict" }] },
+    "deliverable": { "type": "string" },
+    "criteria": { "type": "array", "items": { "type": "string" } },
+    "laws": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "rule", "why", "check"],
+        "properties": {
+          "id": { "type": "string" },
+          "rule": { "type": "string" },
+          "why": { "type": "string" },
+          "check": { "description": "The machine check's name, or null for a law only told to the agents.", "type": ["string", "null"] }
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": { "path": { "type": "string" }, "sha256": { "type": "string" } }
+      }
+    },
+    "needs": {
+      "description": "What the router reads.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["output", "vision", "search", "effort"],
+      "properties": {
+        "output": { "enum": ["text", "json", "svg", "image"] },
+        "vision": { "type": "boolean" },
+        "search": { "type": "integer", "minimum": 0 },
+        "effort": { "enum": ["low", "medium", "high", "xhigh"] }
+      }
+    },
+    "reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "expects"],
+      "properties": {
+        "schema": { "description": "The id of the answer schema in core/schemas, or null for a text answer.", "type": ["string", "null"] },
+        "expects": { "type": "string" }
+      }
+    },
+    "asset": { "$ref": "#/$defs/asset" },
+    "instructions": {
+      "description": "The prompt as built, byte for byte what is sent today.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "user"],
+      "properties": { "system": { "type": "string" }, "user": { "type": "string" } }
+    },
+    "fingerprint": { "type": "string" },
+    "handIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["via", "ticket"],
+      "properties": {
+        "via": { "enum": ["ask", "answer", "submit"] },
+        "ticket": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

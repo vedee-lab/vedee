@@ -1,0 +1,111 @@
+call: verify.notes
+search: 6
+effort: high
+images: 0
+schema-sha256: none
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+You are the editor of this video. Before a script is written, check the research against its sources yourself.
+
+Sources:
+[
+  {
+    "id": "s1",
+    "url": "https://example.com/test-source-1",
+    "title": "Nguồn giả lập 1",
+    "publisher": "example.com",
+    "kind": "reference"
+  },
+  {
+    "id": "s2",
+    "url": "https://example.com/test-source-2",
+    "title": "Nguồn giả lập 2",
+    "publisher": "example.com",
+    "kind": "reference"
+  },
+  {
+    "id": "s3",
+    "url": "https://example.com/test-source-3",
+    "title": "Nguồn giả lập 3",
+    "publisher": "example.com",
+    "kind": "reference"
+  }
+]
+
+Claims to check:
+[
+  {
+    "id": "c1",
+    "text": "(giả lập) Dữ kiện số 1: chuyện xảy ra năm 1911.",
+    "sourceIds": [
+      "s2"
+    ],
+    "note": ""
+  },
+  {
+    "id": "c2",
+    "text": "(giả lập) Dữ kiện số 2: chuyện xảy ra năm 1912.",
+    "sourceIds": [
+      "s3"
+    ],
+    "note": ""
+  },
+  {
+    "id": "c3",
+    "text": "(giả lập) Dữ kiện số 3: chuyện xảy ra năm 1913.",
+    "sourceIds": [
+      "s1"
+    ],
+    "note": ""
+  },
+  {
+    "id": "c4",
+    "text": "(giả lập) Dữ kiện số 4: chuyện xảy ra năm 1914.",
+    "sourceIds": [
+      "s2"
+    ],
+    "note": ""
+  },
+  {
+    "id": "c5",
+    "text": "(giả lập) Dữ kiện số 5: chuyện xảy ra năm 1915.",
+    "sourceIds": [
+      "s3"
+    ],
+    "note": ""
+  },
+  {
+    "id": "c6",
+    "text": "(giả lập) Dữ kiện số 6: chuyện xảy ra năm 1916.",
+    "sourceIds": [
+      "s1"
+    ],
+    "note": ""
+  },
+  {
+    "id": "c7",
+    "text": "(giả lập) Dữ kiện số 7.",
+    "sourceIds": [
+      "s2"
+    ],
+    "note": ""
+  }
+]
+
+Open each source page and read what it actually says. For every claim, decide:
+- supported: the source states it, with the same strength.
+- partly: the source says something weaker, narrower or differently dated; say exactly which part holds.
+- unsupported: the source does not say it, or says otherwise.
+- unverified: you could not open or read the source.
+Quote or closely paraphrase the passage you relied on. A claim's wording matters: "the first", "always", a year, a number and a named person each have to be in the source. Search only to find a page that has moved; do not go looking for new facts. Write your findings as notes, one claim at a time.
