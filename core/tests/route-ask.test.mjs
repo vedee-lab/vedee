@@ -105,3 +105,18 @@ test("past the API token budget only subscriptions answer", async () => {
   assert.equal(res.text, "plan");
   assert.equal(historyOf(readAsks(work)).apiTokens, 1100);
 });
+
+test("agent and phase reach the host adapter, and are kept from the other adapters", async () => {
+  const host = way("host", "host", "host");
+  let seen;
+  const spy = async (req) => ((seen = req), { text: "x", data: null, urls: [], usage: { input: 0, output: 0, searches: 0 } });
+  const work = tmp();
+  const request = { call: "art", system: "S", user: "U", agent: "illustrator", role: "maker", phase: "art", item: "art" };
+  await askRouted(request, { work, config: config({ providers: [{ provider: "host" }] }), report: report(host), adapters: { "host:host": spy } });
+  assert.deepEqual([seen.agent, seen.role, seen.phase, seen.item], ["illustrator", "maker", "art", "art"]);
+  await askRouted(request, { work, config: config(), report: report(claude), adapters: { "anthropic:cli": spy } });
+  assert.deepEqual([seen.agent, seen.role, seen.phase, seen.item], [undefined, undefined, undefined, undefined]);
+  const last = readAsks(work).asks.at(-1);
+  assert.equal(last.agent, "illustrator");
+  assert.equal(last.phase, "art");
+});
