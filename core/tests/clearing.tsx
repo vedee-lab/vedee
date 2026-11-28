@@ -1,4 +1,3 @@
-/* eslint-disable @remotion/non-pure-animation -- "transition" here is storyboard data; the video animates through Vedee's own timing */
 // Test compositions for the clearing behind a title (`npm run test:render`, R-MINOR): one scene whose title sits in
 // front of a chapter backdrop of solid green, over a background of strong vertical stripes, while the camera drifts.
 // The clearing must show the video's own paper exactly (the stripes lined up with the frame, the camera's move
