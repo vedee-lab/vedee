@@ -41,7 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "::error::sha must be a full 40-character commit id"; exit 1; fi
+          if ! grep -Eq '^[0-9a-f]{40}$' <<<"$SHA"; then echo "::error::sha must be a full 40-character commit id"; exit 1; fi
           git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
           version=$(git show "$SHA:core/VERSION" | tr -d '[:space:]')
           pkg=$(git show "$SHA:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')

@@ -43,5 +43,5 @@ runs:
         # The filters the pipeline uses: loudness (ebur128), the peak limiter (alimiter), the director's frames.
         filters=$(ffmpeg -hide_banner -filters)
         for f in ebur128 alimiter drawtext tile scale; do
-          echo "$filters" | grep -Eq "^ [^ ]+ $f " || { echo "ffmpeg lacks the $f filter"; exit 1; }
+          grep -Eq "^ [^ ]+ $f " <<<"$filters" || { echo "ffmpeg lacks the $f filter"; exit 1; }
         done
