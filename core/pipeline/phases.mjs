@@ -2068,6 +2068,8 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
   // brief P10): an edit of the picture the director returned, or a new picture. What no provider can paint goes on to an
   // image tool, a satellite or a vector drawing, as before.
   const routed = new Set();
+  const held = new Set();
+  const heldProblems = [];
   const toolConfig = readToolsConfig(workspace);
   if (rasterTodo.length && wantsRouter({ env: {}, config: toolConfig })) {
     const items = new Map(rasterItems(dir, channel).map((i) => [i.name, i]));
@@ -2112,13 +2114,13 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
         continue;
       }
       if (result.fallback) {
-        // An edit that nothing could make, with no image tool or satellite to go on to, leaves the picture as it stands: a
-        // worse picture, or a vector drawing beside it, would replace what the director had.
+        // An edit that nothing could make, with no image tool or satellite to go on to, keeps the picture file as it is (a
+        // worse picture, or a vector drawing beside it, would replace what the director had) but is NOT taken for done: the
+        // picture is not marked current and the director's note stands, so the item stays open for another try or for a
+        // person. A maker never accepts its own work.
         if (order.asset.operation === "edit" && !tool) {
-          paintProblems.push(`${a.name}: ${result.reason} (the picture stands as it was)`);
-          artHashes[a.name] = fingerprint(a);
-          routed.add(a.name);
-          delete notes[a.name];
+          held.add(a.name);
+          heldProblems.push(`art ${a.name}: edit rejected (${result.reason}); the director's note stands`);
         } else paintProblems.push(`${a.name}: ${result.reason} (falling back)`);
         continue;
       }
@@ -2131,7 +2133,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
       delete notes[a.name];
     }
   }
-  const toolTodo = rasterTodo.filter((a) => !routed.has(a.name));
+  const toolTodo = rasterTodo.filter((a) => !routed.has(a.name) && !held.has(a.name));
   if (tool?.satellite) {
     const now = Date.now();
     for (const a of toolTodo) {
@@ -2226,7 +2228,7 @@ no XML declaration, comment or anything else before or after it.
   };
 
   // What a satellite is still painting is not drawn as vector while it is awaited.
-  const todo = wanted.filter((a) => !isCurrent(a) && !waiting.includes(a.name));
+  const todo = wanted.filter((a) => !isCurrent(a) && !waiting.includes(a.name) && !held.has(a.name));
   const batches = [];
   for (let i = 0; i < todo.length; i += ART_BATCH) batches.push(todo.slice(i, i + ART_BATCH));
   const results = await Promise.all(batches.map(drawBatch));
@@ -2245,7 +2247,7 @@ no XML declaration, comment or anything else before or after it.
     ...(Object.keys(provenance).length ? { provenance } : {}),
   });
   return {
-    problems: results.flatMap((r) => r.problems),
+    problems: [...results.flatMap((r) => r.problems), ...heldProblems],
     usage: results.reduce((u, r) => addUsage(u, r.usage), { input: 0, output: 0, searches: 0 }),
     waiting,
     summary: `${wanted.length} illustrations (${todo.length} drawn as vector in ${batches.length} parallel batch${batches.length === 1 ? "" : "es"}, ${painted.length} painted by ${tool && !tool.satellite ? tool.name : "no image tool"}${waiting.length ? `, ${waiting.length} awaited from ${tool.name}` : ""})${d ? "" : "; channel default style"}`,

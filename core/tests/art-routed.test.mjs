@@ -96,21 +96,26 @@ test("a workspace that has not turned the router on paints nothing through it", 
   assert.equal(calls.length, 0);
 });
 
-test("an edit that comes back unusable leaves the picture it was made from as it was, and the ledger says it failed", async () => {
+test("an edit that comes back unusable leaves the picture file as it was, and the item stays open with the director's note", async () => {
   const { ws, dir, calls, made, painting } = setup({ badEdit: true });
   const artHashes = {};
   assert.deepEqual((await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting })).problems, []);
   const fileOf = () => fs.readdirSync(path.join(dir, "art")).find((f) => f.startsWith("bowl."));
   const before = fs.readFileSync(path.join(dir, "art", fileOf()));
-  // The director returns it; the edit comes back 512 pixels wide, which no picture here may be.
-  const second = await art({ workspace: ws, dir, channel, artHashes, notes: { bowl: "The rim is cut off" }, painting });
+  // The director returns it (the CLI takes its fingerprint out of the lock); the edit comes back 512 pixels wide, which no picture here may be.
+  delete artHashes.bowl;
+  const notes = { bowl: "The rim is cut off" };
+  const second = await art({ workspace: ws, dir, channel, artHashes, notes, painting });
   assert.match(calls[1].url, /\/v1\/images\/edits$/);
   assert.deepEqual(fs.readdirSync(path.join(dir, "art")).filter((f) => f.startsWith("bowl.")), [fileOf()], "one picture, and no vector drawing beside it");
   assert.ok(fileOf() && !fileOf().endsWith(".svg"));
   assert.equal(sha(fs.readFileSync(path.join(dir, "art", fileOf()))), sha(before), "the picture is byte for byte as it was");
   assert.equal(sha(before), sha(made[0]));
-  assert.ok(artHashes.bowl, "and it stands");
-  assert.deepEqual(second.problems, []);
+  // Not taken for done: no fingerprint, the director's note stands, and the phase says so.
+  assert.equal(artHashes.bowl, undefined, "the picture is not marked current: no maker accepts its own work");
+  assert.equal(notes.bowl, "The rim is cut off", "the director's note stands");
+  assert.equal(second.problems.length, 1);
+  assert.match(second.problems[0], /^art bowl: edit rejected \(.+\); the director's note stands$/);
   // The ledger: the painting was paid for, so it is there, as failed, with no file and with its usage.
   const { asks } = readAsks(path.join(dir, "work"));
   assert.equal(asks.length, 2);
@@ -120,4 +125,10 @@ test("an edit that comes back unusable leaves the picture it was made from as it
   assert.deepEqual(asks[1].files, []);
   assert.deepEqual([asks[1].usage.input, asks[1].usage.output], [11, 22]);
   assert.equal(asks[0].check.ok, true);
+  // The next try: the double's third painting is usable, so the edit settles the item.
+  const third = await art({ workspace: ws, dir, channel, artHashes, notes, painting });
+  assert.deepEqual(third.problems, []);
+  assert.ok(artHashes.bowl, "now it is current");
+  assert.equal(notes.bowl, undefined, "and the note is answered");
+  assert.equal(sha(fs.readFileSync(path.join(dir, "art", fileOf()))), sha(made[2]));
 });
