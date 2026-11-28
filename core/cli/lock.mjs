@@ -3,7 +3,7 @@ import path from "node:path";
 import { WORKSPACE, channelPath } from "../pipeline/paths.mjs";
 import { loadCatalog, loadLaws, projectVoice } from "../pipeline/phases.mjs";
 import { readStamp, renderStillCurrent } from "../pipeline/stamp.mjs";
-import { CORE_VERSION, GATE_AFTER, PHASES, PHASE_OF_GATE, load, projectDir, read, setPhase, sha, shaFile, shaOf, write } from "./context.mjs";
+import { CORE_VERSION, GATE_AFTER, PARALLEL, PHASES, PHASE_OF_GATE, load, projectDir, read, setPhase, sha, shaFile, shaOf, write } from "./context.mjs";
 
 // ------------------------------------------------------------------ lock: what each phase was built from
 //
@@ -153,10 +153,23 @@ const recordApproval = (id, gate, extra = {}) => {
   saveLock(dir, lock);
 };
 
+/**
+ * The phases a redo of `phase` resets: the phase, those after it, except a parallel line it is not part of (storyboard
+ * and art, sound, voice do not read each other, so redoing one never touches another), and everything after the
+ * parallel lines, which reads them all (render, review). A phase outside the lines resets everything after it.
+ */
+const phasesToReset = (phase) => {
+  const from = PHASES.indexOf(phase);
+  const inLine = PARALLEL.find((line) => line.includes(phase));
+  if (!inLine) return PHASES.slice(from);
+  const lastParallel = Math.max(...PARALLEL.flat().map((p) => PHASES.indexOf(p)));
+  return PHASES.filter((p, i) => i >= from && (inLine.includes(p) || i > lastParallel));
+};
+
 const resetFrom = (id, phase) => {
   const dir = projectDir(id);
   const lock = readLock(dir);
-  for (const p of PHASES.slice(PHASES.indexOf(phase))) {
+  for (const p of phasesToReset(phase)) {
     if (read(path.join(dir, "project.json")).phases[p].status !== "skipped") setPhase(dir, p, "pending");
     delete lock.phases[p];
     if (GATE_AFTER[p]) delete lock.approvals[GATE_AFTER[p]];
@@ -164,4 +177,4 @@ const resetFrom = (id, phase) => {
   saveLock(dir, lock);
 };
 
-export { outputOf, dirHash, inputsOf, lockPath, readLock, saveLock, record, inputHolds, staleInputs, approvalOf, videoGateProblems, outputHash, recordApproval, resetFrom };
+export { outputOf, dirHash, inputsOf, lockPath, readLock, saveLock, record, inputHolds, staleInputs, approvalOf, videoGateProblems, outputHash, recordApproval, resetFrom, phasesToReset };
