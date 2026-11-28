@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from "react";
-import { continueRender, delayRender } from "remotion";
+import { cancelRender, continueRender, delayRender } from "remotion";
 import { prepareDrawing } from "./draw";
 import { flattenNestedOpacity } from "./opacity";
 import { C } from "./theme";
@@ -64,7 +64,9 @@ export const registerRasterArt = (images: Record<string, string>) => {
     const handle = delayRender(`Loading illustration ${name}`);
     const img = new Image();
     img.onload = () => continueRender(handle);
-    img.onerror = () => continueRender(handle);
+    // A picture that cannot be loaded stops the render with its name, instead of leaving an empty card in the video
+    // (Q8, 27/11/2026: a missing painting rendered as a blank box nobody noticed).
+    img.onerror = () => cancelRender(new Error(`Illustration "${name}" could not be loaded (${url}): check the file in art/ or run vedee art again`));
     img.src = url;
     art[name] = ({ x, y, scale = 1 }) => (
       <g transform={`translate(${x} ${y}) scale(${scale})`}>
