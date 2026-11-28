@@ -1,0 +1,242 @@
+call: script
+search: 0
+effort: high
+images: 0
+schema-sha256: 52d82b7199b8f613a24a2622cbfd6146fa27c3004f76cf0b0a6cdc8773698d98
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+WORK ORDER from the editor of this video
+Role: script
+Deliverable: the narration script
+Why it is needed: it is what the voice says and what every picture is cut to
+You will be judged on:
+- Every factual sentence rests on confirmed claims and says no more than they do.
+- It is one told story: each sentence leans on the one before.
+- Uncertain things are said as uncertain; nothing is stated more firmly than the editor's verdict allows.
+
+Write the narration script for this video.
+
+Brief:
+{
+  "keyword": "TEST",
+  "intent": "(dữ liệu giả lập) người xem muốn biết X",
+  "audience": "test",
+  "goal": "test",
+  "tone": "test",
+  "targetSeconds": 60,
+  "mustInclude": [],
+  "avoid": [],
+  "questions": [
+    {
+      "id": "q1",
+      "question": "(giả lập) So sánh hai miền hay chỉ kể nguồn gốc?",
+      "assumed": "So sánh hai miền",
+      "answer": ""
+    }
+  ]
+}
+
+Angle:
+{
+  "id": "a1",
+  "title": "(giả lập) Góc kể 1",
+  "hook": "Câu mở đầu giả lập?",
+  "coreQuestion": "Câu hỏi lõi giả lập?",
+  "whyItWorks": "t",
+  "evidence": "strong",
+  "risk": "t"
+}
+
+Questions the research set out to answer:
+[
+  {
+    "id": "r1",
+    "question": "(giả lập) Câu hỏi 1?"
+  },
+  {
+    "id": "r2",
+    "question": "(giả lập) Câu hỏi 2?"
+  },
+  {
+    "id": "r3",
+    "question": "(giả lập) Câu hỏi 3?"
+  },
+  {
+    "id": "r4",
+    "question": "(giả lập) Câu hỏi 4?"
+  },
+  {
+    "id": "r5",
+    "question": "(giả lập) Câu hỏi 5?"
+  },
+  {
+    "id": "r6",
+    "question": "(giả lập) Câu hỏi 6?"
+  }
+]
+
+Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (khoảng, chừng, ước tính, có thể, có lẽ, dường như, hình như, nghe nói, được cho là, cho rằng, kể, bảo, theo lời, tương truyền, giai thoại, truyền thuyết, chưa rõ, chưa chắc, không rõ, nhiều nguồn, một số nguồn, có nguồn, có ý kiến, theo một số, theo nhiều), and the hook never cites one (law L-014):
+[
+  {
+    "id": "c1",
+    "questionId": "r1",
+    "text": "(giả lập) Dữ kiện số 1: chuyện xảy ra năm 1911.",
+    "sourceIds": [
+      "s2"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c2",
+    "questionId": "r2",
+    "text": "(giả lập) Dữ kiện số 2: chuyện xảy ra năm 1912.",
+    "sourceIds": [
+      "s3"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c3",
+    "questionId": "r3",
+    "text": "(giả lập) Dữ kiện số 3: chuyện xảy ra năm 1913.",
+    "sourceIds": [
+      "s1"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c4",
+    "questionId": "r4",
+    "text": "(giả lập) Dữ kiện số 4: chuyện xảy ra năm 1914.",
+    "sourceIds": [
+      "s2"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c5",
+    "questionId": "r5",
+    "text": "(giả lập) Dữ kiện số 5: chuyện xảy ra năm 1915.",
+    "sourceIds": [
+      "s3"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c6",
+    "questionId": "r6",
+    "text": "(giả lập) Dữ kiện số 6: chuyện xảy ra năm 1916.",
+    "sourceIds": [
+      "s1"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "supported",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  },
+  {
+    "id": "c7",
+    "questionId": "r6",
+    "text": "(giả lập) Dữ kiện số 7.",
+    "sourceIds": [
+      "s2"
+    ],
+    "confidence": "high",
+    "note": "",
+    "editor": {
+      "verdict": "partly",
+      "note": "(giả lập) nguồn nói đúng như vậy"
+    }
+  }
+]
+
+Insights:
+[
+  "(giả lập) Ý xuyên suốt."
+]
+
+Known gaps (do not paper over these):
+[
+  {
+    "questionId": "r6",
+    "note": "(giả lập) chưa tìm được nguồn tốt"
+  }
+]
+
+How the script is used: a text-to-speech voice reads each chapter straight through as one take, and an illustrator
+cuts the pictures to the voice. So write narration first, a storyboard second:
+- It is one story told by one person in one breath of thought, not a list of facts. Read aloud from the first
+  word to the last, each sentence should lean on the one before it and set up the one after: use the connectives
+  a storyteller uses (rồi, nhưng, thế là, cũng từ đó, đến khi…), carry a thread or an image through the whole
+  piece, and let a chapter open by picking up where the previous one stopped. If the sentences could be shuffled
+  without anyone noticing, it is not a story yet.
+- The first chapter (id "hook", empty label) is the hook: it states the tension and asks the core question.
+  Its first sentence is at most 12 words: one idea, said at once (check "hook-short").
+  The last chapter (id "outro") lands the story and asks the viewer a question to answer in the comments.
+- In between, one chapter per step of the story. label is a short numbered tag such as "01 · HÀ NỘI XƯA";
+  question is a small on-screen caption for that step. The narration does not have to answer it like a quiz, and
+  must not sound as if it is reading out headings.
+- A beat is one spoken sentence, said in one breath, and a chapter usually has two or three. Write for the ear:
+  short, concrete, no brackets, no abbreviations, numbers written the way they are spoken. Vary sentence length;
+  a row of same-shaped sentences sounds like a list.
+- Keep source attributions light and inside the flow ("nhà văn Vũ Bằng kể rằng…"), and only where the claim
+  needs one; opening every sentence with "Theo…" breaks the telling.
+- About 204 words in total, which is 60 seconds at this voice's pace.
+- Every factual statement must come from the claims above: list the claim ids it rests on in claimIds. A beat that
+  states no fact (a question, a transition) has an empty claimIds. If a claim's note says it is uncertain, say it
+  that way ("người ta thường kể rằng…") or leave it out. Do not add facts from your own memory.
+- visual: one sentence telling the illustrator what the viewer should see while this beat is spoken, and which
+  words should be labelled on screen. Flat vector style, simple objects, no real people's faces.
+- text is what the caption shows; say is how the voice reads it, and is only filled in when the two differ.
+  Captions show a beat a few words at a time, cut at punctuation and after about six words, never after a word
+  that leans on the next one when another cut exists: "…vẫn chưa" then "được xác minh." reads as its opposite.
+  A long clause made mostly of such words (chưa, không, của, và, là, những, các, một, được, với…) leaves no good
+  cut: put a comma where it should break (check "caption-split").
+  Write numbers, years and foreign words the natural written way in text ("năm 1913", "pot-au-feu") and spell out
+  how they are spoken in say ("năm một chín một ba", "pô-tô-phơ"); the whole sentence goes in say, with no digits.
+  Leave say empty when the sentence is read exactly as written. For a word that needs the same respelling
+  everywhere, add it to pronunciations instead.
+- role: "hook" for the opening chapter's beats, "cta" for the beat that asks viewers to comment, "body" otherwise.
+- breath: the pause after the beat. "none" when the next sentence follows straight on, "short" for a normal
+  sentence break, "long" only before a turn in the story.
+- highlights: the one or two words of text that carry the beat (a year, a name, the surprising word); may be empty.
+- publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
+Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.

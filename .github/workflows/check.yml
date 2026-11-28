@@ -1,4 +1,4 @@
-# Checks every pull request and every push to main the way CLAUDE.md asks after a change:
+# Checks every pull request, every merge group and every push to main the way CLAUDE.md asks after a change:
 # `npx tsc`, `npx eslint core` and `npm test`. `npm test` includes core/tests/version.test.mjs, which fails when the
 # renderer changed without raising core/VERSION; two earlier pull requests slipped through because nothing ran it.
 # The "npm run test:render" job runs only when the renderer, its render test, the dependencies or remotion.config.ts
@@ -8,13 +8,20 @@
 # the pipeline, the template workspace or the dependencies changed. No token is needed: it only checks this repository.
 # Every job restores node_modules from a cache (per OS and lockfile) and runs `npm ci` only on a miss; "render" and
 # "e2e" also cache Remotion's Chrome Headless Shell, and "e2e" a static ffmpeg instead of installing it with apt-get.
-# "e2e" caches the voice's venv too. `npm test` runs its files in parallel and the e2e render uses every CPU thread
-# (at most 4). A cache saved on a branch serves only that branch, and "render" and "e2e" often skip on main, so
-# "warm-caches" fills main's caches (Chrome, venv, ffmpeg) on every push there, to serve every pull request.
+# "e2e" caches the voice's venv too. Those steps, and the test of which paths changed, are composite actions in
+# .github/actions/ (changed, node-modules, chrome, ffmpeg, voice), so each cache key and path list is written once.
+# `npm test` runs its files in parallel and the e2e render uses every CPU thread (at most 4). A cache saved on a branch
+# serves only that branch, and "render" and "e2e" often skip on main, so "warm-caches" fills main's caches (Chrome,
+# venv, ffmpeg) on every push there, to serve every pull request and merge group.
 name: Check
 
 on:
   pull_request:
+  # GitHub's merge queue tests the queued pull requests on top of main before merging them; the four required jobs
+  # report on that commit under the same names. "changed" takes the merge group's base, so render and e2e still run
+  # only when their paths changed. A merge group's ref is its own (gh-readonly-queue/...), so the concurrency group
+  # below never cancels one group for another.
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -36,25 +43,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      # node_modules is cached whole, per OS and lockfile, and saved right after `npm ci` so that nothing a job adds
-      # later (Remotion's browser in node_modules/.remotion) goes into it. A hit skips `npm ci`.
-      - name: Restore node_modules
-        id: modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
-      - if: steps.modules.outputs.cache-hit != 'true'
-        run: npm ci --no-audit --no-fund
-      - if: steps.modules.outputs.cache-hit != 'true'
-        name: Save node_modules
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: ${{ steps.modules.outputs.cache-primary-key }}
+      - uses: ./.github/actions/node-modules
       - run: npx tsc
       - run: npx eslint core
       # `npm test` with its files run in parallel, one per CPU thread: node's default (threads - 1) is one file at a
@@ -88,23 +77,9 @@ jobs:
           fetch-depth: 0
       - name: Did the renderer, GSAP or Remotion change?
         id: changed
-        shell: bash
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          set -f  # pass the globs to git as pathspecs, not to the shell
-          paths="core/renderer core/tests/render-determinism.mjs core/tests/*.tsx package.json package-lock.json remotion.config.ts"
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] \
-             || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "Không tìm thấy commit gốc ('$BASE'): chạy test:render."
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$BASE" HEAD -- $paths; then
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "Đã đổi so với $BASE:"
-            git diff --name-only "$BASE" HEAD -- $paths
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          fi
+        uses: ./.github/actions/changed
+        with:
+          paths: core/renderer core/tests/render-determinism.mjs core/tests/*.tsx package.json package-lock.json remotion.config.ts
 
   render-part:
     name: test:render (${{ matrix.part }}/3)
@@ -117,35 +92,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Restore node_modules
-        id: modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
-      - if: steps.modules.outputs.cache-hit != 'true'
-        run: npm ci --no-audit --no-fund
-      - if: steps.modules.outputs.cache-hit != 'true'
-        name: Save node_modules
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: ${{ steps.modules.outputs.cache-primary-key }}
-      # Remotion downloads Chrome Headless Shell into node_modules/.remotion (getDownloadsCacheDir: the folder of the
-      # nearest package.json, here the repository, since the CLI runs from CORE_ROOT). It is cached on its own, per
-      # @remotion/renderer version, shared by "render" and "e2e".
-      - name: Find the Remotion version
-        id: remotion
-        shell: bash
-        run: echo "version=$(node -p "require('./node_modules/@remotion/renderer/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache Chrome Headless Shell
-        uses: actions/cache@v4
-        with:
-          path: node_modules/.remotion
-          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
+      - uses: ./.github/actions/node-modules
+      - uses: ./.github/actions/chrome
       - name: Run npm run test:render
         env:
           RENDER_SHARD: ${{ matrix.part }}/3
@@ -183,109 +131,23 @@ jobs:
           fetch-depth: 0
       - name: Did the command, the pipeline, the template or the dependencies change?
         id: changed
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          paths="core/cli core/pipeline core/workspace core/renderer core/tests/e2e-workspace.mjs package.json package-lock.json"
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]              || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$BASE" HEAD -- $paths; then
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.changed.outputs.needed == 'true'
-        uses: actions/setup-node@v5
+        uses: ./.github/actions/changed
         with:
-          node-version: 22
+          paths: core/cli core/pipeline core/workspace core/renderer core/tests/e2e-workspace.mjs package.json package-lock.json
       - if: steps.changed.outputs.needed == 'true'
-        name: Restore node_modules
-        id: modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
-      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
-        run: npm ci --no-audit --no-fund
-      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
-        name: Save node_modules
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: ${{ steps.modules.outputs.cache-primary-key }}
-      # Remotion downloads Chrome Headless Shell into node_modules/.remotion (getDownloadsCacheDir: the folder of the
-      # nearest package.json, here the repository, since the CLI runs from CORE_ROOT). It is cached on its own, per
-      # @remotion/renderer version, shared by "render" and "e2e".
+        uses: ./.github/actions/node-modules
       - if: steps.changed.outputs.needed == 'true'
-        name: Find the Remotion version
-        id: remotion
-        shell: bash
-        run: echo "version=$(node -p "require('./node_modules/@remotion/renderer/package.json').version")" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/chrome
       - if: steps.changed.outputs.needed == 'true'
-        name: Cache Chrome Headless Shell
-        uses: actions/cache@v4
-        with:
-          path: node_modules/.remotion
-          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
-      - if: steps.changed.outputs.needed == 'true'
-        id: python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
+        uses: ./.github/actions/voice
       - if: steps.changed.outputs.needed == 'true'
         name: Cache the voice models
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
           key: hf-${{ hashFiles('core/pipeline/requirements.txt') }}
-      # A static ffmpeg (BtbN's GPL build of the 9.0 branch, with libfreetype for drawtext) instead of apt-get, which
-      # took over a minute. Raise the key's last number to fetch a fresh build of the branch. BtbN keeps only the
-      # newest release branches: when the download answers 404, move URL and key to the branch it now offers, here and in
-      # "warm-caches".
       - if: steps.changed.outputs.needed == 'true'
-        name: Cache ffmpeg
-        id: ffmpeg
-        uses: actions/cache@v4
-        with:
-          path: ~/ffmpeg
-          key: ffmpeg-n9.0-linux64-gpl-1
-      - if: steps.changed.outputs.needed == 'true' && steps.ffmpeg.outputs.cache-hit != 'true'
-        name: Download a static ffmpeg
-        env:
-          FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz
-        run: |
-          mkdir -p ~/ffmpeg
-          curl -sSfL --retry 3 "$FFMPEG_URL" | tar -xJ --strip-components=1 -C ~/ffmpeg
-      - if: steps.changed.outputs.needed == 'true'
-        name: Put ffmpeg on the PATH
-        run: |
-          echo "$HOME/ffmpeg/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/ffmpeg/bin:$PATH"
-          ffmpeg -version | head -n 1
-          ffprobe -version | head -n 1
-          # The filters the pipeline uses: loudness (ebur128), the peak limiter (alimiter), the director's frames.
-          filters=$(ffmpeg -hide_banner -filters)
-          for f in ebur128 alimiter drawtext tile scale; do
-            echo "$filters" | grep -Eq "^ [^ ]+ $f " || { echo "ffmpeg lacks the $f filter"; exit 1; }
-          done
-      # The voice's venv is cached whole, per Python version (its links point into that Python) and requirements,
-      # and saved right after it is built. A hit skips pip.
-      - if: steps.changed.outputs.needed == 'true'
-        name: Restore the voice
-        id: venv
-        uses: actions/cache/restore@v4
-        with:
-          path: .venv
-          key: ${{ runner.os }}-venv-${{ steps.python.outputs.python-version }}-${{ hashFiles('core/pipeline/requirements.txt') }}
-      - if: steps.changed.outputs.needed == 'true' && steps.venv.outputs.cache-hit != 'true'
-        name: Install the voice
-        run: python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
-      - if: steps.changed.outputs.needed == 'true' && steps.venv.outputs.cache-hit != 'true'
-        name: Save the voice
-        uses: actions/cache/save@v4
-        with:
-          path: .venv
-          key: ${{ steps.venv.outputs.cache-primary-key }}
+        uses: ./.github/actions/ffmpeg
       - if: steps.changed.outputs.needed == 'true'
         name: Run npm run test:e2e
         # Render with one tab per CPU thread of the runner, at most the 4 remotion.config.ts asks for (see
@@ -298,82 +160,20 @@ jobs:
       - if: steps.changed.outputs.needed != 'true'
         run: echo "No change to the command, the pipeline, the template or the dependencies, so test:e2e is not needed."
 
-  # Fills, on main, the caches "render" and "e2e" use, with the same keys, so a new pull request finds them. It only
-  # looks each one up (nothing downloaded) and builds what is missing. Not a required check.
+  # Fills, on main, the caches "render" and "e2e" use, with the same keys (the same composite actions), so a new pull
+  # request finds them. It only looks each one up (nothing downloaded) and builds what is missing. Not a required check.
   warm-caches:
     name: warm-caches
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: ./.github/actions/chrome
         with:
-          node-version: 22
-      - name: Find the Remotion version
-        id: remotion
-        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@remotion/renderer'].version")" >> "$GITHUB_OUTPUT"
-      - name: Look up Chrome Headless Shell
-        id: chrome
-        uses: actions/cache/restore@v4
+          lookup-only: "true"
+      - uses: ./.github/actions/voice
         with:
-          path: node_modules/.remotion
-          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
-          lookup-only: true
-      - if: steps.chrome.outputs.cache-hit != 'true'
-        name: Restore node_modules
-        id: modules
-        uses: actions/cache/restore@v4
+          lookup-only: "true"
+      - uses: ./.github/actions/ffmpeg
         with:
-          path: node_modules
-          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
-      - if: steps.chrome.outputs.cache-hit != 'true' && steps.modules.outputs.cache-hit != 'true'
-        run: npm ci --no-audit --no-fund
-      - if: steps.chrome.outputs.cache-hit != 'true'
-        name: Download Chrome Headless Shell
-        run: npx remotion browser ensure
-      - if: steps.chrome.outputs.cache-hit != 'true'
-        name: Save Chrome Headless Shell
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules/.remotion
-          key: ${{ steps.chrome.outputs.cache-primary-key }}
-      - id: python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Look up the voice
-        id: venv
-        uses: actions/cache/restore@v4
-        with:
-          path: .venv
-          key: ${{ runner.os }}-venv-${{ steps.python.outputs.python-version }}-${{ hashFiles('core/pipeline/requirements.txt') }}
-          lookup-only: true
-      - if: steps.venv.outputs.cache-hit != 'true'
-        name: Install the voice
-        run: python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
-      - if: steps.venv.outputs.cache-hit != 'true'
-        name: Save the voice
-        uses: actions/cache/save@v4
-        with:
-          path: .venv
-          key: ${{ steps.venv.outputs.cache-primary-key }}
-      - name: Look up ffmpeg
-        id: ffmpeg
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/ffmpeg
-          key: ffmpeg-n9.0-linux64-gpl-1
-          lookup-only: true
-      - if: steps.ffmpeg.outputs.cache-hit != 'true'
-        name: Download a static ffmpeg
-        env:
-          FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz
-        run: |
-          mkdir -p ~/ffmpeg
-          curl -sSfL --retry 3 "$FFMPEG_URL" | tar -xJ --strip-components=1 -C ~/ffmpeg
-      - if: steps.ffmpeg.outputs.cache-hit != 'true'
-        name: Save ffmpeg
-        uses: actions/cache/save@v4
-        with:
-          path: ~/ffmpeg
-          key: ffmpeg-n9.0-linux64-gpl-1
+          lookup-only: "true"

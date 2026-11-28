@@ -70,6 +70,13 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   its own row of the roadmap status table, waits for Check to pass on that exact commit, merges with the head SHA
   pinned, and waits for Check on `main` before reporting back. If `main` goes red after a merge, revert within 30
   minutes instead of fixing on top. Re-run a red job at most once; red twice is a bug to find, not a flake.
+- Once the owner turns on the merge queue in `main`'s ruleset (Check runs on `merge_group` for it), the merge turn
+  is shorter: instead of rebasing and waiting, the worker raises `core/VERSION` if needed, writes its roadmap row,
+  and puts the pull request in the queue (auto-merge, `enable_pr_auto_merge`, or "Merge when ready"). GitHub tests
+  it on top of `main` and of the pull requests ahead of it and merges only when Check passes there; a pull request
+  that fails leaves the queue and goes back to its worker. Two lanes that both raise `core/VERSION` still conflict,
+  so the coordinator still gives those their turn one at a time. A pull request labelled "cần chủ kênh" never goes
+  in the queue on a session's own decision.
 - Since 28/11/2026 the repository is public (MIT) and `main` has a GitHub ruleset the owner set: no force push or
   deletion; the four Check jobs (`check (ubuntu-latest)`, `check (windows-latest)`, `npm run test:render`,
   `npm run test:e2e`) must pass and the branch must be up to date with `main` before GitHub allows a merge. `guard`
@@ -77,8 +84,8 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   GitHub now enforces "green on the merged commit"; the merge turn still decides the order.
 - Never merge yourself (leave it to the owner) a pull request that the `guard` workflow labels "cần chủ kênh":
   one that touches `core/laws.json`, a channel's `laws.json`, `core/channel-defaults.json`, `CHECK_SINCE`,
-  `.github/workflows/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case. Until that workflow
-  exists, only the coordinator merges.
+  `.github/workflows/`, `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case.
+  Until that workflow exists, only the coordinator merges.
 - A pull request that changes `core/renderer/`, a law or `CHECK_SINCE`, or a role's prompt needs an independent
   review before it merges: another session reads only the diff and the work order, not the maker's conclusions,
   and answers "mergeable" or names concrete faults. A maker never accepts its own work. Such a pull request also

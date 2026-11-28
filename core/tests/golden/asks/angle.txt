@@ -1,0 +1,53 @@
+call: angle
+search: 0
+effort: high
+images: 0
+schema-sha256: ecf89aab8be05906cd8c8f5651f5f65f70a684e3ddc02da7df620c22444f3cb5
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+Brief:
+{
+  "keyword": "TEST",
+  "intent": "(dữ liệu giả lập) người xem muốn biết X",
+  "audience": "test",
+  "goal": "test",
+  "tone": "test",
+  "targetSeconds": 60,
+  "mustInclude": [],
+  "avoid": [],
+  "questions": [
+    {
+      "id": "q1",
+      "question": "(giả lập) So sánh hai miền hay chỉ kể nguồn gốc?",
+      "assumed": "So sánh hai miền",
+      "answer": ""
+    }
+  ]
+}
+
+Scouting notes:
+(fixture notes)
+
+From these notes, fill in the scout summary (5W1H and the recurring entities) and propose 3 to 5 storytelling angles
+for the owner to choose from.
+
+The angles should be genuinely different ways into the topic (for example a comparison, an origin story, a
+"why is it like this" explanation, a myth to correct), not rewordings of one idea. For each:
+- hook: the opening line of the video, as it would be spoken.
+- coreQuestion: the one question the whole video answers.
+- whyItWorks: why this audience would watch it to the end.
+- evidence: how well the scouting notes support it. Use "weak" honestly; a great hook on thin evidence is a risk
+  the owner needs to see.
+- risk: what could go wrong (contested facts, regional sensitivity, too broad for 60 seconds).
+Use ids a1, a2, … and set "recommended" to the id you would pick, weighing interest against evidence.

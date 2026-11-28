@@ -1,0 +1,33 @@
+# Python 3.12 and the voice's venv in .venv. The venv is cached whole, per Python version (its links point into that
+# Python) and requirements, and saved right after it is built. A hit skips pip. With lookup-only it only checks the
+# cache and builds nothing on a hit ("warm-caches").
+name: voice
+description: Set up Python and restore the voice's venv from the cache, or build and save it
+inputs:
+  lookup-only:
+    description: '"true" to check the cache without restoring it'
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - id: python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+    - name: Restore the voice
+      id: venv
+      uses: actions/cache/restore@v4
+      with:
+        path: .venv
+        key: ${{ runner.os }}-venv-${{ steps.python.outputs.python-version }}-${{ hashFiles('core/pipeline/requirements.txt') }}
+        lookup-only: ${{ inputs.lookup-only }}
+    - if: steps.venv.outputs.cache-hit != 'true'
+      name: Install the voice
+      shell: bash
+      run: python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
+    - if: steps.venv.outputs.cache-hit != 'true'
+      name: Save the voice
+      uses: actions/cache/save@v4
+      with:
+        path: .venv
+        key: ${{ steps.venv.outputs.cache-primary-key }}
