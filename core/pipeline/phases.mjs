@@ -1327,8 +1327,11 @@ How to build it:
   on-screen labels are a few words. Labels are in ${channel.editorial.language}.
 - Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.
   Something new appears at least every ${CUE_GAP_SEC} seconds of a scene, about every
-  ${Math.floor(CUE_GAP_SEC * channel.speech.wordsPerSec)} words of its narration: an element on its cue, a mark or an
-  effect. A long beat with nothing new to show is split into a second or third scene (check "cue-gap").
+  ${Math.round(CUE_GAP_SEC * channel.speech.wordsPerSec * 0.85)} words of its narration (pauses at punctuation slow the
+  voice down). Prefer an element on its cue: a chip, a label, an item. Marks are few (${MARKS_PER_VIDEO} in the whole
+  video) and effects rarer still, so they cannot carry the rhythm. A new element needs room of its own, clear of the
+  other texts and pictures (law L-015), and a figure on it is one the narration says (law L-010). A long beat with
+  nothing new to show is split into a second or third scene (check "cue-gap").
   A cue is a phrase copied word for word from the text of that same scene's beats.
 - Sound: routine effects are added automatically (a soft pop for each element that appears on a cue, a whoosh at
   chapter changes), so leave "sfx" empty for most scenes. For the two or three moments of the whole video that
