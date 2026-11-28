@@ -32,7 +32,7 @@ export const readAnswerFile = (ticket, raw) => {
   }
   if (typeof parsed.text !== "string") return { problem: 'a JSON answer to an ask without a schema needs "text"' };
   if (parsed.urls !== undefined && !(Array.isArray(parsed.urls) && parsed.urls.every((u) => typeof u === "string" && /^https?:\/\//.test(u)))) return { problem: '"urls" must be a list of http(s) addresses' };
-  return { text: parsed.text, urls: parsed.urls ?? null };
+  return { text: parsed.text, urls: parsed.urls ?? null, version: parsed.version };
 };
 
 export const answerCommands = {
