@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { commandLine } from "./command.mjs";
+import { hostAsk } from "./host/host.mjs";
 
 const API_MODEL = process.env.VEDEE_MODEL || "claude-opus-5-5";
 let client;
@@ -46,6 +47,12 @@ export async function ask({ call, system, user, schema, search = 0, effort = "me
     const usage = { input: 0, output: 0, searches: 0 };
     if (!schema) return { text: "(fixture notes)", data: null, urls: null, usage };
     return { text: "", data: JSON.parse(fs.readFileSync(path.join(fixtures, `${call}.json`), "utf8")), urls: null, usage };
+  }
+
+  // Provider `host`: an agent driving Vedee answers through ticket files (core/pipeline/host/host.mjs).
+  if (process.env.VEDEE_LLM === "host") {
+    if (!process.env.VEDEE_HOST_DIR) throw new LlmError("VEDEE_LLM=host needs VEDEE_HOST_DIR, the project's work folder.");
+    return hostAsk({ call, system, user, schema, search, effort, images }, process.env.VEDEE_HOST_DIR);
   }
 
   return backend() === "cli" ? askCli({ call, system, user, schema, search, effort, images }) : askApi({ call, system, user, schema, search, effort, images });
