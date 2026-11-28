@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { HostWaiting, hostScope, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
-import { art, artFingerprint, artStyleOf, orderedArt, rasterItems, rasterOrderPrompt, rasterPrompt, rasterRequests, reviewVideo } from "../pipeline/phases.mjs";
+import { art, artFingerprint, artStyleOf, direction, orderedArt, rasterItems, rasterOrderPrompt, rasterPrompt, rasterRequests, reviewVideo } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(ROOT, "core/workspace/template/channels/example/channel.json"), "utf8")));
@@ -142,4 +142,35 @@ test("raster: the order's prompt and the one submit hashes are one function, wit
   const ajv = new Ajv({ allErrors: true });
   assert.ok(ajv.validate(JSON.parse(fs.readFileSync(path.join(ROOT, "core/schemas/image-request.schema.json"), "utf8")), req), JSON.stringify(ajv.errors));
   assert.equal(artFingerprint(artStyleOf(dir, channel).styleHash, "A bowl."), item.fingerprint);
+});
+
+test("direction() writes a backdrop name without the prefix, and leaves one without it alone", async () => {
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-b0-dir-"));
+  fs.cpSync(path.join(ROOT, "core/workspace/template"), ws, { recursive: true });
+  const dir = path.join(ws, "projects", "p");
+  fs.mkdirSync(dir, { recursive: true });
+  const fx = path.join(ROOT, "core/pipeline/test-fixtures");
+  fs.copyFileSync(path.join(fx, "script.json"), path.join(dir, "4-script.json"));
+  // The director answers with one prefixed name and one plain one.
+  const answers = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-b0-fx-"));
+  const answer = JSON.parse(fs.readFileSync(path.join(fx, "direction.json"), "utf8"));
+  answer.backdrops = [
+    { name: "backdrop-x", chapters: ["hook", "c01"], description: "Mái nhà xa" },
+    { name: "river", chapters: ["c02"], description: "Dòng sông" },
+  ];
+  fs.writeFileSync(path.join(answers, "direction.json"), JSON.stringify(answer));
+  const before = { llm: process.env.VEDEE_LLM, fx: process.env.VEDEE_LLM_FIXTURES };
+  delete process.env.VEDEE_LLM;
+  process.env.VEDEE_LLM_FIXTURES = answers;
+  try {
+    const r = await direction({ workspace: ws, dir, project: { id: "p" }, channel });
+    assert.deepEqual(r.problems, []);
+    const written = JSON.parse(fs.readFileSync(path.join(dir, "5-direction.json"), "utf8"));
+    assert.deepEqual(written.backdrops.map((b) => b.name), ["x", "river"]);
+  } finally {
+    for (const [k, v] of [["VEDEE_LLM", before.llm], ["VEDEE_LLM_FIXTURES", before.fx]]) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });
