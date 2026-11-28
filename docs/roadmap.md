@@ -37,7 +37,7 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 |---|---|---|
 | R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs`, `core/pipeline/catalog.mjs` | #39 Q+4 (xong) → O6 (#52) → gói Chữ trên màn → export cho `kit.ts` (rà ở `docs/kit-audit.md`) → tag mốc Q → G1 |
 | P · Pipeline | `core/pipeline/phases.mjs`, `layout.mjs`, `.github/workflows/guard.yml` | T0 (#44, chủ kênh gộp) → gói Nghĩa (xong, #47) → ghi tên kiểm tra vào `laws.json` (chủ kênh gộp) → gói Nhịp → `data-box="mark"` trong kiểm tra bố cục → P0 (sau O6) → gói Đạo diễn |
-| K · CLI | `core/cli/`, file mới | `npm run bump` (#45) → tách `vedee.mjs` (chỉ chuyển code) → P0b → phần CLI của H1 (`vedee answer`, khoá dự án, `next --json`) |
+| K · CLI | `core/cli/`, file mới | `npm run bump` (xong, #45) → tách `vedee.mjs` (chỉ chuyển code) → P0b → phần CLI của H1 (`vedee answer`, khoá dự án, `next --json`) |
 | H · Chủ nhà | `core/pipeline/host/`, móc trong `core/pipeline/llm.mjs` | lõi H1: phiếu lần hỏi, phát lại, khoá dự án, chủ nhà giả |
 | N · Tài liệu | `README.md`, `glossary.md`, `blueprint.md`, `docs/` trừ bảng này | hướng dẫn dựng trên WSL2, thuật ngữ, ADR 0007, rà `kit.ts`, hợp đồng `data-box` |
 | C · Video cũ | vedee-studio `plan/old-videos.md` | bảng lock hay sửa cho 4 video cũ (vedee-studio#47), để chủ kênh quyết một lần |
