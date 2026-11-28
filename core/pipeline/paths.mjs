@@ -20,3 +20,17 @@ export const corePath = (...parts) => path.join(CORE_ROOT, "core", ...parts);
 export const channelPath = (workspace, channelId, ...parts) => path.join(workspace, "channels", channelId, ...parts);
 /** The folder holding a workspace's projects. */
 export const projectsPath = (workspace, ...parts) => path.join(workspace, "projects", ...parts);
+
+/**
+ * R2: names that end up inside generated code and paths (the entry file's imports, channels/<id>/, projects/<id>/)
+ * are plain kebab-case, so none can climb out of its folder ("../") or break out of a string in the entry file.
+ */
+export const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const IMAGE_FILE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|jpe?g|webp)$/;
+
+/** What is wrong with the names a project's entry file is built from; empty when they are all safe. */
+export const entryNameProblems = ({ id, channel, images = [] }) => [
+  ...(NAME.test(String(id)) ? [] : [`project id "${id}" must be kebab-case: lower-case letters, digits and hyphens`]),
+  ...(NAME.test(String(channel)) ? [] : [`channel id "${channel}" must be kebab-case: lower-case letters, digits and hyphens`]),
+  ...images.filter((f) => !IMAGE_FILE.test(f)).map((f) => `illustration file "${f}" must be a kebab-case name ending in .png, .jpg or .webp`),
+];
