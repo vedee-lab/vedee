@@ -79,7 +79,7 @@ export const askId = (call, fingerprint) => `${call.toLowerCase().replace(/[^a-z
  * Answer an ask from the host, or leave a ticket and throw HostWaiting.
  * @returns {{ text: string, data: object|null, urls: string[]|null, usage: object }}
  */
-export function hostAsk({ call, system, user, schema, search = 0, effort = "medium", images = [] }, work) {
+export function hostAsk({ call, system, user, schema, search = 0, effort = "medium", images = [], agent, role, phase, item }, work) {
   const fingerprint = askFingerprint({ system, user, schema, search, effort, images });
   const id = askId(call, fingerprint);
   const answer = readJson(answerFile(work, id));
@@ -89,7 +89,10 @@ export function hostAsk({ call, system, user, schema, search = 0, effort = "medi
   }
   // `expects` tells the host the shape of the reply; it is not part of the fingerprint.
   const expects = schema ? "JSON that matches `schema`: { data }" : search ? "{ text, urls }: the notes, and the URLs of the pages actually opened (never leave `urls` out)" : "{ text }";
-  const ticket = { version: HOST_CONTRACT_VERSION, id, call, fingerprint, system, user, schema: schema ?? null, search, effort, images, expects };
+  // `agent`, `role`, `phase` and `item` are metadata for the host: they are left out when not given and are never
+  // part of the fingerprint.
+  const meta = Object.fromEntries(Object.entries({ agent, role, phase, item }).filter(([, v]) => v !== undefined));
+  const ticket = { version: HOST_CONTRACT_VERSION, id, call, ...meta, fingerprint, system, user, schema: schema ?? null, search, effort, images, expects };
   if (readJson(ticketFile(work, id))?.fingerprint !== fingerprint) writeJson(ticketFile(work, id), ticket);
   throw new HostWaiting(ticket);
 }
