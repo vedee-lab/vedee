@@ -14,6 +14,7 @@ import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
 import { captionPhrases } from "./captions.mjs";
+import { canEndPhrase } from "../renderer/phrases.mjs";
 import { loadCatalog } from "./catalog.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
@@ -383,24 +384,32 @@ const checkHook = (s) => {
 };
 
 /**
- * Words a caption phrase must not end on: after a negation the next phrase reads alone as its opposite ("chưa" |
- * "được xác minh."), and after a function word the phrase means nothing on its own (check "caption-split", law
- * L-014; bánh mì c05-s2, 27/11/2026). A split after "và" that starts the next phrase with the word the previous one
- * started with is a list of two like things and reads true ("phở Hà Nội và" | "phở Nam Định."). The phrases are cut exactly as the captions are (captionPhrases). A beat ends a
- * sentence, so it is cut on its own; the writer fixes it with other words or a comma where the phrase should end.
+ * Check "caption-split" (law L-014; bánh mì c05-s2, 27/11/2026: "…vẫn chưa" | "được xác minh."). The renderer cuts
+ * captions so that no phrase ends on a word that leans on the next one (a negation, an auxiliary, a preposition, a
+ * conjunction, a classifier) whenever another cut exists (core/renderer/phrases.mjs). This is the net under that
+ * guarantee: the beat is cut exactly as the captions are (captionPhrases) and judged by the same rule (canEndPhrase),
+ * so a phrase that still ends on such a word means the clause left no other cut. The writer fixes it with other
+ * words or a comma where the phrase should end. A beat ends a sentence, so it is cut on its own.
  */
-export const SPLIT_WORDS = ["chưa", "không", "chẳng", "đừng", "của", "và", "là", "những", "các", "một"];
-const checkCaptionSplit = (b) => {
-  const phrases = captionPhrases(b.text.split(/\s+/).filter(Boolean).map((w) => ({ w })));
+/**
+ * The caption phrases of a run of beats, cut as the video cuts them: the video joins the caption words (`text`, split
+ * on spaces, as voice.py's caption_times does) of every beat of a scene and cuts them with captionPhrases
+ * (timing.ts, chrome.tsx). Each word keeps the id of its beat.
+ */
+export const captionRun = (beats) => captionPhrases(beats.flatMap((b) => b.text.split(/\s+/).filter(Boolean).map((w) => ({ w, beat: b.id }))));
+/** The caption-split faults of a run of beats; each is put on the beat that holds the phrase's last word. */
+const captionSplits = (beats) => {
+  const phrases = captionRun(beats);
   const show = (q) => q.map((w) => w.w).join(" ");
   return phrases.slice(0, -1).flatMap((p, i) => {
     // Closing quotes and brackets after a word are not where the phrase ends: "chưa”" ends on "chưa", "rõ.”" on a stop.
     const last = p[p.length - 1].w.replace(/["'”’»)\]]+$/u, "");
-    if (/[,.?!:;…]$/.test(last) || !SPLIT_WORDS.includes(normWord(last))) return [];
-    if (normWord(last) === "và" && normWord(phrases[i + 1][0].w) === normWord(p[0].w)) return [];
-    return [`beat ${b.id}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
+    if (canEndPhrase(last)) return [];
+    return [`beat ${p[p.length - 1].beat}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
   });
 };
+/** Before there is a storyboard, each beat is cut on its own; a beat that ends a sentence is cut the same in its scene. */
+const checkCaptionSplit = (b) => captionSplits([b]);
 
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
@@ -506,9 +515,10 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - visual: one sentence telling the illustrator what the viewer should see while this beat is spoken, and which
   words should be labelled on screen. Flat vector style, simple objects, no real people's faces.
 - text is what the caption shows; say is how the voice reads it, and is only filled in when the two differ.
-  Captions show a beat a few words at a time, cut at punctuation and after about six words. A caption must not
-  end on ${SPLIT_WORDS.map((w) => `"${w}"`).join(", ")}: "…vẫn chưa" then "được xác minh." reads as its opposite.
-  Put a comma where a long sentence should break (check "caption-split").
+  Captions show a beat a few words at a time, cut at punctuation and after about six words, never after a word
+  that leans on the next one when another cut exists: "…vẫn chưa" then "được xác minh." reads as its opposite.
+  A long clause made mostly of such words (chưa, không, của, và, là, những, các, một, được, với…) leaves no good
+  cut: put a comma where it should break (check "caption-split").
   Write numbers, years and foreign words the natural written way in text ("năm 1913", "pot-au-feu") and spell out
   how they are spoken in say ("năm một chín một ba", "pô-tô-phơ"); the whole sentence goes in say, with no digits.
   Leave say empty when the sentence is read exactly as written. For a word that needs the same respelling
@@ -902,6 +912,15 @@ const labelsOn = (sc) => {
  */
 const checkMeaning = (scenes, beat, script, artParts) => {
   const problems = [];
+  // check "caption-split" (law L-014), as the video cuts it: the beats of a scene run together, so a beat that ends
+  // without punctuation shares a phrase with the next. Faults the script check already reports beat by beat are not
+  // reported twice; what is left comes from how beats are grouped into scenes.
+  const byId = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, b])));
+  for (const sc of scenes) {
+    const own = sc.beats.map((id) => byId.get(id)).filter(Boolean);
+    const alone = new Set(own.flatMap((b) => checkCaptionSplit(b)));
+    problems.push(...captionSplits(own).filter((p) => !alone.has(p)).map((p) => `scene ${sc.id}: ${p}`));
+  }
   const textOf = (sc) => sc.beats.filter((id) => beat.has(id)).map((id) => beat.get(id).text);
   const cta = new Set(script.chapters.flatMap((ch) => ch.beats.filter((b) => b.role === "cta").map((b) => b.id)));
   for (const sc of scenes) {
