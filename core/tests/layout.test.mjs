@@ -94,3 +94,35 @@ test("a project made before the check came in is only warned", () => {
   assert.deepEqual(splitBySince(p, "2026-11-27").problems, []);
   assert.deepEqual(splitBySince(p, "2026-11-28").problems, p);
 });
+
+// Marks (data-box="mark", data-name the style, data-for the path of the text it marks): a circle round a word overlaps
+// that word by design, so a mark is held only to the frame's edges and to the texts that are not its own.
+const mark = (name, forPath, x, y, w, h, extra = {}) => ({ kind: "mark", role: name, for: forPath, x, y, w, h, opacity: 1, ...extra });
+
+test("a mark on its own text passes, drawn over it or under it", () => {
+  const title = text("Bánh mì", 300, 330, 480, 140, { path: "title", order: 1 });
+  assert.deepEqual(checkLayout([scene([at(40, [title, mark("circle", "title", 280, 310, 520, 180, { order: 2 })])])]), []);
+  assert.deepEqual(checkLayout([scene([at(40, [mark("highlight", "title", 280, 330, 520, 140, { order: 0 }), title])])]), []);
+});
+
+test("a mark that crosses another text fails, whichever is drawn first", () => {
+  const title = text("Bánh mì", 300, 330, 480, 140, { path: "title", order: 1 });
+  const chip = { ...text("Giòn", 300, 520, 300, 90, { path: "chips.0.text", order: 2 }), role: "label" };
+  const p = checkLayout([scene([at(40, [title, chip, mark("circle", "title", 280, 310, 520, 300, { order: 3 })])])]);
+  assert.equal(p.length, 1);
+  assert.match(p[0], /mark "circle" on title crosses label "Giòn" \(\d+×\d+ px\); a mark stays on its own text \[law L-015\] \[check layout\]/);
+});
+
+test("a mark that reaches the frame's edge fails", () => {
+  const p = checkLayout([scene([at(40, [text("Phở", 40, 300, 300, 140, { path: "title" }), mark("box", "title", 10, 290, 340, 160)])])]);
+  assert.match(p.join(), /mark "box" on title reaches the frame's edge \(10, 290, 340×160\)/);
+});
+
+test("a mark is never reported as a cover, and a text without a path is not checked against marks", () => {
+  assert.deepEqual(checkLayout([scene([at(40, [text("Bánh mì", 300, 330, 480, 140, { order: 1 }), mark("strike", "title", 300, 380, 480, 40, { order: 2 })])])]), []);
+});
+
+test("a box of an unknown kind is not measured", () => {
+  const box = { kind: "sticker", role: "star", x: 0, y: 0, w: 1080, h: 1920, opacity: 1, order: 5 };
+  assert.deepEqual(checkLayout([scene([at(40, [text("Bánh mì", 300, 330, 480, 140, { path: "title", order: 1 }), box])])]), []);
+});
