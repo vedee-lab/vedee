@@ -2259,13 +2259,42 @@ ${JSON.stringify(brief.map((a) => ({ name: a.name, description: a.description, u
 Judge each illustration against the order and these criteria:
 ${criteriaFor(dir, "art").map((c) => `- ${c}`).join("\n")}
 
-Return one entry per illustration and backdrop on the sheet. Set ok to false only for a real defect a viewer would notice: it is not what was ordered, it cannot be recognised at its size, it breaks the palette or the set, it is cut off, it is nearly invisible on the background, or it breaks a law. In note, say exactly what to change, in one or two sentences an illustrator can act on. Leave note empty when ok. Do not return work for differences of taste.`,
+Return one entry per illustration and backdrop on the sheet. Set ok to false only for a real defect a viewer would notice: it is not what was ordered, it cannot be recognised at its size, it breaks the palette or the set, it is cut off, it is nearly invisible on the background, or it breaks a law. In severity, say "blocker" for a defect that makes the video look broken, "minor" for a flaw worth a note that a viewer would see only on a second look, and "none" when ok. In note, say exactly what to change, in one or two sentences an illustrator can act on. Leave note empty when ok. Do not return work for differences of taste.`,
   });
   logWork(dir, "review-art", { review: res.data });
   return { ...res.data, usage: res.usage };
 }
 
 /** Reviews one frame per scene of the rendered video. Each scene comes back ok, or with what to fix and who fixes it. */
+/**
+ * From each scene to the pictures it shows (brief P9): the illustrations named in its props, and the backdrop of its
+ * chapter (named as the art phase names it, BACKDROP_PREFIX + name). Worked out from the storyboard, the script and the
+ * direction; it is never written into 6-art-brief.json (invariant I4).
+ * @returns {Record<string, { illustrations: string[], backdrop: string|null }>}
+ */
+export const pictureTrace = (sb, script, direction) => {
+  const chapterOf = new Map(script.chapters.flatMap((c) => c.beats.map((b) => [b.id, c.id])));
+  return Object.fromEntries(
+    sb.scenes.map((sc) => {
+      const found = JSON.stringify(sc.props).match(/"(?:art|emblem)":"[^"]+"/g) ?? [];
+      const backdrop = (direction?.backdrops ?? []).find((b) => b.chapters.includes(chapterOf.get(sc.beats[0])));
+      return [sc.id, { illustrations: [...new Set(found.map((m) => m.split('"')[3]))], backdrop: backdrop ? `${BACKDROP_PREFIX}${backdrop.name}` : null }];
+    }),
+  );
+};
+
+/**
+ * The pictures a blocker about art is about: the names the director gave in `art` (only those that exist), else every
+ * picture of the scene. The note's own words are never searched, so a note that says "bat-pho" does not reach "bat-pho-bo".
+ * @param {{art?: string[]}} blocker  an entry of the director's review of the video
+ * @param {string[]} known  every picture the video has: illustrations, backdrops and the tile (orderedArt)
+ * @param {string[]} inScene  the pictures the scene shows
+ */
+export const picturesNamed = (blocker, known, inScene = []) => {
+  const named = (blocker.art ?? []).filter((n) => known.includes(n));
+  return named.length ? [...new Set(named)] : inScene;
+};
+
 /**
  * What the director's notes on a video mean. Every blocker keeps the video from being accepted; only those a maker
  * can act on (the scene designer: "storyboard", the illustrators: "art") are sent back. A blocker in the renderer's
@@ -2347,6 +2376,7 @@ Return one entry per scene id.
   a background layer runs behind or into text), "art-over-text" (a scene's illustration reaches over text),
   "text-clipped" (text cut off, off the frame or wrapping badly), "text-size" (labels of one scene in unequal sizes),
   "contrast", "map-label" (a map label over the land), "transition", or "other".
+- art: only with fix "art", the exact names of the pictures the note is about, taken from the "illustrations" and "backdrop" of that scene; an empty list for any other fix.
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`;

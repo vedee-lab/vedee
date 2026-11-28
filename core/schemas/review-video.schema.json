@@ -50,6 +50,12 @@
           "note": {
             "type": "string"
           },
+          "art": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "codeKind": {
             "type": "string",
             "enum": [

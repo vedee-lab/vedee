@@ -2,7 +2,7 @@ call: review-video
 search: 0
 effort: high
 images: 1
-schema-sha256: 2861ef1dfc36c9d7606d7d86c9cbaba9d4ef1a03064b141eabfeba9ad5e6eb33
+schema-sha256: 77377b299ef5c7495fdedeedb981f63340313813ba5f4a55b4f116c16087e809
 --- system ---
 You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
 You are writing for this channel:
@@ -91,6 +91,7 @@ Return one entry per scene id.
   a background layer runs behind or into text), "art-over-text" (a scene's illustration reaches over text),
   "text-clipped" (text cut off, off the frame or wrapping badly), "text-size" (labels of one scene in unequal sizes),
   "contrast", "map-label" (a map label over the land), "transition", or "other".
+- art: only with fix "art", the exact names of the pictures the note is about, taken from the "illustrations" and "backdrop" of that scene; an empty list for any other fix.
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.
