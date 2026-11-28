@@ -31,7 +31,7 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
      record the check's name in the law's `check` field. Mark the code that holds it with `check "<name>"` (a
      comment is enough), or, for a structural guarantee inside `core/renderer/`, list it in `STRUCTURAL_CHECKS`;
      `npm test` fails for a name no code holds;
-  3. release it at once (raise the version, tag it; see Shipping), then in each workspace that uses Vedee run `vedee check` on every
+  3. release it at once (raise the version; CI tags it, see Shipping), then in each workspace that uses Vedee run `vedee check` on every
      project, because the new check often finds the same fault elsewhere.
 - A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.
 - Never weaken or delete a law without the owner asking for exactly that.
@@ -53,31 +53,35 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 
 ## Shipping
 
-The owner decided (27/11/2026): merge small changes into `main` without asking, tag only at milestones.
+The owner decided (27/11/2026): merge small changes into `main` without asking. Since 28/11/2026 every version is a
+tag that CI makes (ADR 0007); nobody pushes a tag by hand.
 
 - Work on a branch and open a pull request. When CI (`Check`: `check` on Ubuntu and Windows, and
   `npm run test:render` and `npm run test:e2e` when they run) is green and the change follows this file, merge it
-  into `main` yourself and delete the branch. Do not wait for the owner. Never merge on red or pending CI, never
-  skip or disable a test to get green, never push to `main` directly or rewrite its history.
+  into `main` yourself and delete the branch (GitHub does it once the repository has "Automatically delete head
+  branches" on; a cloud session cannot delete a branch). Do not wait for the owner. Never merge on red or pending
+  CI, never skip or disable a test to get green, never push to `main` directly or rewrite its history.
 - Each session works in its own git worktree (`git worktree add ../vedee-<topic> -b <branch> origin/main`), never
   in a checkout another session may be using: switching branches or committing there mixes two people's work
   (27/11/2026, a renderer change in progress sat uncommitted in the checkout another session merged from).
 - `core/VERSION` (and `package.json`, which must match) still goes up in the same pull request as any change to
-  what the renderer draws, and `vedee stamp` records it: that is what a frozen video compares, not the tag.
-  Several versions may pass between two tags. The stamp's `picture` is the last version that changed videos; a
-  version raised for anything else leaves finished videos current. A change that alters videos from outside
-  `core/renderer/` (how the CLI builds a video's settings, the mix) is stamped with `vedee stamp --picture`.
-- A tag (`v` + the current version, on a commit of `main` with green CI) is a release that workspaces install.
-  Tag only:
-  - at once, for a new or changed law or check after a serious incident (then `vedee check` every project in
-    every workspace), or for a change a workspace must act on to keep working (a schema or field change);
-  - at once, for a fix without which a workspace cannot run on its machine (the owner's Windows machine needed
-    three pinned commits on 27/11/2026 before this rule);
+  what the renderer draws, and `vedee stamp` records it: that is what a frozen video compares, not the tag. The
+  stamp's `picture` is the last version that changed videos; a version raised for anything else leaves finished
+  videos current. A change that alters videos from outside `core/renderer/` (how the CLI builds a video's settings,
+  the mix) is stamped with `vedee stamp --picture`.
+- A tag (`v` + the current version) is a release that workspaces install. The `release` job of `Check` makes it:
+  on a push to `main` with every other job green, it tags that commit when the version has no tag yet. So to
+  release, raise the version. Raise it (beyond the renderer rule above):
+  - for a new or changed law or check after a serious incident (then `vedee check` every project in every
+    workspace), or for a change a workspace must act on to keep working (a schema or field change);
+  - for a fix without which a workspace cannot run on its machine (the owner's Windows machine needed three pinned
+    commits on 27/11/2026 before this rule);
   - at a milestone: when the owner asks, or when a finished set of renderer or pipeline changes is something a
-    channel needs, and say why in the tag message.
+    channel needs, and say why in the pull request.
   - Never for documentation, tests or CI alone.
-- A workspace that needs a fix before the next tag may pin the commit (`github:vedee-lab/vedee#<sha>`) and move
-  back to a tag at the next release.
+- Workspaces choose which tag to move to, at milestones, so a finished video is locked once per milestone rather
+  than once per version. A workspace that needs a fix that has no version yet may pin the commit
+  (`github:vedee-lab/vedee#<sha>`) and move back to a tag at the next release.
 
 ## Conventions
 

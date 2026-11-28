@@ -55,5 +55,5 @@ kênh nằm trong [`core/workspace/template/CLAUDE.md`](../core/workspace/templa
 - **Phát hành cùng gói npm.** Gói có `docs/`, `README.md`, `blueprint.md`, `glossary.md`, nên liên kết giữa chúng
   vẫn đúng trong `node_modules/vedee/`. `CLAUDE.md` cố ý không có trong gói (agent mở thư mục đó sẽ nạp nó như
   quy tắc của workspace), nên tài liệu nhắc tới nó bằng tên, không bằng liên kết.
-- **Tài liệu không cần tag.** Theo `CLAUDE.md`, không bao giờ gắn tag chỉ vì tài liệu; gộp bằng pull request như
-  mọi thay đổi khác.
+- **Tài liệu không ra tag.** CI gắn tag cho mỗi lần nâng `core/VERSION` ([ADR 0007](adr/0007-tag-every-version.md)),
+  và tài liệu một mình không nâng version; gộp bằng pull request như mọi thay đổi khác.

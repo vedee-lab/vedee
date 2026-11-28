@@ -17,6 +17,7 @@ nằm ở [satellites.md](../satellites.md) mục 1 và [host-mode.md](../host-m
 | [0004](0004-keep-l010-l011.md) | Giữ nguyên L-010 và L-011 cho hình động | Đã duyệt |
 | [0005](0005-defer-render-infra.md) | Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn | Đề xuất |
 | [0006](0006-layout-checkpoints.md) | Điểm kiểm tra bố cục của Q1 suy từ các hàm thời gian của renderer | Đã duyệt |
+| [0007](0007-tag-every-version.md) | Mỗi phiên bản là một tag, do CI gắn | Đã duyệt |
 
 ## Mẫu
 

@@ -14,7 +14,8 @@ thái dưới đây trong cùng pull request.
 - **Mỗi luồng một worktree, một nhánh, nhiều pull request nhỏ** (`CLAUDE.md`, mục Shipping). Không làm trong checkout
   của phiên khác.
 - **Gộp lần lượt.** Hai pull request cùng nâng `core/VERSION` thì gộp cái trước, cái sau rebase và lấy số kế tiếp.
-- **Gắn tag ở mốc**, gom các lần đổi `picture` để mỗi video cũ chỉ phải `vedee lock` một lần mỗi mốc.
+- **Mỗi phiên bản một tag, CI tự gắn** ([ADR 0007](adr/0007-tag-every-version.md)); vedee-studio chỉ chuyển tag ở
+  mốc, gom các lần đổi `picture` để mỗi video cũ chỉ phải `vedee lock` một lần mỗi mốc.
 - **Cổng giai đoạn** là điều kiện để bắt đầu giai đoạn sau, khác với ba cổng duyệt video của chủ kênh.
 
 ## Sơ đồ
@@ -147,6 +148,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | [ADR 0007](adr/0007-tag-every-version.md): job `release` của CI gắn tag `v` + `core/VERSION` khi version mới và CI xanh trên `main`; không ai đẩy tag bằng tay (phiên đám mây không đẩy được tag). Lần chạy đầu gắn `v0.2.27`, đúng tag sau Q1a của O11 |
 | 28/11/2026 | Q+2: khung cho đạo diễn rộng 720 px (2×2 mỗi tờ); mỗi cảnh có từ ba điểm kiểm tra của Q1 trở lên có thêm một dải khung theo từng bước, cắt từ MP4; lời dặn của đạo diễn nói cách đọc dải; lệnh mới `vedee frames <project>` |
 | 28/11/2026 | R2: mã dự án, mã kênh và tên file hình phải là kebab-case trước khi vào đường dẫn hay file entry; mọi import trong entry được đặt trong chuỗi JSON |
 | 28/11/2026 | Q8, phần không đổi renderer: `checkSvg` chặn SMIL và `style="transform:…"`; ảnh raster bị trả lại được vẽ lại với ghi chú của đạo diễn và không còn sinh thêm bản vector; pha `art` bỏ khỏi lock dấu vân tay của hình không còn dùng. Còn lại của Q8 (ảnh raster lỗi khi render, đỉnh âm thanh) đổi hình hoặc tiếng, chờ cùng đợt với Q4b |

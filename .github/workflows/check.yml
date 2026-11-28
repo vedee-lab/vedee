@@ -5,7 +5,8 @@
 # changed, since it is slow. "check" runs on Windows too, where the owner works: Windows-only faults (starting
 # claude.cmd, a venv's Scripts\ folder, CRLF checkouts) once passed a Linux-only CI. "e2e" runs `npm run test:e2e`
 # (a new workspace, a project on the test fixtures, a rendered video, with the real Python voice) when the command,
-# the pipeline, the template workspace or the dependencies changed. No token is needed: it only checks this repository.
+# the pipeline, the template workspace or the dependencies changed. "release" tags `v` + core/VERSION on main once
+# everything else is green and that tag is new; it is the only job that writes (a tag), with the workflow's own token.
 name: Check
 
 on:
@@ -130,3 +131,38 @@ jobs:
         run: npm run test:e2e
       - if: steps.changed.outputs.needed != 'true'
         run: echo "No change to the command, the pipeline, the template or the dependencies, so test:e2e is not needed."
+
+  # A release is a tag `v` + core/VERSION on main. Nobody pushes tags by hand (the owner chose this on 28/11/2026,
+  # docs/adr/0007-tag-every-version.md): when every check above is green on a push to main and that version has no
+  # tag yet, this job tags the commit. A version is raised only for a change a workspace may need (CLAUDE.md,
+  # Shipping), so documentation, tests or CI alone never make a release.
+  release:
+    name: release
+    needs: [check, render, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Tag v + core/VERSION if it is new
+        run: |
+          version="$(tr -d '[:space:]' < core/VERSION)"
+          package="$(node -p "require('./package.json').version")"
+          if [ "$version" != "$package" ]; then
+            echo "core/VERSION ($version) và package.json ($package) khác nhau: không gắn tag." >&2
+            exit 1
+          fi
+          tag="v$version"
+          git fetch --tags --force --quiet
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag đã có (ở $(git rev-list -n 1 "$tag")): không có bản phát hành mới."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "Vedee $version" -m "Gắn tự động khi CI xanh trên main, commit: $(git log -1 --format=%s)"
+          git push origin "refs/tags/$tag"
+          echo "Đã gắn $tag ở $(git rev-parse --short HEAD)."

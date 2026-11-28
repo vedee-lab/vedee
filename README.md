@@ -14,11 +14,12 @@ trong vedee-lab và cho người được chủ sở hữu cho phép. Giấy ph�
 Cần có: Node.js 20.19+ (hoặc 22.13+), `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
 bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
 
-1. Tạo thư mục làm việc và cài Vedee vào đó (bản phát hành là một tag trên GitHub):
+1. Tạo thư mục làm việc và cài Vedee vào đó. Mỗi phiên bản là một tag trên GitHub (`v` + phiên bản, CI tự gắn);
+   thay `v0.2.27` bằng tag mới nhất:
 
    ```bash
    mkdir my-channel && cd my-channel && npm init -y
-   npm install github:vedee-lab/vedee#v0.2.22
+   npm install github:vedee-lab/vedee#v0.2.27
    ```
 
 2. Cài giọng đọc (một lần), trong thư mục làm việc:
