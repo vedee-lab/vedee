@@ -26,9 +26,9 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { commandLine } from "./command.mjs";
-import { readToolsConfig } from "./providers/config.mjs";
+import { readToolsConfigStrict } from "./providers/config.mjs";
 
-export const loadImageTools = (workspace) => readToolsConfig(workspace).image;
+export const loadImageTools = (workspace) => readToolsConfigStrict(workspace).image;
 
 /** The first configured tool that is actually installed, or null. */
 export const detectImageTool = (workspace) =>

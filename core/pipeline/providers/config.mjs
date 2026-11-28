@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv from "ajv";
 import { corePath } from "../paths.mjs";
+import { LlmError } from "./errors.mjs";
 import { PROVIDERS } from "./registry.mjs";
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -81,4 +82,17 @@ export function readToolsConfig(workspace, json) {
   // caller that uses it) and the image tool list as written.
   const image = Array.isArray(raw.image) ? raw.image : [];
   return { providers, custom, routing, llm: raw.llm ?? null, image, problems, notes };
+}
+
+/**
+ * The same as readToolsConfig, for callers that cannot go on with a file they cannot read: one that is not JSON
+ * stops them with a plain error naming the file, instead of being read as "nothing configured" (which would quietly
+ * drop the workspace's image tools). Schema problems stay in `problems` (`vedee check` and `vedee tools` show them):
+ * the older image fields were always read leniently, and a test or a workspace may rely on that.
+ */
+export function readToolsConfigStrict(workspace) {
+  const config = readToolsConfig(workspace);
+  const unreadable = config.problems.filter((p) => /is not valid JSON/.test(p));
+  if (unreadable.length) throw new LlmError(`${path.join(workspace, "vedee.tools.json")} cannot be used:\n  - ${unreadable.join("\n  - ")}`);
+  return config;
 }
