@@ -83,6 +83,14 @@ if (!measured.length || measured.some((sc) => !sc.checkpoints.length || !sc.chec
 // Q+2: the director saw a strip of steps for the scenes that change as they play.
 const framesDir = path.join(ws, ".vedee", `${id}-frames`);
 if (!fs.existsSync(framesDir) || !fs.readdirSync(framesDir).some((f) => f.startsWith("strip_"))) fail("the director's frames have no step strip");
+// The director's review measured the video first: work/metrics.json, with fingerprints of what it was measured from.
+const metricsFile = path.join(ws, "projects", id, "work", "metrics.json");
+if (!fs.existsSync(metricsFile)) fail("the review did not measure the video (no work/metrics.json)");
+const { inputs } = JSON.parse(fs.readFileSync(metricsFile, "utf8"));
+const missing = ["video", "timeline.json", "6-storyboard.json", "work/layout.json"].filter((f) => !inputs?.[f] || inputs[f] === "missing");
+if (missing.length) fail(`work/metrics.json does not say what it was measured from: ${missing.join(", ")}`);
+const lock = JSON.parse(fs.readFileSync(path.join(ws, "projects", id, "project.lock.json"), "utf8"));
+if (lock.phases?.review?.inputs?.video !== inputs.video) fail("work/metrics.json was measured from another render than the one the director reviewed");
 // Q8: the final mix peaks under the ceiling (the render limits it when it would not).
 const { peak } = mixLevels(video);
 if (peak === null || peak > PEAK_CEILING_DB) fail(`the video's sound peaks at ${peak} dBFS, over ${PEAK_CEILING_DB} dBFS`);
