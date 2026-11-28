@@ -132,7 +132,7 @@ records: [docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md) (Vietnamese)
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | **Sound**: one agent writes the music bed's notes and the effects' settings; a synthesiser plays them |
 | 10 | `voice` | `timeline.json`, `media/audio/` | VieNeu TTS, one take per chapter, + caption word timings |
 | 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt`, `out/<id>.srt` | Video, post text, and a caption file with the phrases the video shows |
-| 12 | `review` | `review.json`, `out/<id>.cover.png` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more, and picks the scene for the cover (rendered without captions; `vedee cover <id> [scene]` renders another). **Gate: you approve the video** |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more, and picks the scene for the cover (rendered without captions; `vedee cover <id> [scene]` renders another). Blockers still open after that stop the phase at `failed`. **Gate: you approve the video**, which opens only on a render the director watched and accepted |
 
 The one-page structural summary is [blueprint.md](blueprint.md).
 
@@ -372,7 +372,7 @@ npm run vedee -- doctor [--json]                 # what this machine has, what i
 npm run vedee -- next <project> [--json]         # the work the project waits for, as work orders any agent can follow
 npm run vedee -- approve <project> script
 npm run vedee -- show <project> review           # the director's notes on the finished video
-npm run vedee -- approve <project> video
+npm run vedee -- approve <project> video           # only a render the director accepted; else --force --reason "<why>"
 npm run vedee -- redo <project> <phase>          # reset a phase and everything after it
 npm run vedee -- status
 npm run vedee -- lint                            # ESLint + TypeScript over the workspace's channels and projects
