@@ -148,8 +148,15 @@ Trạng thái code: cả bốn loại đã chạy (#61): `layout.tsx` đọc `da
 
 - Vật trong `cast` là SVG vector; hình raster không dùng được vì bị vẽ thành thẻ có viền.
 - Vật chứa vẽ thành hai hình: `<tên>-back` (lòng và miệng sau) và `<tên>-front` (thân và miệng trước).
-- `artUsage` trong `phases.mjs` thêm một dòng cho Họa sĩ: vật của `tableau`, rộng khoảng N điểm ảnh, tối đa K bản,
-  canh giữa, đứng trên đường đáy, một khối rõ, không vẽ nền hay bóng.
+- **Hợp đồng vật chứa (B5p, kiểm `container-pair`)**: một mục của `cast` đánh dấu `container: true` có `art` là tên
+  gốc (ví dụ `jar`); Họa sĩ phải vẽ cả `jar-back` lẫn `jar-front` (trong `newArt` hoặc hình dùng chung). Thiếu một nửa,
+  hoặc mục không có `art`, thì `checkStoryboard` báo lỗi `[check container-pair]`. Tên gốc `jar` tự nó không cần có hình.
+  Hai nửa cùng khung 400×400, cùng vị trí và độ rộng để khớp nhau. Check có trong `CHECK_SINCE`, nên dự án làm trước
+  ngày 28/11/2026 chỉ bị cảnh báo.
+- `artUsage` trong `phases.mjs` thêm cho Họa sĩ: vật của `tableau` rộng khoảng 260 điểm ảnh, canh giữa, đứng trên
+  đường đáy, một khối rõ, không vẽ nền hay bóng; với vật chứa, hình nào là `-back` (chỉ lòng và miệng sau, để trống)
+  và hình nào là `-front` (chỉ thân và miệng trước, che phần dưới của vật bên trong). Đây là văn bản `usedIn` của từng
+  hình, không vào vân tay (I3).
 
 ### Tiếng động
 

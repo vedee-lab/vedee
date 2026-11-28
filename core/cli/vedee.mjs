@@ -202,7 +202,11 @@ const allProblems = (id, { anyCore = false } = {}) => {
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
   const artBrief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   const artParts = new Map(artBrief.map((a) => [a.name, a.parts ?? null]));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel, id), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel }));
+  const storyCatalog = loadCatalog(WORKSPACE, project.channel, id);
+  // The art that exists, for check "container-pair" only (not knownArt, which would add "art does not exist" faults).
+  const artDir = path.join(dir, "art");
+  const pairArt = new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name), ...(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)) : [])]);
+  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
