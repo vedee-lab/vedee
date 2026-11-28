@@ -93,6 +93,7 @@ import {
   binOf,
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
+import { refusedOpen, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -1132,7 +1133,10 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       console.log(`  director on the illustrations (round ${round}): ${review.summary}`);
       if (!returned.length) return true;
       for (const i of returned) console.log(`    ↩ ${i.name}: ${i.note}`);
-      if (!(await runPhase(id, "art", { notes: Object.fromEntries(returned.map((i) => [i.name, i.note])) }))) return false;
+      // Q7: an illustration goes back at most twice in the whole video; a further note waits in `open`.
+      const { allowed } = takeReturns(dir, Object.fromEntries(returned.map((i) => [i.name, i.note])));
+      if (!Object.keys(allowed).length) return true;
+      if (!(await runPhase(id, "art", { notes: allowed }))) return false;
     }
     // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
     return true;
@@ -1174,14 +1178,17 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
           const named = names.filter((n) => b.note.includes(n));
           for (const n of named.length ? named : inScene) artNotes[n] = b.note;
         }
+        // Q7: an illustration already returned twice (here or at the art review) is not sent back a third time.
+        const { allowed } = takeReturns(dir, artNotes);
+        for (const n of Object.keys(artNotes)) if (!(n in allowed)) delete artNotes[n];
         console.log(`  returning ${stageNotes.length} scene(s) to the scene designer and ${Object.keys(artNotes).length} illustration(s) to the illustrators`);
         if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
-        if (!(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
+        if (Object.keys(artNotes).length && !(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
         commands.render(id);
         ({ open: openBlockers } = await watch());
       }
       const last = rounds[rounds.length - 1];
-      write(path.join(dir, "review.json"), { rounds, open: last.scenes.filter((x) => !x.ok && x.severity !== "none"), cover: last.cover });
+      write(path.join(dir, "review.json"), { rounds, open: [...last.scenes.filter((x) => !x.ok && x.severity !== "none"), ...refusedOpen(dir)], cover: last.cover });
       // Q4: what no maker can fix goes back to Vedee, with the frame it was seen in (vedee issues).
       writeCoreIssues(id);
       record(id, "review");
