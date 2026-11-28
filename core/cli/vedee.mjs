@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import readline from "node:readline/promises";
 import Ajv from "ajv";
 import { videoSrt } from "../pipeline/captions.mjs";
+import { projectCatalogProblems } from "../pipeline/catalog.mjs";
 import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import { PHASE_INFO, probeEnvironment, pythonCandidates } from "../pipeline/satellites.mjs";
@@ -236,7 +237,7 @@ const inputsOf = (id, phase) => {
     case "direction":
       return { ...f("4-script.json"), "channel.laws": shaOf([loadLaws(WORKSPACE, project.channel), channel.editorial]) };
     case "storyboard":
-      return { ...f("4-script.json"), ...f("5-direction.json"), "scene catalog": shaOf(loadCatalog(WORKSPACE, project.channel)) };
+      return { ...f("4-script.json"), ...f("5-direction.json"), "scene catalog": shaOf(loadCatalog(WORKSPACE, project.channel, id)) };
     case "art":
       return { ...f("6-art-brief.json"), ...f("5-direction.json") };
     case "sound":
@@ -497,7 +498,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
   const artBrief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   const artParts = new Map(artBrief.map((a) => [a.name, a.parts ?? null]));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel) }));
+  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel, id), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
@@ -510,7 +511,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   // The checks a phase runs on what it makes run again here, so a file edited by hand or handed in from outside is
   // held to them too. The direction is not compared with the channel's other directions (whether it is new is a
   // question for when it is made, and later videos would count against an older one).
-  const catalog = loadCatalog(WORKSPACE, project.channel);
+  const catalog = loadCatalog(WORKSPACE, project.channel, id);
   const direction = readDirection(dir);
   // Fields added to the direction after some videos were made are required of every new direction, but an older one
   // may lack them: the renderer and the director then use the defaults those videos were made with.
@@ -539,6 +540,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
     const c = read(channelCatalog);
     problems.push(...checkMapNames({ scenes: Object.keys(c.scenes ?? {}), art: Object.keys(c.art ?? {}) }, `channel ${project.channel}:`));
   }
+  problems.push(...projectCatalogProblems(WORKSPACE, project.channel, id));
   if (fs.existsSync(path.join(dir, "art"))) {
     const drawn = fs.readdirSync(path.join(dir, "art")).filter((f) => /\.(svg|png|jpe?g|webp)$/i.test(f));
     problems.push(...checkMapNames({ art: drawn.map((f) => path.parse(f).name) }, "project"));
