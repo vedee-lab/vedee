@@ -29,7 +29,11 @@ Sáu chỗ hở theo sau:
   không. Phiếu raster mang `forbidden` và `laws` dưới dạng dữ liệu; phiếu vector chỉ có chúng trong văn xuôi.
 - **A3. Trả lại chỉ bằng cách vẽ lại.** Hình bị đạo diễn trả lại được vẽ lại từ đầu, ghi chú nối vào prompt, nên
   phần đã đạt thường mất. `references` trong phiếu raster luôn rỗng, nên không có gì giữ cả bộ hình đồng bộ ngoài
-  câu style brief.
+  câu style brief. Số liệu từ `work/review-art.json` của 4 video vedee-studio: cùng một hình bị trả nhiều lần
+  (`flower-whisk-stick` 3 lần, `faceless-barman`, `hand-holding-short-loaf`, `bat-pho-bo` mỗi hình 2 lần), và cả 4
+  video không có hình raster nào. Vậy chỗ đau hiện nay là sửa **hình vector**, chưa phải raster.
+- **A1, bằng chứng.** Bánh mì có hình `backdrop-backdrop-alley-bread-stall-saigon-1950s`: tên trong định hướng đã có
+  tiền tố, code thêm một lần nữa, không kiểm tra nào bắt.
 - **A4. Tiếng không có người nghiệm thu.** Trái nguyên tắc "giao → làm → máy kiểm → người giao nghiệm thu" của
   `blueprint.md`.
 - **A5. Router chỉ biết "vẽ được ảnh".** `needsOf` (`providers/router.mjs`) có một năng lực `image-generation`.
@@ -198,5 +202,15 @@ Các việc đã có trong lộ trình đi vào danh mục như sau:
 
 - Rủi ro: B1 và B4 sửa `phases.mjs`, file đang đông người nhất. Nên làm B1 cùng lúc tách `phases.mjs` thành module ở
   H2, như roadmap đã định.
+
+Thứ tự đề xuất, theo số liệu ở A3 (chưa có hình raster nào, hình vector bị trả lại nhiều lần):
+
+| Khi nào | Việc | Vì sao |
+|---|---|---|
+| Ngay, sau bài kiểm tra Q (hoặc trước, nếu hình của bánh mì còn bị trả) | **B0**: khi đạo diễn trả lại một hình vector, hoạ sĩ nhận SVG cũ cùng ghi chú và sửa trên đó; `checkDirection` từ chối tên phông cảnh đã có tiền tố `backdrop-`; `PHASE_INFO` và `blueprint.md` nói đúng ai nghiệm thu tiếng. Làn P, cỡ S, không đổi dấu vân tay | Đúng chỗ đau hiện nay, rẻ, không chờ gì |
+| Quyết ngay, làm trong H2–H3 | Tách năng lực ảnh của router (B3) trước khi router nối vào các pha | Đổi lúc chưa ai dùng thì rẻ |
+| Trước G3, cùng lúc tách `phases.mjs` | B1, rồi B5 | G3 là lúc loại mới đầu tiên xuất hiện |
+| Khi có hình raster thật chạy qua (B3 xong, hoặc Muse vẽ thật) | B2, và phần `trace` của B4 | Trước đó không có gì để sửa hay tham chiếu |
+| Sau bài kiểm tra Q, khi chủ kênh quyết | `reviewSound` (B4) | Tiếng chưa gây lỗi chặn nào trong 4 video |
 - Xem lại nếu sau B3 vẫn chỉ có một nhà cung cấp ảnh dùng được trên máy chủ kênh, hoặc nếu phiếu `edit` không làm
   giảm số lượt trả lại so với vẽ lại.
