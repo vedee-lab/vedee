@@ -20,10 +20,12 @@ const writeJson = (file, value) => {
 
 /**
  * Split `notes` ({ name: note }) into the returns still allowed and those past the limit. Each allowed return is
- * counted; each refused one is recorded as an open note and not returned.
+ * counted; each refused one is recorded as an open note and not returned. A refused note keeps the severity of the
+ * note it came from (`severities`, { name: severity }); the director returns an illustration because it is not right,
+ * so without one it is a "blocker": the video gate must not open on it (D14).
  * @returns {{ allowed: Record<string, string>, refused: Record<string, string> }}
  */
-export function takeReturns(dir, notes) {
+export function takeReturns(dir, notes, severities = {}) {
   const countsFile = path.join(dir, "work", "art-returns.json");
   const openFile = path.join(dir, "work", "art-open.json");
   const counts = readJson(countsFile, {});
@@ -33,7 +35,7 @@ export function takeReturns(dir, notes) {
   for (const [name, note] of Object.entries(notes)) {
     if ((counts[name] ?? 0) >= MAX_RETURNS) {
       refused[name] = note;
-      if (!open.some((o) => o.id === `art/${name}` && o.note === note)) open.push({ id: `art/${name}`, ok: false, severity: "minor", fix: "art", note: `${note} (returned ${MAX_RETURNS} times already; not returned again)` });
+      if (!open.some((o) => o.id === `art/${name}` && o.note === note)) open.push({ id: `art/${name}`, ok: false, severity: severities[name] ?? "blocker", fix: "art", note: `${note} (returned ${MAX_RETURNS} times already; not returned again)` });
     } else {
       counts[name] = (counts[name] ?? 0) + 1;
       allowed[name] = note;
@@ -46,3 +48,24 @@ export function takeReturns(dir, notes) {
 
 /** Notes about illustrations that were not returned again, for review.json `open`. */
 export const refusedOpen = (dir) => readJson(path.join(dir, "work", "art-open.json"), []);
+
+/**
+ * The director's review of the illustrations: look, return what is not right, up to `rounds` times. `review()` is the
+ * director's look ({ summary, items: [{ name, ok, note }] }); `redraw(notes)` sends notes back to the illustrators.
+ * @returns {Promise<boolean>} false when the illustrators failed
+ */
+export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURNS, log = () => {} }) {
+  for (let round = 1; round <= rounds; round++) {
+    const r = await review();
+    const returned = r.items.filter((i) => !i.ok && i.note);
+    log(`  director on the illustrations (round ${round}): ${r.summary}`);
+    if (!returned.length) return true;
+    for (const i of returned) log(`    ↩ ${i.name}: ${i.note}`);
+    // Q7: an illustration goes back at most twice in the whole video; a further note waits in `open`.
+    const { allowed } = takeReturns(dir, Object.fromEntries(returned.map((i) => [i.name, i.note])));
+    if (!Object.keys(allowed).length) return true;
+    if (!(await redraw(allowed))) return false;
+  }
+  // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
+  return true;
+}

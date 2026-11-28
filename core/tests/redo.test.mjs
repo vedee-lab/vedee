@@ -27,7 +27,10 @@ test("redo storyboard leaves sound and voice done, with their lock entries; the 
   const phases = Object.fromEntries(PHASES.map((p) => [p, { status: "done" }]));
   fs.writeFileSync(path.join(dir, "project.json"), JSON.stringify({ phases }));
   saveLock(dir, { phases: Object.fromEntries(PHASES.map((p) => [p, { inputs: {}, output: "x" }])), approvals: { angle: {}, script: {}, video: {} }, art: {} });
+  fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+  for (const f of ["art-returns.json", "art-open.json"]) fs.writeFileSync(path.join(dir, "work", f), "{}");
   resetFrom("2026-11-thu", "storyboard");
+  for (const f of ["art-returns.json", "art-open.json"]) assert.equal(fs.existsSync(path.join(dir, "work", f)), false, `${f} is cleared when art is redone`);
   const after = JSON.parse(fs.readFileSync(path.join(dir, "project.json"), "utf8")).phases;
   const lock = readLock(dir);
   for (const p of ["storyboard", "art", "render", "review"]) {
