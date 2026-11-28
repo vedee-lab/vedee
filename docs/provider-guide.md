@@ -61,30 +61,44 @@ Mỗi phần tử của `items` có:
 | `criteria` | Đạo diễn sẽ chấm theo các điểm này |
 | `who`, `command` | Ai hành động, và lệnh cần chạy |
 | `missing` | Máy đang thiếu gì cho pha này, kèm cách bổ sung hoặc phương án dự phòng |
-| (xem `orders`) | Các ảnh cần vẽ (async-submission) không nằm trong `items` nữa: chúng là phần tử `orders` có `handIn.via: "submit"`, hình ở trường `request` |
+| (xem `orders`) | Các ảnh cần vẽ (async-submission) không nằm trong `items` nữa: chúng là phần tử `orders` có `handIn.via: "submit"`, phiếu việc ở trường `order` |
 
-Trường `request` của một phần tử `orders` (schema: `core/schemas/image-request.schema.json`):
+Trường `order` của một phần tử `orders` là một phiếu giao việc (work-order v1, schema `core/schemas/work-order.schema.json`) với khối `asset`. Phiếu ảnh raster thay cho `image-request` v1 cũ:
 
 ```json
 {
+  "version": 1,
+  "id": "art-5f0c2a9e1b7d",
+  "project": "2026-11-ca-phe-muoi",
+  "phase": "art",
+  "call": "art",
+  "agent": "illustrator",
+  "lead": "director",
+  "role": "maker",
   "item": "art/salt-coffee-cup",
-  "name": "salt-coffee-cup",
-  "kind": "subject",
-  "aspect": "square",
-  "prompt": "A glass of salt coffee with a thick cream top, three-quarter view, watercolour.\n\nStyle: …\nSquare image, the subject centred with margin around it, on a plain flat background of colour #F2EEE4. No text, no lettering, no watermark, no real person's face. No map and no outline of a country.",
-  "style": { "artStyle": "…", "palette": null, "concept": null },
-  "paper": "#F2EEE4",
-  "minSide": 1024,
-  "formats": ["png", "jpg"],
-  "forbidden": ["text", "lettering", "watermark", "real-face", "map", "country-outline"],
-  "laws": [{ "id": "L-002", "rule": "…" }],
-  "references": [],
+  "round": 2,
+  "previous": { "target": "art/salt-coffee-cup", "ok": false, "severity": "blocker", "fix": "art", "note": "Vành ly bị cắt." },
+  "criteria": ["…"],
+  "laws": [{ "id": "L-002", "rule": "…", "why": "…", "check": "…" }],
+  "reply": { "schema": null, "expects": "a picture file (png or jpg), at least 1024 pixels on its shorter side, handed in with `vedee submit`" },
+  "asset": {
+    "kind": "subject",
+    "medium": "raster",
+    "operation": "edit",
+    "images": [{ "role": "source", "item": "art/salt-coffee-cup", "sha256": "…", "instruction": "Vành ly bị cắt." }],
+    "preserve": ["the subject, its shape and its palette, except what the note asks to change"],
+    "composition": null,
+    "output": { "aspect": "square", "minSide": 1024 },
+    "usedIn": ["versus scene, about 450px wide"]
+  },
+  "instructions": { "system": "", "user": "A glass of salt coffee …\n\nReturned by the director. Fix this: …\n\nStyle: …" },
   "fingerprint": "5f0c2a9e1b7d",
-  "askedAt": "2026-11-27T11:40:54.785Z",
-  "waitUntil": "2026-11-27T12:10:54.785Z",
-  "submit": "vedee submit 2026-11-ca-phe-muoi art/salt-coffee-cup <file> --provider <name> --model <name>"
+  "handIn": { "via": "submit", "ticket": null }
 }
 ```
+
+`asset.operation` là `generate` (vẽ mới) hoặc `edit`: đạo diễn đã trả hình, và `asset.images` có đúng một `source` là bản hình hiện có (kèm sha256) để sửa tay theo ghi chú. Chữ cấm vẽ, màu nền và kiểu vẽ nằm trong `instructions.user`; lệnh nộp là `command` của phần tử `orders`.
+
 
 ## 5. Vẽ và nộp ảnh raster
 

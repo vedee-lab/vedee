@@ -11,6 +11,9 @@ import { detectImageTool, generateImage } from "./imagegen.mjs";
 import { checkRasterImage } from "./raster.mjs";
 import { channelGlyphs, missingGlyphs } from "./glyphs.mjs";
 import { ask } from "./llm.mjs";
+import { readToolsConfig } from "./providers/config.mjs";
+import { paintRaster } from "./providers/paint-raster.mjs";
+import { wantsRouter } from "./providers/route-ask.mjs";
 import { buildOrder, renderOrder } from "./orders.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
@@ -1928,6 +1931,9 @@ export const rasterItems = (dir, channel) => {
     .map((a) => ({ name: a.name, description: a.description, fingerprint: artFingerprint(styleHash, a.description), style, paper }));
 };
 
+/** The media type of a raster picture file, by its extension. */
+const MEDIA_TYPE = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+
 /**
  * The work order of one raster illustration (work-order v1, docs/contracts-plan.md 3.2 and 3.3): what a satellite or a
  * painting provider is asked, with the `asset` block that says whether to make the picture or to edit one. When the
@@ -2009,7 +2015,7 @@ export const orderedArt = (dir) => {
   return wanted;
 };
 
-export async function art({ workspace, dir, channel, artHashes = {}, notes = {} }) {
+export async function art({ workspace, dir, channel, artHashes = {}, notes = {}, painting = {} }) {
   const d = readDirection(dir);
   const wanted = orderedArt(dir);
   const { style, styleHash, paper } = artStyleOf(dir, channel);
@@ -2058,20 +2064,77 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
   const paintProblems = [];
   const waiting = [];
   const rasterTodo = wanted.filter((x) => x.medium === "raster" && !isCurrent(x));
+  // A raster picture is painted through the router when the workspace turned it on and a provider can (docs/providers.md,
+  // brief P10): an edit of the picture the director returned, or a new picture. What no provider can paint goes on to an
+  // image tool, a satellite or a vector drawing, as before.
+  const routed = new Set();
+  const toolConfig = readToolsConfig(workspace);
+  if (rasterTodo.length && wantsRouter({ env: {}, config: toolConfig })) {
+    const items = new Map(rasterItems(dir, channel).map((i) => [i.name, i]));
+    const project = { id: path.basename(dir) };
+    for (const a of rasterTodo) {
+      const item = items.get(a.name);
+      if (!item) continue;
+      const book = readImageRequests(dir);
+      if (notes[a.name]) book[a.name] = { fingerprint: item.fingerprint, askedAt: new Date().toISOString(), note: notes[a.name], returns: book[a.name]?.fingerprint === item.fingerprint ? (book[a.name].returns ?? 0) : 0 };
+      const order = rasterOrder({ workspace, dir, project, channel, item, asked: book });
+      const ctx = {
+        work: path.join(dir, "work"),
+        prompt: order.instructions.user,
+        config: toolConfig,
+        workspace,
+        load: (image) => {
+          const file = rasterArt(dir)[image.item.replace(/^art\//, "")];
+          if (!file) throw new Error(`${image.item} has no picture in art/`);
+          return { bytes: fs.readFileSync(path.join(dir, "art", file)), mediaType: MEDIA_TYPE[path.extname(file).toLowerCase()] ?? "image/png" };
+        },
+        target: (format) => `art/${a.name}.${format}`,
+        write: (rel, bytes) => fs.writeFileSync(path.join(dir, rel), bytes),
+        // What a test hands in to keep the network and the machine out of it: report, env, fetch, now.
+        ...painting,
+      };
+      let result;
+      try {
+        result = await paintRaster(order, ctx);
+      } catch (e) {
+        paintProblems.push(`${a.name}: ${e.message} (falling back)`);
+        continue;
+      }
+      if (result.fallback) {
+        paintProblems.push(`${a.name}: ${result.reason} (falling back)`);
+        continue;
+      }
+      const file = path.join(dir, result.painted.path);
+      // The same checks as a picture handed in by a satellite.
+      const bad = checkRasterImage(a.name, file, { aspect: "square", paper });
+      if (bad.length) {
+        fs.rmSync(file, { force: true });
+        paintProblems.push(`${a.name}: ${bad.join("; ")} (falling back)`);
+        continue;
+      }
+      for (const ext of [".svg", ".png", ".jpg", ".jpeg", ".webp"]) if (`${a.name}${ext}` !== path.basename(file)) fs.rmSync(path.join(artDir, `${a.name}${ext}`), { force: true });
+      artHashes[a.name] = fingerprint(a);
+      provenance[a.name] = { provider: result.painted.provider, model: result.painted.model, promptHash: crypto.createHash("sha1").update(order.instructions.user).digest("hex").slice(0, 12), references: order.asset.images.map((i) => i.sha256), at: new Date().toISOString() };
+      painted.push(a.name);
+      routed.add(a.name);
+      delete notes[a.name];
+    }
+  }
+  const toolTodo = rasterTodo.filter((a) => !routed.has(a.name));
   if (tool?.satellite) {
     const now = Date.now();
-    for (const a of rasterTodo) {
+    for (const a of toolTodo) {
       if (asked[a.name]?.fingerprint !== fingerprint(a)) asked[a.name] = { fingerprint: fingerprint(a), askedAt: new Date(now).toISOString() };
       if (now - Date.parse(asked[a.name].askedAt) < (tool.waitMinutes ?? 30) * 60000) waiting.push(a.name);
       else paintProblems.push(`${a.name}: ${tool.name} handed in nothing within ${tool.waitMinutes ?? 30} minutes (falling back to a vector drawing)`);
     }
     // Only what is still asked for stays on the list.
-    for (const name of Object.keys(asked)) if (!rasterTodo.some((a) => a.name === name)) delete asked[name];
+    for (const name of Object.keys(asked)) if (!toolTodo.some((a) => a.name === name)) delete asked[name];
     fs.mkdirSync(path.join(dir, "work"), { recursive: true });
     write(path.join(dir, IMAGE_REQUESTS), asked);
   } else if (tool) {
     // One at a time: an image tool is an agent with its own rate limits, and each call takes about a minute.
-    for (const a of rasterTodo) {
+    for (const a of toolTodo) {
       // The director's note goes to the painter as it goes to a satellite (rasterRequests); Q8, 27/11/2026.
       const prompt = rasterPrompt(a.description, style, paper, notes[a.name]);
       const { file, error } = await generateImage(tool, prompt, path.join(artDir, a.name));
