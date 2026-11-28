@@ -12,7 +12,7 @@
 // here or overridden per workspace (`providers[].models` in vedee.tools.json); a probe tells which one works.
 
 /** The capabilities a request can need. */
-export const CAPABILITIES = ["text", "structured-output", "vision", "image-generation", "svg-generation", "web-search"];
+export const CAPABILITIES = ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"];
 /** The kinds of output, and the file formats an image may come in. */
 export const OUTPUTS = ["text", "json", "svg", "image"];
 export const FORMATS = ["png", "jpg", "webp", "svg"];
@@ -38,15 +38,15 @@ export const KNOWN_PROVIDERS = {
     name: "OpenAI",
     subscription: { interface: "cli", command: "codex", version: ["--version"] },
     api: { interface: "http", endpoint: "https://api.openai.com", credential: ["OPENAI_API_KEY"], auth: "bearer" },
-    claims: ["text", "structured-output", "vision", "image-generation", "svg-generation", "web-search"],
-    models: { text: "gpt-5", probe: "gpt-5-mini", "image-generation": "gpt-image-1" },
+    claims: ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"],
+    models: { text: "gpt-5", probe: "gpt-5-mini", "image-generation": "gpt-image-1", "image-edit": "gpt-image-1", "image-reference": "gpt-image-1" },
   },
   google: {
     name: "Google",
     subscription: { interface: "cli", command: "gemini", version: ["--version"] },
     api: { interface: "http", endpoint: "https://generativelanguage.googleapis.com", credential: ["GEMINI_API_KEY", "GOOGLE_API_KEY"], auth: "google" },
-    claims: ["text", "structured-output", "vision", "image-generation", "svg-generation", "web-search"],
-    models: { text: "gemini-2.5-pro", probe: "gemini-2.5-flash", "image-generation": "imagen-4.0-generate-001" },
+    claims: ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"],
+    models: { text: "gemini-2.5-pro", probe: "gemini-2.5-flash", "image-generation": "imagen-4.0-generate-001", "image-edit": "imagen-4.0-generate-001", "image-reference": "imagen-4.0-generate-001" },
   },
   antigravity: {
     name: "Antigravity",
