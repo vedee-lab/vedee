@@ -77,6 +77,7 @@ Judge every scene against these criteria:
 - All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.
 - Every figure on screen is the one the narration says at that moment, written the Vietnamese way.
 - Each scene shows what its caption is saying.
+- Every important object or illustration is recognisable at a glance with the sound off: a viewer who cannot hear the narration still names it correctly. If not, it is a blocker (fix "art" if the drawing is the problem, "storyboard" if the staging is), and the note says what it looks like instead.
 - No illustration is repeated for different things, no element is covered by another.
 - Every law of the channel holds in every frame.
 

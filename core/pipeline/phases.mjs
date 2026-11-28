@@ -128,9 +128,9 @@ const ROLE_CRITERIA = {
   research: ["Every claim says only what its source says: no rounding a hedge up into a certainty.", "Sources are the best available, and their URLs are real.", "Gaps and disagreements are reported, not smoothed over."],
   script: ["Every factual sentence rests on confirmed claims and says no more than they do.", "It is one told story: each sentence leans on the one before.", "Uncertain things are said as uncertain; nothing is stated more firmly than the editor's verdict allows."],
   storyboard: ["Every beat's point is visible in its scene without the narration.", "Scene types vary; no three in a row alike; spot scenes are at most a quarter of the video and never the opening.", "On-screen labels are short and none repeats the caption word for word; a title uses words the narration of its scene says.", "Each picture stands for one thing: one label per illustration, an illustration in at most 3 scenes and never in two scenes in a row.", "Marks are rare and each one falls on a word the narration is stressing at that moment."],
-  art: ["Recognisable at the size it is used.", "Follows the style brief and palette; looks like one set with the others.", "Nothing touches or leaves the edge of its box."],
+  art: ["Recognisable at the size it is used, with the sound off and without its label: its outline alone says what it is.", "Follows the style brief and palette; looks like one set with the others.", "Nothing touches or leaves the edge of its box."],
   sound: ["The music leaves room for a speaking voice: sparse, no high busy lines.", "The music has a recognisable motif and its last bar leads back into the first.", "The effects are short, soft and of one material that fits the music.", "Nothing harsh or louder in character than speech."],
-  video: ["All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.", "Every figure on screen is the one the narration says at that moment, written the Vietnamese way.", "Each scene shows what its caption is saying.", "No illustration is repeated for different things, no element is covered by another.", "Every law of the channel holds in every frame."],
+  video: ["All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.", "Every figure on screen is the one the narration says at that moment, written the Vietnamese way.", "Each scene shows what its caption is saying.", "Every important object or illustration is recognisable at a glance with the sound off: a viewer who cannot hear the narration still names it correctly. If not, it is a blocker (fix \"art\" if the drawing is the problem, \"storyboard\" if the staging is), and the note says what it looks like instead.", "No illustration is repeated for different things, no element is covered by another.", "Every law of the channel holds in every frame."],
 };
 
 /** The acceptance criteria for a role: the standing ones plus what this video's director added. */
@@ -894,7 +894,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "file-schema": "2026-11-29" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "music-motif": "2026-11-29", "loop-closure": "2026-11-29", register: "2026-11-29", "file-schema": "2026-11-29" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -2073,6 +2073,59 @@ const MUSIC_KIT = (() => {
   return { lead: list("lead"), pad: list("pad"), percussion: list("percussion"), scale: list("scale") };
 })();
 
+/** The melody's scales, in semitones above the root (core/pipeline/soundkit.py SCALES, which a test keeps in step). */
+export const MELODY_SCALES = {
+  "major-pentatonic": [0, 2, 4, 7, 9],
+  "minor-pentatonic": [0, 3, 5, 7, 10],
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+};
+/** MIDI note of a melody step as the synthesiser plays it: the root, an octave up, then the scale step (soundkit.py score_bed). */
+const melodyMidi = (m, step) => {
+  const scale = MELODY_SCALES[m.scale];
+  return m.rootMidi + 12 + 12 * Math.floor(step / scale.length) + scale[step % scale.length];
+};
+/** Speaking voices sit up to about C4 (262 Hz, MIDI 60); a melody mostly at or below that fights the narrator (check "register"). */
+export const VOICE_TOP_MIDI = 60;
+/** At most this share of the melody's notes may be at or below VOICE_TOP_MIDI. */
+export const REGISTER_LOW_SHARE = 0.25;
+/** The leap, in semitones, from the loop's last note back to its first that still reads as leading back in (check "loop-closure"). */
+export const LOOP_LEAP = 5;
+
+/**
+ * The checks on how the tune is made, for a score that is well formed (checkMusic's first checks pass) and names its scale.
+ * They stand in for a listening reviewer (decision Q5): "music-motif", "loop-closure" and "register".
+ */
+const checkMusicCraft = (m) => {
+  const problems = [];
+  const bars = m.melody.map((bar) => bar.map((n, slot) => ({ n, slot })).filter((x) => x.n >= 0));
+  // Check "music-motif": the first bar states a motif and a later bar brings it back, in the same rhythm or as the
+  // same shape of intervals at another height; a tune that never returns to its first idea is a run of notes.
+  const first = bars[0];
+  if (first.length < 2) problems.push(`the first bar has ${first.length} sounding note(s), so it states no motif [check music-motif]; open with a figure of at least two notes`);
+  else {
+    const rhythm = (bar) => bar.map((x) => x.slot).join(",");
+    const shape = (bar) => bar.slice(1).map((x, i) => melodyMidi(m, x.n) - melodyMidi(m, bar[i].n)).join(",");
+    const returns = bars.slice(1).some((bar) => bar.length === first.length && (rhythm(bar) === rhythm(first) || shape(bar) === shape(first)));
+    if (!returns) problems.push(`the first bar's motif never returns: no later bar has its rhythm (slots ${rhythm(first)}) or its shape of intervals [check music-motif]; state it again, answered or varied, in a later bar`);
+  }
+  // Check "loop-closure": the loop plays round, so the last bar must sound and its last note must lead into the first.
+  const last = bars[7];
+  if (!last.length) problems.push("the last bar is silent, so the loop has nothing to lead back into the first bar [check loop-closure]");
+  else if (first.length) {
+    const leap = Math.abs(melodyMidi(m, last.at(-1).n) - melodyMidi(m, first[0].n));
+    if (leap > LOOP_LEAP) problems.push(`the loop's last note is ${leap} semitones from its first (more than ${LOOP_LEAP}), so it does not lead back in [check loop-closure]; end the last bar close to where bar 1 begins`);
+  }
+  // Check "register": the narrator speaks in the low register, so the melody stays above it.
+  const pitches = bars.flat().map((x) => melodyMidi(m, x.n));
+  const low = pitches.filter((p) => p <= VOICE_TOP_MIDI).length;
+  if (pitches.length && low / pitches.length > REGISTER_LOW_SHARE)
+    problems.push(`${low} of the melody's ${pitches.length} notes are at or below MIDI ${VOICE_TOP_MIDI}, where the narrator's voice sits (at most ${REGISTER_LOW_SHARE * 100}% may be) [check register]; raise rootMidi or use higher steps`);
+  return problems;
+};
+
 export function checkMusic(m) {
   const problems = [];
   if (m.tempo < 60 || m.tempo > 132) problems.push(`tempo ${m.tempo} is outside 60–132`);
@@ -2085,6 +2138,7 @@ export function checkMusic(m) {
   const sounding = notes.filter((n) => n >= 0).length;
   if (sounding < MELODY_NOTES) problems.push(`melody has only ${sounding} notes; it needs at least ${MELODY_NOTES} to be a tune`);
   if (sounding > 44) problems.push(`melody has ${sounding} notes; leave room for the voice (at most 44)`);
+  if (!problems.length && m.scale in MELODY_SCALES) problems.push(...checkMusicCraft(m));
   return problems;
 }
 
