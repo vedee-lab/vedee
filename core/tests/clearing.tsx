@@ -5,9 +5,10 @@
 import React from "react";
 import { staticFile } from "remotion";
 import defaults from "../channel-defaults.json";
+import { Chip } from "../renderer/chrome";
 import { Art, registerExtension, registerSvgArt } from "../renderer/registry";
 import { Svg, Title } from "../renderer/scenes/parts";
-import { applyTheme, C, fontFamily } from "../renderer/theme";
+import { applyTheme } from "../renderer/theme";
 import fontUrl from "../workspace/template/channels/example/fonts/Lexend.ttf";
 import { coreScenes } from "../renderer/scenes/core";
 import { Field, VietnamBackdrop } from "../renderer/vietnam/art";
@@ -25,10 +26,10 @@ const Spill: React.FC = () => (
     <Title y={270} size={120} p={1} at={0}>
       Quán
     </Title>
-    {/* A text this scene draws on its own, registering no zone (cà phê trứng c07-s1: the label "đừng khuấy nhiều"). */}
-    <div data-box="text" style={{ position: "absolute", left: 0, right: 0, top: 520, textAlign: "center", fontFamily, fontSize: 56, fontWeight: 700, color: C.ink }}>
+    {/* A label, as the scene draws it (cà phê trứng c07-s1: "đừng khuấy nhiều" with steam over its first letter). */}
+    <Chip x={540} y={555} p={1} size={56}>
       đừng khuấy nhiều
-    </div>
+    </Chip>
   </>
 );
 registerExtension({ scenes: { ...coreScenes, spill: Spill }, art: { field: Field, vietnam: VietnamBackdrop }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
