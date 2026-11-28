@@ -26,8 +26,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A new push to a pull request cancels the run on its older commit. A push to main never cancels or waits for another:
+# each commit of main gets a group of its own, since the Release workflow tags only a commit of main whose own push run
+# passed (28/11/2026, #92's run on main was cancelled when #94 merged a few minutes later). Keying main on github.ref
+# with cancel-in-progress false would not do: GitHub keeps one pending run per group and cancels the older pending one.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 permissions:
