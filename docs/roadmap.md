@@ -35,10 +35,11 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 
 | Làn | Sở hữu | Chuỗi việc |
 |---|---|---|
-| R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs`, `core/pipeline/catalog.mjs` | #39 Q+4 (xong) → O6 (#52) → gói Chữ trên màn → export cho `kit.ts` (rà ở `docs/kit-audit.md`) → tag mốc Q → G1 |
+| R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs`, `core/pipeline/catalog.mjs` | #39 Q+4 (xong) → O6 (#52, xong) → gói Chữ trên màn (#61, xong) → export cho `kit.ts` (rà ở `docs/kit-audit.md`) → tag mốc Q → G1 |
 | P · Pipeline | `core/pipeline/phases.mjs`, `layout.mjs`, `.github/workflows/guard.yml` | T0 (#44, chủ kênh gộp) → gói Nghĩa (xong, #47) → ghi tên kiểm tra vào `laws.json` (chủ kênh gộp) → gói Nhịp → `data-box="mark"` trong kiểm tra bố cục → P0 (sau O6) → gói Đạo diễn |
-| K · CLI | `core/cli/`, file mới | `npm run bump` (xong, #45) → tách `vedee.mjs` (chỉ chuyển code) → P0b → phần CLI của H1 (`vedee answer`, khoá dự án, `next --json`) |
-| H · Chủ nhà | `core/pipeline/host/`, móc trong `core/pipeline/llm.mjs` | lõi H1: phiếu lần hỏi, phát lại, khoá dự án, chủ nhà giả |
+| K · CLI | `core/cli/`, file mới | `npm run bump` (xong, #45) → tách `vedee.mjs` (xong, #65) → P0b → phần CLI của H1 (`vedee answer`, khoá dự án, `next --json`) |
+| H · Chủ nhà | `core/pipeline/host/`, móc trong `core/pipeline/llm.mjs` | lõi H1: phiếu lần hỏi, phát lại, khoá dự án, chủ nhà giả (xong, #46) → móc vào `llm.mjs` |
+| M · Provider | `core/pipeline/providers/`, `imagegen.mjs`, `raster.mjs`, `satellites.mjs`, `core/schemas/tools.schema.json`, `image-request.schema.json` | H2 sổ năng lực và H3 bộ phân việc: registry, probe, router (D11), provider chữ và ảnh; gỡ Muse khỏi hạ tầng ảnh |
 | N · Tài liệu | `README.md`, `glossary.md`, `blueprint.md`, `docs/` trừ bảng này | hướng dẫn dựng trên WSL2, thuật ngữ, ADR 0007, rà `kit.ts`, hợp đồng `data-box` |
 | C · Video cũ | vedee-studio `plan/old-videos.md` | bảng lock hay sửa cho 4 video cũ (vedee-studio#47), để chủ kênh quyết một lần |
 | S · Studio | vedee-studio | dự án `2026-11-com-tam` (góc kể a1 đã duyệt) tới cổng kịch bản, giọng đọc bằng VieNeu cài trong phiên; rubric so sánh mù → bài kiểm tra Q trên tag mốc Q → P1 cơm tấm → P2 nước mắm |
@@ -68,7 +69,8 @@ flowchart LR
   GP1 --> P2["P2 · Thí điểm thứ hai"]
   P2 --> GP2{"Cổng P2"}
   GQ --> H1["H1 · Chủ nhà"]
-  H1 --> H2["H2 · Sổ năng lực"]
+  H1 --> H2["H2–H3 · Provider, router"]
+  H2 --> G
   GP2 --> G["G · tableau vào core"]
   H1 --> G
   GQ --> C["C · Sửa video cũ"]
@@ -83,13 +85,13 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; `test:render` (Ubuntu, theo O17) xanh trên commit được tag; `vedee check` 4 dự án không có lỗi chặn mới | L | Đang làm: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); Q+4 xong theo O17 khi #39 gộp; gói Nghĩa xong (#47); còn T0 và các gói khác ở mục "Làn", bài kiểm tra của Q |
-| P0 | Danh mục cảnh của dự án (mục "Trước P1") | — | O6, gói Nghĩa | Như ở mục dưới | S | Chưa làm (làn P) |
+| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; `test:render` (Ubuntu, theo O17) xanh trên commit được tag; `vedee check` 4 dự án không có lỗi chặn mới | L | Đang làm: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); Q+4 xong theo O17 khi #39 gộp; T0 (#44), Nghĩa (#47), luật (#53), O6 (#52), mark (#57), Nhịp (#55), P0 (#60), bộ giới hạn đỉnh (#58), Chữ trên màn (#61, core 0.2.32) xong; CI nhanh hơn (#59, #66: `test:render` chia ba phần); còn bài kiểm tra của Q (bánh mì, làn C, đang làm) |
+| P0 | Danh mục cảnh của dự án (mục "Trước P1") | — | O6, gói Nghĩa | Như ở mục dưới | S | Xong (#60) |
 | P0b | Xem chuyển động: `vedee frames` thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ (mục "Trước P1") | 2 | Q+2, tách `vedee.mjs` | Như ở mục dưới | S | Chưa làm (làn K) |
 | P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0, P0b | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | — | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
-| H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Tách `vedee.mjs`; phần máy thật chờ cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
-| H2 | Sổ năng lực | 4 | H1 | Theo [host-mode.md](host-mode.md) mục 6.5 | M | Chờ H1 |
+| H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Tách `vedee.mjs`; phần máy thật chờ cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Đang làm: lõi (phiếu, phát lại, khoá dự án, chủ nhà giả) xong (#46); phần CLI (làn K) và máy thật chờ |
+| H2–H3 | Sổ năng lực, bộ phân việc (router, D11, ngân sách), provider chữ và ảnh | 4 | H1 | `doctor --json` trên máy chủ kênh đúng provider và năng lực đã xác minh; một video có hình raster qua provider ảnh; người duyệt khác người làm khi có từ hai provider | L | Đang làm (làn M), trước G: sổ provider (#63) xong; `doctor`, router tiếp theo |
 | G | Đưa `tableau` vào core (G1–G5; phần O6 của G1 đã chuyển lên làn R) | — | Cổng P2, H1 | Các bước G1–G5 gộp, một tag mốc, 4 video cũ `vedee lock` không phát sinh lỗi mới | L | Chờ P2 |
 | D | Chiều sâu và hoạt hình: 5 kỹ thuật ở [animation.md](animation.md#sau-g-chiều-sâu-và-hoạt-hình) | — | G | `test:render` có ca mới cho từng kỹ thuật, không tách lớp vẽ trên Ubuntu và Windows; đạo diễn nhận trong tối đa 2 lượt; chủ kênh chọn video có D trong so sánh mù ([animation.md](animation.md#cổng-thí-điểm)) | L | Chờ G |
 | C | Video cũ: `vedee check` và `vedee lock` ở tag mốc Q | 1, 2 | Tag mốc Q | Chủ kênh quyết cả 4 video một lần; chỉ sửa nội dung video nào chủ kênh muốn | S | Chờ Q |
@@ -122,7 +124,7 @@ S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-th
 | ADR hoạt hình có nhân vật (cử động, nhép miệng, cốt truyện): mở rộng Vedee hay làm pipeline riêng, có nới L-011 cho kênh đó không | Sau G (chủ kênh, 28/11/2026) |
 | Git LFS | Kho vedee-studio vượt khoảng 500 MB, hoặc có file vượt 50 MB. Khi đó chỉ áp cho file mới ([ADR 0005](adr/0005-defer-render-infra.md)) |
 | Máy chủ render | Tổng thời gian render vượt khoảng 2 giờ mỗi tuần. Trước đó phải chứng minh Linux và Windows render ra giống nhau |
-| H3, H4 (bộ phân việc và ngân sách; hướng dẫn nhiều chủ nhà) | Sau G (chủ kênh, 28/11/2026). H5 (đo và chọn mặc định) đã bỏ |
+| H4 (hướng dẫn nhiều chủ nhà) | Sau G. H5 (đo và chọn mặc định) đã bỏ |
 | Container chạy `plan tick` theo lịch | Sau H1 (khoá dự án) và H3 (ngân sách). Trước đó dùng Task Scheduler của Windows |
 | Tách `vedee.mjs`, `phases.mjs` thành module | Ở H2, khi không còn luồng nào khác đang sửa hai file này |
 
@@ -150,5 +152,6 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | O17 | Video phát hành chỉ dựng trên Linux (Ubuntu, hoặc WSL2 trên cùng máy Windows); Windows là máy phụ để viết, xem thử, `vedee check`, `vedee lint`. CI giữ `check` trên Windows, bỏ `test:render` trên Windows: Chrome trên Windows vẽ cùng một khung khác nhau giữa hai lần dựng | Q, P1, D |
 | — | Làn theo quyền sở hữu file thay "tối đa hai luồng code"; O6 chuyển từ G1 lên làn R; T0, lượt gộp, phản biện độc lập vào `CLAUDE.md` | Mọi làn |
 | — | Cắt: video đối chứng bún chả (đối chứng là các chương không có `tableau` của cơm tấm), `tableau-morph`, tiêu chí "ít nhất 3 kỹ thuật" của D, H5; H3–H4 sau G; C chỉ còn `check` và `lock` | P1, D, H, C |
-| — | Vật trong `tableau` do Hoạ sĩ SVG của pipeline vẽ (qua `checkSvg`); Muse chỉ vẽ phông cảnh và hình raster chính. Ghi vào `5-direction.json` của dự án P1 | P1 |
+| — | Gỡ Muse khỏi hạ tầng ảnh: ảnh raster đi qua provider (OpenAI, Google, Antigravity); H2, H3 lên ngay sau H1, trước G; mở làn M (chủ kênh, 28/11/2026) | H, M |
+| — | Vật trong `tableau` do Hoạ sĩ SVG của pipeline vẽ (qua `checkSvg`); phông cảnh và hình raster chính đi qua provider ảnh. Ghi vào `5-direction.json` của dự án P1 | P1 |
 | — | Bỏ giai đoạn đăng và đo (0b) cùng hai mục tiêu đăng video và giữ chân người xem | — |

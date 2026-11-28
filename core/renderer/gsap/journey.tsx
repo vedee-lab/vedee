@@ -76,7 +76,7 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
   return (
     <AbsoluteFill>
       {p.title ? (
-        <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
+        <Title y={270} size={84} p={pop(frame, 2)} at={2} path={"title"} mark={mark("title")}>
           {p.title}
         </Title>
       ) : null}
@@ -93,10 +93,10 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
           </g>
         </g>
       </Svg>
-      <Chip x={ax} y={ay + LABEL_DROP} p={pop(frame, cue(p.from.at, 6))} tone="paper" size={40} mark={mark("from.label")}>
+      <Chip x={ax} y={ay + LABEL_DROP} p={pop(frame, cue(p.from.at, 6))} tone="paper" size={40} path={"from.label"} mark={mark("from.label")}>
         {p.from.label}
       </Chip>
-      <Chip x={bx} y={by + LABEL_DROP} p={pop(frame, cue(p.to.at, end))} tone="paper" size={40} mark={mark("to.label")}>
+      <Chip x={bx} y={by + LABEL_DROP} p={pop(frame, cue(p.to.at, end))} tone="paper" size={40} path={"to.label"} mark={mark("to.label")}>
         {p.to.label}
       </Chip>
     </AbsoluteFill>

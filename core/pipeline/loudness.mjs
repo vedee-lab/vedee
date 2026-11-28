@@ -28,19 +28,47 @@ export const mixLevels = (file) => {
   return { loudness: num(/I:\s+(-?[\d.]+) LUFS(?![\s\S]*I:)/), peak: num(/Peak:\s+(-?[\d.]+) dBFS(?![\s\S]*Peak:)/) };
 };
 
+/** How far under the ceiling the limiter aims at first (dB): a limiter works on samples, the true peak lies between. */
+export const LIMITER_MARGIN_DB = 0.5;
+/** How many times the limiter may run, each aiming lower, before the render fails. */
+export const LIMITER_TRIES = 4;
+
 /**
- * The ffmpeg arguments that copy a video's picture as it is and pass its sound through a limiter, so the true peak
- * stays under PEAK_CEILING_DB. Only the moments that would clip are turned down; the rest is untouched.
+ * The ffmpeg arguments that copy a video's picture as it is and pass its sound through a limiter set to `limitDb`
+ * (sample peak, dBFS). Only the moments that would clip are turned down; the rest is untouched.
  */
-export const limiterArgs = (input, output, ceilingDb = PEAK_CEILING_DB) => [
+export const limiterArgs = (input, output, limitDb = PEAK_CEILING_DB - LIMITER_MARGIN_DB) => [
   "-v", "error", "-y", "-i", input,
   "-c:v", "copy",
-  // A little under the ceiling, since a limiter works on samples and the true peak between them can be higher.
-  "-af", `alimiter=limit=${(10 ** ((ceilingDb - 0.5) / 20)).toFixed(4)}:attack=5:release=50:level=disabled`,
+  "-af", `alimiter=limit=${(10 ** (limitDb / 20)).toFixed(4)}:attack=5:release=50:level=disabled`,
   "-c:a", "aac", "-b:a", "192k",
   "-movflags", "+faststart",
   output,
 ];
+
+/**
+ * Limits a video's sound until its true peak, measured on the encoded file, is at or under the ceiling. The limiter
+ * alone is not enough: the sound is encoded to AAC after it, and the encoder can raise the peak again (by 0.6 dB on
+ * a test video, 28/11/2026, so −1.5 came out −0.9; by 2 dB on a dense synthetic signal). So the encoded result is
+ * measured, and while it is over, the limiter runs again from the original sound, aiming lower by the amount it went
+ * over (and a little more). The same input gives the same result: ffmpeg's limiter and encoder are deterministic.
+ * `limit(input, output, limitDb)` runs the limiter and returns null or an error message; `measure(file)` returns the
+ * true peak. Returns the true peak and the limit used, or a problem when no try got under the ceiling.
+ * @returns {{ peak: number, limitDb: number, tries: number } | { problem: string }}
+ */
+export const limitToCeiling = ({ input, output, limit, measure, ceilingDb = PEAK_CEILING_DB }) => {
+  let limitDb = ceilingDb - LIMITER_MARGIN_DB;
+  let peak = null;
+  for (let tries = 1; tries <= LIMITER_TRIES; tries++) {
+    const error = limit(input, output, limitDb);
+    if (error) return { problem: `the limiter failed: ${error}` };
+    peak = measure(output);
+    if (peak === null) return { problem: "no sound could be measured after the limiter" };
+    if (peak <= ceilingDb) return { peak, limitDb, tries };
+    limitDb -= peak - ceilingDb + 0.2;
+  }
+  return { problem: `after ${LIMITER_TRIES} tries the sound still peaks at ${peak} dBFS, over ${ceilingDb} dBFS` };
+};
 
 /** True when a mix's true peak is above the ceiling and the limiter must run. */
 export const needsLimiter = (peak, ceilingDb = PEAK_CEILING_DB) => peak !== null && peak > ceilingDb;
