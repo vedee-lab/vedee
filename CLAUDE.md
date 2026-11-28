@@ -76,6 +76,9 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   - at a milestone: when the owner asks, or when a finished set of renderer or pipeline changes is something a
     channel needs, and say why in the tag message.
   - Never for documentation, tests or CI alone.
+- A cloud session cannot push a tag: it runs the Release workflow (`.github/workflows/release.yml`, by hand, with
+  the commit and the message), which tags `v<core/VERSION>` only on a commit of `main` whose Check run passed
+  (owner's decision O15, 28/11/2026). A person can run it from the Actions tab or tag from their own machine.
 - A workspace that needs a fix before the next tag may pin the commit (`github:vedee-lab/vedee#<sha>`) and move
   back to a tag at the next release.
 

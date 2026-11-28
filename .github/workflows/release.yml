@@ -1,0 +1,65 @@
+# Release: tags a commit of main as v<core/VERSION>, run by hand (workflow_dispatch). The owner decided (O15,
+# 28/11/2026) that the cloud sessions working on Vedee, which cannot push tags themselves, start this workflow instead;
+# a person can run it from the Actions tab too. It refuses unless:
+# - the commit is on main,
+# - the Check workflow passed on that very commit,
+# - core/VERSION and package.json agree, and the tag does not exist yet.
+# When to tag at all is CLAUDE.md's rule (Shipping): milestones, a law or check after an incident, a fix a workspace
+# needs to run. The message says why.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit of main to tag (full SHA)"
+        required: true
+      message:
+        description: "Why this release: the laws, checks and changes a workspace gains"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Check the commit, its CI and its version
+        id: check
+        env:
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "::error::sha must be a full 40-character commit id"; exit 1; fi
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
+          version=$(git show "$SHA:core/VERSION" | tr -d '[:space:]')
+          pkg=$(git show "$SHA:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')
+          [ "$version" = "$pkg" ] || { echo "::error::core/VERSION ($version) and package.json ($pkg) differ"; exit 1; }
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then echo "::error::$tag already exists"; exit 1; fi
+          conclusion=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/check.yml/runs?head_sha=$SHA&status=completed" --jq '[.workflow_runs[] | select(.event=="push")][0].conclusion // ""')
+          [ "$conclusion" = "success" ] || { echo "::error::the Check workflow has not passed on $SHA (found: '${conclusion:-none}')"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Tag and push
+        env:
+          SHA: ${{ inputs.sha }}
+          TAG: ${{ steps.check.outputs.tag }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$SHA" -m "Vedee ${TAG#v}" -m "$MESSAGE"
+          git push origin "refs/tags/$TAG"
+          echo "Tagged $SHA as $TAG" >> "$GITHUB_STEP_SUMMARY"
