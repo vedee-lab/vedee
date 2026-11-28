@@ -35,7 +35,6 @@ nhận việc.
   5 tỷ lệ khung. Chỉ dùng `square` và `tall`.
 - Không dùng tên model chưa qua probe (GPT-Image-2.6, Nano Banana 2.1) làm mặc định.
 - Không lên kỷ nguyên 0.3. File dự án chỉ được thêm trường cho tới tag G (Q10).
-- Không gỡ `image-request` v1 và Muse trước tag G.
 - Không đặt ngân sách API. Một provider ảnh qua được probe là dùng được (Q12). Probe chỉ chạy bằng
   `vedee doctor --probe`, không chạy trong CI.
 - Không làm `reviewSound` (Q5).
@@ -49,7 +48,7 @@ nhận việc.
 | 3 | Luật gửi tác nhân | `lawsFor` (văn xuôi `{id, rule, why}`), `rasterRequests` (`{id, rule}`), `next --json` (`{id, rule, check}`) | `laws.json` hai lớp | 3 hình dạng | pha, CLI | Nằm trong prompt | Một nguồn cho ra ba hình dạng |
 | 4 | Schema trả lời | `core/schemas/{brief, angles, research, verification, script, review-script, storyboard-draft, direction, art, sound, review-art, review-video}` | — | `data` | `ask`, câu trả lời của chủ nhà | Gửi nguyên văn cho mô hình (chỉ bỏ `$id`), nên vào `askFingerprint` | 3 hình dạng phán quyết. `review-video` cho phép `blocker` đi kèm `fix: none` (hủ tiếu 2 lần). `review-art` không có `severity`. 18/20 schema không có `title` |
 | 5 | `PHASE_INFO` | `core/pipeline/satellites.mjs` | — | maker, acceptor, schema, needs của từng pha | `next`, `doctor`, hướng dẫn vệ tinh | Không | `schema` là schema của file dự án, không phải của câu trả lời (storyboard so với storyboard-draft; music so với sound). `sound.acceptor: "director"` nhưng không ai nghiệm thu tiếng |
-| 6 | Phiếu ảnh raster `image-request` v1 | `image-request.schema.json`, `rasterRequests`, `rasterPrompt` | `6-art-brief.json` (`medium: raster`) | `{version: 1, kind: subject, aspect: square, prompt, references: [], laws}` | `next --json`, vệ tinh (Muse) | Giờ chờ tính theo `artFingerprint` | Không có `usedIn`. Chỉ `square`. `references` luôn rỗng. Không runtime nào validate theo schema này. Cơm tấm có 2 phiếu mở |
+| 6 | Phiếu ảnh raster `image-request` v1 | `image-request.schema.json`, `rasterRequests`, `rasterPrompt` | `6-art-brief.json` (`medium: raster`) | `{version: 1, kind: subject, aspect: square, prompt, references: [], laws}` | `next --json`, công cụ nộp ảnh từ ngoài (async-submission) | Giờ chờ tính theo `artFingerprint` | Không có `usedIn`. Chỉ `square`. `references` luôn rỗng. Không runtime nào validate theo schema này. Muse, bên dùng duy nhất, đã gỡ (S1) |
 | 7 | Phiếu và câu trả lời của chủ nhà | `hostAsk`, `askFingerprint`, `askId`, `writeAnswer` (`core/pipeline/host/host.mjs`) | một lần hỏi | ticket, `answers/<id>.json` | agent chủ nhà, `vedee answer` (nhánh `host-cli`) | id = call cộng 12 ký tự hex của băm system+user+schema+search+effort+images | Không có `version`, `phase`, `item`. Đổi một chữ prompt là ra id mới |
 | 8 | `vedee next --json` | `core/cli/vedee.mjs` | trạng thái dự án | `{project, channel, core, guide, finished, items[]}`; `host-cli` thêm `asks[]` | vệ tinh, chủ nhà | Không | Không có `version`. Sau `host-cli` có hai danh sách việc khác hình dạng |
 | 9 | `vedee submit` | `submit` trong `vedee.mjs` | `art/<name>` raster | `manifest.provenance {provider, model, promptHash, references: []}`, `work/submit.json` | vệ tinh | Ảnh vào lock qua `dirHash` của `art/` | Không có `version`. `promptHash` tính từ prompt không có ghi chú của đạo diễn, nên lệch với phiếu đã phát. Chỉ nhận raster |
@@ -90,7 +89,8 @@ illustrator…); **`role`** là thế đứng `maker` hoặc `reviewer`, đúng 
 
 ### Số liệu từ vedee-studio
 
-- Cả 5 dự án không có hình raster nào. Cơm tấm có 2 phiếu raster v1 đang chờ Muse.
+- Cả 5 dự án không có hình raster nào. Muse chưa nộp ảnh nào; cơm tấm chờ Muse 2 hình rồi vẽ vector (28/11). Muse
+  được gỡ khỏi studio ở S1, đúng như ADR 0008 đã quyết.
 - Hình vector bị trả lại: `flower-whisk-stick` 3 lần; `faceless-barman`, `hand-holding-short-loaf`, `bat-pho-bo` mỗi
   hình 2 lần. 4 trong 13 ghi chú trả lại nhắc tới hình anh em, 1 ghi chú bảo giữ nguyên một phần.
 - `review-video` có 37 lỗi chặn ở 4 video: `fix: storyboard` 25, `art` 6, `code` 4, `none` 2.
@@ -100,8 +100,9 @@ illustrator…); **`role`** là thế đứng `maker` hoặc `reviewer`, đúng 
 
 ### Nhánh (tối 28/11)
 
-- Đã gộp hôm nay: #70, #71, #72, #73 (`ask()` qua router, `llm` trong `tools.schema.json`), #74 (`motion-strips`, P0b).
-- Đang làm, chưa gộp: `claude/host-cli` (phần CLI của H1, làn K), `feat/director-pack` (gói Đạo diễn, làn P),
+- Đã gộp hôm nay: #70, #71, #72, #73 (`ask()` qua router, `llm` trong `tools.schema.json`), #74 (`motion-strips`, P0b),
+  #76 (`host-cli`, phần CLI của H1).
+- Đang làm, chưa gộp: `feat/director-pack` (gói Đạo diễn, làn P),
   `claude/host-guide` (tài liệu chủ nhà, làn N), PR #75 (kế hoạch này).
 - Đã nằm hết trong `main`, có thể xoá: `claude/host-llm-hook`, `docs/lane-n-data-box`. Nhánh cũ: `claude/host-provider`,
   `feat/backdrop-layout`, `docs/wsl2-render`, `spike/actors-demo`, `ci/render-windows`.
@@ -274,12 +275,12 @@ Sau tag G chỉ thêm loại mới vào bảng, không đổi hình dạng phi�
 
 | Thứ | Quy tắc |
 |---|---|
-| Phong bì (`work-order`, `submission`, `next --json`, ticket, answer, `image-request`) | `version` là số nguyên. Bên ghi ghi bản N. Bên đọc nhận cả N và N-1 cho tới tag G. Trong v1 chỉ được thêm trường tuỳ chọn |
+| Phong bì (`work-order`, `submission`, `next --json`, ticket, answer, `image-request`) | `version` là số nguyên. Không còn bên đọc nào ngoài Vedee: đổi version thì đổi bên ghi, bên đọc, test và `docs/host-guide.md` trong cùng PR. Bên đọc coi bản không có `version` là 1. Trong v1 chỉ được thêm trường tuỳ chọn |
 | File dự án | Kỷ nguyên theo `project.core` major.minor. Tới tag G chỉ thêm trường. Trường bắt buộc thêm sau ghi vào `core/schemas/since.json` (K4), thay regex `addedLater` |
 | Schema trả lời | Là một phần của prompt. Không thêm `if/then`, `allOf`, `oneOf`. Muốn đổi thì cập nhật golden và có review độc lập |
 | Tên `call` | Đóng băng |
 | `vedee.tools.json` | Chỉ thêm. Tin nhắn tag nói rõ: workspace cài tag cũ sẽ từ chối khoá mới |
-| `next --json` | v2 có `orders[]`. `asks[]` và `items[].requests` (v1) vẫn phát song song tới tag G |
+| `next --json` | v2 có `orders[]`, thay `asks[]` và `items[].requests` ngay trong PR K5 |
 
 ## 4. Nguyên tắc bất biến
 
@@ -293,7 +294,7 @@ Sau tag G chỉ thêm loại mới vào bảng, không đổi hình dạng phi�
 | I6 | Chủ kênh chỉ duyệt ba cổng. Không thêm bước chờ chủ kênh. Không vệ tinh hay provider nào chạy `vedee approve` | review |
 | I7 | Người làm không tự duyệt. D11 ở lúc chạy. Với PR: người review là một phiên Claude khác, không viết brief và không làm việc đó | điều phối |
 | I8 | Trước tag G, chỉ tag mốc Q được dời `picture`. Các bước chuẩn hoá không nâng `picture` | `vedee stamp`, điều phối |
-| I9 | Bên đọc cũ (Muse, `image-request` v1, `next --json` v1) còn chạy được tới tag G | test N-1 |
+| I9 | Đổi version của một phong bì thì bên ghi và bên đọc đổi cùng một PR; bên đọc coi bản không có `version` là 1 | test |
 | I10 | Tên `call` đóng băng | X1 |
 | I11 | Tập lỗi chặn của `vedee check` chỉ đổi qua PR có review độc lập, có chạy trên 5 dự án studio. Check mới dùng key `CHECK_SINCE` mới mang ngày gộp. Không sửa key cũ | guard, review |
 | I12 | Mỗi file có một làn chủ. Tối đa 5 PR mở, mỗi làn một PR | điều phối |
@@ -316,16 +317,17 @@ Mọi việc do một trong hai người làm:
 | H · Chủ nhà | như roadmap | H1a, H1b |
 | M · Provider | như roadmap; giữ `tools.schema.json`, `image-request.schema.json` | M1, M2, M3 |
 | N · Tài liệu | như roadmap | Đ2, Đ3 (ĐP làm) |
+| S · Studio | vedee-studio | S1 (ĐP làm) |
 
 ## 6. Lộ trình theo cửa sổ thời gian
 
 | Cửa sổ | Bắt đầu khi | Việc | Ràng buộc |
 |---|---|---|---|
-| W0 · Ngay | 28/11 | Đ1, Đ2, Đ3, Đ4, L1, X1, X3 | Không chạm `phases.mjs`, `satellites.mjs`, `host/`, `llm.mjs`, `core/cli/` ngoài các nhánh đường găng đang có |
+| W0 · Ngay | 28/11 | Đ1, Đ2, Đ3, Đ4, S1, L1, X1, X3 | Không chạm `phases.mjs`, `satellites.mjs`, `host/`, `llm.mjs`, `core/cli/` ngoài các nhánh đường găng đang có |
 | W1 · Sau H1 | `host-cli` và `director-pack` đã gộp | K1, P2 (B5p, gộp trước 12/12), X2, X5 | Năng lực review dành trước cho Q, H1, P1 |
 | W2 · Sau bài kiểm tra Q | rubric Q đã chạy trên tag mốc Q | P3 (B0), K3, M3, X4, M1 | P3 đổi prompt, nên không gộp khi có dự án đang chạy dở bằng chủ nhà |
 | W3 · H2, trước G3 | sau 19/12 | H1a → P5 → X6 → P6 → P7 → K5 → P8 → P9; H1b, M2, P10, K4, P11; T1 ở cuối | Đúng thứ tự. Mỗi bước một PR. Song song với tách `phases.mjs` |
-| W4 · Sau G | tag G | Gỡ v1 (`asks[]`, `items[].requests`, `image-request` v1). Chỉ thêm loại vào `kinds.json` | — |
+| W4 · Sau G | tag G | Chỉ thêm loại vào `kinds.json` | — |
 
 ### Giữ mốc 19/12
 
@@ -348,6 +350,7 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | Đ2 | Sửa ADR 0009 theo `main`, viết ADR 0010 (hai phong bì, phán quyết, sổ, version, bất biến, năng lực ảnh), ghi cả hai "đã duyệt" | N | ĐP | W0 | #75 gộp | S | — | Hai ADR trên `main`; `blueprint.md` có một dòng về hai phong bì |
 | Đ3 | `CLAUDE.md` mục Shipping kể đủ các làn, có X; roadmap có các gói của kế hoạch | N | ĐP | W0 | #75 gộp | S | — | Shipping và roadmap khớp mục 5 |
 | Đ4 | Xoá nhánh đã nằm hết trong `main`; hỏi người mở các nhánh cũ còn lại | ĐP | ĐP | W0 | — | S | — | Chỉ còn nhánh có việc đang làm |
+| S1 | Gỡ Muse khỏi vedee-studio: mục `muse` trong `vedee.tools.json`, quy trình Muse trong `CLAUDE.md` (ADR 0008) | S | ĐP | W0 | — | S | — | Studio không còn khai báo Muse; `antigravity` là công cụ ảnh đầu tiên |
 | L1 | Luật nền L-016 "hình không chứa chữ", `check: null`; tag ngay; `vedee check` 5 dự án | P | Thợ | W0 | — | S | có; chủ kênh gộp | Luật trên `main`, tag, check sạch |
 | X1 | `core/tests/contracts.test.mjs` | X | Thợ | W0 | — | S | — | Một file; Check xanh; có lần đỏ cố ý |
 | X3 | `core/tests/fingerprints.test.mjs` | X | Thợ | W0 | X1 | S | — | Đổi một ký tự mẫu BACKDROP thì đỏ |
@@ -365,7 +368,7 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | X6 | `core/schemas/work-order.schema.json` với `$defs/asset` | X | Thợ | W3 | Đ2 | S | — | Ca `edit` có `source` qua, thiếu thì hỏng |
 | P6 | `core/pipeline/orders.mjs`: `buildOrder`, `renderOrder` | P | Thợ | W3 | P5, X6 | L | có | Golden và vân tay không đổi; mọi phiếu hợp schema |
 | P7 | `makeChecked` thay 5 vòng làm-kiểm-làm lại | P | Thợ | W3 | P6 | S | — | Golden không đổi; số lượt như cũ |
-| K5 | `submission` v1, sổ `work/asks.json`, `next --json` v2 | K (+M) | Thợ | W3 | P6, K1 | M | có | `answer` và `submit` để lại bản ghi hợp lệ; Muse đọc được v1 |
+| K5 | `submission` v1, sổ `work/asks.json`, `next --json` v2 | K (+M) | Thợ | W3 | P6, K1 | M | có | `answer` và `submit` để lại bản ghi hợp lệ; `next --json` v2 thay v1 |
 | P8 | `core/kinds.json` (B1), mẫu BACKDROP/TILE chuyển vào danh mục | P (+X) | Thợ | W3 | P6, X3 | M | có | X3 xanh mà không sửa bảng ghim |
 | P9 | Phán quyết có `severity`; `review-video` trỏ `art[]`; truy vết cảnh → hình | P (+K) | Thợ | W3 | P6 | S | có | Ghi chú "bat-pho" không trả nhầm `bat-pho-bo` |
 | H1b | Một nguồn cho model chữ; một người đọc `vedee.tools.json` | H (+M) | Thợ | W3 | H1a | S | — | Tên model chỉ còn trong `registry.mjs` |
@@ -445,7 +448,6 @@ Một PR qua 2 vòng review vẫn còn lỗi thì điều phối giao một phi�
 | Mốc Q (làn R chủ trì) | dời `picture` một lần; P2 nếu kịp | `vedee lock` 4 video, `vedee check` mọi dự án |
 | Mốc P1 hoặc H1 kế tiếp | P3, K3, M3 | `vedee check` |
 | Tag hợp đồng (T1) | các việc ở W3; chỉ thêm trường | `vedee check` |
-| Tag G | gỡ v1 | `vedee migrate` nếu check yêu cầu |
 
 Không tag cho X1–X6 hay cho tài liệu. Tag tạo qua Release workflow trên một commit của `main` có Check xanh.
 
@@ -684,7 +686,7 @@ Do:
 May change: core/schemas/image-request.schema.json, core/pipeline/satellites.mjs (that entry only),
   docs/satellite-guide.md, core/tests/satellites.test.mjs.
 Invariants: I9.
-Done when: the two open requests of com-tam still validate; `vedee next --json` prints acceptor "machine" for sound.
+Done when: a request issued before the change still validates; `vedee next --json` prints acceptor "machine" for sound.
 ```
 
 ### X4 · Descriptive schemas for project files
@@ -782,10 +784,11 @@ Done when: golden unchanged; a test drives each loop with a fake answer that fai
 Brief K5 · submission v1 and the ledger work/asks.json
 Lane K (+M). Branch claude/k-submissions. Start when: P6 and K1 have merged.
 Do: core/schemas/submission.schema.json (§3.4); ask() results, `vedee answer` and `vedee submit` each append a
-  submission to work/asks.json; `next --json` v2 adds orders[] while v1 fields stay; next and submit validate against
+  submission to work/asks.json; `next --json` v2 adds orders[] and drops asks[] and items[].requests (no reader outside Vedee remains), with
+  core/cli/, its tests and docs/host-guide.md updated in the same pull request; next and submit validate against
   their schemas; the router reads history (who made which item) from the ledger.
-Invariants: I2, I9. Done when: one e2e round leaves a valid record for an answer and for a submit; Muse's v1 request
-  still reads; a submit that breaks the schema is refused.
+Invariants: I2, I9. Done when: one e2e round leaves a valid record for an answer and for a submit; a submit that breaks
+  the schema is refused.
 ```
 
 ```text
@@ -829,8 +832,8 @@ Invariants: I13. Done when: tests with a fake fetch check request bodies and err
 Brief P10 · art() through the router, edit for returned raster pictures
 Lane P (+M, K). Branch claude/p-art-routed. Start when: K5 and M2 have merged.
 Do: art() asks route() who paints each raster item; the order's asset block has operation "edit" with the current
-  picture as source when the director returned it; image-request v2 is the work order with its asset block, v1 is
-  still issued beside it.
+  picture as source when the director returned it; the work order with its asset block replaces image-request v1
+  (schema, rasterRequests, vedee submit and their tests in the same pull request).
 Invariants: I3, I9. Done when: on a test project one raster picture is painted through an API, returned, and fixed by
   an edit; the ledger records model, source sha and usage; no locked video needs migrating; independent review
   "mergeable".
@@ -863,7 +866,6 @@ Invariants: I11. Done when: music.json of the five projects passes or only warns
 | Đổi chữ prompt làm đổi ticket id và hành vi bài kiểm tra Q đang đo | Golden X5; coi là đổi prompt (I5); không gộp khi có dự án chạy dở bằng chủ nhà |
 | Vân tay hình đổi làm video đã khoá thành cũ | X3 có trước P3 và mọi việc chạm `art()` |
 | `main` đổi nhanh làm brief sai bối cảnh | Mỗi brief có "Start when" và bắt đầu bằng kiểm lại bối cảnh; điều phối kiểm trước khi giao |
-| Muse gãy giữa P1 | `next --json` v1 và `image-request` v1 phát song song tới tag G (I9) |
 | Ba PR W3 nối tiếp (P6, K5, P10) cùng chạm `rasterRequests` | Đi đúng thứ tự W3 |
 | Review quá tải | Cột "Review" chỉ "có" ở việc đổi prompt, schema trả lời, check, luật; tối đa 5 PR mở |
 | `main` đỏ sau một lần gộp | Hoàn tác trong 30 phút |
@@ -880,12 +882,12 @@ Chủ kênh trả lời ngày 28/11/2026 và giao các câu còn lại cho đi�
 | Q5 | Nghiệm thu tiếng | Chỉ máy kiểm và tai chủ kênh ở cổng 3; không làm `reviewSound` (M3, P11) | chủ kênh |
 | Q6 | Chữ trong ảnh | Luật nền L-016, `check: null` (L1) | chủ kênh |
 | Q7 | Giới hạn trả lại | Mỗi hình tối đa 2 lần trong cả video (K3) | điều phối |
-| Q8 | `next --json` v1 | Phát song song tới tag G | điều phối |
+| Q8 | `next --json` v1 | Thay thẳng bằng v2 ở K5, không phát song song (Muse đã gỡ) | chủ kênh |
 | Q9 | `vedee check` kiểm thêm file | Dự án tạo trước ngày gộp chỉ bị cảnh báo (K4) | điều phối |
 | Q10 | Lên 0.3 | Không; chỉ thêm trường tới tag G | điều phối |
 | Q12 | Ngân sách API ảnh | Không đặt; provider qua probe là dùng được | chủ kênh |
 | Q13 | Provider khác duyệt vai chữ (D11) | Để tới H3, khi sổ đã ghi provider cho từng hạng mục | điều phối |
-| Q14 | Muse sau khi có provider ảnh API | Giữ tới tag G, rồi quyết theo số liệu trong sổ | điều phối |
+| Q14 | Muse | Gỡ ngay (S1): chưa triển khai, chưa nộp ảnh nào | chủ kênh |
 | Q15 | Nhánh cũ | Xoá nhánh đã nằm hết trong `main`; hỏi người mở các nhánh khác | điều phối |
 | Q16 | Mức của phiên review | Thợ: Sonnet 5.5 medium; review việc có cột "Review" là "có": mức cao hơn | điều phối |
 | Q17 | Phông cảnh raster 9:16 | P1 giữ vector; raster `tall` mở sau P10 | điều phối |
