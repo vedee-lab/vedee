@@ -9,7 +9,7 @@ import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { ArtClipContext, ClearingsContext, freeRects, TextZonesContext, type Clearing, type Zone } from "./zones";
+import { ArtClipContext, ClearingsContext, freeRects, FxClipContext, TextZonesContext, type Clearing, type Zone } from "./zones";
 import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
@@ -83,7 +83,9 @@ export const SceneVisual: React.FC<{
             <Clearings clearings={clearings} view={view} />
             <ArtClip id={clipId} zones={zones} />
             <ArtClipContext.Provider value={clipId}>
-              <Effects slot={slot} effects={effects} zones={zones} />
+              <FxClipContext.Provider value={`${clipId}-fx`}>
+                <Effects slot={slot} effects={effects} zones={zones} />
+              </FxClipContext.Provider>
             </ArtClipContext.Provider>
           </AbsoluteFill>
         </AbsoluteFill>
@@ -99,19 +101,25 @@ export const SceneVisual: React.FC<{
  * path, whole pixels: rects that only touch are antialiased one by one and leave hairline seams that differ between
  * renders.
  */
-const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => (
-  <svg width={0} height={0} style={{ position: "absolute" }}>
-    <defs>
-      <clipPath id={id}>
-        <path
-          d={freeRects(zones)
-            .map((r) => `M${Math.round(r.left)} ${Math.round(r.top)}H${Math.round(r.right)}V${Math.round(r.bottom)}H${Math.round(r.left)}Z`)
-            .join("")}
-        />
-      </clipPath>
-    </defs>
-  </svg>
-);
+const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => {
+  const path = (forArt: boolean) =>
+    freeRects(zones, forArt)
+      .map((r) => `M${Math.round(r.left)} ${Math.round(r.top)}H${Math.round(r.right)}V${Math.round(r.bottom)}H${Math.round(r.left)}Z`)
+      .join("");
+  return (
+    <svg width={0} height={0} style={{ position: "absolute" }}>
+      <defs>
+        {/* For illustrations: not cut for a label's card, which covers them. For steam: kept off the cards too. */}
+        <clipPath id={id}>
+          <path d={path(true)} />
+        </clipPath>
+        <clipPath id={`${id}-fx`}>
+          <path d={path(false)} />
+        </clipPath>
+      </defs>
+    </svg>
+  );
+};
 
 /**
  * What the titles ask to be cleared of the chapter's backdrop (scenes/parts.tsx): the video's own paper, drawn lined

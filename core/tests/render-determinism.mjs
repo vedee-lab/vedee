@@ -334,8 +334,19 @@ for (const c of mine) {
         if (r > 240 && b > 240 && g > 60 && g < 200) pink++;
       }
       sawSteam ||= pink > 0;
-      const label = count(300, 780, 520, 590) + white(300, 780, 522, 588);
-      if (label) problems.push(`${c.id}: frame ${f}: the illustration or the steam reaches the label the scene drew itself (${label} sampled pixels)`);
+      const label = white(300, 780, 522, 588);
+      if (label) problems.push(`${c.id}: frame ${f}: the steam reaches the label (${label} sampled pixels)`);
+      // A label is a card that hides what is under it: the illustration is not cut away around it (a hole there cut the
+      // border of a speech bubble next to a label, cà phê trứng c02-s1, c03-s1).
+      const card = await evaluate(`(() => { const e = document.querySelector('[data-path="test.label"]'); const r = e?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height] : null; })()`);
+      if (!card) problems.push(`${c.id}: frame ${f}: the test label is not on the page`);
+      else if (!magenta(png.at(Math.round(card[0] - 8), Math.round(card[1] + card[3] / 2)))) problems.push(`${c.id}: frame ${f}: the illustration is cut away around the label's card (no illustration 8 px from its edge)`);
+      if (f === c.frames.at(-1)) {
+        // The rings a label and a fitted title are circled with stay clear of the frame's edge (measured 84 px at best here).
+        const ring = await evaluate(`(() => { const r = [...document.querySelectorAll('[data-box="mark"] path')].map((p) => p.getBoundingClientRect()); return r.length ? [Math.min(...r.map((x) => x.left)), Math.max(...r.map((x) => x.right))] : null; })()`);
+        if (!ring) problems.push(`${c.id}: frame ${f}: the ringed label has no ring`);
+        else if (ring[0] < 52 || ring[1] > 1080 - 52) problems.push(`${c.id}: frame ${f}: the ring comes within ${Math.round(Math.min(ring[0], 1080 - ring[1]))} px of the frame's edge (at least 52 wanted)`);
+      }
       const band = count(0, 1080, 1230, 1570);
       const title = count(420, 660, 290, 380);
       if (band) problems.push(`${c.id}: frame ${f}: the illustration reaches into the caption band (${band} sampled pixels)`);

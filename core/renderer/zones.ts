@@ -5,7 +5,7 @@ import React, { useContext } from "react";
 // rendered after the scene in the same pass (Video.tsx), read the boxes and place their pieces elsewhere. The boxes
 // are estimates on the generous side, in the scene's own coordinates (inside the camera, like the effects).
 
-export type Zone = { left: number; top: number; right: number; bottom: number; /** Not on screen yet: decoration keeps off it, illustrations are not cut for it. */ later?: boolean; /** Room kept clear of illustrations around the box, as well as the box itself. */ margin?: number };
+export type Zone = { left: number; top: number; right: number; bottom: number; /** Not on screen yet: decoration keeps off it, illustrations are not cut for it. */ later?: boolean; /** Room kept clear of illustrations around the box, as well as the box itself. */ margin?: number; /** An opaque card (a label): it hides whatever is under it, so illustrations are not cut for it. */ card?: boolean };
 
 /** The boxes of one scene's texts for the frame being drawn: a new list per scene and frame. */
 export const TextZonesContext = React.createContext<Zone[] | null>(null);
@@ -13,8 +13,8 @@ export const TextZonesContext = React.createContext<Zone[] | null>(null);
 /** Registers a text's box (centre, width, height) with the scene being drawn. */
 export const useTextZone = () => {
   const zones = useContext(TextZonesContext);
-  return (cx: number, cy: number, w: number, h: number, later = false, margin = 0) => {
-    zones?.push({ left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2, ...(later ? { later: true } : {}), ...(margin ? { margin } : {}) });
+  return (cx: number, cy: number, w: number, h: number, later = false, margin = 0, card = false) => {
+    zones?.push({ left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2, ...(later ? { later: true } : {}), ...(margin ? { margin } : {}), ...(card ? { card: true } : {}) });
   };
 };
 
@@ -37,15 +37,17 @@ export const ClearingsContext = React.createContext<Clearing[] | null>(null);
 
 /** The id of the clip path the scene's illustrations are drawn through (see ArtClip in Video.tsx), or null. */
 export const ArtClipContext = React.createContext<string | null>(null);
+/** The same for decoration drawn over the scene (steam): it is also kept off the labels' cards, which cover art. */
+export const FxClipContext = React.createContext<string | null>(null);
 
 /** The caption band: the stage's masks (stage.tsx) are fully clear from 1190 to 1610. */
 const CAPTION_BAND: Zone = { left: -4000, top: 1190, right: 5000, bottom: 1610 };
 const REACH = 3000;
 
 /** The rectangles of the plane (a wide frame around the scene) that no zone and no part of the caption band covers. */
-export const freeRects = (zones: readonly Zone[]): Zone[] => {
+export const freeRects = (zones: readonly Zone[], forArt = false): Zone[] => {
   const blocked = [
-    ...zones.filter((z) => !z.later).map((z) => (z.margin ? { left: z.left - z.margin, top: z.top - z.margin, right: z.right + z.margin, bottom: z.bottom + z.margin } : z)),
+    ...zones.filter((z) => !z.later && !(forArt && z.card)).map((z) => (z.margin ? { left: z.left - z.margin, top: z.top - z.margin, right: z.right + z.margin, bottom: z.bottom + z.margin } : z)),
     CAPTION_BAND,
   ];
   const ys = [...new Set([-REACH, REACH, ...blocked.flatMap((z) => [z.top, z.bottom])])].filter((y) => y >= -REACH && y <= REACH).sort((a, b) => a - b);

@@ -64,8 +64,9 @@ export const Chip: React.FC<{
     x = Math.min(1080 - RING_EDGE - ring, Math.max(RING_EDGE + ring, x));
   }
   // Registered before it appears, so decoration placed earlier does not sit where it will pop in; but only a label
-  // that shows cuts a hole out of the illustrations (zones.ts, `later`).
-  zone(x, y, half * 2 + 16, size * 1.44 + 24, p <= 0, size * 0.3);
+  // that shows keeps steam off it, and illustrations are not cut for a card, which hides them anyway
+  // (a hole around a label cut the border of a speech bubble next to it: cà phê trứng c02-s1, c03-s1).
+  zone(x, y, half * 2 + 16, size * 1.44 + 24, p <= 0, size * 0.3, true);
   if (p <= 0) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;
