@@ -135,13 +135,14 @@ tra bố cục: `Layout` (`core/renderer/layout.tsx`) dựng cảnh một mình 
 
 | `data-box` | Phần tử | Tên đi kèm | Kiểm tra |
 |---|---|---|---|
-| `text` | Chữ: tiêu đề, nhãn, con dấu, số | `data-role` (`title`, `label`, `stamp`, `figure`) | Trong khung và vùng an toàn, không bị cắt, cỡ chữ, tương phản, không bị hình hay phông cảnh đè |
+| `text` | Chữ: tiêu đề, nhãn, con dấu, số | `data-role` (`title`, `label`, `stamp`, `figure`); `data-path` = đường dẫn của chữ trong `props` của cảnh (`title`, `chips.1.text`), bắt buộc khi chữ có nét nhấn | Trong khung và vùng an toàn, không bị cắt, cỡ chữ, tương phản, không bị hình hay phông cảnh đè |
 | `art` | Một minh hoạ | `data-name` = tên hình đã đăng ký | Trong khung, không đè chữ |
 | `decor` | Trang trí (lấp lánh, tia): nhiều mảnh thì mỗi mảnh con được đo riêng | `data-name` | Trong khung |
 | `mark` | Nét nhấn trên chữ (`vòng`, gạch chân...) | `data-name` = `circle`, `underline`, `highlight`, `strike` hoặc `box`; `data-for` = đường dẫn của chữ được nhấn | Chỉ kiểm mép khung và không được đè chữ khác (L-015); bỏ qua chữ của chính nó |
 
-Trạng thái code: `text`, `art`, `decor` đã chạy. `mark` đã chốt nhưng `layout.tsx` chưa đọc `data-for` và chưa có loại
-`mark` trong `LayoutBox["kind"]`; việc đó thuộc làn R. Tên gọi trong cột "Tên đi kèm" lấy theo `layout.tsx` hiện có.
+Trạng thái code: cả bốn loại đã chạy (#61): `layout.tsx` đọc `data-for` của `mark` và `data-path` của chữ, và `Marked`
+(`core/renderer/marks.tsx`) tự gắn `data-box="mark"` cho nét nhấn do renderer vẽ. Tên gọi trong cột "Tên đi kèm" lấy theo
+`layout.tsx`.
 
 ### Hình
 
