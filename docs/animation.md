@@ -55,14 +55,14 @@ Mã là giá trị dùng trong storyboard và tên module, viết tiếng Anh (q
 | `recolor` | Đổi màu một phần vật | Di chuyển | Có trong demo | P1, màu theo bảng màu |
 | `vanish` | Mất đi, để lại ô nét đứt | Di chuyển | Chưa có | P1 |
 | `grow` | Mọc cột | Di chuyển | Có sẵn (cảnh `compare`) | Dùng lại |
-| `odometer` | Số lăn | Di chuyển | Đã làm (nhánh `feat/odometer-ghost`) | Gộp như 0.2.23 (giai đoạn 0) |
+| `odometer` | Số lăn | Di chuyển | Đã làm (nhánh `feat/odometer-ghost`) | Gộp ở giai đoạn 0, PR #16 |
 | `converge`, `split`, `count-badge` | Thu về tâm, tách và chia, số bám đỉnh cột | Di chuyển | Chưa có | Để sau |
 | `swing` | Đung đưa | Di chuyển | Có trong demo | Bỏ (L-011) |
 | chuyển cảnh thường | `cut`, `fade`, `zoom`, `push-*`, `wipe`, `iris`, `paper-tear` | Chuyển cảnh | Có sẵn | Dùng lại |
 | `carry` | Mang vật sang `tableau` kế tiếp | Chuyển cảnh | Chưa có | G6, có điều kiện |
 | `role-change`, `color-bridge` | Vật thành tiêu đề, cầu nối màu | Chuyển cảnh | Chưa có | Để sau |
 | kết vòng | Vật mở đầu trở lại ở cuối | Chuyển cảnh | Làm được bằng cảnh có sẵn | Qua prompt, không cần kiểm tra riêng |
-| `compare` có bóng ma và nhãn % | Cột kỳ trước nét đứt, nhãn tăng/giảm | Biểu đồ | Đã làm (nhánh `feat/odometer-ghost`) | Gộp như 0.2.23 |
+| `compare` có bóng ma và nhãn % | Cột kỳ trước nét đứt, nhãn tăng/giảm | Biểu đồ | Đã làm (nhánh `feat/odometer-ghost`) | Gộp ở giai đoạn 0, PR #16 |
 | `pile-ghost`, `object-bars`, `share-recolor`, `unit-rows` | Biểu đồ ghép sẵn | Biểu đồ | Chưa có | Để sau: khi có kịch bản cần |
 | `check-grid`, `price-stairs`, `split-grid` | Biểu đồ ghép sẵn | Biểu đồ | Chưa có | Để sau |
 | `spotlight` | Quầng sáng | Nhấn | Có sẵn (hiệu ứng phủ) | Dùng lại |

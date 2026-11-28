@@ -43,10 +43,10 @@ flowchart LR
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Gần xong (28/11/2026): bước 1–2 xong; PR #16 (0.2.23) mở, chờ gộp cùng Q1 |
+| 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Gần xong (28/11/2026): bước 1–2 xong; PR #16 mở, chờ gộp cùng Q1 (lấy số phiên bản kế tiếp khi rebase) |
 | 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Hoãn (28/11/2026): chủ kênh ưu tiên xây Vedee trước; bánh mì hoãn |
 | N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
-| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2 |
+| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2 xong (PR #19), R1 xong |
 | P1 | Thí điểm `tableau` trong một dự án | 5 | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | 5 | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 6 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
@@ -65,7 +65,7 @@ Bước 1 và 2 xong ngày 28/11/2026: nhánh `feat/odometer-ghost` và `spike/a
    `phases.mjs`, test) vào nhánh `feat/odometer-ghost`. Commit `core/tests/demo-actors.tsx` vào nhánh
    `spike/actors-demo`; nhánh này không gộp.
 2. Đưa `D:\vedee-lab\vedee` về `main` sạch; gỡ hai dòng đã thêm vào `.git/info/exclude`.
-3. Rebase `feat/odometer-ghost` lên `main`, nâng lên 0.2.23, `vedee stamp`, mở pull request.
+3. Rebase `feat/odometer-ghost` lên `main`, nâng lên phiên bản kế tiếp, `vedee stamp`, mở pull request.
    Gộp cùng đợt với thay đổi renderer của Q1, để workspace chỉ `vedee lock` một lần.
 
 ### 0b · Đăng và đo (hoãn)
@@ -105,7 +105,7 @@ có chỗ trong Q7, Q8, C và G1.
 
 | # | Việc | Làm ở | Xong khi |
 |---|---|---|---|
-| R1 | Biểu tượng `vietnam` của core (`core/renderer/vietnam/`): nhãn "Hoàng Sa" đè lên đường bờ biển (review ghi, chưa kiểm lại) | Đầu Q, vì liên quan L-001 | Nhãn không chạm đường bờ; có ca trong `test:render` |
+| R1 | Biểu tượng `vietnam` của core (`core/renderer/vietnam/`): nhãn "Hoàng Sa" đè lên đường bờ biển (review ghi, chưa kiểm lại) | Đầu Q, vì liên quan L-001 | Nhãn không chạm đường bờ; có ca thử. Xong (28/11/2026, core 0.2.23): nhãn Hoàng Sa đặt trên chùm đảo, `core/tests/vietnam-labels.test.mjs` |
 | R2 | `entry()` (`core/cli/vedee.mjs`) chèn mã dự án, kênh và tên file vào import TSX mà không escape; `project.channel` không bị giới hạn trong `channels/` | Q | Mã dự án hay tên kênh lạ bị từ chối; có ca phải hỏng |
 | R3 | `validateFile` tạo Ajv và biên dịch schema mỗi lần gọi | Để sau | Khi đo thấy chậm |
 
@@ -141,6 +141,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | R1: nhãn Hoàng Sa đặt trên chùm đảo, core 0.2.23 (thay đổi hình); PR #16 lấy số kế tiếp |
 | 28/11/2026 | Q bắt đầu với Q2 (kiểm tra `art-parts-named`). O2: một phiên làm Q. O7: kiểm tra mới chỉ cảnh báo trên video cũ |
 | 28/11/2026 | Chủ kênh: bánh mì hoãn; 0b hoãn, xây Vedee trước (O1, O3). Cổng P1 tạm bỏ điều kiện giữ chân người xem |
 | 28/11/2026 | N xong (PR #15, tag `v0.2.22`, vedee-studio cài theo tag); `test:render` trên Windows chuyển hẳn sang Q+4. Dọn nhà: bước 1–2 của giai đoạn 0 xong, PR #16 mở; vedee-studio về `main` (nhánh dài đã gộp ở PR #42 và đã xoá). Thêm R1–R3 từ review 27/11 |
