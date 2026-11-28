@@ -505,8 +505,9 @@ model-answer fixtures, so a later change to either is deliberate.
 Context:
 - Tests run with `node --test "core/tests/**/*.test.mjs"` (node:test, node:assert/strict, ES modules).
 - core/schemas/*.schema.json holds 20 JSON Schemas. Each has "$id" equal to its file name without
-  ".schema.json". Validate with Ajv as core/pipeline/providers/config.mjs does: `new Ajv({ allErrors: true,
-  strict: false })`; delete "$id" before compiling, as the pipeline does (schemaOf in core/pipeline/phases.mjs).
+  ".schema.json"; only 2 of them have a "title". Validate with Ajv as core/pipeline/host/host.mjs does:
+  `new Ajv({ allErrors: true, strict: false })`; delete "$id" before compiling, as schemaOf in
+  core/pipeline/phases.mjs does.
 - core/pipeline/satellites.mjs exports PHASE_INFO: per phase { maker, acceptor, deliverable, output, schema,
   needs, satellite }. Its `schema` names a PROJECT FILE schema or is null. It is NOT the schema of the answer.
 - core/pipeline/test-fixtures/<call>.json are canned model answers (the `data` itself), looked up by call name
@@ -519,7 +520,7 @@ Context:
   direction→direction, art→art, sound→sound, review-art→review-art, review-video→review-video.
 
 Write these tests:
-1. Every core/schemas/*.schema.json parses, compiles, has $id === its basename, and a non-empty "title".
+1. Every core/schemas/*.schema.json parses, compiles, and has $id === its basename. Do not require "title".
 2. The sorted list of schema ids equals a pinned array in the test.
 3. Object.keys(CALL_ANSWER_SCHEMA) equals the pinned 15 call names; every non-null value names an existing schema.
 4. Every non-null PHASE_INFO[phase].schema names an existing schema.
