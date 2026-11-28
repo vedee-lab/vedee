@@ -118,8 +118,8 @@
         "storyboard",
         "art"
       ],
-      "check": "layout",
-      "origin": "2026-11-27, bánh mì c02-s2: tiêu đề \"Chưa vào mâm\" ngắt hai dòng, dòng dưới bị tờ giấy có ổ bánh che; cà phê trứng c01-s1: hơi nước bốc từ phin đè lên chữ \"Nội\"; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render."
+      "check": "layout, text-halo",
+      "origin": "2026-11-27, bánh mì c02-s2: tiêu đề \"Chưa vào mâm\" ngắt hai dòng, dòng dưới bị tờ giấy có ổ bánh che; cà phê trứng c01-s1: hơi nước bốc từ phin đè lên chữ \"Nội\"; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render. 2026-11-28 (Q4b, O16): nền trang trí của chương chạm hay chạy sau chữ ở 7 chỗ (bánh mì, hủ tiếu); renderer làm quầng màu giấy quanh mọi chữ lớn (textHalo, kiểm tra cấu trúc text-halo)."
     }
   ]
 }

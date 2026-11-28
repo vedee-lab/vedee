@@ -618,7 +618,9 @@ in `core/pipeline/phases.mjs` ("khoảng", "có lẽ", "được cho là", "ngư
 numbers stay off the screen: a figure on it fails, and a number in a title or label passes only when a fully
 confirmed claim the scene cites also states it.
 
-Law L-015 (check `layout`): before every render, `vedee layout <project>` stages each scene alone in a browser (the
+Law L-015 (checks `layout` and `text-halo`): large text (titles, the unit chart's figure) carries a halo of the
+paper colour, `textHalo` in `core/renderer/scenes/parts.tsx`, so a chapter's backdrop fades out before it reaches
+the letters (structural check: the title draws through it). Before every render, `vedee layout <project>` stages each scene alone in a browser (the
 `Layout` composition) and measures it at its checkpoints ([ADR 0006](docs/adr/0006-layout-checkpoints.md)): where
 each animation it reported ends, along each motion, and where it has settled. `core/pipeline/layout.mjs` then fails a
 text covered by an illustration or decoration drawn over it, two texts overlapping, letters within 24 px of the

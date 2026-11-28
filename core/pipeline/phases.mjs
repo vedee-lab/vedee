@@ -62,6 +62,7 @@ export const checkNames = (law) => (law.check ? law.check.split(",").map((n) => 
 export const STRUCTURAL_CHECKS = {
   "vietnam-shape": { file: "core/renderer/vietnam/VietnamMap.tsx", holds: "export const VietnamShape" },
   "caption-zone-mask": { file: "core/renderer/stage.tsx", holds: "maskImage: CAPTION_ZONE_MASK" },
+  "text-halo": { file: "core/renderer/scenes/parts.tsx", holds: "...textHalo(size)" },
 };
 
 /**

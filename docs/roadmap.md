@@ -149,6 +149,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q4b (O16, phương án A): quầng màu giấy quanh mọi chữ lớn (`textHalo`, viền giấy 0,3em và quầng mờ tới 0,7em), kiểm tra cấu trúc `text-halo` thêm vào L-015; nền của chương dừng trước chữ ở bánh mì hook-s1, c01-s2, c04-s1. Core 0.2.28; vedee-studio lock lại ở tag sau. Q4 xong |
 | 28/11/2026 | Q+3: `vedee metrics <project>` tính từ các khoảng mà bộ đo bố cục ghi: khoảng dài nhất không có sự kiện hình, sự kiện mỗi phút, số chuyển động, tỉ lệ loại cảnh. Mốc của 4 video cũ đã vào [metrics.md](metrics.md) |
 | 28/11/2026 | Q+2: khung cho đạo diễn rộng 720 px (2×2 mỗi tờ); mỗi cảnh có từ ba điểm kiểm tra của Q1 trở lên có thêm một dải khung theo từng bước, cắt từ MP4; lời dặn của đạo diễn nói cách đọc dải; lệnh mới `vedee frames <project>` |
 | 28/11/2026 | R2: mã dự án, mã kênh và tên file hình phải là kebab-case trước khi vào đường dẫn hay file entry; mọi import trong entry được đặt trong chuỗi JSON |
