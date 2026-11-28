@@ -68,6 +68,11 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   its own row of the roadmap status table, waits for Check to pass on that exact commit, merges with the head SHA
   pinned, and waits for Check on `main` before reporting back. If `main` goes red after a merge, revert within 30
   minutes instead of fixing on top. Re-run a red job at most once; red twice is a bug to find, not a flake.
+- Since 28/11/2026 the repository is public (MIT) and `main` has a GitHub ruleset the owner set: no force push or
+  deletion; the four Check jobs (`check (ubuntu-latest)`, `check (windows-latest)`, `npm run test:render`,
+  `npm run test:e2e`) must pass and the branch must be up to date with `main` before GitHub allows a merge. `guard`
+  is deliberately not required (it fails on the pull requests only the owner merges); repository admins may bypass.
+  GitHub now enforces "green on the merged commit"; the merge turn still decides the order.
 - Never merge yourself (leave it to the owner) a pull request that the `guard` workflow labels "cần chủ kênh":
   one that touches `core/laws.json`, a channel's `laws.json`, `core/channel-defaults.json`, `CHECK_SINCE`,
   `.github/workflows/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case. Until that workflow
