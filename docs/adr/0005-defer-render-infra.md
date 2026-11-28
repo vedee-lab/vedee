@@ -1,6 +1,6 @@
 # 0005. Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn
 
-Trạng thái: đề xuất
+Trạng thái: đã duyệt (28/11/2026, chủ kênh). Việc "ghi thời gian render (0b)" chuyển sang S3, vì 0b đã bỏ
 Ngày: 27/11/2026
 
 ## Bối cảnh

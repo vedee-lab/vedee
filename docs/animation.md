@@ -1,6 +1,7 @@
 # Hệ thống kỹ thuật hình động
 
-Trạng thái: đề xuất (27/11/2026). Thí điểm P1 bắt đầu sau cổng Q ([roadmap.md](roadmap.md)).
+Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [ADR 0002](adr/0002-tableau-scene.md)). Thí điểm P1 bắt đầu sau cổng Q
+([roadmap.md](roadmap.md)).
 
 Vedee sẽ thêm kiểu hình "đồ vật của đề tài biến đổi theo lời đọc": hạt gạo đổ vào đĩa rồi tách thành hai hàng, đồng
 xu chồng thành cột. Cách làm là một loại cảnh mới, `tableau`. Thử trước trong một dự án; chỉ đưa vào core khi hai thí
@@ -40,6 +41,9 @@ Video mẫu cũng làm hai điều Vedee không làm: đọc số đã làm trò
 
 Mã là giá trị dùng trong storyboard và tên module, viết tiếng Anh (quy ước đặt tên trong `glossary.md`).
 
+Chỉ ghi kỹ thuật có sẵn hoặc làm ở P1. Các kỹ thuật khác (vòng, bậc thang, biểu đồ ghép sẵn, huy hiệu, mang vật qua
+ranh giới cảnh `carry`, đung đưa) đã bỏ (chủ kênh, 28/11/2026): làm lại từ đầu khi một kịch bản đã duyệt thật sự cần.
+
 | Mã | Tên | Nhóm | Trạng thái | Quyết định |
 |---|---|---|---|---|
 | `hero` | Tiêu bản | Bố cục | Chưa có | P1 |
@@ -48,7 +52,6 @@ Mã là giá trị dùng trong storyboard và tên module, viết tiếng Anh (q
 | `grid` | Lưới | Bố cục | Có một phần (cảnh `units`) | P1 |
 | `pile` | Đống trong vật chứa | Bố cục | Có trong demo | P1 |
 | `stack` | Cột xếp bằng vật | Bố cục | Chưa có | P1 |
-| `ring`, `stairs`, `equation` | Vòng, bậc thang, phương trình | Bố cục | Chưa có | Để sau |
 | `pop` | Bật ra | Di chuyển | Có sẵn (`pop` trong `timing.ts`) | Dùng lại |
 | `slide` | Trượt theo cung, không xoay | Di chuyển | Có trong demo | P1 |
 | `drop` | Rơi, không nảy | Di chuyển | Có trong demo (có nảy) | P1, bỏ nảy |
@@ -56,19 +59,12 @@ Mã là giá trị dùng trong storyboard và tên module, viết tiếng Anh (q
 | `recolor` | Đổi màu một phần vật | Di chuyển | Có trong demo | P1, màu theo bảng màu |
 | `vanish` | Mất đi, để lại ô nét đứt | Di chuyển | Chưa có | P1 |
 | `grow` | Mọc cột | Di chuyển | Có sẵn (cảnh `compare`) | Dùng lại |
-| `odometer` | Số lăn | Di chuyển | Đã làm (nhánh `feat/odometer-ghost`) | Gộp ở giai đoạn 0, PR #16 |
-| `converge`, `split`, `count-badge` | Thu về tâm, tách và chia, số bám đỉnh cột | Di chuyển | Chưa có | Để sau |
-| `swing` | Đung đưa | Di chuyển | Có trong demo | Bỏ (L-011) |
+| `odometer` | Số lăn | Di chuyển | Có sẵn (PR #16) | Dùng lại |
 | chuyển cảnh thường | `cut`, `fade`, `zoom`, `push-*`, `wipe`, `iris`, `paper-tear` | Chuyển cảnh | Có sẵn | Dùng lại |
-| `carry` | Mang vật sang `tableau` kế tiếp | Chuyển cảnh | Chưa có | G6, có điều kiện |
-| `role-change`, `color-bridge` | Vật thành tiêu đề, cầu nối màu | Chuyển cảnh | Chưa có | Để sau |
 | kết vòng | Vật mở đầu trở lại ở cuối | Chuyển cảnh | Làm được bằng cảnh có sẵn | Qua prompt, không cần kiểm tra riêng |
-| `compare` có bóng ma và nhãn % | Cột kỳ trước nét đứt, nhãn tăng/giảm | Biểu đồ | Đã làm (nhánh `feat/odometer-ghost`) | Gộp ở giai đoạn 0, PR #16 |
-| `pile-ghost`, `object-bars`, `share-recolor`, `unit-rows` | Biểu đồ ghép sẵn | Biểu đồ | Chưa có | Để sau: khi có kịch bản cần |
-| `check-grid`, `price-stairs`, `split-grid` | Biểu đồ ghép sẵn | Biểu đồ | Chưa có | Để sau |
+| `compare` có bóng ma và nhãn % | Cột kỳ trước nét đứt, nhãn tăng/giảm | Biểu đồ | Có sẵn (PR #16) | Dùng lại |
 | `spotlight` | Quầng sáng | Nhấn | Có sẵn (hiệu ứng phủ) | Dùng lại |
 | `strike` | Gạch bỏ | Nhấn | Có sẵn (nhấn chữ) | Dùng lại |
-| `badge`, `bracket` | Huy hiệu, ngoặc nhóm | Nhấn | Chưa có | Để sau |
 
 ## Thiết kế `tableau`
 
@@ -124,7 +120,9 @@ chuyển động (`feel`) của dự án, ngoại trừ `drop` luôn dừng khô
 - Thứ tự lớp: phần sau vật chứa → vật nằm trong → phần trước vật chứa → vật tự do → nhãn → tiêu đề. Vật đổi lớp khi
   nó qua miệng vật chứa, không phải lúc bắt đầu di chuyển.
 - Mọi vị trí kẹp trong vùng an toàn; bố cục quá chật thì thu nhỏ vật.
-- Màu lấy từ `C` của theme (`core/renderer/theme.ts`); không viết mã màu cứng.
+- Màu lấy từ `C` của theme (`core/renderer/theme.ts`); không viết mã màu cứng. Hai vai màu "kỳ trước" và "tiền" khai
+  báo trong `5-direction.json` của dự án thí điểm; chỉ vào `channel-defaults` ở G nếu thí điểm đạt (O5, chủ kênh,
+  28/11/2026).
 - Hạt giống ngẫu nhiên dùng `seedOf` (`core/renderer/marks.tsx`), tính từ mã cảnh, tên vật và số thứ tự.
 - Mốc lấy bằng `useScene().cue` (`core/renderer/timing.ts`), không dùng bảng khung cố định.
 
@@ -173,7 +171,7 @@ chuyển, cộng 2. Prompt nghiệm thu của đạo diễn thêm một đoạn:
 
 ## Thí điểm (P1)
 
-1. Đề tài lấy từ `plan/calendar.json`: cơm tấm hoặc nước mắm. Kịch bản đã duyệt phải có ít nhất 2 con số không phải
+1. Đề tài do Chiến lược đề xuất từ `plan/calendar.json` (chủ kênh, 28/11/2026); chủ kênh chọn góc kể ở cổng 1. Kịch bản đã duyệt phải có ít nhất 2 con số không phải
    năm, có nguồn.
 2. Cảnh nằm trong dự án: `projects/<id>/scenes/tableau.tsx`, đăng ký trong `projects/<id>/index.tsx`. Chỉ dùng API
    công khai `@vedee/core` (`core/renderer/kit.ts`). Chỉ dấu vân tay "project code" của dự án đó đổi; core không đổi
@@ -191,10 +189,8 @@ P1 đạt khi đủ tất cả:
 - Render hai lần ra cùng file.
 - Thời gian render tăng không quá 20%.
 - Chủ kênh nói rõ chương `tableau` hay hơn các chương dùng mẫu cảnh.
-- Sau khi đăng, giữ chân ở đoạn `tableau` không kém đoạn dùng mẫu cảnh ([metrics.md](metrics.md)). Chỉ áp khi 0b mở lại
-  (0b hoãn từ 28/11/2026); trong lúc hoãn, cổng dựa vào các điều kiện còn lại.
 
-**Luật dừng:** nếu hai thí điểm (P1, P2) không cải thiện được đánh giá của chủ kênh hay số giữ chân (khi đã có), dừng ở mức cảnh
+**Luật dừng:** nếu hai thí điểm (P1, P2) không cải thiện được đánh giá của chủ kênh, dừng ở mức cảnh
 riêng của dự án, không đưa vào core.
 
 ## Đưa vào core (G)
@@ -203,12 +199,11 @@ Mỗi bước một pull request có test riêng; mỗi bước đổi phần v�
 
 | Bước | Việc | Xong khi |
 |---|---|---|
-| G1 | `core/renderer/schedule.mjs` thuần (`buildSchedule`, `findCue`, `norm`); CLI bỏ bản sao trong `vedee.mjs` | Test node cho lịch giống hệt trên fixtures và 4 timeline của studio |
+| G1 | Tách phần mô tả cảnh dùng cho prompt ra khỏi `core/renderer/` (O6), để sửa lời dặn agent không làm cũ video. `core/renderer/schedule.mjs` thuần (`buildSchedule`, `findCue`, `norm`); CLI bỏ bản sao trong `vedee.mjs` | Test node cho lịch giống hệt trên fixtures và 4 timeline của studio |
 | G2 | `core/renderer/actors/plan.mjs` thuần: `layoutSlots`, `planTableau`, `settledFrames`, `boxesAt`, `soundEvents` | Test node: kết quả không đổi khi chạy lại; mọi vị trí trong vùng an toàn với 1 đến 40 vật |
 | G3 | `core/renderer/scenes/tableau.tsx`; catalog (`tableau`, `tableauLayouts`, `tableauMoves`) đi qua `loadCatalog`; `checkTableau`; bắt buộc hình vector; `artUsage`; một ý trong prompt storyboard | Ca phải hỏng và phải qua trong `checks.test.mjs`; ca `Tableau` và `TableauCrowd` (40 vật) trong `test:render` không tách lớp |
 | G4 | Tiếng động theo bước; dải khung theo bước (nếu Q chưa làm); đoạn prompt nghiệm thu; một cảnh `tableau` trong fixture e2e | `test:e2e` xanh |
 | G5 | Kiểm tra thời gian trong `vedee check` sau khi có giọng | Test trên timeline giả |
-| G6 | `carry` giữa hai `tableau` liền nhau, ép `cut`, máy quay `none` (có điều kiện, xem roadmap.md) | Khung cuối cảnh trước trùng khung đầu cảnh sau (md5) |
 
 Cùng pull request cuối: cập nhật bảng 10 lớp trong `blueprint.md`, `README.md` và `glossary.md`.
 

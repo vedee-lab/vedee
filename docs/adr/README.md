@@ -11,11 +11,11 @@ nằm ở [satellites.md](../satellites.md) mục 1 và [host-mode.md](../host-m
 
 | # | Quyết định | Trạng thái |
 |---|---|---|
-| [0001](0001-one-roadmap.md) | Một lộ trình hợp nhất, ít việc dở dang | Đề xuất |
-| [0002](0002-tableau-scene.md) | Cảnh `tableau` thay cho track vật xuyên cả video | Đề xuất |
+| [0001](0001-one-roadmap.md) | Một lộ trình hợp nhất, ít việc dở dang | Đã duyệt |
+| [0002](0002-tableau-scene.md) | Cảnh `tableau` thay cho track vật xuyên cả video | Đã duyệt |
 | [0003](0003-animation-after-quality.md) | Hình động làm sau vòng chất lượng, thí điểm trong một dự án trước | Đã duyệt |
 | [0004](0004-keep-l010-l011.md) | Giữ nguyên L-010 và L-011 cho hình động | Đã duyệt |
-| [0005](0005-defer-render-infra.md) | Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn | Đề xuất |
+| [0005](0005-defer-render-infra.md) | Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn | Đã duyệt |
 | [0006](0006-layout-checkpoints.md) | Điểm kiểm tra bố cục của Q1 suy từ các hàm thời gian của renderer | Đã duyệt |
 
 ## Mẫu
