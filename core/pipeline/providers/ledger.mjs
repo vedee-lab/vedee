@@ -1,4 +1,4 @@
-/* global console */
+/* global console, process */
 // The ledger of a project: work/asks.json, one `submission` v1 (core/schemas/submission.schema.json) for every piece
 // of work handed in, by whichever way: an ask() result (via the router), `vedee answer`, `vedee submit`. Nothing else
 // keeps a separate list of orders or submissions (docs/contracts-plan.md 3.6). The router reads from it who made
@@ -35,9 +35,78 @@ export const readAsks = (work) => {
 /** The project id a work folder belongs to (projects/<id>/work). */
 export const projectOfWork = (work) => path.basename(path.dirname(path.resolve(work)));
 
+// On Windows a file another process has open cannot be deleted, renamed over or created again while its deletion is
+// pending: the call fails with EPERM, EBUSY or EACCES instead of waiting. None of these is final; they are tried again
+// until the time is up, like a lock that is held.
+const BUSY = new Set(["EPERM", "EBUSY", "EACCES"]);
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Runs `fn` until it works, retrying while it fails with a BUSY code and `until` has not passed. */
+function retrying(fn, until, what) {
+  for (;;) {
+    try {
+      return fn();
+    } catch (e) {
+      if (!BUSY.has(e.code) || Date.now() > until) throw new Error(`${what}: ${e.code ?? e.message}${e.code ? ` (${e.message})` : ""}`, { cause: e });
+      pause(10);
+    }
+  }
+}
+
+/** Takes the ledger's lock, waiting for a writer that holds it and clearing a dead one's. */
+function takeLock(lock) {
+  const until = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      fs.closeSync(fs.openSync(lock, "wx"));
+      return;
+    } catch (e) {
+      if (e.code !== "EEXIST" && !BUSY.has(e.code)) throw e;
+      if (Date.now() > until) throw new Error(`work/asks.json is locked by another writer (${lock}): ${e.code}`, { cause: e });
+      // The writer that held it may let go between our two calls: then the lock is simply free to take again.
+      let age = 0;
+      try {
+        age = Date.now() - fs.statSync(lock).mtimeMs;
+      } catch (gone) {
+        if (gone.code !== "ENOENT" && !BUSY.has(gone.code)) throw gone;
+        continue;
+      }
+      // A lock older than LOCK_DEAD_MS belongs to a writer that died: clear it, and take it on the next turn.
+      if (age > LOCK_DEAD_MS) {
+        try {
+          fs.rmSync(lock, { force: true });
+        } catch (busy) {
+          if (!BUSY.has(busy.code)) throw busy;
+        }
+      } else pause(10);
+    }
+  }
+}
+
+/** The ledger as it is now, read while holding the lock: a file that cannot be read yet is tried again, never taken for empty. */
+function readLocked(work, until) {
+  const text = retrying(
+    () => {
+      try {
+        return fs.readFileSync(asksFile(work), "utf8");
+      } catch (e) {
+        if (e.code === "ENOENT") return null;
+        throw e;
+      }
+    },
+    until,
+    "work/asks.json could not be read",
+  );
+  if (text === null) return { version: 1, asks: [] };
+  const all = JSON.parse(text);
+  if (!Array.isArray(all.asks)) throw new Error("work/asks.json is not a ledger ({ version, asks: [...] }); it was left as it is");
+  return all;
+}
+
 /**
  * Appends a submission to the ledger. A submission that breaks its schema is not written: it is a fault in whoever
- * built it, and is reported rather than left to mislead the router.
+ * built it, and is reported rather than left to mislead the router. The ledger is written whole to a file of its own
+ * and renamed over asks.json, so a reader sees the old ledger or the new one, never half of one.
  */
 export function appendSubmission(work, submission) {
   if (!work) return;
@@ -46,33 +115,21 @@ export function appendSubmission(work, submission) {
   fs.mkdirSync(work, { recursive: true });
   // Hosts hand answers in side by side, and none of them takes the project's lock: one writer at a time here.
   const lock = path.join(work, "asks.json.lock");
+  takeLock(lock);
   const until = Date.now() + LOCK_WAIT_MS;
-  for (;;) {
-    try {
-      fs.closeSync(fs.openSync(lock, "wx"));
-      break;
-    } catch (e) {
-      if (e.code !== "EEXIST") throw e;
-      // The writer that held it may let go between our two calls: then the lock is simply free to take again.
-      let age;
-      try {
-        age = Date.now() - fs.statSync(lock).mtimeMs;
-      } catch (gone) {
-        if (gone.code === "ENOENT") continue;
-        throw gone;
-      }
-      // A lock older than LOCK_DEAD_MS belongs to a writer that died: clear it, and take it on the next turn.
-      if (age > LOCK_DEAD_MS) fs.rmSync(lock, { force: true });
-      else if (Date.now() > until) throw new Error(`work/asks.json is locked by another writer (${lock})`);
-      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
-    }
-  }
+  const temp = path.join(work, `asks.json.${process.pid}.tmp`);
   try {
-    const all = readAsks(work);
+    const all = readLocked(work, until);
     all.asks.push(submission);
-    fs.writeFileSync(asksFile(work), JSON.stringify(all, null, 2) + "\n");
+    fs.writeFileSync(temp, JSON.stringify(all, null, 2) + "\n");
+    retrying(() => fs.renameSync(temp, asksFile(work)), until, "work/asks.json could not be replaced");
   } finally {
-    fs.rmSync(lock, { force: true });
+    try {
+      fs.rmSync(temp, { force: true });
+      retrying(() => fs.rmSync(lock, { force: true }), Date.now() + LOCK_WAIT_MS, "the ledger lock could not be released");
+    } catch (e) {
+      console.error(`vedee: warning: ${e.message}; it is cleared once it is ${LOCK_DEAD_MS / 1000} s old`);
+    }
   }
 }
 
