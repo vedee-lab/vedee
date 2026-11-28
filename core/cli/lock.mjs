@@ -1,0 +1,167 @@
+import fs from "node:fs";
+import path from "node:path";
+import { WORKSPACE, channelPath } from "../pipeline/paths.mjs";
+import { loadCatalog, loadLaws, projectVoice } from "../pipeline/phases.mjs";
+import { readStamp, renderStillCurrent } from "../pipeline/stamp.mjs";
+import { CORE_VERSION, GATE_AFTER, PHASES, PHASE_OF_GATE, load, projectDir, read, setPhase, sha, shaFile, shaOf, write } from "./context.mjs";
+
+// ------------------------------------------------------------------ lock: what each phase was built from
+//
+// project.lock.json records, for every phase, a fingerprint of each input it read and of the file it wrote,
+// and for every approval the fingerprint of what was approved. From it we can tell that a file is out of
+// date (an input changed) and that an approval no longer covers the file (it was edited afterwards).
+
+const outputOf = (dir, id, phase) =>
+  ({
+    brief: "1-brief.json",
+    angle: "2-angles.json",
+    research: "3-research.json",
+    verify: "3-verification.json",
+    script: "4-script.json",
+    direction: "5-direction.json",
+    storyboard: "6-storyboard.json",
+    art: path.join("art", "manifest.json"),
+    sound: "music.json",
+    voice: "timeline.json",
+    render: path.join("out", `${id}.mp4`),
+    review: "review.json",
+  })[phase];
+
+const dirHash = (dir, exts) =>
+  fs.existsSync(dir)
+    ? shaOf(
+        fs
+          .readdirSync(dir)
+          .filter((f) => exts.some((e) => f.endsWith(e)))
+          .sort()
+          .map((f) => [f, shaFile(path.join(dir, f))]),
+      )
+    : "missing";
+
+/** Fingerprints of everything a phase reads, as of now. */
+const inputsOf = (id, phase) => {
+  const { dir, project, channel } = load(id);
+  const f = (name) => ({ [name]: shaFile(path.join(dir, name)) });
+  const angle = { "decision.angle": project.decisions?.angle ?? "none" };
+  switch (phase) {
+    case "brief":
+      return { keyword: sha(project.keyword), "channel.editorial": shaOf(channel.editorial), "channel.duration": shaOf(channel.format.durationSec) };
+    case "angle":
+      return { ...f("1-brief.json") };
+    case "research":
+      return { ...f("1-brief.json"), ...f("2-angles.json"), ...f("owner-notes.json"), ...angle };
+    case "verify":
+      return { ...f("3-research.json") };
+    case "script":
+      return {
+        ...f("1-brief.json"),
+        ...f("2-angles.json"),
+        ...f("3-research.json"),
+        ...f("3-verification.json"),
+        ...angle,
+        "channel.editorial": shaOf(channel.editorial),
+        "channel.speech": shaOf([channel.speech, channel.pacing, channel.format.durationSec]),
+      };
+    case "direction":
+      return { ...f("4-script.json"), "channel.laws": shaOf([loadLaws(WORKSPACE, project.channel), channel.editorial]) };
+    case "storyboard":
+      return { ...f("4-script.json"), ...f("5-direction.json"), "scene catalog": shaOf(loadCatalog(WORKSPACE, project.channel, id)) };
+    case "art":
+      return { ...f("6-art-brief.json"), ...f("5-direction.json") };
+    case "sound":
+      return { ...f("5-direction.json") };
+    case "voice":
+      // The narrator, not the whole direction: a new palette must not cost a new reading.
+      return { ...f("4-script.json"), "channel.voice": shaOf([projectVoice(dir, channel), channel.speech.pauses, channel.pronunciations]) };
+    case "render":
+      return {
+        ...f("4-script.json"),
+        ...f("6-storyboard.json"),
+        ...f("timeline.json"),
+        ...f("5-direction.json"),
+        "media/kit": shaOf(["music", "sfx"].map((d) => dirHash(path.join(dir, "media/kit", d), [".wav"]))),
+        "media/audio": dirHash(path.join(dir, "media/audio"), [".wav"]),
+        "media/paper": dirHash(path.join(dir, "media"), [".png"]),
+        "art": dirHash(path.join(dir, "art"), [".svg", ".png", ".jpg", ".jpeg", ".webp"]),
+        "project code": shaOf([shaFile(path.join(dir, "index.tsx")), dirHash(path.join(dir, "art"), [".tsx", ".ts"]), dirHash(path.join(dir, "scenes"), [".tsx", ".ts"])]),
+        // The list of narrators to choose from does not touch the picture or the mix; the chosen voice reaches the
+        // render through timeline.json and media/audio.
+        "channel.json": shaOf({ ...channel, voices: undefined }),
+        "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, "audio", d), [".wav", ".mp3"]))),
+        // The channel's own scenes and shared art draw into every video of the channel. (The map of Vietnam is
+        // core's, covered by the core version.)
+        "channel code": shaOf(["", "art", "scenes"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, d), [".tsx", ".ts"]))),
+        core: CORE_VERSION,
+      };
+    case "review":
+      return { video: shaFile(path.join(dir, "out", `${id}.mp4`)) };
+    default:
+      return {};
+  }
+};
+
+const lockPath = (dir) => path.join(dir, "project.lock.json");
+const readLock = (dir) => (fs.existsSync(lockPath(dir)) ? read(lockPath(dir)) : { phases: {}, approvals: {}, art: {} });
+const saveLock = (dir, lock) => write(lockPath(dir), { ...lock, core: CORE_VERSION });
+
+const record = (id, phase) => {
+  const dir = projectDir(id);
+  const lock = readLock(dir);
+  lock.phases[phase] = { inputs: inputsOf(id, phase), output: shaFile(path.join(dir, outputOf(dir, id, phase))), at: new Date().toISOString() };
+  saveLock(dir, lock);
+};
+
+/**
+ * Whether one recorded input still holds. The core version is the exception to "equal or changed": a render
+ * recorded under an older core is still current when no version since then changed the picture (the stamp's
+ * `picture`, core/pipeline/stamp.mjs).
+ */
+const inputHolds = (key, recorded, now) => recorded === now || (key === "core" && renderStillCurrent(recorded, readStamp()));
+
+/** Names of the inputs that changed since the phase last ran. Empty when up to date or never recorded. */
+const staleInputs = (id, phase) => {
+  const rec = readLock(projectDir(id)).phases[phase];
+  if (!rec) return [];
+  const now = inputsOf(id, phase);
+  return Object.keys({ ...rec.inputs, ...now }).filter((k) => !inputHolds(k, rec.inputs[k], now[k]));
+};
+
+const approvalOf = (id, gate) => readLock(projectDir(id)).approvals[gate];
+
+/**
+ * Why the video gate must not open yet (D6, D14): the owner approves what the director accepted, never a video the
+ * director did not watch or still has blockers on. Empty when the director accepted this very render.
+ */
+const videoGateProblems = (id) => {
+  const dir = projectDir(id);
+  if (!readLock(dir).phases.review) return [`Đạo diễn chưa xem video này (chưa có lần nghiệm thu): vedee run ${id}`];
+  if (staleInputs(id, "review").includes("video")) return [`Lần đạo diễn xem gần nhất là của một bản render cũ hơn: vedee redo ${id} review && vedee run ${id}`];
+  const file = path.join(dir, "review.json");
+  if (!fs.existsSync(file)) return [`Không có review.json: vedee redo ${id} review && vedee run ${id}`];
+  const blockers = (read(file).open ?? []).filter((x) => x.severity === "blocker");
+  return blockers.length ? [`Đạo diễn còn ${blockers.length} lỗi chặn: ${blockers.map((b) => b.id).join(", ")} (vedee show ${id} review)`] : [];
+};
+const outputHash = (id, phase) => shaFile(path.join(projectDir(id), outputOf(projectDir(id), id, phase)));
+
+const recordApproval = (id, gate, extra = {}) => {
+  const dir = projectDir(id);
+  const phase = PHASE_OF_GATE[gate];
+  // Approving also accepts the current inputs: "I have seen this, built from that".
+  record(id, phase);
+  const lock = readLock(dir);
+  lock.approvals[gate] = { output: outputHash(id, phase), at: new Date().toISOString(), ...extra };
+  saveLock(dir, lock);
+};
+
+const resetFrom = (id, phase) => {
+  const dir = projectDir(id);
+  const lock = readLock(dir);
+  for (const p of PHASES.slice(PHASES.indexOf(phase))) {
+    if (read(path.join(dir, "project.json")).phases[p].status !== "skipped") setPhase(dir, p, "pending");
+    delete lock.phases[p];
+    if (GATE_AFTER[p]) delete lock.approvals[GATE_AFTER[p]];
+  }
+  saveLock(dir, lock);
+};
+
+export { outputOf, dirHash, inputsOf, lockPath, readLock, saveLock, record, inputHolds, staleInputs, approvalOf, videoGateProblems, outputHash, recordApproval, resetFrom };
