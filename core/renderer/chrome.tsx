@@ -143,7 +143,8 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
     >
       <div
         style={{
-          scale: pop(frame, 2, 12),
+          // A fade, never a growth from small (law L-011; bánh mì Q trial, round 3: c01-s1, c02-s1, c03-s1).
+          opacity: pop(frame, 2, 12),
           display: "flex",
           alignItems: "center",
           gap: 18,
