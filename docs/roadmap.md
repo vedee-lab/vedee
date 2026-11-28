@@ -46,6 +46,9 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 | S · Studio | vedee-studio | dự án `2026-11-com-tam` (góc kể a1 đã duyệt) tới cổng kịch bản, giọng đọc bằng VieNeu cài trong phiên; rubric so sánh mù → bài kiểm tra Q trên tag mốc Q → P1 cơm tấm → P2 nước mắm |
 | X · Hợp đồng | File mới: `core/tests/contracts.test.mjs`, `fingerprints.test.mjs`, `prompts.golden.test.mjs`, `core/tests/golden/`, `docs/contracts.md`; sau H1 thêm `core/schemas/` trừ `tools.schema.json` và `image-request.schema.json` | Phiên Claude thợ, điều phối giao theo brief: X1 → X3 → X2 → X5 → X4 → X6 (chi tiết, cửa sổ và điểm dừng 05/12, 12/12 ở [contracts-plan.md](contracts-plan.md), chủ kênh duyệt 28/11/2026) |
 
+Kế hoạch hợp đồng ([contracts-plan.md](contracts-plan.md)) thêm vào chuỗi việc của các làn khác: P · L1 (luật L-016, chủ kênh gộp), B5p (P2,
+trước 12/12) → B0 (P3, sau bài kiểm tra Q); K · K1 → K3; M · M3 → M1. Phần W3 (H1a, P5–P11, K4, K5, H1b, M2) làm ở H2, trước G3.
+
 Bắt đầu không chờ cổng Q: T0, các gói của làn P, P0, `npm run bump`, tách `vedee.mjs`, P0b, phần H1 dùng chủ nhà giả.
 Phần H1 chạy trên máy thật và G1 thì chờ.
 
