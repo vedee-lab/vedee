@@ -1,0 +1,47 @@
+# A static ffmpeg (BtbN's GPL build of the 9.0 branch, with libfreetype for drawtext) instead of apt-get, which took
+# over a minute. Raise the key's last number to fetch a fresh build of the branch. BtbN keeps only the newest release
+# branches: when the download answers 404, move URL and key to the branch it now offers. Without lookup-only it puts
+# ffmpeg on the PATH and checks the filters the pipeline uses; with it, it only fills the cache ("warm-caches").
+name: ffmpeg
+description: Restore a static ffmpeg from the cache, or download and save it, and put it on the PATH
+inputs:
+  lookup-only:
+    description: '"true" to check the cache without restoring it or touching the PATH'
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Restore ffmpeg
+      id: ffmpeg
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/ffmpeg
+        key: ffmpeg-n9.0-linux64-gpl-1
+        lookup-only: ${{ inputs.lookup-only }}
+    - if: steps.ffmpeg.outputs.cache-hit != 'true'
+      name: Download a static ffmpeg
+      shell: bash
+      env:
+        FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz
+      run: |
+        mkdir -p ~/ffmpeg
+        curl -sSfL --retry 3 "$FFMPEG_URL" | tar -xJ --strip-components=1 -C ~/ffmpeg
+    - if: steps.ffmpeg.outputs.cache-hit != 'true'
+      name: Save ffmpeg
+      uses: actions/cache/save@v4
+      with:
+        path: ~/ffmpeg
+        key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+    - if: inputs.lookup-only != 'true'
+      name: Put ffmpeg on the PATH
+      shell: bash
+      run: |
+        echo "$HOME/ffmpeg/bin" >> "$GITHUB_PATH"
+        export PATH="$HOME/ffmpeg/bin:$PATH"
+        ffmpeg -version | head -n 1
+        ffprobe -version | head -n 1
+        # The filters the pipeline uses: loudness (ebur128), the peak limiter (alimiter), the director's frames.
+        filters=$(ffmpeg -hide_banner -filters)
+        for f in ebur128 alimiter drawtext tile scale; do
+          echo "$filters" | grep -Eq "^ [^ ]+ $f " || { echo "ffmpeg lacks the $f filter"; exit 1; }
+        done
