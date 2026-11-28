@@ -1,0 +1,29 @@
+{
+  "agents": {
+    "strategist": { "lead": "editor", "acceptance": [] },
+    "researcher": { "lead": "editor", "acceptance": [] },
+    "editor": { "lead": null, "acceptance": [] },
+    "scriptwriter": { "lead": "editor", "acceptance": [] },
+    "director": { "lead": null, "acceptance": ["video"] },
+    "scene-designer": { "lead": "director", "acceptance": ["storyboard"] },
+    "illustrator": { "lead": "director", "acceptance": ["art"] },
+    "sound-designer": { "lead": "director", "acceptance": ["music", "sound"] }
+  },
+  "calls": {
+    "brief": { "agent": "strategist", "role": "maker", "item": "brief", "phase": "brief", "schema": "brief", "criteria": null },
+    "angle.notes": { "agent": "strategist", "role": "maker", "item": "angle.notes", "phase": "angle", "schema": null, "criteria": null },
+    "angle": { "agent": "strategist", "role": "maker", "item": "angle", "phase": "angle", "schema": "angles", "criteria": null },
+    "research.notes": { "agent": "researcher", "role": "maker", "item": "research", "phase": "research", "schema": null, "criteria": "research" },
+    "research": { "agent": "researcher", "role": "maker", "item": "research", "phase": "research", "schema": "research", "criteria": "research" },
+    "script": { "agent": "scriptwriter", "role": "maker", "item": "script", "phase": "script", "schema": "script", "criteria": "script" },
+    "verify.notes": { "agent": "editor", "role": "reviewer", "item": "research", "phase": "verify", "schema": null, "criteria": null },
+    "verification": { "agent": "editor", "role": "reviewer", "item": "research", "phase": "verify", "schema": "verification", "criteria": null },
+    "review-script": { "agent": "editor", "role": "reviewer", "item": "script", "phase": "script", "schema": "review-script", "criteria": "script" },
+    "storyboard": { "agent": "scene-designer", "role": "maker", "item": "video", "phase": "storyboard", "schema": "storyboard-draft", "criteria": "storyboard" },
+    "direction": { "agent": "director", "role": "maker", "item": "direction", "phase": "direction", "schema": "direction", "criteria": null },
+    "art": { "agent": "illustrator", "role": "maker", "item": "art", "phase": "art", "schema": "art", "criteria": "art" },
+    "sound": { "agent": "sound-designer", "role": "maker", "item": "sound", "phase": "sound", "schema": "sound", "criteria": "sound" },
+    "review-art": { "agent": "director", "role": "reviewer", "item": "art", "phase": "art", "schema": "review-art", "criteria": "art" },
+    "review-video": { "agent": "director", "role": "reviewer", "item": "video", "phase": "review", "schema": "review-video", "criteria": "video" }
+  }
+}

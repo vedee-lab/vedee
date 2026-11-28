@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { backend } from "./llm.mjs";
 import { commandLine } from "./command.mjs";
+import { corePath } from "./paths.mjs";
 import { detectImageTool, loadImageTools } from "./imagegen.mjs";
 
 /**
@@ -21,19 +22,25 @@ import { detectImageTool, loadImageTools } from "./imagegen.mjs";
  * `satellite` says whether the making may one day be done by an outside platform through `vedee submit`
  * (voice, render and the checks never are: they must come out the same every time).
  */
+const ROLES = JSON.parse(fs.readFileSync(corePath("roles.json"), "utf8"));
+/** The agent that makes a phase (core/roles.json): the first call of the phase made by a maker, else its first call; "code" when no call is made. */
+const makerOf = (phase) => {
+  const calls = Object.values(ROLES.calls).filter((c) => c.phase === phase);
+  return (calls.find((c) => c.role === "maker") ?? calls[0])?.agent ?? "code";
+};
 export const PHASE_INFO = {
-  brief: { maker: "strategist", acceptor: "machine", deliverable: "brief của video", output: "1-brief.json", schema: "brief", needs: ["llm"], satellite: true },
-  angle: { maker: "strategist", acceptor: "owner", deliverable: "các góc kể để chủ kênh chọn", output: "2-angles.json", schema: "angles", needs: ["llm"], satellite: true },
-  research: { maker: "researcher", acceptor: "editor", deliverable: "câu hỏi, nguồn, dữ kiện, khoảng trống", output: "3-research.json", schema: "research", needs: ["llm"], satellite: true },
-  verify: { maker: "editor", acceptor: "machine", deliverable: "đối chiếu từng dữ kiện với nguồn", output: "3-verification.json", schema: "verification", needs: ["llm"], satellite: true },
-  script: { maker: "scriptwriter", acceptor: "owner", deliverable: "kịch bản lời đọc", output: "4-script.json", schema: "script", needs: ["llm"], satellite: true },
-  direction: { maker: "director", acceptor: "machine", deliverable: "định hướng hình và tiếng của video", output: "5-direction.json", schema: "direction", needs: ["llm"], satellite: true },
-  storyboard: { maker: "scene-designer", acceptor: "director", deliverable: "storyboard và danh sách minh hoạ", output: "6-storyboard.json", schema: "storyboard", needs: ["llm"], satellite: true },
-  art: { maker: "illustrator", acceptor: "director", deliverable: "minh hoạ, phông cảnh, nền", output: "art/manifest.json", schema: null, needs: ["llm", "image-tool"], satellite: true },
-  sound: { maker: "sound-designer", acceptor: "machine", deliverable: "số đo; tai chủ kênh ở cổng 3", output: "music.json", schema: "music", needs: ["llm", "python"], satellite: true },
-  voice: { maker: "code", acceptor: "machine", deliverable: "giọng đọc và mốc thời gian từng chữ", output: "timeline.json", schema: null, needs: ["python"], satellite: false },
-  render: { maker: "code", acceptor: "machine", deliverable: "video, bài đăng, phụ đề", output: "out/<id>.mp4", schema: null, needs: ["ffmpeg"], satellite: false },
-  review: { maker: "director", acceptor: "owner", deliverable: "nghiệm thu video và chọn ảnh bìa", output: "review.json", schema: null, needs: ["llm"], satellite: true },
+  brief: { maker: makerOf("brief"), acceptor: "machine", deliverable: "brief của video", output: "1-brief.json", schema: "brief", needs: ["llm"], satellite: true },
+  angle: { maker: makerOf("angle"), acceptor: "owner", deliverable: "các góc kể để chủ kênh chọn", output: "2-angles.json", schema: "angles", needs: ["llm"], satellite: true },
+  research: { maker: makerOf("research"), acceptor: "editor", deliverable: "câu hỏi, nguồn, dữ kiện, khoảng trống", output: "3-research.json", schema: "research", needs: ["llm"], satellite: true },
+  verify: { maker: makerOf("verify"), acceptor: "machine", deliverable: "đối chiếu từng dữ kiện với nguồn", output: "3-verification.json", schema: "verification", needs: ["llm"], satellite: true },
+  script: { maker: makerOf("script"), acceptor: "owner", deliverable: "kịch bản lời đọc", output: "4-script.json", schema: "script", needs: ["llm"], satellite: true },
+  direction: { maker: makerOf("direction"), acceptor: "machine", deliverable: "định hướng hình và tiếng của video", output: "5-direction.json", schema: "direction", needs: ["llm"], satellite: true },
+  storyboard: { maker: makerOf("storyboard"), acceptor: "director", deliverable: "storyboard và danh sách minh hoạ", output: "6-storyboard.json", schema: "storyboard", needs: ["llm"], satellite: true },
+  art: { maker: makerOf("art"), acceptor: "director", deliverable: "minh hoạ, phông cảnh, nền", output: "art/manifest.json", schema: null, needs: ["llm", "image-tool"], satellite: true },
+  sound: { maker: makerOf("sound"), acceptor: "machine", deliverable: "số đo; tai chủ kênh ở cổng 3", output: "music.json", schema: "music", needs: ["llm", "python"], satellite: true },
+  voice: { maker: makerOf("voice"), acceptor: "machine", deliverable: "giọng đọc và mốc thời gian từng chữ", output: "timeline.json", schema: null, needs: ["python"], satellite: false },
+  render: { maker: makerOf("render"), acceptor: "machine", deliverable: "video, bài đăng, phụ đề", output: "out/<id>.mp4", schema: null, needs: ["ffmpeg"], satellite: false },
+  review: { maker: makerOf("review"), acceptor: "owner", deliverable: "nghiệm thu video và chọn ảnh bìa", output: "review.json", schema: null, needs: ["llm"], satellite: true },
 };
 
 /** Where Vedee looks for the Python that has VieNeu, in order. */

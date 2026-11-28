@@ -18,7 +18,9 @@ import { canEndPhrase } from "../renderer/phrases.mjs";
 import { loadCatalog } from "./catalog.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
-const SCHEMA = { brief: "brief", angle: "angles", research: "research", script: "script" };
+/** core/roles.json: who makes and who accepts each call, its answer schema and its criteria key (docs/contracts-plan.md §3.7). */
+export const ROLES = JSON.parse(fs.readFileSync(corePath("roles.json"), "utf8"));
+const SCHEMA = Object.fromEntries(["brief", "angle", "research", "script"].map((call) => [call, ROLES.calls[call].schema]));
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const write = (p, data) => fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
@@ -133,7 +135,10 @@ export const criteriaFor = (dir, role) => {
   return [...ROLE_CRITERIA[role], ...(role === "sound" ? [...(own.music ?? []), ...(own.sound ?? [])] : (own[role] ?? []))];
 };
 
-const LEAD = { research: "editor", script: "editor" };
+// Who gives the work order, by criteria key: the lead of the agent that makes it ("director" when none is named).
+const LEAD = Object.fromEntries(Object.values(ROLES.calls).filter((c) => c.criteria && c.role === "maker" && ROLES.agents[c.agent].lead).map((c) => [c.criteria, ROLES.agents[c.agent].lead]));
+/** The criteria key a phase is judged by (next --json), from the calls of that phase. */
+export const CRITERIA_ROLE = Object.fromEntries(Object.values(ROLES.calls).filter((c) => c.criteria).map((c) => [c.phase, c.criteria]));
 const workOrder = (dir, role, { deliverable, purpose }) =>
   `WORK ORDER from the ${LEAD[role] ?? "director"} of this video
 Role: ${role}
