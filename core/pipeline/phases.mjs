@@ -1851,6 +1851,10 @@ Return one entry per scene id.
 - severity "blocker": a viewer would see it as a mistake, or a law is broken. "minor": noticeable only on a second look. "none": fine.
 - fix: who has to act on it. "storyboard" when the staging is wrong (which scene type, what is placed where, a label's wording or length, too many elements). "art" when one illustration itself is wrong; name it in the note. "code" when no maker can fix it because the renderer itself draws it wrong (a layer over text, a clipped
   title); it stays open and the owner sees it at the video gate. "none" only when nothing needs doing.
+- codeKind: only with fix "code", what kind of renderer fault it is: "backdrop-over-text" (the chapter's backdrop or
+  a background layer runs behind or into text), "art-over-text" (a scene's illustration reaches over text),
+  "text-clipped" (text cut off, off the frame or wrapping badly), "text-size" (labels of one scene in unequal sizes),
+  "contrast", "map-label" (a map label over the land), "transition", or "other".
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`,

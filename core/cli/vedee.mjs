@@ -17,6 +17,7 @@ import { checkRasterImage, imageFormat } from "../pipeline/raster.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { fingerprintBytes } from "../pipeline/bytes.mjs";
+import { codeIssuesOf, coreTasks, projectIssues } from "../pipeline/issues.mjs";
 import { channelGlyphs } from "../pipeline/glyphs.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
@@ -330,6 +331,32 @@ const resetFrom = (id, phase) => {
  * ends, when every cue has fired and the cut to the next scene (which can come right at that word's end) has not
  * happened yet. What the director reviews, and what a cover shows.
  */
+/**
+ * Q4: writes work/core-issues.json, the project's open renderer faults from its review, each with the frame of its
+ * scene taken from the rendered video (work/core-issues/<scene>.png) when the video is on this machine.
+ */
+const writeCoreIssues = (id) => {
+  const { dir, channel } = load(id);
+  const reviewFile = path.join(dir, "review.json");
+  if (!fs.existsSync(reviewFile)) return [];
+  const issues = codeIssuesOf(read(reviewFile));
+  const video = path.join(dir, "out", `${id}.mp4`);
+  const framesDir = path.join(dir, "work", "core-issues");
+  if (issues.length && fs.existsSync(video) && fs.existsSync(path.join(dir, "timeline.json"))) {
+    const settled = settledFrames(channel, read(path.join(dir, "4-script.json")), read(path.join(dir, "6-storyboard.json")), read(path.join(dir, "timeline.json")));
+    fs.mkdirSync(framesDir, { recursive: true });
+    for (const issue of issues) {
+      if (!(issue.scene in settled)) continue;
+      const out = path.join(framesDir, `${issue.scene}.png`);
+      const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", (settled[issue.scene] / channel.format.fps).toFixed(3), "-i", video, "-frames:v", "1", "-vf", "scale=540:-1", out]);
+      if (r.status === 0) issue.frame = path.relative(dir, out).split(path.sep).join("/");
+    }
+  }
+  fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+  write(path.join(dir, "work", "core-issues.json"), { core: CORE_VERSION, issues });
+  return issues;
+};
+
 const settledFrames = (channel, script, sb, tl) => {
   const { fps } = channel.format;
   const { lead, gap, tail } = channel.pacing;
@@ -700,9 +727,35 @@ const commands = {
         if (ph === "review" && stale.length === 1 && stale[0] === "video" && !fs.existsSync(path.join(projectDir(id), "out", `${id}.mp4`))) return "○";
         return stale.length ? "~" : "✓";
       };
-      console.log(`${p.id.padEnd(28)} ${p.channel.padEnd(10)} ${PHASES.map((ph) => cell(ph).padEnd(7)).join("")}`);
+      const faults = projectIssues(projectDir(id)).length;
+      console.log(`${p.id.padEnd(28)} ${p.channel.padEnd(10)} ${PHASES.map((ph) => cell(ph).padEnd(7)).join("")}${faults ? ` ${faults} lỗi code` : ""}`);
     }
     console.log("\n✓ done   ~ done but out of date   ○ video not on this machine   – skipped   · pending   ? awaiting approval   … waiting for a satellite   ✗ failed");
+  },
+
+  /**
+   * `vedee issues [--write]` (Q4): every project's open renderer faults, and the tasks for Vedee: each kind of fault
+   * open in two videos or more. `--write` (re)writes each reviewed project's work/core-issues.json from its review,
+   * with frames when the video is on this machine.
+   */
+  issues(...flags) {
+    const ids = fs.readdirSync(projectsPath(WORKSPACE)).filter((id) => fs.existsSync(projectsPath(WORKSPACE, id, "project.json")));
+    const byProject = Object.fromEntries(ids.map((id) => [id, flags.includes("--write") ? writeCoreIssues(id) : projectIssues(projectDir(id))]));
+    let open = 0;
+    for (const [id, issues] of Object.entries(byProject)) {
+      if (!issues.length) continue;
+      open += issues.length;
+      console.log(`${id}: ${issues.length} lỗi trong code dựng hình`);
+      for (const i of issues) console.log(`  ${i.severity === "blocker" ? "✗" : "·"} ${i.scene} [${i.kind}] ${i.note}${i.frame ? `  (${path.posix.join("projects", id, i.frame)})` : ""}`);
+    }
+    if (!open) return console.log("no open faults in Vedee's code");
+    const tasks = coreTasks(byProject);
+    console.log(tasks.length ? `\nViệc cần sửa ở Vedee (lặp ở từ hai video):` : "\nNo kind of fault repeats across videos yet.");
+    for (const t of tasks) {
+      console.log(`- ${t.label} [${t.kind}]: ${t.seen.length} chỗ ở ${t.projects.length} video (${t.projects.join(", ")})`);
+      for (const s of t.seen) console.log(`    ${s.project} ${s.scene}${s.frame ? ` (${path.posix.join("projects", s.project, s.frame)})` : ""}: ${s.note}`);
+    }
+    return tasks;
   },
 
   /**
@@ -1325,6 +1378,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       }
       const last = rounds[rounds.length - 1];
       write(path.join(dir, "review.json"), { rounds, open: last.scenes.filter((x) => !x.ok && x.severity !== "none"), cover: last.cover });
+      // Q4: what no maker can fix goes back to Vedee, with the frame it was seen in (vedee issues).
+      writeCoreIssues(id);
       record(id, "review");
       commands.cover(id);
       const open = openBlockers.length;
@@ -1792,6 +1847,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
   vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-015)
+  vedee issues [--write]                    open faults in Vedee's own code, per video, and those that repeat (Q4)
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects
   vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);
                                             --picture: this version changes videos without a renderer change
