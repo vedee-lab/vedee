@@ -165,9 +165,9 @@ chuyển, cộng 2. Prompt nghiệm thu của đạo diễn thêm một đoạn:
 
 | # | Câu hỏi | Kết quả |
 |---|---|---|
-| S1 | 40–60 vật có độ mờ có làm Chrome tách lớp vẽ không? Đổi màu bằng sửa markup hay bằng filter? | Chưa chạy |
-| S2 | Đưa `props` của `tableau` vào storyboard một dự án thế nào mà không phá file khoá? Hướng thử: Dựng cảnh viết sau pha `storyboard`, ghi lý do vào `work/`; `vedee check` ở chế độ không chặt nhận kiểu cảnh của dự án | Chưa chạy |
-| S3 | Một cảnh `tableau` 600 khung render mất bao lâu ở 4 luồng? | Chưa chạy |
+| S1 | 40–60 vật có độ mờ có làm Chrome tách lớp vẽ không? Đổi màu bằng sửa markup hay bằng filter? | Xong (28/11/2026). 40 và 60 vật, mỗi vật một `div` có opacity CSS và phép co giãn 2D, bên trong là SVG có `fill-opacity`: 0 lớp vẽ thừa ở 7 khung, mỗi khung ra giống hệt khi render lại và khi render song song 4 luồng. Đổi màu bằng sửa markup (`interpolateColors` trên `fill`) và bằng `filter: grayscale() brightness()` đều đạt. Chọn sửa markup: màu lấy thẳng từ bảng màu, filter chỉ làm xám và sáng lên chứ không ra đúng màu "kỳ trước" của dự án |
+| S2 | Đưa `props` của `tableau` vào storyboard một dự án thế nào mà không phá file khoá? | Xong (28/11/2026), thử trên bản sao bánh mì. Sửa tay `6-storyboard.json` thì `vedee check` qua (chế độ không chặt bỏ qua kiểu cảnh lạ), file khoá không đổi, render bị coi là cũ vì "6-storyboard.json, project code". Ba chỗ hỏng: (1) `props` của `tableau` không được kiểm (không có schema, `checkFigures` không thấy số đếm, tên hình sai lọt qua); (2) đạo diễn trả cảnh thì pha storyboard chạy lại ở chế độ chặt và từ chối `tableau`; (3) đổi kịch bản hay định hướng thì storyboard làm lại, mất cảnh `tableau` mà không báo. Cách chữa tối thiểu, không đụng renderer: `loadCatalog` đọc thêm `projects/<id>/catalog.json` (chỉ nhận tên core và kênh chưa dùng, `map` vẫn của core). Đã thử: check bắt được props sai và số đếm không có claim (L-010), chế độ chặt nhận `tableau`. `vedee lock` không phải đường cho việc này |
+| S3 | Một cảnh `tableau` 600 khung render mất bao lâu ở 4 luồng? | Xong (28/11/2026), máy 4 nhân. 60 vật, 600 khung: khoảng 19 ms mỗi khung (11,4 giây, không tính 1,6 giây khởi động). Cảnh có sẵn trên cùng máy: `Journey` 16 ms, `Units` 18 ms mỗi khung. Một chương `tableau` chừng 20 giây làm cả video chậm thêm dưới 5%, trong ngưỡng 20% của cổng P1 |
 
 ## Thí điểm (P1)
 

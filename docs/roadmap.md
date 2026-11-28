@@ -30,7 +30,7 @@ flowchart LR
   GP2 --> G["G · tableau vào core"]
   H1 --> G
   GQ --> C["C · Sửa video cũ"]
-  S["S1–S3 · Chạy thử"] -. "kết quả" .-> P1
+  P0["P0 · Danh mục cảnh của dự án"] --> P1
 ```
 
 ## Các giai đoạn
@@ -40,7 +40,8 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
 | Q | Vòng chất lượng | 1, 2 | — | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn | L | Đang làm: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); còn Q+4 và bài kiểm tra của Q |
-| P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
+| P0 | Danh mục cảnh của dự án (mục "Trước P1") | — | — | Như ở mục dưới | S | Chưa làm |
+| P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0 | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | — | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
 | H2–H5 | Sổ năng lực, bộ phân việc, hướng dẫn, đo | 4 | H1 | Theo [host-mode.md](host-mode.md) mục 6.5 | L | Chờ H1 |
@@ -59,14 +60,13 @@ lượng tương đối (S nhỏ, M vừa, L lớn), chưa phải lịch.
 Sau đó là bài kiểm tra của Q ([host-mode.md](host-mode.md) mục 5). Tự gộp khi CI xanh; chỉ hỏi chủ kênh khi cần
 luật mới ngoài L-015, khi một kiểm tra chặn video đang làm, hoặc khi studio phải lock thêm (O14).
 
-### S1–S3 · chạy thử cho P1
+### Trước P1
 
-Mỗi việc khoảng một ngày, trong worktree tạm, không gộp; kết quả ghi vào [animation.md](animation.md#chạy-thử):
+S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-thử). Một việc core rút ra từ S2, làm trước P1:
 
-- **S1.** Dựng 40–60 vật có độ mờ, đếm lớp vẽ bằng `compositedAt` của `core/tests/render-determinism.mjs`; so cách đổi màu
-  bằng sửa markup với cách dùng filter.
-- **S2.** Đưa `props` của `tableau` vào storyboard một dự án mà không phá file khoá.
-- **S3.** Đo thời gian render một cảnh `tableau` 600 khung ở 4 luồng.
+| # | Việc | Xong khi |
+|---|---|---|
+| P0 | Danh mục cảnh của dự án: `loadCatalog` đọc thêm `projects/<id>/catalog.json`, chỉ nhận tên core và kênh chưa dùng | `vedee check` kiểm `props` và số đếm của một cảnh dự án; pha storyboard ở chế độ chặt nhận cảnh đó; có ca phải qua và phải hỏng |
 
 ## Để sau, và khi nào làm
 
