@@ -1,7 +1,7 @@
 # Lộ trình
 
-Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày. Giai đoạn 0 và N
-xong; Q đang làm.
+Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày. Giai đoạn 0, N
+và Q xong (Q: tag v0.2.36, 28/11/2026).
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của Q, H, C nằm ở
 [host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); chuẩn hoá hợp đồng của tác nhân (làn X) nằm ở
@@ -36,7 +36,7 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 
 | Làn | Sở hữu | Chuỗi việc |
 |---|---|---|
-| R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs`, `core/pipeline/catalog.mjs` | #39 Q+4 (xong) → O6 (#52, xong) → gói Chữ trên màn (#61, xong) → export cho `kit.ts` và hai lỗi chặn của bài thử Q (#69, xong) → nền chương không đè chữ (#80, xong, core 0.2.36) → tag mốc Q → G1 |
+| R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs`, `core/pipeline/catalog.mjs` | #39 Q+4 (xong) → O6 (#52, xong) → gói Chữ trên màn (#61, xong) → export cho `kit.ts` và hai lỗi chặn của bài thử Q (#69, xong) → nền chương không đè chữ (#80, xong, core 0.2.36) → tag mốc Q (v0.2.36, xong) → G1 |
 | P · Pipeline | `core/pipeline/phases.mjs`, `layout.mjs`, `.github/workflows/guard.yml` | T0 (#44, chủ kênh gộp) → gói Nghĩa (xong, #47) → ghi tên kiểm tra vào `laws.json` (chủ kênh gộp) → gói Nhịp → `data-box="mark"` trong kiểm tra bố cục → P0 (sau O6) → gói Đạo diễn (xong, #77) |
 | K · CLI | `core/cli/`, file mới | `npm run bump` (xong, #45) → tách `vedee.mjs` (xong, #65) → P0b (phần CLI xong, #74) → phần CLI của H1 (xong, #76) → `vedee metrics` trước mỗi lần đạo diễn xem (sẵn ở nhánh `claude/review-metrics`, hoãn) |
 | H · Chủ nhà | `core/pipeline/host/`, móc trong `core/pipeline/llm.mjs` | lõi H1: phiếu lần hỏi, phát lại, khoá dự án, chủ nhà giả (xong, #46) → móc vào `llm.mjs` (xong, #71) → hướng dẫn chủ nhà (xong, #79) |
@@ -94,16 +94,16 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; `test:render` (Ubuntu, theo O17) xanh trên commit được tag; `vedee check` 4 dự án không có lỗi chặn mới | L | Đang làm: bài thử trên bánh mì lượt 1 (core 0.2.32) và 2 (0.2.33) tìm ra lỗi renderer, sửa ở #69 và #80; lượt 3 trên 0.2.36 (main dff73b0): đạo diễn nhận ở lần xem thứ 2, 0 lỗi chặn, `spot` 13%, chờ chủ kênh duyệt và tag mốc Q; 10 lỗi nhẹ còn mở (nền chương còn thấy sau tiêu đề ở c04, c06, ô câu hỏi đầu chương phóng từ nhỏ lên, L-011). Trước đó: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); Q+4 xong theo O17 khi #39 gộp; T0 (#44), Nghĩa (#47), luật (#53), O6 (#52), mark (#57), Nhịp (#55), P0 (#60), bộ giới hạn đỉnh (#58), Chữ trên màn (#61, core 0.2.32) xong; CI nhanh hơn (#59, #66: `test:render` chia ba phần); còn bài kiểm tra của Q |
+| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; `test:render` (Ubuntu, theo O17) xanh trên commit được tag; `vedee check` 4 dự án không có lỗi chặn mới | L | Xong (28/11/2026): bánh mì lượt 3 trên core 0.2.36, đạo diễn nhận ở lần xem thứ 2, 0 lỗi chặn, `spot` 13%; chủ kênh duyệt video (vedee-studio `75928ba`); tag mốc Q `v0.2.36` trên main `a690f5f` (Check xanh). 10 lỗi nhẹ còn mở chuyển sang "Để sau" của làn R |
 | P0 | Danh mục cảnh của dự án (mục "Trước P1") | — | O6, gói Nghĩa | Như ở mục dưới | S | Xong (#60) |
 | P0b | Xem chuyển động: `vedee frames` thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ (mục "Trước P1") | 2 | Q+2, tách `vedee.mjs` | Như ở mục dưới | S | Đang làm: phần CLI (#74) và lời dặn đạo diễn (#77) xong; còn nghiệm thu trên hủ tiếu (làn C) |
-| P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0, P0b | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
+| P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0, P0b | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ P2 (B5p) và nghiệm thu P0b; cổng Q đạt |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | — | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Tách `vedee.mjs`; phần máy thật chờ cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Đang làm: lõi (#46), móc `llm.mjs` (#71), CLI (#76: `vedee answer`, khoá dự án quanh mọi lệnh, `next --json` có `asks`; e2e trên CI chạy trọn đường host), hướng dẫn (#79) xong; máy thật chờ cổng Q |
 | H2–H3 | Sổ năng lực, bộ phân việc (router, D11, ngân sách), provider chữ và ảnh | 4 | H1 | `doctor --json` trên máy chủ kênh đúng provider và năng lực đã xác minh; một video có hình raster qua provider ảnh; người duyệt khác người làm khi có từ hai provider | L | Đang làm (làn M), trước G: sổ provider (#63), router (#67), `doctor --probe` (#68, core 0.2.34), tài liệu và ADR 0008 (#70) xong; adapter chữ openai, google (#72), `ask()` qua router (#73, core 0.2.35) xong; provider ảnh (PR 7) và tên trong code (PR 8) hoãn theo chủ kênh (28/11) |
 | G | Đưa `tableau` vào core (G1–G5; phần O6 của G1 đã chuyển lên làn R) | — | Cổng P2, H1 | Các bước G1–G5 gộp, một tag mốc, 4 video cũ `vedee lock` không phát sinh lỗi mới | L | Chờ P2 |
 | D | Chiều sâu và hoạt hình: 5 kỹ thuật ở [animation.md](animation.md#sau-g-chiều-sâu-và-hoạt-hình) | — | G | `test:render` có ca mới cho từng kỹ thuật, không tách lớp vẽ trên Ubuntu và Windows; đạo diễn nhận trong tối đa 2 lượt; chủ kênh chọn video có D trong so sánh mù ([animation.md](animation.md#cổng-thí-điểm)) | L | Chờ G |
-| C | Video cũ: `vedee check` và `vedee lock` ở tag mốc Q | 1, 2 | Tag mốc Q | Chủ kênh quyết cả 4 video một lần; chỉ sửa nội dung video nào chủ kênh muốn | S | Chờ Q |
+| C | Video cũ: `vedee check` và `vedee lock` ở tag mốc Q | 1, 2 | Tag mốc Q | Chủ kênh quyết cả 4 video một lần; chỉ sửa nội dung video nào chủ kênh muốn | S | Đang làm: làn S chuyển studio lên v0.2.36 và `vedee lock` cơm tấm, bánh mì, hủ tiếu, phở; cà phê trứng sửa và dựng lại sau |
 
 P1, P2, G và D phục vụ chặng "hình biết kể" của [vision.md](vision.md), không phục vụ một chỉ số người xem. Cỡ là ước
 lượng tương đối (S nhỏ, M vừa, L lớn), chưa phải lịch.
@@ -140,6 +140,7 @@ S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-th
 | Lỗi nhẹ bài thử Q lượt 3 (ô câu hỏi đầu chương phóng từ nhỏ lên, L-011; nền chương còn thấy mờ sau tiêu đề) và bốn ghi chú không chặn của #80 (khoảng sáng sau tiêu đề lệch nền khi máy quay chạy, `id="bg-tile"` trùng, chi phí vẽ thêm nền, khoảng sáng che hình sau tiêu đề) | Sau lượt 3 bài thử Q; làn R |
 | `vedee metrics` trước mỗi lần đạo diễn xem, vân tay đầu vào trong `metrics.json` (nhánh `claude/review-metrics`) | Phiên kế; làn K |
 | Provider ảnh (PR 7), tên trong code (PR 8) | Sau #77; làn M |
+| `dirHash` (`core/cli/lock.mjs`) phân biệt thư mục rỗng với thư mục không có, mà git không giữ thư mục rỗng: `vedee lock` cơm tấm bị từ chối ở máy khác vì `scenes/` rỗng lúc render (28/11, studio thêm `.gitkeep`). Sửa sao cho vân tay đã ghi vẫn đúng | Trước khi workspace dựng video ở hai máy; làn K |
 
 Những việc quyết định không làm được ghi ở [vision.md](vision.md#không-làm). Các kỹ thuật hình động đã bỏ ghi ở
 [animation.md](animation.md#danh-mục-kỹ-thuật).
