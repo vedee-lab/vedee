@@ -2,6 +2,7 @@
 // of the illustrations and the review of the video. Counts are kept in work/art-returns.json: { <name>: count }.
 // A third return is not made: the note goes to `open` (work/art-open.json, merged into review.json by the video review).
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 
 export const MAX_RETURNS = 2;
@@ -51,6 +52,22 @@ export function takeReturns(dir, notes, severities = {}) {
 export const refusedOpen = (dir) => readJson(path.join(dir, "work", "art-open.json"), []);
 
 /**
+ * The pictures the director has accepted, each with the hash of the file as it was accepted (work/art-accepted.json).
+ * A picture the director once accepted and that has not been drawn again is not returned on a later look unless the
+ * director calls it a blocker: the same picture, looked at again, is not a new defect (P1 cơm tấm, 28/11: two accepted
+ * pictures were returned after a change to another scene, one in a direction opposite to the last, and used up their returns).
+ */
+const ACCEPTED = "art-accepted.json";
+/** The hash of a picture's file (vector or raster), or null when it has none. */
+const pictureHash = (dir, name) => {
+  for (const ext of [".svg", ".png", ".jpg", ".jpeg", ".webp"]) {
+    const file = path.join(dir, "art", `${name}${ext}`);
+    if (fs.existsSync(file)) return crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex");
+  }
+  return null;
+};
+
+/**
  * The director's review of the illustrations: look, return what is not right, up to `rounds` times. `review()` is the
  * director's look ({ summary, items: [{ name, ok, severity, note }] }); `redraw(notes)` sends notes back to the illustrators.
  * @returns {Promise<boolean>} false when the illustrators failed
@@ -58,8 +75,18 @@ export const refusedOpen = (dir) => readJson(path.join(dir, "work", "art-open.js
 export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURNS, log = () => {} }) {
   for (let round = 1; round <= rounds; round++) {
     const r = await review();
-    const returned = r.items.filter((i) => !i.ok && i.note);
+    const accepted = readJson(path.join(dir, "work", ACCEPTED), {});
+    for (const i of r.items.filter((x) => x.ok)) {
+      const hash = pictureHash(dir, i.name);
+      if (hash) accepted[i.name] = hash;
+    }
+    // Not returned: a picture accepted before, still the same file, that the director now calls a minor flaw. A "none" with a note contradicts itself, and a verdict with no severity is not known to be minor: both are returned.
+    const standing = (i) => accepted[i.name] && accepted[i.name] === pictureHash(dir, i.name) && i.severity === "minor";
+    const wanted = r.items.filter((i) => !i.ok && i.note);
+    const returned = wanted.filter((i) => !standing(i));
+    writeJson(path.join(dir, "work", ACCEPTED), accepted);
     log(`  director on the illustrations (round ${round}): ${r.summary}`);
+    for (const i of wanted.filter(standing)) log(`    · ${i.name}: accepted before and not drawn again, so not returned (${i.note})`);
     if (!returned.length) return true;
     for (const i of returned) log(`    ↩ ${i.name}: ${i.note}`);
     // Q7: an illustration goes back at most twice in the whole video; a further note waits in `open`.
@@ -70,3 +97,30 @@ export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURN
   // Two returns are the limit. What stands is accepted; the open notes stay in work/review-art.json.
   return true;
 }
+
+/**
+ * The director's notes on the scenes of the storyboard, kept in work/storyboard-notes.json from the moment the review
+ * returns them until the storyboard phase has applied them, so that a run that follows a failure applies the same notes
+ * to the same scenes (and not a fresh storyboard) instead of starting again from scratch.
+ */
+const STORYBOARD_NOTES = path.join("work", "storyboard-notes.json");
+export const saveStoryboardNotes = (dir, notes) => writeJson(path.join(dir, STORYBOARD_NOTES), notes);
+export const savedStoryboardNotes = (dir) => {
+  const notes = readJson(path.join(dir, STORYBOARD_NOTES), []);
+  return Array.isArray(notes) ? notes.filter((n) => typeof n === "string") : [];
+};
+
+/**
+ * Returns the scenes of the storyboard to the scene designer: the director's notes are saved first, so that if the
+ * redo fails (or is interrupted) the next run applies the same notes to the same scenes, then `redo(notes)` runs.
+ * @returns {Promise<boolean>} what `redo` returns
+ */
+export async function returnStoryboardScenes(dir, notes, redo) {
+  saveStoryboardNotes(dir, notes);
+  return redo(notes);
+}
+
+/** What `vedee resolve <project> storyboard` drops once the person has mended the scenes by hand. */
+export const dropStoryboardNotes = (dir) => {
+  for (const f of ["storyboard-notes.json", "storyboard-rejected.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
+};

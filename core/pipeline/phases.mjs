@@ -1562,9 +1562,19 @@ How to build it:
       return converted.problems;
     },
   });
+  const scenes = sb.scenes;
+  const notesFile = path.join(dir, "work", "storyboard-notes.json");
+  if (previous && problems.length) {
+    // A redo after the director's review that still fails the check must not replace the storyboard that was reviewed:
+    // the attempt goes to work/storyboard-rejected.json and the notes stay in work/storyboard-notes.json for the next try.
+    fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+    write(path.join(dir, "work", "storyboard-rejected.json"), { notes, storyboard: sb, art, problems });
+    return { problems, usage, summary: `kept the storyboard that was reviewed; the attempt is in work/storyboard-rejected.json (${problems.length} problem(s))` };
+  }
   write(path.join(dir, "6-storyboard.json"), sb);
   write(path.join(dir, "6-art-brief.json"), { art: art.map(withParts) });
-  const scenes = sb.scenes;
+  // The notes are answered, and a rejected attempt is no longer the story.
+  for (const f of [notesFile, path.join(dir, "work", "storyboard-rejected.json")]) fs.rmSync(f, { force: true });
   const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${art.length} new illustrations`;
   return { problems, usage, summary };
 }
