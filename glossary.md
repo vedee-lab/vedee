@@ -38,11 +38,9 @@ Phụ thuộc một chiều: dự án → kênh → core.
 | **Machine check** | kiểm tra máy | Các điều kiện tự động phải qua trước cổng hoặc trước khi render. Lệnh `vedee check`. |
 | **Art parts** | phần của hình | Những thứ một minh hoạ phải cho thấy rõ, mỗi thứ một phần riêng (`parts` trong `6-art-brief.json`). Mỗi nhãn của cảnh `callouts` phải là một phần của hình đó (kiểm tra `art-parts-named`, luật L-003). |
 | **Warning** | cảnh báo | Điều một kiểm tra mới tìm thấy ở dự án tạo trước kiểm tra đó (`CHECK_SINCE`): `vedee check` in ra nhưng không chặn. |
-| **Backend** | — | Cách gọi Claude: `cli` (Claude CLI, gói subscription) hoặc `api` (khoá API). |
-| **Satellite** | vệ tinh | Một nền tảng AI làm việc cho Vedee (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…). Vệ tinh quyết cách làm; Vedee giữ phiếu giao việc, kiểm tra, khoá và cổng duyệt. Xem `docs/satellites.md`. |
-| **Push / pull** | đẩy / kéo | Đẩy: Vedee tự gọi vệ tinh có dòng lệnh hoặc API. Kéo: vệ tinh hỏi Vedee việc kế tiếp (`vedee next`) rồi nộp lại. |
-| **Submit** | nộp | Lệnh `vedee submit`: vệ tinh nộp một sản phẩm (hiện là ảnh raster); Vedee kiểm tra máy, đóng băng và ghi ai đã làm (`provenance`). Hỏng thì không ghi gì. |
-| **Provenance** | nguồn gốc | Ai làm một sản phẩm: provider, model, dấu vân tay prompt. Với ảnh raster nằm trong `art/manifest.json`. |
+| **Backend** | — | Tên cũ trong code (`backend()` của `llm.mjs`, biến `VEDEE_LLM`) cho cách gọi Claude: `cli`, `api` hoặc `host`. Thuật ngữ chuẩn là access và interface của provider `anthropic` (mục 3a). |
+| **Submit** | nộp | Lệnh `vedee submit`: nộp một sản phẩm bằng async-submission (hiện là ảnh raster); Vedee kiểm tra máy, đóng băng và ghi provenance. Hỏng thì không ghi gì. |
+| **Provenance** | nguồn gốc | Ai làm một sản phẩm: provider, model, access, dấu vân tay prompt. Với ảnh raster nằm trong `art/manifest.json`. Provider không nằm trong dấu vân tay. |
 | **Doctor** | khám máy | Lệnh `vedee doctor`: máy có gì, thiếu gì, mỗi thứ thiếu chặn pha nào và Vedee làm gì thay. |
 
 Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh rồi vẽ, âm thanh, giọng đọc.
@@ -61,6 +59,38 @@ Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh
 | 10 | **Voice** | `timeline.json`, `media/audio/` | Đọc lời và đo mốc thời gian. |
 | 11 | **Render** | `out/<id>.mp4` | Dựng video và ghi bài đăng. |
 | 12 | **Review** | `review.json` | Đạo diễn xem từng cảnh, trả lại lỗi chặn, dựng lại và xem lần nữa. Cổng 3. |
+
+## 3a. Provider và router
+
+Thuật ngữ theo cách các nhà cung cấp model và agent dùng ([ADR 0008](docs/adr/0008-provider-registry-and-router.md),
+[docs/providers.md](docs/providers.md)). Không dùng "vệ tinh", "đẩy/kéo", "chủ nhà" trong tài liệu và cấu hình mới.
+
+| Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
+|---|---|---|
+| **Provider** | nhà cung cấp | Hãng có model Vedee gọi được: `anthropic`, `openai`, `google`, `antigravity` (`core/pipeline/providers/registry.mjs`). |
+| **Model** | mô hình | Một model cụ thể của provider (`claude-opus-5-5`, `gpt-image-1`…). Mặc định nằm ở bảng của registry, đè bằng `providers[].models` trong `vedee.tools.json`. |
+| **Access** | cách truy cập | `subscription` (CLI đã cài và đăng nhập, tính vào gói của chủ kênh) hoặc `api` (khoá trong biến môi trường, tính tiền theo lần gọi). |
+| **Interface** | giao diện gọi | `cli` (dòng lệnh), `http` (endpoint của provider) hoặc `host` (agent đang lái Vedee trả lời qua phiếu). Công cụ tự khai còn có `async-submission`. |
+| **Endpoint** | điểm gọi | Địa chỉ HTTP của API một provider. |
+| **Credential** | thông tin xác thực | Khoá API. Chỉ đọc từ biến môi trường lúc gọi; không bao giờ ghi vào file, log hay lock. |
+| **Quota** | hạn mức | Giới hạn dùng của một provider hay ngân sách của dự án (`routing.budget`). Hết ngân sách thì router bỏ access `api`. |
+| **Capability** | năng lực | Việc một provider làm được: `text`, `structured-output`, `vision`, `image-generation`, `svg-generation`, `web-search`. Chỉ tính khi một capability-probe đã xác minh. |
+| **Capability-probe** | dò năng lực | Một lần gọi thật, rẻ, có đáp án kiểm được, xác minh một capability trên máy này. `vedee doctor --probe`; kết quả ở `.vedee/providers.json`. |
+| **Provider registry** | danh bạ provider | Danh sách provider đã biết, cách tìm từng access, và báo cáo capability đã xác minh (`core/pipeline/providers/`). |
+| **Router** | bộ định tuyến | Chọn provider cho từng request: capability → quota → D11 → chất lượng → subscription trước api → fallback (`router.mjs`). |
+| **Routing-policy** | chính sách định tuyến | Mục `routing` trong `vedee.tools.json`: thứ tự chất lượng theo capability, ngân sách, async-submission. |
+| **Host-provider** | provider chủ nhà | Agent đang lái Vedee (Claude Code, Codex…) tự trả lời các lần hỏi qua phiếu (`VEDEE_LLM=host`, `vedee answer`). Capability của nó là tự khai. |
+| **Output** | kiểu đầu ra | `text`, `json`, `svg` hoặc `image`. |
+| **Format** | định dạng | Định dạng file ảnh: `png`, `jpg`, `webp`, `svg`. Ảnh raster chỉ nhận `png`, `jpg`. |
+| **Request / response** | yêu cầu / phản hồi | Một lần hỏi một provider và câu trả lời của nó. |
+| **Work-order** | phiếu giao việc | Việc giao cho một vai: sản phẩm, đầu vào, schema, luật, tiêu chí chấm. `vedee next --json` in phiếu dưới dạng dữ liệu. |
+| **Sync-call** | gọi đồng bộ | Vedee tự gọi provider và chờ phản hồi (thay "đẩy"). |
+| **Async-submission** | nộp không đồng bộ | Việc làm ngoài Vedee, đọc phiếu bằng `vedee next`, nộp bằng `vedee submit` (thay "vệ tinh, kéo"). |
+| **Timeout** | hạn chờ | Thời gian chờ tối đa, tính bằng phút. Tên cũ `waitMinutes`, `timeoutMinutes` vẫn đọc được. |
+| **Fallback** | phương án dự phòng | Cách đi tiếp khi không có provider phù hợp: ảnh raster thì vẽ vector (`svg-generation`), chữ thì dừng ở `waiting` kèm lý do. |
+| **Maker / reviewer** | người làm / người duyệt | Vai làm một hạng mục và vai nghiệm thu nó. Người làm không tự duyệt; khi có từ hai provider, người duyệt là model của provider khác (D11). |
+| **Review round** | lượt duyệt | Một lần người giao xem và trả lại; tối đa hai lượt cho mỗi hạng mục. |
+| **Gate** | cổng duyệt | Một trong ba cổng của chủ kênh (mục 3, "Approval gate"). |
 
 ## 3b. Sáng tạo theo dự án
 
@@ -101,6 +131,7 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 | **Vector / raster** | hình vector / hình điểm ảnh | Vector do Claude vẽ bằng SVG; raster do công cụ tạo hình bên ngoài vẽ, nếu máy có. |
 | **Image tool** | công cụ tạo hình | Công cụ dòng lệnh bên ngoài sinh ảnh raster, khai báo trong `vedee.tools.json`; Vedee tự dò cái nào có thì dùng. |
 | **Fallback** | phương án dự phòng | Cách làm thay thế khi cách chính không có: không có công cụ tạo hình thì vẽ vector; dự án không có định hướng thì dùng mặc định của kênh. |
+
 
 ## 4. Nghiên cứu
 

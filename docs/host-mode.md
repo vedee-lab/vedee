@@ -3,8 +3,12 @@
 Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [roadmap.md](roadmap.md)). Giai đoạn N xong (27/11/2026, tag `v0.2.22`); thứ tự và
 trạng thái các giai đoạn nằm ở [roadmap.md](roadmap.md).
 
-Tài liệu này thay lộ trình giai đoạn 4–7 cũ của [satellites.md](satellites.md); phần đã xong ở đó (giai đoạn 0–3:
-`doctor`, `next`, `submit` ảnh raster, hướng dẫn vệ tinh) được dùng lại.
+Tài liệu này thay lộ trình giai đoạn 4–7 cũ của tài liệu vệ tinh (nay là [providers.md](providers.md)); phần đã xong
+ở đó (`doctor`, `next`, `submit` ảnh raster, [provider-guide.md](provider-guide.md)) được dùng lại.
+
+Từ 28/11/2026, [ADR 0008](adr/0008-provider-registry-and-router.md) thay D1–D3, sửa D11 và H4, đưa H2–H3 lên trước G,
+và chuẩn hoá thuật ngữ: "chủ nhà" ở tài liệu này là host-provider; "sổ năng lực" là provider registry; "bộ phân việc"
+là router. Chi tiết H2–H3 nay nằm ở [providers.md](providers.md); mục 6.2–6.3 dưới đây giữ làm bối cảnh.
 
 Thứ tự làm: **N** (nền móng) → **Q** (vòng chất lượng) → **H1–H5** (chế độ chủ nhà) → **C** (sửa nội dung các video
 cũ, chạy song song từ sau Q). Mục 2 giải thích vì sao.
@@ -14,8 +18,8 @@ cũ, chạy song song từ sau Q). Mục 2 giải thích vì sao.
 Một môi trường AI có shell và agent, gọi là **chủ nhà** (host), mở workspace và **làm ra trọn một video, từ brief
 tới cổng duyệt video**, ngay trên máy đó. Không cần GitHub làm cầu nối, không cần người chuyển việc.
 
-Các chủ nhà nhắm tới: Claude Code, Codex, Antigravity, và Muse IDE. Muse IDE có shell và agent như Claude Code,
-nên mọi điều viết cho Claude Code dưới đây cũng áp cho Muse.
+Các chủ nhà nhắm tới: Claude Code, Codex, Gemini CLI, Antigravity: môi trường có shell và agent, nên mọi điều viết
+cho Claude Code dưới đây cũng áp cho chúng.
 
 Chủ nhà dùng mọi mô hình nó có: Claude, Codex, Gemini, theo gói đăng ký (CLI đã đăng nhập) hoặc API key, cộng
 công cụ vẽ ảnh của chính nó. Vedee **tự nhận ra** máy có những gì, mỗi thứ làm được gì, và **giao từng việc cho
@@ -54,7 +58,7 @@ Các vấn đề của quy trình, theo mức ảnh hưởng:
 | P4 | Kịch bản nói chắc hơn nguồn, lặp lại | Phở nói chắc claim c32 dù xếp "partly"; bánh mì mở đầu "Hơn 150 năm trước" trong khi thân bài chỉ nói "sách báo thường lấy mốc 1859"; biên tập viên nhận cả hai | Q6 |
 | P5 | Chủ kênh làm trên Windows, vedee viết cho Linux | 6 lỗi Windows trong một ngày | N1–N3 |
 | P6 | Phát hành và làm chung thư mục | Pin commit liên tục, README vẫn ghi "cài theo tag"; một session khác sửa renderer chưa commit ngay trong checkout mà session này dùng | N5, N6 |
-| P7 | Kế hoạch thử Muse không khớp thực tế | Bánh mì là "video thử vệ tinh" nhưng không có hình raster nào (`image-requests.json` rỗng); Muse phải làm từ `main` trong khi video ở nhánh khác | D2, D12, H4 |
+| P7 | Kế hoạch thử một nơi vẽ ảnh ngoài không khớp thực tế | Bánh mì là video thử nộp ảnh ngoài nhưng không có hình raster nào (`image-requests.json` rỗng); nơi vẽ phải làm từ `main` trong khi video ở nhánh khác | D2, D12, ADR 0008 |
 
 Vì vậy:
 
@@ -67,17 +71,17 @@ Vì vậy:
 
 | # | Quyết định cũ (ở đâu) | Vì sao không còn hợp | Đề xuất | Làm ở |
 |---|---|---|---|---|
-| D1 | Không tổng quát hoá `llm.mjs` cho nền tảng khác trước khi có số đo (satellites.md §1) | Chặn mục tiêu mới; không có provider thứ hai thì cũng không đo được | Làm ở H2; đo song song ở H5 | H2 |
-| D2 | Muse là vệ tinh kéo, nộp qua PR GitHub (satellites.md, `CLAUDE.md` của vedee-studio) | Muse IDE có shell và agent: nó là chủ nhà | Muse chạy trong workspace như Claude Code; đường vệ tinh qua GitHub chỉ còn cho AI không có shell | H4 |
-| D3 | Mục ảnh đầu tiên trong `vedee.tools.json` thắng; vệ tinh luôn coi là "có" | Antigravity ở vedee-studio không bao giờ được dùng; chờ vệ tinh 120 phút dù không ai vẽ | Chọn theo năng lực và độ sẵn sàng; chờ vệ tinh chỉ khi chủ kênh bật rõ | H3 |
-| D4 | Chỉ một file hướng dẫn agent: `CLAUDE.md` | Codex, Antigravity, Gemini, Muse đọc file khác (`AGENTS.md`, `GEMINI.md`…) | Một nguồn trong template sinh mọi file hướng dẫn; test kiểm chúng không lệch | H4 |
+| D1 | Không tổng quát hoá `llm.mjs` cho nền tảng khác trước khi có số đo (tài liệu vệ tinh §1) | Chặn mục tiêu mới; không có provider thứ hai thì cũng không đo được | Thay bởi ADR 0008: provider registry và router | H2 |
+| D2 | Một nền tảng vẽ ảnh ngoài, nộp qua PR GitHub (tài liệu vệ tinh, `CLAUDE.md` của vedee-studio) | Chưa nộp được ảnh nào; ảnh raster phụ thuộc một sản phẩm | Thay bởi ADR 0008: ảnh raster qua provider phổ biến (OpenAI, Google, Antigravity) bằng sync-call; async-submission chỉ còn cho nơi không gọi trực tiếp được | H3 |
+| D3 | Mục ảnh đầu tiên trong `vedee.tools.json` thắng; mục nộp ngoài luôn coi là "có" | Antigravity ở vedee-studio không bao giờ được dùng; chờ 120 phút dù không ai vẽ | Thay bởi ADR 0008: router chọn theo capability đã xác minh; async-submission chỉ khi không còn nơi vẽ sync-call | H3 |
+| D4 | Chỉ một file hướng dẫn agent: `CLAUDE.md` | Codex, Antigravity, Gemini đọc file khác (`AGENTS.md`, `GEMINI.md`…) | Một nguồn trong template sinh mọi file hướng dẫn; test kiểm chúng không lệch | H4 |
 | D5 | Kiểm tra máy chỉ chạy lúc pha tạo file; `vedee check` không chạy lại `checkDirection`, `checkSvg`, `checkMusic` | Nhiều agent cùng sửa file thì file sửa tay hay nộp từ ngoài lọt qua | Mọi kiểm tra chạy lúc tạo, lúc nộp, và ở `vedee check` | N4 |
 | D6 | `approve video` không đòi đạo diễn đã nhận | Cà phê trứng duyệt khi còn 3 lỗi chặn; bánh mì đang ở cổng với 4 lỗi chặn | Từ chối khi lần nghiệm thu cũ hơn bản render hoặc còn lỗi chặn; `--force` phải kèm lý do, ghi vào lock | Q5 |
 | D7 | Dấu vân tay tính trên từng byte | Checkout CRLF trông như đã sửa; `stamp` trên Windows làm CI đỏ; `timeline.json` do Python ghi CRLF | Đổi xuống dòng về LF trước khi băm file chữ (file LF cho đúng giá trị cũ, không làm lại lock); mọi file Vedee ghi ra đều LF; giữ `.gitattributes` | N2 |
 | D8 | Dự án khoá theo `major.minor`, không có lệnh nâng | Lên 0.3 thì mọi dự án cũ bị từ chối, chỉ còn cách sửa tay | `vedee migrate <project>`: chạy lại mọi kiểm tra rồi mới nâng `project.core` | N4 |
 | D9 | Chỉ tag ở mốc; workspace tạm pin commit | Pin commit 3 lần trong một ngày; tài liệu ghi "cài theo tag" | Thêm trường hợp phải tag ngay: bản sửa mà thiếu nó thì một workspace không chạy được | N5 |
 | D10 | CI chỉ chạy Ubuntu, không chạy `test:e2e` | 6 lỗi Windows lọt qua CI | Thêm job CI Windows; e2e chạy trong CI (với VieNeu cache, hoặc giọng giả cho e2e) | N1 |
-| D11 | "Người làm không tự duyệt" chỉ tách theo vai và ngữ cảnh | Khi máy có từ hai mô hình, tách được cả mô hình | Mặc định người duyệt dùng provider khác người làm khi có thể | H3 |
+| D11 | "Người làm không tự duyệt" chỉ tách theo vai và ngữ cảnh | Khi máy có từ hai mô hình, tách được cả mô hình | Bắt buộc (O8, ADR 0008): khi có từ hai provider đủ capability, người duyệt là provider khác người làm; chỉ một thì ghi `single-provider` | H3 |
 | D12 | vedee-studio làm mọi video trên một nhánh dài (`claude/quirky-newton-fpfmq2`) | Bánh mì không có trên `main`; agent khác mở `main` không thấy nó | Mỗi video (hoặc mỗi thay đổi) một nhánh, merge vào `main` sau mỗi cổng | N6 |
 | D13 | Nhiều session dùng chung một checkout | Một session sửa renderer chưa commit trong checkout mà session khác dùng để merge và pin | Mỗi session một worktree; ghi vào `CLAUDE.md` của cả hai repo | N6 |
 | D14 | Vòng sửa của đạo diễn tối đa 2 lượt rồi chuyển cổng | Video tới cổng với lỗi chặn; lỗi `code` không ai sửa được trong vòng | Giữ giới hạn lượt, nhưng hết lượt mà còn lỗi chặn thì dự án dừng ở `failed` kèm danh sách lỗi, không tới cổng chủ kênh | Q5 |
@@ -130,7 +134,7 @@ Mọi pha sáng tạo đã đi qua một hàm duy nhất, `ask()` trong `core/pi
 "hỏi → kiểm tra máy → hỏi lại kèm lỗi" ngay trong code.
 
 Vì vậy chủ nhà **không viết lại pha nào**. Nó chỉ trả lời từng lần hỏi; logic pha, kiểm tra, vòng sửa lỗi và lock
-vẫn là của Vedee. Kế hoạch cũ ("`submit` cho từng pha chữ", giai đoạn 5 của satellites.md) phải chép kiểm tra và
+vẫn là của Vedee. Kế hoạch cũ ("`submit` cho từng pha chữ", giai đoạn 5 của tài liệu vệ tinh) phải chép kiểm tra và
 vòng sửa của mỗi pha sang một đường thứ hai, và sẽ dần lệch khỏi đường chính.
 
 Mỗi lần hỏi khai báo nó cần gì:
@@ -225,10 +229,10 @@ lặp:
 | H1 | Provider `host`: phiếu, `vedee answer`, phát lại, khoá dự án, `show --json`, chủ nhà giả trong CI | một video chạy trọn với mọi lần hỏi qua `host` (CI và máy thật) | tag |
 | H2 | Sổ năng lực: `codex-cli`, `gemini-cli`, API; `providers test` (D1) | `doctor` in đúng năng lực đã xác minh trên máy thật | tag |
 | H3 | Bộ phân việc, D3, D11, `asks.json`, ngân sách | mỗi lần hỏi đi đúng provider; người duyệt khác người làm khi có thể | tag |
-| H4 | Hướng dẫn chủ nhà: một nguồn sinh `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` (D4); `docs/host-guide.md`; Muse là chủ nhà (D2) | chạy trọn một video thật lần lượt trên Claude Code, Codex, Muse IDE, Antigravity | tag ở mốc |
+| H4 | Hướng dẫn chủ nhà: một nguồn sinh `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` (D4); hướng dẫn agent ở [provider-guide.md](provider-guide.md) | chạy trọn một video thật lần lượt trên Claude Code, Codex, Antigravity | tag ở mốc |
 | H5 | (Đã bỏ, chủ kênh 28/11/2026) Đo và chọn mặc định | bảng pha × provider: số lần đạo diễn trả lại, số lần hỏi lại, thời gian, chi phí | không tag |
 
-- H1 là mốc chính của chế độ chủ nhà: xong H1 thì mọi chủ nhà có shell, kể cả Muse IDE, chạy được trọn video bằng
+- H1 là mốc chính của chế độ chủ nhà: xong H1 thì mọi chủ nhà có shell chạy được trọn video bằng
   chính mô hình của nó, chưa cần H2–H3.
 - H2 chuyển `claude-cli`/`claude-api` ra `core/pipeline/providers/` với giao diện chung
   `{ name, detect(), capabilities, ask(request) }`, gọi CLI qua `commandLine()` để chạy được trên Windows. CI dùng
@@ -265,6 +269,7 @@ giữ như đã duyệt.
 
 ## 9. Tài liệu cần sửa khi làm H
 
-- `blueprint.md`: thêm mục "Chủ nhà và provider".
-- `glossary.md`: chủ nhà (host), sổ năng lực, bộ phân việc, phiếu lần hỏi.
-- `core/workspace/template/CLAUDE.md` và `CLAUDE.md` của vedee-studio: vòng làm việc của chủ nhà, Muse là chủ nhà.
+- `blueprint.md`: mục "Provider và router" (có từ ADR 0008).
+- `glossary.md`: mục "Provider và router" (có từ ADR 0008); phiếu lần hỏi khi H1 xong.
+- `core/workspace/template/CLAUDE.md` và `CLAUDE.md` của vedee-studio: vòng làm việc của host-provider; bỏ quy trình
+  nộp ảnh riêng của Muse (ADR 0008).
