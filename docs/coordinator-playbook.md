@@ -1,0 +1,103 @@
+# Quy tắc điều phối thực thi
+
+Trạng thái: đã duyệt (28/11/2026, chủ kênh yêu cầu). Tài liệu này là luật vận hành của phiên điều phối: làm sao giữ mọi
+làn bận, kiểm song song, và chỉ đi tuần tự ở chỗ bắt buộc. Vai điều phối và mẫu brief ở [handoff.md](handoff.md) mục 4
+và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch hợp đồng ở [contracts-plan.md](contracts-plan.md) mục
+9. Quy tắc trong `CLAUDE.md` (luật, ba cổng, lượt gộp, rà độc lập) đứng trên tài liệu này.
+
+## 1. Nguyên tắc
+
+1. **Chỉ bước gộp là tuần tự, và GitHub giữ nó.** `main` gộp qua Merge Queue (bật 28/11/2026): phiên đưa PR vào hàng
+   bằng auto-merge (`enable_pr_auto_merge`), hàng tự chạy Check trên `main` mới nhất cộng PR rồi gộp. Không bao giờ gộp
+   thẳng bằng `merge_pull_request`: mọi phiên có quyền admin, gộp thẳng là vượt hàng. Mọi thứ khác chạy song song: viết
+   code, CI, rà độc lập, hồi quy studio, render, chuẩn bị nhánh kế tiếp.
+2. **Không làn nào rảnh khi roadmap còn việc đã mở khoá cho làn đó.** Giới hạn là 5 PR mở và mỗi làn một PR, không
+   phải mỗi làn một việc: làn đã có PR mở vẫn làm việc kế tiếp trên nhánh, và mở PR ngay khi PR trước gộp.
+3. **Đường găng trước.** Thứ chặn một cổng video hay một mốc (12/12, 19/12) được giao trước và gộp trước. Lỗi Vedee
+   tìm ra khi làm video thì mở ngay một làn sửa; làn video làm tiếp các bước không bị chặn.
+4. **Sự kiện kéo việc, lịch hẹn chỉ là lưới an toàn.** Tin của thợ, kết quả CI, lời người rà đến thì xử lý ngay trong
+   lượt đó. Lịch hẹn (`send_later`) chỉ để không quên: mỗi 30 phút khi còn thợ chạy, và một lần cho mỗi PR đang chờ
+   CI. Lịch hẹn đến mà việc đã xong thì bỏ qua.
+5. **Kiểm bằng chứng, không làm lại.** Điều phối không viết code sản phẩm. Kiểm việc của thợ bằng diff, bằng mẫu (mười
+   trích dẫn, vài con số), và bằng chạy thật những gì thợ không chạy được (studio, render). Không tin lời "đã xong" khi
+   chưa thấy SHA, diff và kết quả kiểm.
+6. **Gom câu hỏi cho chủ kênh.** Tối đa 4 câu một menu, phương án khuyên đặt đầu. Chỉ hỏi ba cổng, luật mới, đổi
+   hướng, việc chỉ chủ kênh làm được (gộp PR có nhãn, Settings). Không chặn việc khác trong lúc chờ trả lời.
+
+## 2. Vòng đời một việc
+
+| Bước | Ai | Song song với | Xong khi |
+|---|---|---|---|
+| Brief | điều phối | mọi việc khác | brief theo mẫu (handoff mục 5 hoặc contracts-plan 8.2), có "May change", "Done when" |
+| Làm | thợ, worktree và nhánh riêng | thợ các làn khác | đẩy nhánh, báo SHA |
+| Mở PR | thợ, khi làn không còn PR mở | — | PR có "Brief: <id>" và `git diff --name-only` |
+| Kiểm | CI + người rà độc lập + hồi quy studio | ba việc này chạy cùng lúc | 4 job xanh; "GỘP ĐƯỢC"; không lỗi chặn mới |
+| Vào hàng | điều phối (hoặc thợ khi được trao) | việc kế của chính làn đó | đủ "GỘP ĐƯỢC" và hồi quy nếu cần, rồi `enable_pr_auto_merge`; hàng chạy Check và gộp |
+| Sau gộp | điều phối | — | Check trên `main` xanh; báo thợ; giao việc kế |
+
+- Mở rà độc lập ngay khi PR mở, không đợi CI. Người rà thường trực nhận mọi PR cần rà; một PR, một tin nhắn.
+- Hồi quy studio (`vedee check`, `vedee metrics`, `vedee layout` khi đổi kiểm tra bố cục) chạy nền trong phiên điều
+  phối trên bản sao của workspace, `main` so với nhánh, rồi ghi bảng kết quả vào PR.
+- PR không cần cập nhật với `main` trước khi vào hàng: hàng tự kiểm trên `main` mới nhất. PR bị hàng trả lại thì về
+  thợ của nó.
+- Thứ tự vào hàng: PR trên đường găng trước; PR cần rà chỉ vào hàng khi đã "GỘP ĐƯỢC" và có hồi quy. Hai PR cùng nâng
+  `core/VERSION` không bao giờ cùng ở trong hàng. PR có nhãn "cần chủ kênh" không bao giờ vào hàng do phiên tự quyết.
+
+## 3. Phản ứng theo sự kiện
+
+| Sự kiện | Làm ngay trong lượt đó |
+|---|---|
+| Thợ báo PR | Đọc diff (`--name-only` nằm trong brief?); giao rà và chạy hồi quy nếu cần; giao luôn việc kế của làn đó (trên nhánh) |
+| Người rà báo lỗi | Kiểm lỗi có thật không (ví dụ `main` trong máy người rà đã cũ); thật thì trả thợ, kèm tệp:dòng |
+| Người rà "GỘP ĐƯỢC" kèm chỗ hở | Chỗ hở làm bộ kiểm tra yếu hơn trước thì trả thợ sửa trước khi gộp; chỗ hở có từ trước thì ghi "Để sau" |
+| PR đủ điều kiện | `enable_pr_auto_merge`; không đợi CI của PR, hàng tự chạy |
+| Hàng trả PR lại | Đọc lần chạy `merge_group` đỏ; trả thợ kèm job và dòng lỗi |
+| `main` đỏ sau gộp | Hoàn tác trong 30 phút, không sửa chồng lên |
+| Thợ hỏi xác nhận lại | Trả lời bằng sự thật kiểm được (ai chọn gì, lúc nào), không chuyển tiếp "chủ kênh đã đồng ý" mà không có nguồn |
+| Thợ bị chặn vì môi trường | Đọc code xem có thật cần thứ đó không (ví dụ giọng đọc dùng lại bản thu khi hash khớp); chỉ đường hoặc đổi cách đo |
+| Làm video lộ lỗi của Vedee | Xác minh trong code; mở làn sửa ngay; làn video làm tiếp phần không bị chặn; ghim commit sửa khi gộp |
+| Lịch hẹn đến | Việc đã xong thì bỏ qua; còn thì làm; luôn xem `list_sessions` có thợ nào dừng vì giới hạn |
+| Phiên ngoài hàng gộp vào `main` | Đọc diff ngay; PR trùng việc thì đóng PR của mình kèm lý do; hỏi chủ kênh phiên đó còn chạy không |
+
+## 4. Tài nguyên
+
+- **Mô hình.** Điều phối: Opus, effort high. Thợ và người rà: `create_session` với `sonnet`, `medium`; kiểm lại bằng
+  `get_session`. Một phiên thợ cho một làn; dùng lại phiên đó cho việc kế của làn (giữ ngữ cảnh), mở phiên mới khi
+  phiên cũ đầy ngữ cảnh hoặc dừng vì giới hạn.
+- **Phiên rảnh không tốn gì.** Không đóng phiên thợ chỉ vì rảnh; báo nó "có thể dừng" và nhắn lại khi có việc.
+- **Lệnh dài chạy nền** (`run_in_background`): hồi quy studio, `vedee layout`, render. Trong lúc đó xử lý tin khác.
+- **Phút Actions.** vedee công khai nên CI không tính phút; vedee-studio riêng tư nên CI của nó phải gọn (giới hạn 10
+  phút, huỷ lần chạy cũ khi có commit mới).
+- **Ghim commit thay vì tag.** Studio cần một bản sửa trước tag kế thì nhánh video ghim commit của `main` có Check xanh
+  (`CLAUDE.md`); `main` của studio giữ tag. Tag chỉ ở mốc, và gom các lần dời `picture`.
+
+## 5. Bài học 28/11
+
+- Chờ lịch hẹn để gộp trong khi CI đã xanh làm mất 5–10 phút mỗi PR. Merge Queue bỏ được việc chờ này: PR đủ điều
+  kiện là vào hàng ngay.
+- Một lần gộp thẳng (#99) xảy ra sau khi hàng đã bật mà điều phối chưa biết: đầu mỗi phiên, đọc lại ruleset trong
+  `CLAUDE.md` và xem có lần chạy `merge_group` nào chưa.
+- Để làn rảnh trong khi W2 đã mở khoá: mỗi lần kiểm định kỳ, đối chiếu từng làn với roadmap và contracts-plan mục 7.
+- Một kiểm tra mới có thể chặn chính cảnh của core (`label-size-even` với chip "VS"); một lệnh có thể làm hỏng việc
+  độc lập (`redo` đặt lại cả âm thanh và giọng). Hai lỗi này chỉ lộ khi chạy video thật, nên luôn có ít nhất một video
+  chạy song song với các làn code.
+- Lời người rà có thể sai vì `main` trong máy nó cũ: kiểm `merge-base` trước khi trả thợ.
+
+## 6. Lời giao cho phiên điều phối
+
+Dán đoạn dưới vào đầu phiên điều phối, sau lời giao ở [handoff.md](handoff.md) mục 7.
+
+```text
+Quy tắc thực thi (docs/coordinator-playbook.md, đọc hết trước khi giao việc):
+1. Chỉ bước gộp là tuần tự; viết code, CI, rà độc lập, hồi quy studio, render, chuẩn bị nhánh kế đều chạy song song.
+2. Sau mỗi sự kiện (tin của thợ, CI, lời người rà), trong cùng lượt: xử lý nó, rồi đối chiếu từng làn (R, P, K, H, M, N,
+   X, C, S) với roadmap và contracts-plan mục 7; làn nào không có việc mà roadmap có việc đã mở khoá cho làn đó thì giao
+   ngay. Làn đã có PR mở vẫn làm việc kế trên nhánh, mở PR khi PR trước gộp. Tối đa 5 PR mở.
+3. PR mở thì cùng lúc: giao người rà độc lập (nếu cần), chạy hồi quy studio nền, đọc diff. Đủ điều kiện thì đưa vào
+   Merge Queue (enable_pr_auto_merge); không bao giờ gộp thẳng bằng merge_pull_request.
+4. Đường găng trước: thứ chặn một cổng video hay mốc 12/12, 19/12. Lỗi Vedee lộ ra khi làm video thì xác minh trong
+   code, mở làn sửa ngay, cho làn video làm tiếp phần không bị chặn.
+5. Kiểm bằng chứng (SHA, diff, mẫu, chạy thật), không làm lại việc của thợ, không tin lời chuyển tiếp không có nguồn.
+6. Gom câu hỏi cho chủ kênh vào một menu ở mốc; không để việc khác chờ câu trả lời.
+7. Lịch hẹn chỉ là lưới an toàn: 30 phút khi còn thợ chạy, một lần cho mỗi PR đang chờ CI.
+```

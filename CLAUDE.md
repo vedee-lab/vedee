@@ -55,33 +55,37 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 
 The owner decided (27/11/2026): merge small changes into `main` without asking, tag only at milestones.
 
-- Work on a branch and open a pull request. When CI (`Check`: `check` on Ubuntu and Windows, and
-  `npm run test:render` and `npm run test:e2e` on Ubuntu when they run) is green and the change follows this file, merge it
-  into `main` yourself and delete the branch. Do not wait for the owner. Never merge on red or pending CI, never
-  skip or disable a test to get green, never push to `main` directly or rewrite its history.
+- Work on a branch and open a pull request. When the change follows this file, put it in the merge queue yourself
+  (below) and delete the branch once it has merged; the queue merges it only when CI (`Check`: `check` on Ubuntu and
+  Windows, and `npm run test:render` and `npm run test:e2e` on Ubuntu when they run) is green. Do not wait for the
+  owner. Never merge on red or pending CI, never skip or disable a test to get green, never push to `main` directly
+  or rewrite its history.
 - Several sessions work at once in lanes that own files (`docs/roadmap.md`, "Làn"; owner's decision 28/11/2026):
   one coordinator, lane R (`core/renderer/`, the only lane that moves `picture`), lane P (`phases.mjs`), lane K
   (`core/cli/`), lane H (`core/pipeline/host/`), lane M (`core/pipeline/providers/`), lane N (documentation), lane X
   (agent contracts: their tests and schemas, `docs/contracts-plan.md`), lane C (old videos), lane S (vedee-studio);
   at most 5 open pull requests, one per lane. A worker touches only what its brief lists and asks the coordinator
   before anything else. Briefs for the contracts work are in `docs/contracts-plan.md` §9.
-- Merge turn: the coordinator gives one pull request at a time its turn. On its turn the worker rebases on `main`,
-  raises `core/VERSION` if needed (`npm run bump` once it exists, so two lanes never take the same number), writes
-  its own row of the roadmap status table, waits for Check to pass on that exact commit, merges with the head SHA
-  pinned, and waits for Check on `main` before reporting back. If `main` goes red after a merge, revert within 30
-  minutes instead of fixing on top. Re-run a red job at most once; red twice is a bug to find, not a flake.
-- Once the owner turns on the merge queue in `main`'s ruleset (Check runs on `merge_group` for it), the merge turn
-  is shorter: instead of rebasing and waiting, the worker raises `core/VERSION` if needed, writes its roadmap row,
-  and puts the pull request in the queue (auto-merge, `enable_pr_auto_merge`, or "Merge when ready"). GitHub tests
-  it on top of `main` and of the pull requests ahead of it and merges only when Check passes there; a pull request
-  that fails leaves the queue and goes back to its worker. Two lanes that both raise `core/VERSION` still conflict,
-  so the coordinator still gives those their turn one at a time. A pull request labelled "cần chủ kênh" never goes
-  in the queue on a session's own decision.
+- Merge turn, through GitHub's merge queue (on since 28/11/2026): the worker raises `core/VERSION` if needed
+  (`npm run bump` once it exists, so two lanes never take the same number), writes its own row of the roadmap status
+  table, and puts the pull request in the queue: `enable_pr_auto_merge`, which works only while "Allow auto-merge" is
+  on in the repository's settings (it refuses otherwise; then ask the coordinator or the owner to press "Merge when
+  ready" on the page). It does not rebase or press "Update branch" first: the queue builds `main` plus the pull
+  requests ahead of it, runs Check there (the `merge_group` event), merges only when Check passes, and sends a pull
+  request that fails back to its worker. Never merge into `main` any other way (`merge_pull_request`, the merge button
+  with bypass): every session acts as an admin, so such a merge skips the queue and leaves the pull requests in it
+  behind a `main` they were not tested on. Two lanes that both raise `core/VERSION` conflict in the queue, so the
+  coordinator still gives those their turn one at a time. A pull request labelled "cần chủ kênh" never goes in the
+  queue on a session's own decision. Once it has merged, wait for Check on `main` before reporting back. If `main` goes
+  red after a merge, revert within 30 minutes instead of fixing on top. Re-run a red job at most once; red twice is a
+  bug to find, not a flake.
 - Since 28/11/2026 the repository is public (MIT) and `main` has a GitHub ruleset the owner set: no force push or
-  deletion; the four Check jobs (`check (ubuntu-latest)`, `check (windows-latest)`, `npm run test:render`,
-  `npm run test:e2e`) must pass and the branch must be up to date with `main` before GitHub allows a merge. `guard`
-  is deliberately not required (it fails on the pull requests only the owner merges); repository admins may bypass.
-  GitHub now enforces "green on the merged commit"; the merge turn still decides the order.
+  deletion; merges go through the merge queue; the four Check jobs (`check (ubuntu-latest)`,
+  `check (windows-latest)`, `npm run test:render`, `npm run test:e2e`) must pass, on the pull request and on its
+  merge group. A pull request need not be up to date with `main`: the queue tests it on the latest `main`. `guard`
+  is deliberately not required (it fails on the pull requests only the owner merges, and does not run in the
+  queue); keep it, and every job that is skipped on some pull requests, out of the required list, or the queue
+  waits for it forever. Repository admins may bypass; that is for the owner's emergencies, not for sessions.
 - Never merge yourself (leave it to the owner) a pull request that the `guard` workflow labels "cần chủ kênh":
   one that touches `core/laws.json`, a channel's `laws.json`, `core/channel-defaults.json`, `CHECK_SINCE`,
   `.github/workflows/`, `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case.

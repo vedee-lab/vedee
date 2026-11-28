@@ -115,6 +115,8 @@ test("next after the direction lists one work order per line of work, with their
   assert.ok(art.laws.some((l) => l.id === "L-002"));
   assert.ok(art.criteria.length > 0);
   assert.ok(art.missing.some((m) => m.key === "image-tool" && m.fallback));
+  // Sound is accepted by the machine's measurements; the owner's ear is at gate 3 (decision Q5).
+  assert.equal(n.items[1].acceptor, "machine");
 });
 
 test("next says when nothing is left", () => {
@@ -155,6 +157,18 @@ test("next lists what a satellite should paint, as requests that follow their sc
   assert.match(r.prompt, /No map and no outline of a country/);
   assert.ok(r.laws.some((l) => l.id === "L-002"));
   assert.match(r.submit, new RegExp(`^vedee submit ${id} art/${name} `));
+});
+
+test("a request issued before usedIn existed still validates, and usedIn is accepted as optional", () => {
+  const { vedee, id } = atArt();
+  const art = JSON.parse(vedee("next", id, "--json").out).items.find((i) => i.phase === "art");
+  const old = { ...art.requests[0] };
+  delete old.usedIn;
+  const ajv = new Ajv({ allErrors: true });
+  const validate = ajv.compile(schemaOf("image-request"));
+  assert.ok(validate(old), JSON.stringify(validate.errors));
+  assert.ok(validate({ ...old, usedIn: ["scene-1"] }), JSON.stringify(validate.errors));
+  assert.ok(!validate({ ...old, usedIn: "scene-1" }));
 });
 
 test("submit refuses a picture that fails the checks, and writes nothing", () => {

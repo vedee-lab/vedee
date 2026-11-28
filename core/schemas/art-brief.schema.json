@@ -1,0 +1,22 @@
+{
+  "$id": "art-brief",
+  "title": "6-art-brief.json: the illustrations the storyboard asked for, one item per picture (written by the storyboard phase, read by art, rasterRequests and reviewArt)",
+  "type": "object",
+  "required": ["art"],
+  "properties": {
+    "art": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "medium": { "description": "A subject marked raster goes to an image tool or a satellite; without medium, or vector, the illustrator draws it as SVG.", "enum": ["vector", "raster"] },
+          "parts": { "description": "For art used in a callouts scene: what the picture must show, each as its callout label.", "type": "array", "items": { "type": "string" } },
+          "viewBox": { "description": "Only a hand-written brief sets it; the art phase sets it for backdrops in memory.", "type": "string" }
+        }
+      }
+    }
+  }
+}
