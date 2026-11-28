@@ -34,7 +34,7 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 
 | Làn | Sở hữu | Chuỗi việc |
 |---|---|---|
-| R · Renderer | `core/renderer/`, `.github/workflows/check.yml` | #41 (CI không huỷ lượt chạy trên `main`) → Q+4 → O6 → gói Chữ trên màn → tag mốc Q → G1 |
+| R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs` | #41 (CI không huỷ lượt chạy trên `main`) → #39 Q+4 (ca `FullVideo`, chỉ Ubuntu theo O17) → O6 → gói Chữ trên màn → tag mốc Q → G1 |
 | P · Pipeline | `core/pipeline/phases.mjs`, `layout.mjs`, `.github/workflows/guard.yml` | T0 → gói Nghĩa → P0 → gói Nhịp → gói Đạo diễn |
 | K · CLI | `core/cli/`, file mới | `npm run bump` → tách `vedee.mjs` (chỉ chuyển code) → P0b → chuẩn bị H1 (chủ nhà giả) → H1 |
 | S · Studio | vedee-studio | bản nháp `tableau` cơm tấm và rubric so sánh mù → bài kiểm tra Q trên tag mốc Q → P1 cơm tấm → P2 nước mắm |
@@ -79,7 +79,7 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; Q+4 xanh 5 lần liên tiếp trên Windows không chạy lại; `vedee check` 4 dự án không có lỗi chặn mới | L | Đang làm: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); còn Q+4, T0 và các gói ở mục "Làn", bài kiểm tra của Q |
+| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; `test:render` (Ubuntu, theo O17) xanh trên commit được tag; `vedee check` 4 dự án không có lỗi chặn mới | L | Đang làm: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); Q+4 xong theo O17 khi #39 gộp; còn T0 và các gói ở mục "Làn", bài kiểm tra của Q |
 | P0 | Danh mục cảnh của dự án (mục "Trước P1") | — | O6, gói Nghĩa | Như ở mục dưới | S | Chưa làm (làn P) |
 | P0b | Xem chuyển động: `vedee frames` thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ (mục "Trước P1") | 2 | Q+2, tách `vedee.mjs` | Như ở mục dưới | S | Chưa làm (làn K) |
 | P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0, P0b | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
@@ -97,7 +97,7 @@ lượng tương đối (S nhỏ, M vừa, L lớn), chưa phải lịch.
 
 | # | Việc | Xong khi |
 |---|---|---|
-| Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành |
+| Q+4 | Ca `FullVideo` dựng cả `VedeeVideo` (chuyển cảnh, máy quay, hai cảnh chồng nhau), so ở cỡ thật; `test:render` chỉ chạy trên Ubuntu (O17) | CI xanh với ca mới (#39) |
 
 Sau đó là bài kiểm tra của Q ([host-mode.md](host-mode.md) mục 5). Tự gộp khi CI xanh; chỉ hỏi chủ kênh khi cần
 luật mới ngoài L-015, khi một kiểm tra chặn video đang làm, hoặc khi studio phải lock thêm (O14).
@@ -140,6 +140,7 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | O14 | Thứ tự còn lại của Q và khi nào hỏi chủ kênh (mục Q ở trên) | Q |
 | — | Đà theo (`follow-through`) vượt tối đa 3% quãng đường, một lần, không lặp: không tính là nảy, cho phép từ giai đoạn D. Thí điểm P1 vẫn không nảy, không đà theo. L-011 không đổi | D |
 | — | Đề tài P1 do Chiến lược đề xuất từ `plan/calendar.json`; chủ kênh chọn ở cổng góc kể | P1 |
+| O17 | Video phát hành chỉ dựng trên Linux (Ubuntu, hoặc WSL2 trên cùng máy Windows); Windows là máy phụ để viết, xem thử, `vedee check`, `vedee lint`. CI giữ `check` trên Windows, bỏ `test:render` trên Windows: Chrome trên Windows vẽ cùng một khung khác nhau giữa hai lần dựng | Q, P1, D |
 | — | Làn theo quyền sở hữu file thay "tối đa hai luồng code"; O6 chuyển từ G1 lên làn R; T0, lượt gộp, phản biện độc lập vào `CLAUDE.md` | Mọi làn |
 | — | Cắt: video đối chứng bún chả (đối chứng là các chương không có `tableau` của cơm tấm), `tableau-morph`, tiêu chí "ít nhất 3 kỹ thuật" của D, H5; H3–H4 sau G; C chỉ còn `check` và `lock` | P1, D, H, C |
 | — | Vật trong `tableau` do Hoạ sĩ SVG của pipeline vẽ (qua `checkSvg`); Muse chỉ vẽ phông cảnh và hình raster chính. Ghi vào `5-direction.json` của dự án P1 | P1 |
