@@ -42,7 +42,7 @@ flowchart LR
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Chưa làm |
+| 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Gần xong (28/11/2026): bước 1–2 xong; PR #16 (0.2.23) mở, chờ gộp cùng Q1 |
 | 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Chưa làm |
 | N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
 | Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Chưa có người nhận |
@@ -56,6 +56,9 @@ flowchart LR
 Cỡ là ước lượng tương đối (S nhỏ, M vừa, L lớn), chưa phải lịch.
 
 ### 0 · Dọn nhà
+
+Bước 1 và 2 xong ngày 28/11/2026: nhánh `feat/odometer-ghost` và `spike/actors-demo` đã đẩy lên GitHub,
+`D:edee-labedee` về `main` sạch. Bước 3: pull request #16, chưa gộp.
 
 1. Trong một worktree riêng, commit phần số lăn và bóng ma (`core/renderer/scenes/data.tsx`, `catalog.json`,
    `phases.mjs`, test) vào nhánh `feat/odometer-ghost`. Commit `core/tests/demo-actors.tsx` vào nhánh
@@ -91,6 +94,17 @@ Mỗi việc khoảng một ngày, trong worktree tạm, kết quả ghi vào [a
 - **S2.** Đưa `props` của `tableau` vào storyboard một dự án mà không phá file khoá.
 - **S3.** Đo thời gian render một cảnh `tableau` 600 khung ở 4 luồng.
 
+### Việc lẻ từ review 27/11/2026
+
+Ba mục của bản review ngày 27/11/2026 chưa nằm trong giai đoạn nào. Các mục khác của bản review đã sửa ở N, hoặc đã
+có chỗ trong Q7, Q8, C và G1.
+
+| # | Việc | Làm ở | Xong khi |
+|---|---|---|---|
+| R1 | Biểu tượng `vietnam` của core (`core/renderer/vietnam/`): nhãn "Hoàng Sa" đè lên đường bờ biển (review ghi, chưa kiểm lại) | Đầu Q, vì liên quan L-001 | Nhãn không chạm đường bờ; có ca trong `test:render` |
+| R2 | `entry()` (`core/cli/vedee.mjs`) chèn mã dự án, kênh và tên file vào import TSX mà không escape; `project.channel` không bị giới hạn trong `channels/` | Q | Mã dự án hay tên kênh lạ bị từ chối; có ca phải hỏng |
+| R3 | `validateFile` tạo Ajv và biên dịch schema mỗi lần gọi | Để sau | Khi đo thấy chậm |
+
 ## Để sau, và khi nào làm
 
 | Hạng mục | Làm khi |
@@ -123,5 +137,5 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
-| 28/11/2026 | N xong (PR #15, tag `v0.2.22`, vedee-studio cài theo tag); `test:render` trên Windows chuyển hẳn sang Q+4 |
+| 28/11/2026 | N xong (PR #15, tag `v0.2.22`, vedee-studio cài theo tag); `test:render` trên Windows chuyển hẳn sang Q+4. Dọn nhà: bước 1–2 của giai đoạn 0 xong, PR #16 mở; vedee-studio về `main` (nhánh dài đã gộp ở PR #42 và đã xoá). Thêm R1–R3 từ review 27/11 |
 | 27/11/2026 | Tạo lộ trình hợp nhất: gộp kế hoạch N/Q/H/C của host-mode.md với kế hoạch hình động sau phản biện chéo của 6 agent; thêm giai đoạn 0, 0b, Q+1 đến Q+4, P1, P2, G ([ADR 0001](adr/0001-one-roadmap.md) đến [0005](adr/0005-defer-render-infra.md)) |
