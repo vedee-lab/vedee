@@ -49,6 +49,19 @@
           },
           "note": {
             "type": "string"
+          },
+          "codeKind": {
+            "type": "string",
+            "enum": [
+              "backdrop-over-text",
+              "art-over-text",
+              "text-clipped",
+              "text-size",
+              "contrast",
+              "map-label",
+              "transition",
+              "other"
+            ]
           }
         }
       }

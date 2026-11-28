@@ -178,6 +178,13 @@ the review phase notes it, and the video gate says plainly that the director has
 `vedee run` exits with an error when a phase it ran failed, so a scheduler cannot take a broken run for one waiting
 at a gate; a failure left from an earlier run, beyond the gate where this one stopped, is not reported again.
 
+Faults in Vedee's own code find their way back (Q4). The review writes each video's open `fix: "code"` notes to
+`work/core-issues.json`, each with its kind (`codeKind`, given by the director, or read from the note for older
+reviews: `backdrop-over-text`, `art-over-text`, `text-clipped`, `text-size`, `contrast`, `map-label`, `transition`,
+`other`) and the frame of its scene from the rendered video (`work/core-issues/<scene>.png`). `vedee status` shows
+how many each video has; `vedee issues` lists them all and names as a task for Vedee every kind of fault open in two
+videos or more (`--write` rewrites the files from each review).
+
 Sound is the exception: no agent can listen, so music and effects are judged only by measurements, and your ear
 at the video gate.
 

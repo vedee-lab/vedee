@@ -46,7 +46,7 @@ flowchart LR
 | 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Xong (28/11/2026): PR #16 gộp, core 0.2.24 |
 | 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Hoãn (28/11/2026): chủ kênh ưu tiên xây Vedee trước; bánh mì hoãn |
 | N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
-| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2, R1, Q7, Q5, Q3, Q6, Q+1 xong (PR #19–#25); Q1 |
+| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2, R1, Q7, Q5, Q3, Q6, Q+1, Q1 xong (PR #19–#27); Q4 |
 | P1 | Thí điểm `tableau` trong một dự án | 5 | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | 5 | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 6 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
@@ -147,6 +147,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q4: lỗi `code` của đạo diễn có loại (`codeKind`), ghi vào `work/core-issues.json` kèm khung hình; `vedee issues` gom qua mọi video, `vedee status` hiện số lỗi. Trên vedee-studio, việc cần sửa ở Vedee: nền trang trí của chương chạm chữ (7 chỗ ở bánh mì và hủ tiếu). Còn lại để xong Q4: Q1 đo cả nền (Q4b) để chặn lỗi này |
 | 28/11/2026 | Q1b, Q1c: `vedee layout` đo mọi cảnh ở các điểm kiểm tra và ghi `work/layout.json`; luật nền L-015, kiểm tra `layout` chạy trước mỗi lần render (O10). Trên 4 video thật: bắt c02-s2 (bánh mì, tiêu đề ngắt dòng và bị hình đè), sao lấp lánh đè tiêu đề hook (bánh mì), đũa chạm chữ (hủ tiếu c05-s1), hai thành phần chưa hiện xong khi cắt (hủ tiếu outro-s1) |
 | 28/11/2026 | Q1a: `tween` và bộ ghi khoảng (`collectSpans`, `takeSpans`, `span`) trong `timing.ts`; mọi `interpolate` trần trong cảnh chuyển sang `tween`; eslint cấm `interpolate` trần trong cảnh của core, kênh và dự án. Thêm phần renderer của Q1b để studio chỉ lock một lần: nhãn đo `data-box` trên chữ, hình, đồ trang trí và composition `Layout` (`core/renderer/layout.tsx`). Core 0.2.27, hình không đổi |
 | 28/11/2026 | Chủ kênh duyệt O9–O14 một lần: ADR 0006, L-015, tag sau Q1a, phiên Q nâng vedee-studio, giữ luật rào đón, thứ tự sau Q1. Giai đoạn 0 xong: PR #16 (số lăn, bóng ma) gộp ở core 0.2.24 |
