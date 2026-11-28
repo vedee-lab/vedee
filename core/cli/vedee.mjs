@@ -11,6 +11,8 @@ import { projectCatalogProblems } from "../pipeline/catalog.mjs";
 import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import { PHASE_INFO, probeEnvironment } from "../pipeline/satellites.mjs";
+import { providerReport } from "../pipeline/providers/index.mjs";
+import { PROVIDERS } from "../pipeline/providers/registry.mjs";
 import { checkRasterImage, imageFormat } from "../pipeline/raster.mjs";
 import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../pipeline/channel.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, entryNameProblems, projectsPath } from "../pipeline/paths.mjs";
@@ -653,12 +655,19 @@ Object.assign(commands, {
 
   /**
    * What this machine offers Vedee, and for each missing thing: the phases it stops, how to get it, and what Vedee
-   * does instead. `--json` is for agents (docs/satellites.md). Exits with an error only when the workspace itself is
-   * missing; a missing tool is reported, not fatal, since another machine or a satellite may cover it.
+   * does instead; then every model provider the workspace allows (docs/providers.md): access, interface, and the
+   * capabilities a probe verified. `--probe [<provider>]` runs the capability-probes first (a small paid call per
+   * provider found) and keeps what they find in .vedee/providers.json; without it nothing is called. `--json` is for
+   * agents. Exits with an error only when the workspace itself is missing; a missing tool is reported, not fatal.
    */
-  doctor(...flags) {
+  async doctor(...flags) {
+    const at = flags.indexOf("--probe");
+    const only = at >= 0 && flags[at + 1] && !flags[at + 1].startsWith("--") ? flags[at + 1] : null;
+    if (only && !PROVIDERS.includes(only)) fail(`--probe takes a provider name: ${PROVIDERS.join(", ")}`);
     const env = probeEnvironment({ workspace: WORKSPACE, coreRoot: CORE_ROOT });
-    const report = { core: CORE_VERSION, workspace: WORKSPACE, node: process.versions.node, capabilities: env };
+    if (at >= 0) console.error(`Dò năng lực ${only ?? "mọi provider tìm thấy"} (mỗi provider một lần gọi nhỏ, có thể tính phí)…`);
+    const { providers, problems, notes } = await providerReport({ workspace: WORKSPACE, probe: at >= 0, only });
+    const report = { core: CORE_VERSION, workspace: WORKSPACE, node: process.versions.node, capabilities: env, providers, ...(problems.length ? { toolsProblems: problems } : {}), ...(notes.length ? { toolsNotes: notes } : {}) };
     if (flags.includes("--json")) console.log(JSON.stringify(report, null, 2));
     else {
       console.log(`vedee ${CORE_VERSION}, workspace ${WORKSPACE}, node ${process.versions.node}\n`);
@@ -669,6 +678,14 @@ Object.assign(commands, {
         console.log(`  cách có:   ${c.fix}`);
         console.log(`  nếu thiếu: ${c.fallback ?? "các pha trên không chạy được trên máy này"}`);
       }
+      console.log("\nprovider (access, interface): năng lực đã xác minh");
+      for (const p of providers) {
+        const mark = p.usable === true ? "✓" : p.usable === null ? "?" : "✗";
+        const caps = p.capabilities.verified.length ? p.capabilities.verified.join(", ") : p.capabilities.declared.length ? `tự khai: ${p.capabilities.declared.join(", ")}` : "";
+        const why = p.problem ?? (p.usable === null ? "chưa dò: vedee doctor --probe" : p.found ? "" : p.detail);
+        console.log(`${mark} ${p.id.padEnd(26)} ${[p.access, p.interface].filter(Boolean).join(", ").padEnd(20)} ${[caps, why].filter(Boolean).join("; ")}${p.capabilities.stale ? " (kết quả dò đã cũ)" : ""}`);
+      }
+      for (const m of [...problems, ...notes]) console.log(`  vedee.tools.json: ${m}`);
     }
     if (!env.find((c) => c.key === "workspace").ok) process.exitCode = 1;
   },
@@ -1572,7 +1589,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);
                                             --picture: this version changes videos without a renderer change
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
-  vedee doctor [--json]                     what this machine has, what each missing thing stops, and the way around it
+  vedee doctor [--json] [--probe [<name>]]  what this machine has, what each missing thing stops, the way around it,
+                                            and each model provider with its verified capabilities (--probe: verify now)
   vedee next <project> [--json]             the work the project waits for now, as work orders any agent can follow
   vedee submit <project> art/<name> <file> --provider <name> --model <name> [--snapshot <id>] [--prompt-file <file>]
                                             hand in a raster illustration painted by a satellite
