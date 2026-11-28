@@ -161,12 +161,12 @@ music, laws. Với `direction`, các trường thêm về sau được miễn b�
 
 | Trường gốc | Ý |
 |---|---|
-| `version` | `HOST_CONTRACT_VERSION` = 1 (`host.mjs:39`). Có từ K1 |
+| `version` | 2 (`NEXT_VERSION` trong `vedee.mjs`; schema `core/schemas/next.schema.json`). Bản 1 có từ K1; K5 thay thẳng bằng bản 2, không phát song song. `HOST_CONTRACT_VERSION` = 1 (`host.mjs`) là của phiếu và câu trả lời |
 | `project`, `channel`, `core` | id dự án, id kênh, `core/VERSION` |
 | `guide` | đường dẫn `docs/satellite-guide.md` |
 | `finished` | không còn việc nào |
 | `items[]` | việc của pha chưa xong, hoặc một việc cho mỗi dòng song song (`PARALLEL`, `context.mjs:19`) |
-| `asks[]` | phiếu chờ chủ nhà (`pendingTickets`, `:707`) |
+| `orders[]` | từ K5, thay `asks[]` và `items[].requests` của bản 1: mỗi việc đang chờ nộp, của chủ nhà (`handIn.via: "answer"`, từ `pendingTickets`) hoặc ảnh raster cần vẽ (`handIn.via: "submit"`) |
 
 Mỗi `items[]` (dựng ở `order`, `vedee.mjs:734`):
 
@@ -183,10 +183,11 @@ Mỗi `items[]` (dựng ở `order`, `vedee.mjs:734`):
 | `command` | danh sách lệnh để chạy |
 | `missing` | thứ máy này thiếu cho pha |
 | `satellite` | `raster` cho `art`, `planned` hoặc `never` cho các pha khác |
-| `requests?` | phiếu ảnh raster (5.5), chỉ khi pha là `art` và công cụ ảnh là vệ tinh |
+Bản 1 còn `requests?` ở đây (phiếu ảnh raster); bản 2 bỏ, chuyển thành phần tử `orders[]` (5.5).
 
-Mỗi `asks[]` (`vedee.mjs:707-715`): `id`, `call`, `needs {schema, search, vision, effort}`, `expects?`, `ticket`
-(đường dẫn), `images`, `answer` (lệnh mẫu).
+Mỗi `orders[]`: `id`, `call`, `handIn` (`{via: "answer", ticket}` hoặc `{via: "submit", item}`), `needs {schema, search, vision, effort}`,
+`expects?`, `order?` (work-order v1, có ở phiếu chủ nhà khi phiếu được dựng từ một đơn; chưa có ở raster, P10 sẽ thêm),
+`request?` (image-request v1, chỉ với `submit`), `images`, `command` (lệnh nộp mẫu).
 
 ### 5.2. Phiếu của chủ nhà
 
@@ -246,7 +247,7 @@ Không có `version` trong `manifest.json` hay `provenance`. `references` luôn 
 
 ### 5.5. `image-request` v1
 
-Một phần tử của `items[].requests` trong `next --json`. Dựng ở `rasterRequests` (`phases.mjs:1717`), mô tả ở
+Từ K5 là trường `request` của một phần tử `orders[]` có `handIn.via: "submit"` trong `next --json` (bản 1: một phần tử của `items[].requests`). Dựng ở `rasterRequests` (`phases.mjs:1717`), mô tả ở
 `core/schemas/image-request.schema.json` (có `title`). Chỉ pha `art` và chỉ minh hoạ `medium: raster` chưa hiện hành
 mới có phiếu.
 
@@ -291,7 +292,7 @@ Dạng cũ vẫn đọc: `image[]` có `detect` và `run` là công cụ dòng l
 | Năng lực cần | `needsOf` (`router.mjs:35`) | `structured-output` nếu có schema; `web-search` nếu có `search` hoặc tên call khớp `^(research\|verify)(\.\|$)\|^verification$` (`router.mjs:32`); `vision` nếu có ảnh |
 | Chọn | `route` (`router.mjs:58`) | khả năng đã được dò, ngân sách API, D11 (người xem khác nhà với người làm), thứ tự chất lượng |
 | Vai và món | `roleOf` (`route-ask.mjs:47`) | `request.role`, `request.item` nếu có, không thì lấy từ `CALL_ROLES` |
-| Ghi | `recordAsk` (`route-ask.mjs:70`) | `work/asks.json`, `{version: 1, asks[]}` |
+| Ghi | `appendSubmission` (`ledger.mjs`, từ K5; trước đó `recordAsk`) | `work/asks.json`, `{version: 1, asks[]}`, mỗi mục là một `submission` v1 (`core/schemas/submission.schema.json`); `vedee answer` và `vedee submit` ghi cùng sổ. Mục cũ không có `version` vẫn đọc được |
 
 Nhà (`ADAPTERS`, `route-ask.mjs:20`): `anthropic` cli và http, `openai` http và cli, `google` http và cli, `antigravity` cli, `host`. Nhà không vào vân tay nào.
 
@@ -326,7 +327,7 @@ Một sự thật nằm ở nhiều chỗ, mỗi chỗ có thể lệch:
 | Phiếu ảnh và phiếu vẽ vector | `rasterRequests` dựng phiếu ảnh; `art` dựng mô tả vector và thêm `usedIn`, `directorNote` (`phases.mjs:1787-1788`) | Hai hình dạng của cùng một món |
 | Hash của prompt | `askFingerprint` (sha256, 12 hex vào id, `host.mjs:66`) và `artFingerprint` (sha1, `phases.mjs:1691`) và `promptHash` của provenance (sha1, `vedee.mjs:861`, `phases.mjs:1822`) | Ba hàm băm cho ba thứ khác nhau; chỉ cái đầu quyết định id phiếu |
 | Người đọc `vedee.tools.json` | `readToolsConfig`, `loadImageTools`, `workspaceBackend` | Ba người, hai trong số đó bỏ qua schema |
-| Hai danh sách việc sau `host-cli` | `items[]` (theo pha) và `asks[]` (theo phiếu) trong `next --json` | Khác hình dạng, cùng trả lời "việc gì đang chờ" |
+| Hai danh sách việc | `items[]` (theo pha) và `orders[]` (theo việc chờ nộp) trong `next --json` v2 | Khác hình dạng, cùng trả lời "việc gì đang chờ"; từ K5 `orders[]` là danh sách duy nhất các việc nộp |
 | Tên minh hoạ phông cảnh | ví dụ trong prompt `direction` đã có tiền tố, `art()` ghép thêm `BACKDROP_PREFIX` (`phases.mjs:1638`, `:1757`) | Từng sinh ra `backdrop-backdrop-…` ở dự án bánh mì |
 
 ## 7. Chỗ trống

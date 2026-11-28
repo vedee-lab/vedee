@@ -61,9 +61,9 @@ Mỗi phần tử của `items` có:
 | `criteria` | Đạo diễn sẽ chấm theo các điểm này |
 | `who`, `command` | Ai hành động, và lệnh cần chạy |
 | `missing` | Máy đang thiếu gì cho pha này, kèm cách bổ sung hoặc phương án dự phòng |
-| `requests` | Chỉ ở pha `art` khi workspace bật async-submission cho ảnh: các ảnh cần vẽ |
+| (xem `orders`) | Các ảnh cần vẽ (async-submission) không nằm trong `items` nữa: chúng là phần tử `orders` có `handIn.via: "submit"`, hình ở trường `request` |
 
-Một phần tử của `requests` (schema: `core/schemas/image-request.schema.json`):
+Trường `request` của một phần tử `orders` (schema: `core/schemas/image-request.schema.json`):
 
 ```json
 {
@@ -137,7 +137,7 @@ hai lần.
 
 Cho chủ kênh, hoặc cho agent có shell làm thay chủ kênh:
 
-1. `vedee next <project> --json`: với mỗi phần tử trong `requests`, gửi cho model trong chat nguyên văn `prompt`,
+1. `vedee next <project> --json`: với mỗi phần tử của `orders` có `handIn.via: "submit"`, lấy `request` và gửi cho model trong chat nguyên văn `prompt`,
    kèm `paper`, `minSide`, `formats`, `forbidden` và các luật trong `laws`. Gửi cả mục 5 ở trên nếu model chưa đọc.
 2. Tải ảnh model trả về. Không sửa ảnh bằng tay: ảnh nộp phải là ảnh model làm ra.
 3. `vedee submit <project> art/<name> <file> --provider <provider> --model <model>`. Bị từ chối thì gửi nguyên văn

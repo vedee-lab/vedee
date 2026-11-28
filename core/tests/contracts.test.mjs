@@ -39,8 +39,8 @@ const CALL_ANSWER_SCHEMA = {
 
 const SCHEMA_IDS = [
   "angles", "art", "art-brief", "art-manifest", "brief", "channel", "direction", "image-request", "image-requests", "laws",
-  "music", "project", "research", "review-art", "review-file", "review-script", "review-video", "script", "sfx", "sound",
-  "storyboard", "storyboard-draft", "tools", "verification", "work-order",
+  "music", "next", "project", "research", "review-art", "review-file", "review-script", "review-video", "script", "sfx", "sound",
+  "storyboard", "storyboard-draft", "submission", "tools", "verification", "work-order",
 ].sort();
 
 // Calls with an answer schema that have no fixture on main. Empty on main; add one with a reason, never a fixture here.

@@ -3,6 +3,7 @@
 /* eslint-disable @remotion/non-pure-animation -- text here mentions transitions; nothing in this file animates */
 // Vedee command line. Every command works on one project folder and is safe to re-run.
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
@@ -64,7 +65,7 @@ import {
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
-import { HOST_CONTRACT_VERSION, HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject, pendingTickets } from "../pipeline/host/host.mjs";
+import { HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject, pendingTickets } from "../pipeline/host/host.mjs";
 import { answerCommands } from "./answer.mjs";
 import { commands } from "./commands.mjs";
 import {
@@ -95,6 +96,7 @@ import {
   binOf,
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
+import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
 import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
@@ -127,6 +129,9 @@ const writeCoreIssues = (id) => {
   write(path.join(dir, "work", "core-issues.json"), { core: CORE_VERSION, issues });
   return issues;
 };
+
+/** The version of `vedee next --json` (core/schemas/next.schema.json). v2 replaced `asks` and `items[].requests` with `orders`. */
+const NEXT_VERSION = 2;
 
 /** The project's paper sheet, when its direction asks for one: kind, seed (from the project id) and file name. */
 const paperOf = (id, dir) => {
@@ -774,7 +779,7 @@ Object.assign(commands, {
         missing,
         // Which phases a satellite can hand work in for today (`vedee submit`), may later, or never will.
         satellite: phase === "art" ? "raster" : info.satellite ? "planned" : "never",
-        ...(requests.length ? { requests } : {}),
+        _requests: requests,
       };
     };
 
@@ -798,10 +803,38 @@ Object.assign(commands, {
     }
     // How a satellite works with these orders: the guide that ships with Vedee.
     const guide = path.relative(WORKSPACE, path.join(CORE_ROOT, "docs", "satellite-guide.md"));
-    const result = { version: HOST_CONTRACT_VERSION, project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items, asks };
+    // v2: every piece of work waiting for a hand-in is an entry of `orders`: a host's ticket (hand in with `vedee answer`)
+    // or a raster picture to paint (hand in with `vedee submit`). `asks` and `items[].requests` of v1 are gone.
+    const requestsOf = items.flatMap((it) => it._requests ?? []);
+    const orders = [
+      ...asks.map((a) => ({
+        id: a.id,
+        call: a.call,
+        handIn: { via: "answer", ticket: a.ticket },
+        needs: a.needs,
+        ...(a.expects ? { expects: a.expects } : {}),
+        ...(a.order ? { order: a.order } : {}),
+        images: a.images,
+        command: a.answer,
+      })),
+      ...requestsOf.map((r) => ({
+        id: `art-${r.fingerprint.slice(0, 12)}`,
+        call: "art",
+        handIn: { via: "submit", item: r.item },
+        needs: { schema: false, search: 0, vision: false, effort: null },
+        images: [],
+        request: r,
+        command: r.submit,
+      })),
+    ];
+    for (const it of items) delete it._requests;
+    const result = { version: NEXT_VERSION, project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items, orders };
+    // What is printed is held to its schema, so a reader never meets a shape the schema does not describe.
+    const broken = validateFile("next", result);
+    if (broken.length) throw new Error(`vedee next made output that breaks its schema: ${broken.join("; ")}`);
     if (flags.includes("--json")) return console.log(JSON.stringify(result, null, 2));
     if (!items.length) return console.log(`${id}: xong, không còn việc nào chờ`);
-    for (const a of asks) console.log(`${id}: phiếu ${a.id} (${a.call}) chờ chủ nhà trả lời: ${a.ticket}\n  lệnh:        ${a.answer}\n`);
+    for (const o of orders.filter((o) => o.handIn.via === "answer")) console.log(`${id}: phiếu ${o.id} (${o.call}) chờ chủ nhà trả lời: ${o.handIn.ticket}\n  lệnh:        ${o.command}\n`);
     if (items.some((it) => it.who === "satellite")) console.log(`hướng dẫn cho vệ tinh: ${guide}\n`);
     for (const it of items) {
       console.log(`${id}: ${it.phase} (${it.state}) — ${it.deliverable}`);
@@ -812,7 +845,7 @@ Object.assign(commands, {
       if (it.changed) console.log(`  đã đổi:      ${it.changed.join(", ")}`);
       if (it.note) console.log(`  ghi chú:     ${it.note}`);
       for (const m of it.missing) console.log(`  thiếu ${m.key}: ${m.fallback ?? m.fix}`);
-      for (const r of it.requests ?? []) console.log(`  ảnh cần vẽ:  ${r.name}${r.waitUntil ? ` (chờ tới ${r.waitUntil})` : ""}${r.directorNote ? `, đạo diễn trả lại: ${r.directorNote}` : ""}`);
+      for (const o of orders.filter((o) => o.handIn.via === "submit" && it.phase === "art")) console.log(`  ảnh cần vẽ:  ${o.request.name}${o.request.waitUntil ? ` (chờ tới ${o.request.waitUntil})` : ""}${o.request.directorNote ? `, đạo diễn trả lại: ${o.request.directorNote}` : ""}`);
       console.log(`  lệnh:        ${it.command.join("  &&  ")}\n`);
     }
   },
@@ -854,10 +887,29 @@ Object.assign(commands, {
     if (promptFile && !fs.existsSync(promptFile)) fail(`no file ${promptFile}`);
     const prompt = promptFile ? fs.readFileSync(promptFile, "utf8") : rasterOrderPrompt(a, readImageRequests(dir));
 
+    const format = imageFormat(src);
+    // The ledger (work/asks.json): this hand-in, as a submission v1, with the file and what it was checked as.
+    const submission = {
+      version: SUBMISSION_VERSION,
+      order: null,
+      project: id,
+      item,
+      agent: "illustrator",
+      role: "maker",
+      by: { provider, access: null, model, declared: true },
+      via: "submit",
+      files: [{ path: `art/${name}.${format}`, sha256: crypto.createHash("sha256").update(fs.readFileSync(src)).digest("hex") }],
+      promptHash: sha(prompt),
+      usage: { input: 0, output: 0, searches: 0, images: 1 },
+      check: { ok: true, problems: [] },
+      at: new Date().toISOString(),
+      call: "art",
+    };
+    const broken = submissionProblems(submission);
+    if (broken.length) fail(`${id}: art/${name} was not accepted; nothing was written:\n  - ${broken.join("\n  - ")}`);
     const artDir = path.join(dir, "art");
     fs.mkdirSync(artDir, { recursive: true });
     for (const ext of [".png", ".jpg", ".jpeg", ".webp", ".svg"]) fs.rmSync(path.join(artDir, `${name}${ext}`), { force: true });
-    const format = imageFormat(src);
     fs.copyFileSync(src, path.join(artDir, `${name}.${format}`));
     lock.art = { ...(lock.art ?? {}), [name]: a.fingerprint };
     const reopen = project.phases.art.status === "done";
@@ -873,6 +925,7 @@ Object.assign(commands, {
     };
     write(manifestFile, manifest);
     if (reopen) setPhase(dir, "art", "pending", `art/${name} handed in by ${provider}: the director looks at it again`);
+    recordSubmission(path.join(dir, "work"), submission);
     logWork(dir, "submit", { item, provider, model, ...(snapshot ? { snapshotId: snapshot } : {}), format, promptHash: sha(prompt) });
     console.log(`${id}: art/${name} accepted (${format}, ${provider} ${model})${reopen ? "; the art phase is open again for the director's review" : ""}. Continue with: vedee run ${id}`);
   },

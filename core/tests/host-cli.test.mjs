@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { submissionProblems } from "../pipeline/providers/ledger.mjs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -31,6 +32,8 @@ const workspace = (keyword) => {
   const id = fs.readdirSync(path.join(ws, "projects"))[0];
   return { ws, id, dir: path.join(ws, "projects", id) };
 };
+/** The tickets `vedee next --json` lists (orders handed in with `vedee answer`). */
+const answers = (next) => next.orders.filter((o) => o.handIn.via === "answer");
 const phases = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "project.json"), "utf8")).phases;
 const fixtureFile = (ask) => {
   const file = path.join(tmp(), `${ask.id}.answer`);
@@ -48,25 +51,25 @@ test("a host drives a project through the command line to the angle gate", () =>
   assert.ok(first.ok, first.out);
   assert.equal(phases(dir).brief.status, "waiting");
   const next = JSON.parse(vedee(ws, ["next", id, "--json"]).stdout);
-  assert.deepEqual(next.asks.map((a) => a.call), ["brief"]);
+  assert.deepEqual(answers(next).map((a) => a.call), ["brief"]);
   assert.equal(next.items[0].who, "host");
-  assert.match(next.items[0].command[0], new RegExp(`^vedee answer ${id} ${next.asks[0].id} `));
+  assert.match(next.items[0].command[0], new RegExp(`^vedee answer ${id} ${answers(next)[0].id} `));
 
   // A wrong answer is refused and nothing is written; the provider is required.
   const bad = path.join(tmp(), "bad.json");
   fs.writeFileSync(bad, '{"nope":1}');
-  const refused = vedee(ws, ["answer", id, next.asks[0].id, bad, "--provider", "fake-host", "--model", "fixtures"]);
+  const refused = vedee(ws, ["answer", id, answers(next)[0].id, bad, "--provider", "fake-host", "--model", "fixtures"]);
   assert.ok(!refused.ok);
   assert.match(refused.out, /was not taken; nothing was written/);
-  assert.match(vedee(ws, ["answer", id, next.asks[0].id, bad]).out, /--provider is required/);
+  assert.match(vedee(ws, ["answer", id, answers(next)[0].id, bad]).out, /--provider is required/);
   assert.match(vedee(ws, ["answer", id, "brief-000000000000", bad, "--provider", "p", "--model", "m"]).out, /no ticket "brief-000000000000" waiting/);
-  assert.match(next.asks[0].expects, /JSON/, "the ticket says what shape of answer it takes");
+  assert.match(answers(next)[0].expects, /JSON/, "the ticket says what shape of answer it takes");
   assert.match(refused.out, /It expects JSON/);
 
   // Answer every ticket from the fixtures until the run stops at the gate.
   const calls = [];
   for (let round = 0; round < 10; round++) {
-    const { asks } = JSON.parse(vedee(ws, ["next", id, "--json"]).stdout);
+    const asks = JSON.parse(vedee(ws, ["next", id, "--json"]).stdout).orders.filter((o) => o.handIn.via === "answer");
     if (!asks.length) break;
     for (const ask of asks) {
       if (ask.needs.search) {
@@ -84,6 +87,14 @@ test("a host drives a project through the command line to the angle gate", () =>
     assert.ok(vedee(ws, ["run", id]).ok);
   }
   assert.deepEqual(calls, ["brief", "angle.notes", "angle"]);
+  // Each answer left a submission v1 in the ledger, the host's provider and model being its own claim.
+  const ledger = JSON.parse(fs.readFileSync(path.join(dir, "work", "asks.json"), "utf8")).asks;
+  const answered = ledger.filter((a) => a.via === "answer");
+  assert.deepEqual(answered.map((a) => a.call), calls);
+  for (const a of answered) {
+    assert.deepEqual(submissionProblems(a), [], a.call);
+    assert.deepEqual([a.version, a.project, a.by.provider, a.by.access, a.by.model, a.by.declared], [1, id, "fake-host", null, "fixtures", true]);
+  }
   assert.equal(phases(dir).brief.status, "done");
   assert.equal(phases(dir).angle.status, "awaiting_approval");
   assert.ok(!fs.existsSync(path.join(dir, "work", ".running")), "the lock is gone once the command ends");
