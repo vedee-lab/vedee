@@ -43,7 +43,9 @@ export const Title: React.FC<{
   children: React.ReactNode;
   weight?: number;
   mark?: Mark;
-}> = ({ y, size: wanted, p, at, color = C.red, weight = 800, children, mark }) => {
+  /** The text's path in the scene's props ("title"), for the layout probe (data-path). */
+  path?: string;
+}> = ({ y, size: wanted, p, at, color = C.red, weight = 800, children, mark, path }) => {
   // The project's title style. A marked title keeps popping in whole: the mark is drawn around the whole text.
   const style = useTitleStyle();
   const frame = useCurrentFrame();
@@ -58,7 +60,7 @@ export const Title: React.FC<{
     <div
       data-box="text"
       data-role="title"
-      data-path={mark?.target}
+      data-path={path ?? mark?.target}
       style={{
         position: "absolute",
         left: 60,
@@ -107,7 +109,7 @@ const RiseLines: React.FC<{ lines: string[]; at: number; frame: number }> = ({ l
 );
 
 /** Red rubber-stamp word that slams in. */
-export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number; mark?: Mark }> = ({ x, y, word, at, size: wanted = 150, mark }) => {
+export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number; mark?: Mark; path?: string }> = ({ x, y, word, at, size: wanted = 150, mark, path }) => {
   const frame = useCurrentFrame();
   // One line, inside its card: a longer word is set smaller instead of wrapping.
   // Measured as well, because wide letters can still overflow: the word, its padding (0.56 × size) and its
@@ -121,7 +123,7 @@ export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; s
     <div
       data-box="text"
       data-role="stamp"
-      data-path={mark?.target}
+      data-path={path ?? mark?.target}
       style={{
         position: "absolute",
         left: x,

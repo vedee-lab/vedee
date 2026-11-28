@@ -45,7 +45,9 @@ export const Chip: React.FC<{
   maxWidth?: number;
   /** A hand-drawn mark on the text. */
   mark?: Mark;
-}> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968, mark }) => {
+  /** The text's path in the scene's props ("chips.1.text"), for the layout probe (data-path). */
+  path?: string;
+}> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968, mark, path }) => {
   if (p <= 0) return null;
   // One line, never wider than its column nor than the frame minus its side margins (968).
   const ringed = mark?.style === "circle";
@@ -66,7 +68,7 @@ export const Chip: React.FC<{
     <div
       data-box="text"
       data-role="label"
-      data-path={mark?.target}
+      data-path={path ?? mark?.target}
       style={{
         position: "absolute",
         left: x,
