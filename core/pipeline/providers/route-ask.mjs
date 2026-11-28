@@ -111,11 +111,12 @@ export async function askRouted(request, o) {
     const model = id === r.choice.id ? r.choice.model : modelFor(way.provider, mainCapability(needs), way.models ?? {});
     // Adapters get the request without who is asking, except the host, whose ticket carries it.
     const { agent: _a, role: _r, phase: _p, item: _i, ...plain } = request;
+    delete plain.order; // the work order goes to the host, whose ticket carries it, and to no other adapter
     void _a;
     void _r;
     void _p;
     void _i;
-    const forAdapter = way.interface === "host" ? { ...plain, ...(request.agent !== undefined ? { agent: request.agent } : {}), role, ...(request.phase !== undefined ? { phase: request.phase } : {}), item } : plain;
+    const forAdapter = way.interface === "host" ? { ...plain, ...(request.order !== undefined ? { order: request.order } : {}), ...(request.agent !== undefined ? { agent: request.agent } : {}), role, ...(request.phase !== undefined ? { phase: request.phase } : {}), item } : plain;
     try {
       const res = await adapter(forAdapter, { ...(model ? { model } : {}), models: way.models ?? {} });
       recordAsk(o.work, {

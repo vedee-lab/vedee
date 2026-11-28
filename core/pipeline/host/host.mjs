@@ -75,11 +75,15 @@ export const askFingerprint = ({ system, user, schema = null, search = 0, effort
 
 export const askId = (call, fingerprint) => `${call.toLowerCase().replace(/[^a-z0-9.-]/g, "-")}-${fingerprint.slice(0, 12)}`;
 
+/** What a ticket tells the host about the shape of the reply; it is not part of the fingerprint. */
+export const expectsOf = ({ schema, search = 0 }) =>
+  schema ? "JSON that matches `schema`: { data }" : search ? "{ text, urls }: the notes, and the URLs of the pages actually opened (never leave `urls` out)" : "{ text }";
+
 /**
  * Answer an ask from the host, or leave a ticket and throw HostWaiting.
  * @returns {{ text: string, data: object|null, urls: string[]|null, usage: object }}
  */
-export function hostAsk({ call, system, user, schema, search = 0, effort = "medium", images = [], agent, role, phase, item }, work) {
+export function hostAsk({ call, system, user, schema, search = 0, effort = "medium", images = [], agent, role, phase, item, order }, work) {
   const fingerprint = askFingerprint({ system, user, schema, search, effort, images });
   const id = askId(call, fingerprint);
   const answer = readJson(answerFile(work, id));
@@ -88,11 +92,12 @@ export function hostAsk({ call, system, user, schema, search = 0, effort = "medi
     return { text: answer.text ?? "", data: schema ? answer.data : null, urls: answer.urls ?? null, usage: { input: 0, output: 0, searches: 0 } };
   }
   // `expects` tells the host the shape of the reply; it is not part of the fingerprint.
-  const expects = schema ? "JSON that matches `schema`: { data }" : search ? "{ text, urls }: the notes, and the URLs of the pages actually opened (never leave `urls` out)" : "{ text }";
+  const expects = expectsOf({ schema, search });
   // `agent`, `role`, `phase` and `item` are metadata for the host: they are left out when not given and are never
   // part of the fingerprint.
   const meta = Object.fromEntries(Object.entries({ agent, role, phase, item }).filter(([, v]) => v !== undefined));
-  const ticket = { version: HOST_CONTRACT_VERSION, id, call, ...meta, fingerprint, system, user, schema: schema ?? null, search, effort, images, expects };
+  // The work order, when the caller built one, rides along beside the prompt; it is not part of the fingerprint either.
+  const ticket = { version: HOST_CONTRACT_VERSION, id, call, ...meta, fingerprint, system, user, schema: schema ?? null, search, effort, images, expects, ...(order ? { order } : {}) };
   if (readJson(ticketFile(work, id))?.fingerprint !== fingerprint) writeJson(ticketFile(work, id), ticket);
   throw new HostWaiting(ticket);
 }
