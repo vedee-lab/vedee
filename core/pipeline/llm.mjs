@@ -11,8 +11,13 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { commandLine } from "./command.mjs";
-import { askHost } from "./host/host.mjs";
+import { askHost, scopeWork } from "./host/host.mjs";
 import { askAnthropicApi, askAnthropicCli } from "./providers/anthropic.mjs";
+import { readToolsConfig } from "./providers/config.mjs";
+import { LlmError } from "./providers/errors.mjs";
+import { askRouted, wantsRouter } from "./providers/route-ask.mjs";
+
+export { LlmError };
 import { WORKSPACE } from "./paths.mjs";
 
 const hasCli = () => spawnSync(...commandLine("claude", ["--version"]), { stdio: "ignore" }).status === 0;
@@ -46,7 +51,6 @@ export const backend = ({ workspace = WORKSPACE } = {}) => {
   throw new LlmError("no way to reach Claude: install and log in to the Claude CLI (`claude`), or set ANTHROPIC_API_KEY.");
 };
 
-export class LlmError extends Error {}
 
 /**
  * @param {object} o
@@ -57,8 +61,10 @@ export class LlmError extends Error {}
  * @param {number} [o.search]  max web searches; replies are free text (search and schema are not combined)
  * @param {string[]} [o.images] paths of images the model must look at before answering
  * @param {"low"|"medium"|"high"|"xhigh"} [o.effort]
+ * @param {"maker"|"reviewer"} [o.role] who asks, for D11 when the router is on (default from the call name)
+ * @param {string} [o.item]   the item made or reviewed (default from the call name)
  */
-export async function ask({ call, system, user, schema, search = 0, effort = "medium", images = [] }) {
+export async function ask({ call, system, user, schema, search = 0, effort = "medium", images = [], role, item }) {
   // Test mode: replay canned answers so the pipeline can be exercised without the API.
   const fixtures = process.env.VEDEE_LLM_FIXTURES;
   if (fixtures) {
@@ -66,6 +72,12 @@ export async function ask({ call, system, user, schema, search = 0, effort = "me
     if (!schema) return { text: "(fixture notes)", data: null, urls: null, usage };
     return { text: "", data: JSON.parse(fs.readFileSync(path.join(fixtures, `${call}.json`), "utf8")), urls: null, usage };
   }
+
+  // The router (docs/providers.md) answers only when the workspace turned it on and no backend is forced, so a
+  // machine that set nothing keeps the old way below exactly.
+  const config = readToolsConfig(WORKSPACE);
+  if (wantsRouter({ config, forcedBackend: workspaceBackend(WORKSPACE) }))
+    return askRouted({ call, system, user, schema, search, effort, images, role, item }, { workspace: WORKSPACE, config, work: scopeWork() });
 
   // Provider `host`: an agent driving Vedee answers through ticket files (core/pipeline/host/host.mjs).
   if (backend() === "host") return askHost({ call, system, user, schema, search, effort, images });

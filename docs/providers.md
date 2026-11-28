@@ -80,7 +80,7 @@ là không có (`usable: null`).
   ],
   "routing": {
     "quality": { "image-generation": ["google", "openai", "antigravity"] },
-    "budget": { "apiUsdPerProject": 5, "apiImagesPerProject": 12 },
+    "budget": { "apiTokensPerProject": 2000000, "apiImagesPerProject": 12 },
     "asyncSubmission": { "art": { "timeout": 30 } }
   }
 }
@@ -113,6 +113,18 @@ chọn. Theo thứ tự (quyết định của chủ kênh O8 và 28/11/2026):
 
 Provider không vào dấu vân tay: đổi provider không làm video đã khoá phải làm lại. Provenance ghi provider, model và
 access của từng sản phẩm.
+
+**Khi nào router trả lời các lần hỏi chữ.** Chỉ khi workspace bật nó: `vedee.tools.json` có `providers` hoặc
+`routing`, và không ép cách gọi cũ (`VEDEE_LLM`, hay `"llm": "cli" | "api" | "host"` trong `vedee.tools.json`). Không
+bật thì `ask()` chạy y như trước (Claude CLI, rồi Claude API). Đã bật thì nên chạy `vedee doctor --probe` trước: ô
+chưa dò coi là không có, nên một pha cần `web-search` sẽ dừng ở `waiting` nếu chưa provider nào được xác minh.
+
+Vai của mỗi lần hỏi (maker hay reviewer) và hạng mục của nó lấy từ tên lần hỏi (`review-art` duyệt `art`,
+`verify.notes` duyệt `research`, `storyboard` làm `video`…), trừ khi pha truyền rõ `role` và `item`. Mỗi câu trả lời
+được ghi vào `work/asks.json` của dự án: lần hỏi, vai, hạng mục, provider, access, interface, model, D11, lý do chọn,
+token. D11 đọc ai đã làm hạng mục từ đó; ngân sách `routing.budget.apiTokensPerProject` cộng token của access `api`.
+Provider hỏng vì khoá, hạn mức, mạng hay model thì router thử provider kế tiếp trong danh sách đã xếp; model từ chối
+thì không thử nơi khác.
 
 ## 5. Ảnh raster
 
@@ -152,7 +164,7 @@ hai lần; quá `timeout` (mặc định 30 phút) kể từ lần hỏi đầu 
 | Router | capability, quota, D11, chất lượng, subscription trước api (#67) | xong |
 | `doctor --probe` | bảng provider trong `vedee doctor` (#68) | xong |
 | Adapter chữ | openai (Responses API), google (generateContent): chữ, JSON theo schema, ảnh, tìm web; probe structured-output, vision, web-search qua chính adapter đó | đang gộp |
-| Provider chữ | `ask()` hỏi router; anthropic thành adapter; `work/asks.json`; ngân sách | chưa làm |
+| Provider chữ | `ask()` hỏi router khi workspace bật; anthropic thành adapter, có probe; `work/asks.json`; ngân sách theo token | đang làm |
 | Provider ảnh | pha `art` gọi router; openai, google, antigravity; provenance có access | chưa làm |
 | Tên trong code | `next --json` dùng tên mới (`who: "provider"`, `waiting-for-submission`), giữ tên cũ một bản phát hành | chưa làm |
 

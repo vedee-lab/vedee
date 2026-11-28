@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { commandLine } from "../command.mjs";
-import { LlmError } from "../llm.mjs";
+import { LlmError } from "./errors.mjs";
 
 const API_MODEL = process.env.VEDEE_MODEL || "claude-opus-5-5";
 let client;

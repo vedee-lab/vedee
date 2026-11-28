@@ -17,6 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { commandLine } from "../command.mjs";
 import { askGoogle } from "./google.mjs";
+import { LlmError } from "./errors.mjs";
 import { ProviderError, requestJson } from "./http.mjs";
 import { askOpenai } from "./openai.mjs";
 import { accessOf, modelFor } from "./registry.mjs";
@@ -136,7 +137,8 @@ export async function probeEntry(entry, ctx = {}) {
       if (r === true) result.verified.push(cap);
       else fail(cap, r);
     } catch (e) {
-      if (!(e instanceof ProviderError)) throw e;
+      // An adapter reports a failed call as ProviderError (HTTP) or LlmError (the Claude CLI and SDK).
+      if (!(e instanceof ProviderError || e instanceof LlmError)) throw e;
       fail(cap, e.message);
     }
   }
