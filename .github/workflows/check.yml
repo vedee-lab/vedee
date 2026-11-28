@@ -1,4 +1,5 @@
-# Checks every pull request and every push to main the way CLAUDE.md asks after a change:
+# Checks every pull request, every merge group (GitHub's merge queue, which tests the queued pull requests on top of
+# main before merging; the four required jobs report on that commit under the same names) and every push to main the way CLAUDE.md asks after a change:
 # `npx tsc`, `npx eslint core` and `npm test`. `npm test` includes core/tests/version.test.mjs, which fails when the
 # renderer changed without raising core/VERSION; two earlier pull requests slipped through because nothing ran it.
 # The "npm run test:render" job runs only when the renderer, its render test, the dependencies or remotion.config.ts
@@ -15,6 +16,7 @@ name: Check
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -90,7 +92,7 @@ jobs:
         id: changed
         shell: bash
         env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
         run: |
           set -f  # pass the globs to git as pathspecs, not to the shell
           paths="core/renderer core/tests/render-determinism.mjs core/tests/*.tsx package.json package-lock.json remotion.config.ts"
@@ -184,7 +186,7 @@ jobs:
       - name: Did the command, the pipeline, the template or the dependencies change?
         id: changed
         env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
         run: |
           paths="core/cli core/pipeline core/workspace core/renderer core/tests/e2e-workspace.mjs package.json package-lock.json"
           if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]              || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -302,7 +304,7 @@ jobs:
   # looks each one up (nothing downloaded) and builds what is missing. Not a required check.
   warm-caches:
     name: warm-caches
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
