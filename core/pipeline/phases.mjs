@@ -1187,7 +1187,7 @@ export const rasterArt = (dir) =>
 
 export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
-  const catalog = loadCatalog(workspace, channel.id);
+  const catalog = loadCatalog(workspace, channel.id, path.basename(dir));
   const draftSchema = read(corePath("schemas", "storyboard-draft.schema.json"));
   delete draftSchema.$id;
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
@@ -1461,7 +1461,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
 export async function direction({ workspace, dir, project, channel }) {
   const s = need(dir, "script");
   const b = hasArtifact(dir, "brief") ? need(dir, "brief") : null;
-  const catalog = loadCatalog(workspace, channel.id);
+  const catalog = loadCatalog(workspace, channel.id, project.id);
   const ledger = directionLedger(workspace, channel.id, project.id);
   const schema = read(corePath("schemas", "direction.schema.json"));
   delete schema.$id;
