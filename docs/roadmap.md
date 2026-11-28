@@ -89,7 +89,7 @@ Bốn việc nhỏ, rút từ phản biện chéo ngày 27/11/2026, phục vụ 
 | Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md). Xong (28/11/2026): `vedee metrics` |
 | Q+2 | `frames()` (`core/cli/vedee.mjs`): ảnh đủ to để đọc; thêm dải khung theo mốc lời, cắt từ MP4 cuối | Đạo diễn thấy được mọi lần đổi hình của một cảnh. Xong (28/11/2026): dải theo điểm kiểm tra của Q1 |
 | Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md) |
-| Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, đoạn hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành |
+| Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, đoạn hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành. Xong (28/11/2026): ca `FullVideo`, so ở cỡ thật |
 
 ### S1–S3 · chạy thử cho P1
 
@@ -151,6 +151,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q+4: `test:render` chạy cả trên Windows; ca `FullVideo` dựng cả `VedeeVideo` (hai chương, chuyển cảnh, máy quay tiến lại gần); khung được so ở cỡ thật (tỉ lệ 1): ở nửa cỡ, Chrome thu nhỏ ảnh hạt và bóng đổ khác nhau giữa khung đầu và các khung sau của một trang, làm bài test hỏng mà video thật không sai |
 | 28/11/2026 | Q4b (O16, phương án A): quầng màu giấy quanh mọi chữ lớn (`textHalo`, viền giấy 0,3em và quầng mờ tới 0,7em), kiểm tra cấu trúc `text-halo` thêm vào L-015; nền của chương dừng trước chữ ở bánh mì hook-s1, c01-s2, c04-s1. Core 0.2.28; vedee-studio lock lại ở tag sau. Q4 xong |
 | 28/11/2026 | Chủ kênh duyệt O15 (workflow `Release` cho phiên cloud; vedee-studio tự xoá nhánh) và O16 (Q4b theo phương án A). Thêm `.github/workflows/release.yml` |
 | 28/11/2026 | Q+3: `vedee metrics <project>` tính từ các khoảng mà bộ đo bố cục ghi: khoảng dài nhất không có sự kiện hình, sự kiện mỗi phút, số chuyển động, tỉ lệ loại cảnh. Mốc của 4 video cũ đã vào [metrics.md](metrics.md) |
