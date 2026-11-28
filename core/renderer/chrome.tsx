@@ -6,6 +6,16 @@ import { captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene } from "./timing";
 
+/** The font size at which a chip's text fits on one line in its column (padding and border included). */
+const chipFit = (text: string, wanted: number, maxWidth: number) => fitOneLine(text, wanted, Math.min(maxWidth, 968) - wanted - 8, 600);
+
+/**
+ * One font size for sibling chips (the two sides of a comparison, a lineup's labels, a picture's callouts): the size
+ * at which the longest of them still fits, so that one long label does not leave its siblings looking louder.
+ */
+export const siblingSize = (texts: (string | undefined)[], wanted: number, maxWidth = 968) =>
+  Math.min(wanted, ...texts.map((t) => (t ? chipFit(t, wanted, maxWidth) : wanted)));
+
 /** Small label chip. Positioned by its centre. `p` is the pop-in progress. */
 export const Chip: React.FC<{
   x: number;
@@ -22,7 +32,7 @@ export const Chip: React.FC<{
 }> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968, mark }) => {
   if (p <= 0) return null;
   // One line, never wider than its column nor than the frame minus its side margins (968).
-  const size = typeof children === "string" ? fitOneLine(children, wanted, Math.min(maxWidth, 968) - wanted - 8, 600) : wanted;
+  const size = typeof children === "string" ? chipFit(children, wanted, maxWidth) : wanted;
   // Keep the whole chip inside the side margins, whatever position a scene asked for. The width is an
   // estimate from the text (a chip cannot be measured before it is drawn), on the generous side.
   const half = Math.min(460, (String(children).length * size * 0.58 + size * 1.2) / 2);
