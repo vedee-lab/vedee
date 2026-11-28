@@ -4,6 +4,8 @@
 import { readToolsConfig } from "./config.mjs";
 import { detectProviders } from "./detect.mjs";
 import { PROBE_STALE_DAYS, probeEntry, readProbeCache, writeProbeCache } from "./probe.mjs";
+// Registers the capability-probes of the HTTP adapters.
+import "./text-probes.mjs";
 
 /**
  * { providers, problems, notes }. Each provider:
