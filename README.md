@@ -300,7 +300,7 @@ Laws are the memory of serious mistakes. Each law has the rule, the reason, the 
 it came from, and the name of its machine check if it has one. Two layers:
 
 - **Base laws**, `core/laws.json`: come with Vedee and hold for every channel (L-001, L-002 sovereignty; L-003,
-  L-004, L-009, L-010, L-011, L-012, L-013, L-014, L-015 readability, truth, calm motion, a voice the music never covers, text the channel font can draw, nothing said more firmly than the editor confirmed, and text nothing covers). A channel cannot drop or replace them; a
+  L-004, L-009, L-010, L-011, L-012, L-013, L-014, L-015, L-016 readability, truth, calm motion, a voice the music never covers, text the channel font can draw, nothing said more firmly than the editor confirmed, text nothing covers, and illustrations that carry no text). A channel cannot drop or replace them; a
   channel law using a base law's id is refused.
 - **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
   `vedee law add` writes here, numbered from L-101. `vedee law list` shows both.
