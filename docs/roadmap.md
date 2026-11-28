@@ -43,10 +43,10 @@ flowchart LR
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Gần xong (28/11/2026): bước 1–2 xong; PR #16 mở, chờ gộp cùng Q1 (lấy số phiên bản kế tiếp khi rebase) |
+| 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Xong (28/11/2026): PR #16 gộp, core 0.2.24 |
 | 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Hoãn (28/11/2026): chủ kênh ưu tiên xây Vedee trước; bánh mì hoãn |
 | N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
-| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2, R1, Q7, Q5, Q3, Q6 xong (PR #19–#24); Q+1 |
+| Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Đang làm (28/11/2026): Q2, R1, Q7, Q5, Q3, Q6, Q+1 xong (PR #19–#25); Q1 |
 | P1 | Thí điểm `tableau` trong một dự án | 5 | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | 5 | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 6 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
@@ -58,7 +58,7 @@ Cỡ là ước lượng tương đối (S nhỏ, M vừa, L lớn), chưa phả
 
 ### 0 · Dọn nhà
 
-Bước 1 và 2 xong ngày 28/11/2026: nhánh `feat/odometer-ghost` và `spike/actors-demo` đã đẩy lên GitHub,
+Xong ngày 28/11/2026: PR #16 gộp ở core 0.2.24, trước Q1a. Bước 1 và 2 xong cùng ngày: nhánh `feat/odometer-ghost` và `spike/actors-demo` đã đẩy lên GitHub,
 `D:edee-labedee` về `main` sạch. Bước 3: pull request #16, chưa gộp.
 
 1. Trong một worktree riêng, commit phần số lăn và bóng ma (`core/renderer/scenes/data.tsx`, `catalog.json`,
@@ -135,12 +135,19 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 | O5 | Bảng màu có thêm vai "kỳ trước" và "tiền" không? Đó là thay đổi `channel-defaults` | P1 |
 | O6 | Tách phần catalog cho prompt ra khỏi `core/renderer/` để sửa catalog không làm cũ video? | G |
 | O7 | ~~Kiểm tra thêm sau khi video đã làm: chặn hay chỉ cảnh báo?~~ Chỉ cảnh báo trên dự án tạo trước kiểm tra đó (`CHECK_SINCE`); dự án mới bị chặn (chủ kênh, 28/11/2026) | Q, G |
+| O9 | ~~Thiết kế điểm kiểm tra của Q1?~~ Duyệt [ADR 0006](adr/0006-layout-checkpoints.md); Q1 làm trong 3 PR: Q1a (`tween`, bộ ghi khoảng, kèm PR #16), Q1b (`vedee layout`), Q1c (kiểm tra) (chủ kênh, 28/11/2026) | Q |
+| O10 | ~~Kiểm tra bố cục của Q1 thuộc luật nào?~~ Luật nền mới L-015, kiểm tra `layout` (chủ kênh, 28/11/2026) | Q |
+| O11 | ~~Tag khi nào?~~ Một lần, ngay sau Q1a: gồm R1, Q2, Q3, Q5, Q6, Q7, PR #16, Q1a; vedee-studio chỉ `vedee lock` một lần (chủ kênh, 28/11/2026) | Q |
+| O12 | ~~Ai nâng vedee-studio lên tag mới?~~ Phiên làm Q, qua một PR trên vedee-studio (lock 4 video, `vedee check`, `vedee lint`) (chủ kênh, 28/11/2026) | Q |
+| O13 | ~~Nới luật rào đón của Q6?~~ Giữ chặt; chỉ nới khi chặn nhầm một kịch bản thật từ 2 lần (chủ kênh, 28/11/2026) | Q |
+| O14 | ~~Sau Q1 làm gì, khi nào hỏi chủ kênh?~~ Q4 → Q8 → R2 → Q+2 → Q+3 → Q+4 rồi bài kiểm tra của Q; tự gộp khi CI xanh; chỉ hỏi khi cần luật mới ngoài L-015, khi một kiểm tra chặn video đang làm, hoặc khi studio phải lock thêm; C để sau Q (chủ kênh, 28/11/2026) | Q |
 | O8 | Ba câu hỏi ở [host-mode.md](host-mode.md) mục 8: chất lượng hay chi phí, người duyệt khác mô hình, D14 | H |
 
 ## Lịch sử
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Chủ kênh duyệt O9–O14 một lần: ADR 0006, L-015, tag sau Q1a, phiên Q nâng vedee-studio, giữ luật rào đón, thứ tự sau Q1. Giai đoạn 0 xong: PR #16 (số lăn, bóng ma) gộp ở core 0.2.24 |
 | 28/11/2026 | Q+1: [ADR 0006](adr/0006-layout-checkpoints.md) (đề xuất): điểm kiểm tra bố cục suy từ `pop`, `ease`, `drawIn` và hàm mới `tween`, có bảng điểm kiểm tra theo từng loại cảnh |
 | 28/11/2026 | Q6: luật nền mới L-014, kiểm tra `certainty-from-verdict`: claim `partly`/`unverified` không ở mở đầu, số của nó không lên màn hình, câu dựa vào nó phải có từ rào đón (`HEDGES`). Trên 4 video thật: bắt mở đầu bánh mì và "8/2024" phở (c06), cùng 14 chỗ khác ở cả 4 video (chỉ cảnh báo) |
 | 28/11/2026 | Q3: L-010 thêm kiểm tra `numbers-in-text` (mọi con số trong tiêu đề, nhãn); luật nền mới L-013 với kiểm tra `font-glyphs` (chữ ngoài bộ ký tự của font kênh thì hỏng). Cả hai chỉ cảnh báo trên dự án tạo trước 28/11. Trên 4 video thật: bắt "2 xu – 5 xu" (phở), 粿條 (hủ tiếu, cả phụ đề), thêm "→" (bánh mì), "Hơn 100 năm" và "Đầu TK 20" (phở). "8/2024" khớp lời đọc và claim c32, chỉ sai vì c32 kiểm chứng "partly": chuyển sang Q6 |

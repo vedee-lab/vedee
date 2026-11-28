@@ -1,6 +1,6 @@
 # 0006. Điểm kiểm tra bố cục suy từ các hàm thời gian của renderer
 
-Trạng thái: đề xuất
+Trạng thái: đã duyệt (28/11/2026, chủ kênh)
 Ngày: 28/11/2026
 
 ## Bối cảnh
@@ -101,6 +101,6 @@ kiểm tra. Cảnh không qua các hàm này thì luật eslint của bước 1 
   2. gắn `data-box` và đo;
   3. thêm các kiểm tra chồng lấn, chạm mép, ngắt dòng, "không kịp đứng yên".
 - `test:render` thêm một ca: lịch khung của mỗi cảnh thử trùng với bảng trên.
-- PR #16 (số lăn và bóng ma) đổi renderer, nên gộp cùng đợt bước 1 như roadmap đã định.
+- PR #16 (số lăn và bóng ma) gộp ngay trước bước 1 (core 0.2.24); bước 1 lấy 0.2.25, và tag ra sau bước 1 (O11).
 - Nếu một cảnh cần điểm kiểm tra mà các hàm thời gian không cho thấy (ví dụ vật đứng yên nhưng đổi lớp), cảnh đó
   báo thêm một khoảng bằng `tween`. Không thêm bảng viết tay.

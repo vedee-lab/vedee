@@ -1,5 +1,5 @@
 {
-  "conventions": "Frame is 1080×1920. Chapter label, question pill and karaoke caption are drawn automatically; scenes only fill the area above the caption. Any property named \"at\" (or ending in \"At\", or \"until\") is a cue: a short phrase copied word-for-word from this scene's lines; the element appears when that phrase is spoken. Omit a cue to show the element at the start. \"art\" values are illustration names. On-screen texts are short labels, not sentences. Under \"marks\", a scene type lists the texts that can carry a hand-drawn mark: \"kind\" or \"kind@cue\", where the cue named after @ is the property whose phrase makes that text appear. Under \"figures\", a scene type lists its number properties and, for each, the property that names the claim (fact id) it comes from: that claim must be one the scene's beats cite, and the number (times its scale: nghìn, triệu, tỷ) must appear in that claim and in the scene's narration; a unit of \"%\" must be a percentage in both.",
+  "conventions": "Frame is 1080×1920. Chapter label, question pill and karaoke caption are drawn automatically; scenes only fill the area above the caption. Any property named \"at\" (or ending in \"At\", or \"until\") is a cue: a short phrase copied word-for-word from this scene's lines; the element appears when that phrase is spoken. Omit a cue to show the element at the start. \"art\" values are illustration names. On-screen texts are short labels, not sentences. Under \"marks\", a scene type lists the texts that can carry a hand-drawn mark: \"kind\" or \"kind@cue\", where the cue named after @ is the property whose phrase makes that text appear. Under \"figures\", a scene type lists its number properties and, for each, the property that names the claim (fact id) it comes from: that claim must be one the scene's beats cite, and the number (times its scale: nghìn, triệu, tỷ) must appear in that claim and in the scene's narration; a unit of \"%\" must be a percentage in both. The number properties listed under \"percentFigures\" are percentages whatever the scene's unit and scale: each must be a percentage in both, its sign aside (a change of -10,7 is said \"giảm 10,7%\").",
   "scenes": {
     "versus": {
       "use": "Opening comparison of two things side by side with a big title. Best as the hook.",
@@ -379,7 +379,7 @@
       }
     },
     "stat": {
-      "use": "One figure, large, counted up as it is said, with a short label under it. For the one number a chapter turns on: a price, a count, a share, a year. The figure must be a fact the narration of this scene states (see figures).",
+      "use": "One figure, large, its digits rolling into place like an odometer's as it is said, with a short label under it. For the one number a chapter turns on: a price, a count, a share, a year. The figure must be a fact the narration of this scene states (see figures).",
       "props": {
         "type": "object",
         "additionalProperties": false,
@@ -427,7 +427,7 @@
       }
     },
     "compare": {
-      "use": "2 to 4 figures as horizontal bars with labels, growing in as each is said; one can be highlighted. For comparing amounts of the same kind (prices, counts, shares). Every figure must be a fact the narration of this scene states (see figures).",
+      "use": "2 to 4 figures as horizontal bars with labels, growing in as each is said; one can be highlighted. For comparing amounts of the same kind (prices, counts, shares). A bar can also show where the same thing stood before: was is the earlier figure, drawn first as a dashed ghost that the bar then grows past or falls short of (wasLabel names the earlier time once, e.g. \"năm ngoái\" or \"2019\"), and change is the change in percent, signed (32.5 for a rise, -10.7 for a fall), shown as a green or red pill; it must agree with was and value. Use was and change when the narration tells a rise or a fall, not a ranking. Every figure, was and change included, must be a fact the bar's claim and the narration of this scene state (see figures).",
       "props": {
         "type": "object",
         "additionalProperties": false,
@@ -455,6 +455,10 @@
             "minimum": 0,
             "maximum": 3
           },
+          "wasLabel": {
+            "type": "string",
+            "maxLength": 14
+          },
           "bars": {
             "type": "array",
             "minItems": 2,
@@ -475,6 +479,12 @@
                 "value": {
                   "type": "number"
                 },
+                "was": {
+                  "type": "number"
+                },
+                "change": {
+                  "type": "number"
+                },
                 "at": {
                   "type": "string"
                 },
@@ -491,8 +501,13 @@
         "bars[].label": "title@bars[].at"
       },
       "figures": {
-        "bars[].value": "bars[].claim"
-      }
+        "bars[].value": "bars[].claim",
+        "bars[].was": "bars[].claim",
+        "bars[].change": "bars[].claim"
+      },
+      "percentFigures": [
+        "bars[].change"
+      ]
     },
     "journey": {
       "use": "One illustration travels along a drawn path from a start to an end, the path tracing itself behind it. For a change of state told as a road: from street cart to shop, from the village to the city, from one era to the next. Not for real places in Vietnam: those go on the map scene. path: arc rises and comes back down: a trip out and over; wave an S-curve: a road with turns; climb rises from bottom left to top right: growth, success; descend falls from top left to bottom right: decline. Set at to the words where it sets off and until to where it arrives.",
