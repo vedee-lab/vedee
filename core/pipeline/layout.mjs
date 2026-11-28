@@ -76,14 +76,20 @@ const overlap = (a, b) => {
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > TOUCH && h > TOUCH ? { w, h } : null;
 };
-const named = (b) => (b.kind === "text" ? `${b.role} "${b.text}"` : `${b.kind === "art" ? "illustration" : "decoration"} "${b.role}"`);
+const named = (b) =>
+  b.kind === "text" ? `${b.role} "${b.text}"` : b.kind === "mark" ? `mark "${b.role}" on ${b.for ?? "?"}` : `${b.kind === "art" ? "illustration" : "decoration"} "${b.role}"`;
+/** What may cover a text: what is drawn over it. A mark is checked on its own terms; any other kind is not measured. */
+const COVERS = new Set(["art", "decor"]);
 
 /**
  * Check "layout" (law L-015) on what `vedee layout` measured. At the checkpoints of every scene:
  * - no text is covered by an illustration or decoration drawn over it, and no two texts overlap;
  * - every text's letters keep EDGE pixels from the frame's edges;
  * - a title of TITLE_ONE_LINE characters or fewer stays on one line, and no title takes three;
- * and every element has finished appearing before the scene is cut. A checkpoint can catch other elements still
+ * - a hand-drawn mark (`data-box="mark"`, its style in `data-name`, the path of the text it marks in `data-for`)
+ *   keeps EDGE pixels from the frame's edges and crosses no text but its own: a circle round a word overlaps that
+ *   word by design;
+ * a box of any other kind is not measured. And every element has finished appearing before the scene is cut. A checkpoint can catch other elements still
  * arriving (a title rising word by word, a stamp slamming in), so a fault counts when the settled frame shows it
  * or when it lasts over two checkpoints or more. Each problem names the scene, the frames and the elements.
  */
@@ -108,13 +114,26 @@ export const checkLayout = (scenes) => {
           const hit = overlap(own, o.kind === "text" ? area(letters(o)) : area(o));
           if (!hit) continue;
           if (o.kind === "text") add(`text:${t.text}:${o.text}`, cp.frame, `${named(t)} and ${named(o)} overlap (${hit.w}×${hit.h} px); move one or shorten it`);
-          else add(`cover:${t.text}:${o.role}`, cp.frame, `${named(t)} is covered by ${named(o)} (${hit.w}×${hit.h} px); text stays clear of what is drawn over it`);
+          else if (COVERS.has(o.kind)) add(`cover:${t.text}:${o.role}`, cp.frame, `${named(t)} is covered by ${named(o)} (${hit.w}×${hit.h} px); text stays clear of what is drawn over it`);
+        }
+        // A mark is drawn over or under any text; only its own text may sit under it. Which text is its own is known
+        // from the text's path (`data-path`); a text without one is not checked against marks, so nothing is
+        // reported against the very word a mark circles.
+        for (const m of seen.filter((b) => b.kind === "mark" && t.path && b.for !== t.path)) {
+          const hit = overlap(own, area(m));
+          if (hit) add(`mark:${t.text}:${m.role}:${m.for}`, cp.frame, `${named(m)} crosses ${named(t)} (${hit.w}×${hit.h} px); a mark stays on its own text`);
         }
         const ink = area(t.ink ?? t);
         if (ink.x < EDGE || ink.y < EDGE || ink.x + ink.w > 1080 - EDGE || ink.y + ink.h > 1920 - EDGE)
           add(`edge:${t.text}`, cp.frame, `${named(t)} reaches the frame's edge (${ink.x}, ${ink.y}, ${ink.w}×${ink.h}); keep ${EDGE} px clear`);
         if (t.role === "title" && (t.lines > 2 || (t.lines > 1 && [...t.text].length <= TITLE_ONE_LINE)))
           add(`wrap:${t.text}`, cp.frame, `title "${t.text}" wraps onto ${t.lines} lines; a title of ${TITLE_ONE_LINE} characters or fewer stays on one line, and none takes three: shorten it`);
+      }
+    }
+    for (const cp of sc.checkpoints) {
+      for (const m of cp.boxes.filter((b) => b.kind === "mark" && b.opacity >= SEEN && b.w > 0 && b.h > 0)) {
+        if (m.x < EDGE || m.y < EDGE || m.x + m.w > 1080 - EDGE || m.y + m.h > 1920 - EDGE)
+          add(`edge:mark:${m.role}:${m.for}`, cp.frame, `${named(m)} reaches the frame's edge (${m.x}, ${m.y}, ${m.w}×${m.h}); keep ${EDGE} px clear`);
       }
     }
     const settled = sc.checkpoints.at(-1)?.frame;
