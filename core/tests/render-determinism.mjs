@@ -66,6 +66,8 @@ const CASES = [
   { id: "Morph", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph (GSAP MorphSVG)" },
   { id: "Focus", frames: [5, 18, 30, 46, 58], moving: [5, 30, 58], what: "the focus move (GSAP ExpoScaleEase)" },
   { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
+  // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
+  { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
   // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
   { id: "Clearing", frames: [15, 40, 70], moving: [15, 40, 70], what: "the camera drifting behind a title's clearing", clearing: true },
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
@@ -258,6 +260,17 @@ for (const c of mine) {
     if (found.length) {
       problems.push(`${c.id}: frame ${f} is drawn from several compositor layers, which can differ between renders: ${found.slice(0, 3).join(", ")}`);
       break;
+    }
+  }
+  if (c.labels) {
+    for (let f = 0; f <= Math.max(...c.frames); f++) {
+      await evaluate(`window.remotion_setFrame(${f}, ${JSON.stringify(composition.id)}, 1)`);
+      await waitUntil("window.remotion_renderReady === true");
+      const seen = await evaluate(`["from.label", "to.label"].map((p) => { const e = document.querySelector('[data-path="' + p + '"]'); return e ? Number(getComputedStyle(e).opacity) : 0; })`);
+      if (seen[0] > 0.02 && seen[1] > 0.02) {
+        problems.push(`${c.id}: frame ${f}: both labels of the morph are on screen (opacity ${seen[0].toFixed(2)} and ${seen[1].toFixed(2)})`);
+        break;
+      }
     }
   }
   if (c.clearing) await checkClearing(composition, c.frames);

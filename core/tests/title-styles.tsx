@@ -10,7 +10,7 @@ import { FeelsTest } from "./feels";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
 import { OutroTest } from "./outro";
-import { FocusTest, GhostTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
+import { FocusTest, GhostTest, MorphEarlyTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
 
 const TEXT = "Phở gánh Hà Nội, đầu thế kỷ 20";
 
@@ -43,6 +43,7 @@ registerRoot(() => (
     <Composition id="Outro" component={OutroTest} durationInFrames={50} fps={30} width={1080} height={1920} />
     <Composition id="Odometer" component={OdometerTest} durationInFrames={60} fps={30} width={1080} height={1920} />
     <Composition id="Ghost" component={GhostTest} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="MorphEarly" component={MorphEarlyTest} durationInFrames={100} fps={30} width={1080} height={1920} />
     <Composition id="Clearing" component={ClearingTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={FullVideoTest} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
   </>
