@@ -20,7 +20,7 @@ const quiet = staticFile("test/silence.wav");
 const Spill: React.FC = () => (
   <>
     <Svg>
-      <Art name="test-spill" x={540} y={760} scale={1} />
+      <Art name="test-spill" x={540} y={760} scale={5} />
     </Svg>
     <Title y={270} size={120} p={1} at={0}>
       Quán

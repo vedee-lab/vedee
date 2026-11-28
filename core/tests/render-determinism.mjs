@@ -288,7 +288,7 @@ for (const c of mine) {
       const title = count(420, 660, 290, 380);
       if (band) problems.push(`${c.id}: frame ${f}: the illustration reaches into the caption band (${band} sampled pixels)`);
       if (title) problems.push(`${c.id}: frame ${f}: the illustration reaches into the title's box (${title} sampled pixels)`);
-      if (!count(0, 1080, 1000, 1180) || !count(0, 1080, 1630, 1900)) problems.push(`${c.id}: frame ${f}: the test illustration is not drawn around the band, so the check proves nothing`);
+      if (!count(0, 1080, 1000, 1180) || !count(0, 1080, 1630, 1740)) problems.push(`${c.id}: frame ${f}: the test illustration is not drawn around the band, so the check proves nothing`);
     }
   }
   if (c.clearing) await checkClearing(composition, c.frames);
