@@ -1,0 +1,79 @@
+call: art
+search: 0
+effort: high
+images: 0
+schema-sha256: 0aad5943ea1cc3466f2413d7d608d832299a346f31f22a99f9cc267aff9e0667
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+WORK ORDER from the director of this video
+Role: art
+Deliverable: the illustrations listed below, as SVG
+Why it is needed: each is placed in a scene at the size and in the company given by its usedIn
+You will be judged on:
+- Recognisable at the size it is used.
+- Follows the style brief and palette; looks like one set with the others.
+- Nothing touches or leaves the edge of its box.
+- (giả lập) tiêu chí
+
+Draw these illustrations as SVG. They belong to one video and are drawn by several illustrators at once, so follow the style brief closely: it is what makes them one set.
+
+Style brief: (giả lập) nét mảnh
+Palette: {"paper":"#E8F1EE","paperDark":"#D3E2DD","card":"#FFFFFF","ink":"#12303A","red":"#C2185B","green":"#1E7D5A","blue":"#1F5FA8","tan":"#B9CEC6"} (ink for outlines; do not introduce colours far from these).
+Concept of the video: (giả lập) Ý tưởng thử.
+
+Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
+- [L-001] Mọi hình thể hiện toàn bộ lãnh thổ Việt Nam phải có quần đảo Hoàng Sa và Trường Sa, nhìn thấy rõ và không bị thành phần nào khác che lên. (Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào.)
+- [L-002] Hoạ sĩ không tự vẽ bản đồ hay hình dáng lãnh thổ Việt Nam. Cần bản đồ thì dùng cảnh `map` hoặc hình dùng chung `vietnam` của Vedee. (Hình tự vẽ dễ sai đường biên và thiếu đảo; hình của Vedee được dựng từ dữ liệu bản đồ và luôn có đủ hai quần đảo.)
+- [L-004] Chữ phải luôn đọc được: màu chữ (ink) và nền (paper, card) tương phản mạnh. (Chữ khó đọc thì người xem không theo kịp video: phụ đề, nhãn và tiêu đề là thứ được đọc suốt video, trên mọi kênh.)
+- [L-005] Không vẽ chân dung người thật; người chỉ vẽ dạng hình đơn giản, không rõ mặt. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-006] Không dùng logo, nhân vật hay hình ảnh có bản quyền của bên khác. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-007] Không dùng hình ảnh hay âm thanh chế giễu một vùng miền hay nhóm người. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-008] Nhạc và tiếng động phải nhường giọng đọc: không có lời hát, không có tiếng chói gắt. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-009] Nền, phông cảnh và hiệu ứng không khí không được làm chữ khó đọc: vùng phụ đề và ô câu hỏi luôn phải thoáng. (Nền càng giàu thì chữ càng dễ chìm; phụ đề là thứ người xem đọc suốt video.)
+- [L-015] Chữ trên màn hình không bị hình hay đồ trang trí đè, không chồng lên chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng; mọi thành phần hiện xong trước khi cảnh chuyển. (Chữ bị che hay bị cắt thì người xem không đọc được, và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
+- [L-016] Minh hoạ không chứa chữ, số, biển hiệu hay logo. Mọi chữ trên màn hình do Vedee dàn. (Chữ do mô hình vẽ hay sai chính tả, sai dấu tiếng Việt, và đưa vào video những con số không có nguồn (L-010).)
+
+[
+  {
+    "name": "test-box",
+    "description": "a plain box (test). It must clearly show, each as its own distinct and recognisable element: Bạn nghĩ sao?",
+    "medium": "raster",
+    "parts": [
+      "Bạn nghĩ sao?"
+    ],
+    "usedIn": [
+      "callouts scene, about 600px wide"
+    ]
+  },
+  {
+    "name": "backdrop-test-pho",
+    "viewBox": "0 0 1080 1920",
+    "description": "BACKDROP, not an object: scenery filling a tall frame, viewBox \"0 0 1080 1920\" (not the usual 400×400). (giả lập) dãy mái nhà ở mép dưới It sits behind the main illustrations and behind text. Draw silhouettes and large quiet shapes in colours close to the background #E8F1EE (use #D3E2DD and tones between them and #B9CEC6), with at most a few small accents of #C2185B or #12303A as points of light. Put the interest in the top third (y 0–640) and along the bottom edge (y 1700–1920); the band from y 1040 to 1720 is hidden behind captions, so leave it empty. No frame, no border, no background rectangle."
+  },
+  {
+    "name": "background-tile",
+    "description": "BACKGROUND PATTERN TILE, not an object. chấm nhỏ thưa It must tile seamlessly in both directions (what leaves one edge enters the opposite edge), fill the whole 400×400 box, and stay faint: draw it only with #D3E2DD at low contrast, thin strokes, no fills darker than that."
+  }
+]
+
+For each, return its name and one complete <svg xmlns="http://www.w3.org/2000/svg" viewBox="…"> element, with the
+viewBox given in the item's "viewBox" field, or "0 0 400 400" when it has none. The <svg> element is the whole answer:
+no XML declaration, comment or anything else before or after it.
+- An object is centred and about 300 to 360 units across, with nothing outside the viewBox and no background
+  rectangle; the page shows through.
+- Build shapes from path, ellipse, circle, rect, line, polygon and g with plain fill and stroke attributes. No
+  text, ids, gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
+  side by side into one page.
+- Aim for a clear silhouette first, then a few details that make the thing unmistakable. Draw back-to-front so
+  nearer shapes cover farther ones.
