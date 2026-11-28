@@ -16,7 +16,7 @@ export const VietnamBackdrop: ArtComponent = ({ x, y, scale = 1 }) => {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       {/* Law L-001: drawn through VietnamShape, so both archipelagos are always there. */}
-      <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} strokeWidth={5} dotRadius={11} labelGap={2.7} labels={{ fontFamily, fontSize: 50, fill: C.ink }} />
+      <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} strokeWidth={5} dotRadius={11} labels={{ fontFamily, fontSize: 50, fill: C.ink }} />
     </g>
   );
 };
