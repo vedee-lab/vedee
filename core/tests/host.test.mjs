@@ -88,6 +88,25 @@ test("an answer that breaks the ticket's schema is refused and writes nothing", 
   assert.equal(pendingTickets(work).length, 1);
 });
 
+test("tickets and answers carry version 1; a missing version reads as 1, another is refused", () => {
+  const work = tmp();
+  assert.throws(() => hostAsk({ call: "outline", system: "s", user: "u", schema: outlineSchema }, work), HostWaiting);
+  const [t] = pendingTickets(work);
+  assert.equal(t.version, 1);
+  assert.throws(() => writeAnswer(work, t.id, { data: { points: [] }, provider: "p", model: "m", version: 2 }), (e) => e instanceof AnswerRejected && /version 2/.test(e.message));
+  assert.equal(fs.existsSync(path.join(work, "answers")), false);
+  writeAnswer(work, t.id, { data: { points: ["a"] }, provider: "p", model: "m" }); // no version: taken as 1
+  const file = path.join(work, "answers", `${t.id}.json`);
+  const a = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(a.version, 1);
+  assert.equal(hostAsk({ call: "outline", system: "s", user: "u", schema: outlineSchema }, work).data.points[0], "a");
+  delete a.version; // an answer file from before versions
+  fs.writeFileSync(file, JSON.stringify(a));
+  assert.ok(hostAsk({ call: "outline", system: "s", user: "u", schema: outlineSchema }, work).data);
+  fs.writeFileSync(file, JSON.stringify({ ...a, version: 2 }));
+  assert.throws(() => hostAsk({ call: "outline", system: "s", user: "u", schema: outlineSchema }, work), AnswerRejected);
+});
+
 test("a free-text ticket takes text, and the answer's provider is recorded as declared", () => {
   const work = tmp();
   assert.throws(() => hostAsk({ call: "research.notes", system: "s", user: "u", search: 5 }, work), HostWaiting);

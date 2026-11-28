@@ -62,7 +62,7 @@ import {
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
-import { HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject, pendingTickets } from "../pipeline/host/host.mjs";
+import { HOST_CONTRACT_VERSION, HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject, pendingTickets } from "../pipeline/host/host.mjs";
 import { answerCommands } from "./answer.mjs";
 import { commands } from "./commands.mjs";
 import {
@@ -791,7 +791,7 @@ Object.assign(commands, {
     }
     // How a satellite works with these orders: the guide that ships with Vedee.
     const guide = path.relative(WORKSPACE, path.join(CORE_ROOT, "docs", "satellite-guide.md"));
-    const result = { project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items, asks };
+    const result = { version: HOST_CONTRACT_VERSION, project: id, channel: channel.id, core: CORE_VERSION, guide, finished: items.length === 0, items, asks };
     if (flags.includes("--json")) return console.log(JSON.stringify(result, null, 2));
     if (!items.length) return console.log(`${id}: xong, không còn việc nào chờ`);
     for (const a of asks) console.log(`${id}: phiếu ${a.id} (${a.call}) chờ chủ nhà trả lời: ${a.ticket}\n  lệnh:        ${a.answer}\n`);
