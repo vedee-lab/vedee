@@ -1,10 +1,10 @@
 import React from "react";
 import { measureText } from "@remotion/layout-utils";
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Easing, useCurrentFrame } from "remotion";
 import { fitOneLine } from "../fit";
 import { Marked, useMarks } from "../marks";
 import { C, fontFamily } from "../theme";
-import { ease, pop, useScene } from "../timing";
+import { ease, pop, tween, useScene } from "../timing";
 import { Title } from "./parts";
 
 // Scenes that show figures. Every figure comes from a fact the editor confirmed and the narration of the scene
@@ -71,7 +71,7 @@ const Odometer: React.FC<{ text: string; from: string; frame: number; at: number
         const place = wholeDigits - 1 - d;
         const a = start.get(place) ?? 0;
         const steps = (1 + Math.min(3, d)) * 10 + ((Number(ch) - a + 10) % 10);
-        const p = a + steps * interpolate(frame, [at, at + ROLL_FRAMES + d * stagger], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const p = a + steps * tween(frame, [at, at + ROLL_FRAMES + d * stagger], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
         const base = Math.floor(p);
         // Clipped above and below only: a bold digit may reach a little past its own width.
         return (
@@ -183,7 +183,7 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
         const at = cue(b.at, 10 + i * 8);
         const ghost = b.was !== undefined;
         const growAt = ghost ? at + GHOST_LEAD : at;
-        const grow = interpolate(frame, [growAt, growAt + 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const grow = tween(frame, [growAt, growAt + 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
         const y = top + i * row;
         const hot = p.highlight === i;
         const labelSize = fitOneLine(b.label, 46, b.change === undefined ? 900 : 900 - PILL_ROOM, 700);

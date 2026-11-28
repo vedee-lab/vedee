@@ -1,8 +1,8 @@
 import React, { createContext, useContext } from "react";
 import { Box, Circle, Highlight, StrikeThrough, Underline } from "@remotion/rough-notation";
-import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { Easing, useCurrentFrame } from "remotion";
 import { C } from "./theme";
-import { useScene } from "./timing";
+import { tween, useScene } from "./timing";
 
 // Hand-drawn marks on a scene's texts: a ring, an underline, a marker stroke, a strike-through or a box,
 // drawn when the narration reaches a phrase. The storyboard says which text gets which mark (SceneSpec.marks);
@@ -54,7 +54,7 @@ export const Marked: React.FC<{ mark?: Mark; size: number; stroke: string; child
   const frame = useCurrentFrame();
   const { roughness } = useContext(MarkContext);
   if (!mark) return <>{children}</>;
-  const progress = interpolate(frame, [mark.at, mark.at + DRAW_FRAMES], [0, 1], {
+  const progress = tween(frame, [mark.at, mark.at + DRAW_FRAMES], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.33, 0, 0.2, 1),

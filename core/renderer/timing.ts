@@ -128,6 +128,43 @@ export const useScene = () => {
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
+/**
+ * A stretch of frames, relative to its scene, over which something animates (ADR 0006). An appearing span ends
+ * when its element has settled; a motion span (`motion`) moves something across the frame from start to end.
+ * The layout check (Q1) measures each scene where its spans end, and along its motion spans.
+ */
+export type Span = { start: number; end: number; motion: boolean };
+let spans: Span[] | null = null;
+
+/** Starts collecting the spans that animations report, for the layout probe. What is drawn does not change. */
+export const collectSpans = () => {
+  spans = [];
+};
+
+/** The spans reported since collectSpans, sorted and without repeats; collecting stops. */
+export const takeSpans = (): Span[] => {
+  const seen = new Map((spans ?? []).map((s) => [`${s.start}:${s.end}:${s.motion}`, s]));
+  spans = null;
+  return [...seen.values()].sort((a, b) => a.start - b.start || a.end - b.end);
+};
+
+/** Reports a span that has no value of its own to compute (a GSAP timeline, a swing that dies down). */
+export const span = (start: number, end: number, motion = false) => {
+  spans?.push({ start, end, motion });
+};
+
+type TweenOptions = Parameters<typeof interpolate>[3] & { motion?: boolean };
+
+/**
+ * Remotion's interpolate over a scene's frames that also reports its span (first to last input frame). Scenes
+ * animate only through this, pop, ease and drawIn (eslint enforces it), so every animation has a checkpoint.
+ */
+export const tween = (frame: number, input: readonly number[], output: readonly number[], options: TweenOptions = {}) => {
+  const { motion = false, ...rest } = options;
+  span(input[0], input[input.length - 1], motion);
+  return interpolate(frame, input, output, rest);
+};
+
 // The video's feel (its direction's motion.feel), set once when the composition is built, like the theme.
 let feel: Feel = "smooth";
 export const applyFeel = (f: Feel | undefined) => {
@@ -140,16 +177,16 @@ export const applyFeel = (f: Feel | undefined) => {
  */
 export const pop = (frame: number, at: number, dur = 12) => {
   const { ease: curve, frames } = feelOf(feel);
-  return interpolate(frame, [at, at + Math.max(2, Math.round((dur * frames) / 12))], [0, 1], { ...clamp, easing: curve });
+  return tween(frame, [at, at + Math.max(2, Math.round((dur * frames) / 12))], [0, 1], { ...clamp, easing: curve });
 };
 
 /** How far an illustration has been drawn on, from the frame it starts appearing: 0→1 over 24 frames. */
 export const drawIn = (frame: number, at: number) =>
-  interpolate(frame, [at, at + 24], [0, 1], { ...clamp, easing: Easing.bezier(0.45, 0, 0.25, 1) });
+  tween(frame, [at, at + 24], [0, 1], { ...clamp, easing: Easing.bezier(0.45, 0, 0.25, 1) });
 
 /** 0→1 smooth ease-out. */
 export const ease = (frame: number, at: number, dur = 14) =>
-  interpolate(frame, [at, at + dur], [0, 1], {
+  tween(frame, [at, at + dur], [0, 1], {
     ...clamp,
     easing: Easing.bezier(0.16, 1, 0.3, 1),
   });

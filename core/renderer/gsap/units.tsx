@@ -1,11 +1,11 @@
 import React from "react";
 import { gsap } from "./gsap";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { useMarks } from "../marks";
 import { formatFigure } from "../scenes/data";
 import { Title } from "../scenes/parts";
 import { C, fontFamily } from "../theme";
-import { pop, useScene } from "../timing";
+import { pop, tween, useScene } from "../timing";
 
 // A unit chart: one mark per unit (13 of 40 shops), coming in from the centre of the grid outwards, then the
 // counted ones taking the accent colour. GSAP's utils.distribute gives each unit its start (a pure function of its
@@ -50,7 +50,7 @@ export const Units: React.FC<{ total: number; value: number; shape?: UnitShape; 
   const order = gsap.utils.distribute({ base: 0, amount: SPREAD, grid: [rows, cols], from: "center" });
   const units = Array.from({ length: total });
   // The counted units turn to the accent once all have arrived.
-  const counted = interpolate(frame, [start + SPREAD + 8, start + SPREAD + 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const counted = tween(frame, [start + SPREAD + 8, start + SPREAD + 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const figure = `${formatFigure(value, 0, false)}/${formatFigure(total, 0, false)}${p.unit ? ` ${p.unit}` : ""}`;
   return (
     <AbsoluteFill>

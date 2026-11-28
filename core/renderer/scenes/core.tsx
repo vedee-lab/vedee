@@ -5,7 +5,7 @@ import { Chip } from "../chrome";
 import { useMarks } from "../marks";
 import { Art, DrawContext } from "../registry";
 import { C } from "../theme";
-import { drawIn, ease, pop, useScene } from "../timing";
+import { drawIn, ease, pop, span, useScene } from "../timing";
 import { Journey } from "../gsap/journey";
 import { Morph } from "../gsap/morph";
 import { Units } from "../gsap/units";
@@ -15,6 +15,8 @@ import { Stamp, Svg, Title } from "./parts";
 // Scenes every channel gets. They know nothing about any topic: illustrations come in by name.
 
 type SideSpec = { tag?: string; art: string; note?: string; label?: string; at?: string };
+
+const BALANCE_SETTLE = 84;
 
 // Widest a label may be when the frame is split into 2 or 3 columns, leaving a gap between neighbours.
 const COLUMN = { 2: 480, 3: 320 } as const;
@@ -131,6 +133,8 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
   const { cue } = useScene();
   const mark = useMarks();
   // The beam rocks, then settles level: neither side "wins".
+  // The beam swings and dies down: under 0.4° by frame 84 (7·e^-3), reported as a motion span for the layout check.
+  span(0, BALANCE_SETTLE, true);
   const tilt = 7 * Math.sin(frame / 9) * Math.exp(-frame / 28);
   const rad = (tilt * Math.PI) / 180;
   const pans = [-1, 1].map((d) => ({ x: 540 + d * 330 * Math.cos(rad), y: 640 + d * 330 * Math.sin(rad) }));

@@ -72,6 +72,9 @@ Rules:
 2. Channels and projects import only from `@vedee/core` (`core/renderer/kit.ts`), React and Remotion, and never a map
    library (laws L-001, L-002). `vedee check` refuses a render otherwise, and `vedee lint` runs ESLint and TypeScript
    over a workspace's channels and projects with these rules (`core/workspace/`), wherever the workspace is.
+   Scenes animate only through Vedee's timing (`tween`, `pop`, `ease`, `drawIn`, and `span` for a GSAP timeline or a
+   swing): each reports the frames it animates over, which is where the layout check measures (ADR 0006). ESLint
+   refuses a bare Remotion `interpolate()` in core's scenes and in a workspace's channels and projects.
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.

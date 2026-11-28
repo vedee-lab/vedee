@@ -25,3 +25,14 @@ test("only the kit, React, Remotion and the folder's own files may be imported",
   for (const name of ["gsap", "@remotion/paths", "lodash", "@vedee/other"]) assert.ok(await restricted(`import "${name}";\n`), name);
   for (const name of ["react", "remotion", "@vedee/core", "./Bowl", "../art/Bowl", "./audio/pop.wav"]) assert.ok(!(await restricted(`import "${name}";\n`)), name);
 });
+
+test("scenes animate through Vedee's timing, never a bare interpolate (ADR 0006)", async () => {
+  const bare = async (source, file = "projects/demo/scenes/Probe.tsx") => {
+    const [result] = await eslint.lintText(source, { filePath: path.join(ROOT, file) });
+    return result.messages.some((m) => m.ruleId === "no-restricted-syntax" && m.message.includes("tween"));
+  };
+  assert.ok(await bare('import { interpolate } from "remotion";\n'));
+  assert.ok(await bare('import { interpolate as i } from "remotion";\n', "channels/demo/scenes/Probe.tsx"));
+  assert.ok(await bare('import * as Remotion from "remotion";\nexport const x = Remotion.interpolate(1, [0, 1], [0, 1]);\n'));
+  assert.ok(!(await bare('import { tween, pop } from "@vedee/core";\nimport { useCurrentFrame } from "remotion";\n')));
+});

@@ -3,13 +3,13 @@ import { evolvePath } from "@remotion/paths";
 import { useGsapTimeline } from "@remotion/gsap";
 import { gsap } from "./gsap";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { Chip } from "../chrome";
 import { useMarks } from "../marks";
 import { Art } from "../registry";
 import { Svg, Title } from "../scenes/parts";
 import { C } from "../theme";
-import { drawIn, ease, pop, useScene } from "../timing";
+import { drawIn, ease, pop, tween, useScene } from "../timing";
 
 // A journey: one illustration travels along a hand-drawn path from a start to an end, the path tracing itself
 // just behind it. The travel is a GSAP MotionPath tween on a paused timeline that Remotion seeks to each frame
@@ -57,7 +57,7 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
   // Sets off on its cue and arrives on its own (or after three seconds); never takes less than one second.
   const start = cue(p.at, 12);
   const end = Math.max(start + fps, p.until ? cue(p.until) : start + 3 * fps);
-  const t = travelProgress(interpolate(frame, [start, end], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const t = travelProgress(tween(frame, [start, end], [0, 1], { motion: true, extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const scope = useGsapTimeline<SVGGElement>(
     ({ timeline, selector }) => {
       const track = selector(".journey-track")[0] as unknown as SVGPathElement;

@@ -1,10 +1,10 @@
 import { gsap } from "./gsap";
 import { ExpoScaleEase } from "gsap/EasePack";
-import { interpolate } from "remotion";
+import { tween } from "../timing";
 
 // A focus move: the camera closes in on one point of the scene as a phrase is spoken, then holds. Scaling by a
 // large factor at an even pace looks like it slows down as it nears the end; GSAP's ExpoScaleEase corrects that,
-// so the approach feels steady. The ease is used as a plain function in Remotion's interpolate(): no timeline.
+// so the approach feels steady. The ease is used as a plain function in Vedee's tween() (Remotion's interpolate): no timeline.
 
 gsap.registerPlugin(ExpoScaleEase);
 
@@ -19,5 +19,5 @@ const eases = new Map<number, (p: number) => number>();
 export const focusScale = (frame: number, at: number, zoom: number) => {
   const z = Math.min(FOCUS_ZOOM.max, Math.max(FOCUS_ZOOM.min, zoom));
   if (!eases.has(z)) eases.set(z, ExpoScaleEase.config(1, z, "power1.inOut") as (p: number) => number);
-  return interpolate(frame, [at, at + FOCUS_FRAMES], [1, z], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: eases.get(z) });
+  return tween(frame, [at, at + FOCUS_FRAMES], [1, z], { motion: true, extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: eases.get(z) });
 };

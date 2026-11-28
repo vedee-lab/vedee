@@ -43,3 +43,12 @@ export const restrictions = ({ gsap = false, kitOnly = false } = {}) => ({
     ...(kitOnly ? [{ group: KIT_ONLY, message: KIT_MESSAGE }] : []),
   ],
 });
+
+// ADR 0006: scenes animate through Vedee's timing (tween, pop, ease, drawIn from "@vedee/core" or ../timing),
+// which reports each animation's span to the layout check (Q1). A bare Remotion interpolate() would animate
+// something no checkpoint looks at. Options for no-restricted-syntax.
+export const TWEEN_MESSAGE = "Cảnh chuyển động qua tween(), pop(), ease(), drawIn() của Vedee, không gọi interpolate() của Remotion trực tiếp: kiểm tra bố cục chỉ đo được chuyển động báo qua các hàm này (ADR 0006).";
+export const noBareInterpolate = [
+  { selector: "ImportSpecifier[imported.name='interpolate']", message: TWEEN_MESSAGE },
+  { selector: "MemberExpression[property.name='interpolate'][object.name=/^(Remotion|remotion)$/]", message: TWEEN_MESSAGE },
+];
