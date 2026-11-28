@@ -90,7 +90,7 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
-| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; `test:render` (Ubuntu, theo O17) xanh trên commit được tag; `vedee check` 4 dự án không có lỗi chặn mới | L | Đang làm: bài thử trên bánh mì lượt 1 (core 0.2.32) và 2 (0.2.33) tìm ra lỗi renderer, sửa ở #69 và #80; lượt 3 trên 0.2.36 (làn C). Trước đó: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); Q+4 xong theo O17 khi #39 gộp; T0 (#44), Nghĩa (#47), luật (#53), O6 (#52), mark (#57), Nhịp (#55), P0 (#60), bộ giới hạn đỉnh (#58), Chữ trên màn (#61, core 0.2.32) xong; CI nhanh hơn (#59, #66: `test:render` chia ba phần); còn bài kiểm tra của Q |
+| Q | Vòng chất lượng | 1, 2 | — | Bánh mì render trên tag mốc Q, đạo diễn nhận trong tối đa 2 lượt, 0 lỗi chặn, `spot` dưới 25%; `test:render` (Ubuntu, theo O17) xanh trên commit được tag; `vedee check` 4 dự án không có lỗi chặn mới | L | Đang làm: bài thử trên bánh mì lượt 1 (core 0.2.32) và 2 (0.2.33) tìm ra lỗi renderer, sửa ở #69 và #80; lượt 3 trên 0.2.36 (main dff73b0): đạo diễn nhận ở lần xem thứ 2, 0 lỗi chặn, `spot` 13%, chờ chủ kênh duyệt và tag mốc Q; 10 lỗi nhẹ còn mở (nền chương còn thấy sau tiêu đề ở c04, c06, ô câu hỏi đầu chương phóng từ nhỏ lên, L-011). Trước đó: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); Q+4 xong theo O17 khi #39 gộp; T0 (#44), Nghĩa (#47), luật (#53), O6 (#52), mark (#57), Nhịp (#55), P0 (#60), bộ giới hạn đỉnh (#58), Chữ trên màn (#61, core 0.2.32) xong; CI nhanh hơn (#59, #66: `test:render` chia ba phần); còn bài kiểm tra của Q |
 | P0 | Danh mục cảnh của dự án (mục "Trước P1") | — | O6, gói Nghĩa | Như ở mục dưới | S | Xong (#60) |
 | P0b | Xem chuyển động: `vedee frames` thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ (mục "Trước P1") | 2 | Q+2, tách `vedee.mjs` | Như ở mục dưới | S | Đang làm: phần CLI (#74) và lời dặn đạo diễn (#77) xong; còn nghiệm thu trên hủ tiếu (làn C) |
 | P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0, P0b | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
@@ -134,7 +134,7 @@ S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-th
 | Tách `phases.mjs` thành module (`vedee.mjs` đã tách ở #65) | Khi không còn luồng nào khác đang sửa file này |
 | Bộ nén video tất định giữa các máy: cùng commit, khác số luồng hay CPU ra mp4 khác byte (cơm tấm 28/11: khung lệch ở mức nén, PSNR ≥ 47 dB), nên máy khác không dựng lại được đúng bản đã duyệt | Trước khi workspace dựng video ở hai máy; làn R |
 | `vedee stamp` giữ `picture` khi chỉ thêm export (hoặc tách fingerprint): #69 dời `picture` dù không đổi pixel | Lần đổi renderer kế không vẽ gì mới; làn K, R |
-| Bốn ghi chú không chặn của #80 (khoảng sáng sau tiêu đề lệch nền khi máy quay chạy, `id="bg-tile"` trùng, chi phí vẽ thêm nền, khoảng sáng che hình sau tiêu đề) | Sau lượt 3 bài thử Q; làn R |
+| Lỗi nhẹ bài thử Q lượt 3 (ô câu hỏi đầu chương phóng từ nhỏ lên, L-011; nền chương còn thấy mờ sau tiêu đề) và bốn ghi chú không chặn của #80 (khoảng sáng sau tiêu đề lệch nền khi máy quay chạy, `id="bg-tile"` trùng, chi phí vẽ thêm nền, khoảng sáng che hình sau tiêu đề) | Sau lượt 3 bài thử Q; làn R |
 | `vedee metrics` trước mỗi lần đạo diễn xem, vân tay đầu vào trong `metrics.json` (nhánh `claude/review-metrics`) | Phiên kế; làn K |
 | Provider ảnh (PR 7), tên trong code (PR 8) | Sau #77; làn M |
 
