@@ -103,7 +103,8 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
           }}
         />
       </div>
-      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} path={"word"} mark={mark("word")} />
+      {/* The first chip's top is about 712 (760 less half a chip): a ring around the word stays above it. */}
+      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} path={"word"} mark={mark("word")} ringBelow={712 - 520 - 16} />
       {p.chips.map((c, i) => (
         <Chip key={i} x={540 + (i % 2 ? 60 : -60) * (i < 2 ? 1 : 0)} y={760 + i * 120} p={pop(frame, cue(c.at))} rotate={i % 2 ? 1.5 : -1.5} size={chipSize} path={`chips.${i}.text`} mark={mark(`chips.${i}.text`)}>
           {c.text}

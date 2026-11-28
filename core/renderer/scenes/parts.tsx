@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import { Easing, useCurrentFrame } from "remotion";
+import { measureText } from "@remotion/layout-utils";
 import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, roomForMark, type Mark } from "../marks";
@@ -109,14 +110,35 @@ const RiseLines: React.FC<{ lines: string[]; at: number; frame: number }> = ({ l
 );
 
 /** Red rubber-stamp word that slams in. */
-export const Stamp: React.FC<{ x: number; y: number; word: string; at: number; size?: number; mark?: Mark; path?: string }> = ({ x, y, word, at, size: wanted = 150, mark, path }) => {
+export const Stamp: React.FC<{
+  x: number;
+  y: number;
+  word: string;
+  at: number;
+  size?: number;
+  mark?: Mark;
+  path?: string;
+  /** How far below its centre a ring around the word may reach (the scene's texts below it start there). */
+  ringBelow?: number;
+}> = ({ x, y, word, at, size: wanted = 150, mark, path, ringBelow = Infinity }) => {
   const frame = useCurrentFrame();
   // One line, inside its card: a longer word is set smaller instead of wrapping.
   // Measured as well, because wide letters can still overflow: the word, its padding (0.56 × size) and its
   // border (20) stay inside the 780-wide card.
   const guess = Math.min(wanted, Math.floor(1080 / Math.max(word.length, 1)));
   // A marked stamp leaves room for the mark inside the card as well.
-  const size = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px");
+  const fitted = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px");
+  // A ring around the word reaches below it by half its height, about √2 times the word's box and padding (15% more
+  // for the hand-drawn wobble), plus what the stamp's 7° tilt lowers its right end by. A tall word (粿條 in a fallback
+  // font) crossed the chips under it (e2e, 28/11/2026), so a ringed word is set smaller until the ring clears them.
+  const size =
+    mark?.style === "circle" && ringBelow < Infinity
+      ? (() => {
+          const m = measureText({ text: word, fontFamily, fontSize: fitted, fontWeight: 800, letterSpacing: "4px" });
+          const below = ((m.height + 0.36 * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 0.6 * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
+          return below > ringBelow ? Math.floor((fitted * ringBelow) / below) : fitted;
+        })()
+      : fitted;
   if (frame < at) return null;
   const p = ease(frame, at, 9);
   return (
