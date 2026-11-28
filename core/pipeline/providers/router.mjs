@@ -1,0 +1,108 @@
+// The router: which provider answers a request (docs/providers.md, ADR 0008). A pure function of the request, the
+// registry's report, the workspace's routing-policy and what this project already did, so every choice can be
+// tested and explained.
+//
+// In order (owner's decisions O8 and 28/11/2026):
+//   1. capability: only ways whose needed capabilities a probe verified (or that the host-provider or a
+//      workspace's own tool declares); research and verify need web-search, a picture image-generation;
+//   2. quota: past the project's API budget, ways billed per use (access "api") are left out;
+//   3. D11: a reviewer is a different provider from the maker of that item whenever another provider can do it;
+//   4. quality first: the routing-policy's order for the request's main capability (else the core's default);
+//      at equal quality a subscription before an API; a painter that hands pictures in from outside
+//      (async-submission) only when no sync-call painter is left;
+//   5. a picture no painter can make falls back to svg-generation (the illustrator draws it as vector); a text
+//      request nothing can answer waits, with the reason, and never hangs.
+// The provider is not part of any fingerprint: changing it never makes a locked video stale.
+import { modelFor } from "./registry.mjs";
+
+/** The core's order when the workspace sets none: quality first, before any measurement (O8). */
+export const DEFAULT_QUALITY = {
+  text: ["host", "anthropic", "openai", "google", "antigravity"],
+  "structured-output": ["host", "anthropic", "openai", "google"],
+  vision: ["host", "anthropic", "openai", "google"],
+  "web-search": ["host", "anthropic", "openai", "google"],
+  "svg-generation": ["host", "anthropic", "openai", "google", "antigravity"],
+  "image-generation": ["openai", "google", "antigravity"],
+};
+
+/** Which capability decides the order, when a request needs several: the rarest first. */
+const MAIN = ["image-generation", "web-search", "vision", "svg-generation", "structured-output", "text"];
+
+/** Calls that read the web: research and verify (host-mode.md 6.1). */
+const SEARCHING = /^(research|verify)(\.|$)|^verification$/;
+
+/** The capabilities a request needs, from what it asks for. */
+export function needsOf({ call = "", phase = "", schema = false, search = 0, images = 0, output = "text" }) {
+  const needs = new Set(["text"]);
+  if (output === "image") return ["image-generation"];
+  if (output === "svg") needs.add("svg-generation");
+  if (schema || output === "json") needs.add("structured-output");
+  if (search || SEARCHING.test(call) || ["research", "verify"].includes(phase)) needs.add("web-search");
+  if (images) needs.add("vision");
+  return MAIN.filter((c) => needs.has(c)).reverse();
+}
+
+const abilities = (p) => new Set([...(p.capabilities?.verified ?? []), ...(p.capabilities?.declared ?? [])]);
+
+/**
+ * Chooses one way for `request`: { call, phase, role: "maker"|"reviewer", item, needs }.
+ * `providers` is providerReport().providers; `policy` is readToolsConfig().routing; `history` is
+ * { makers: { [item]: provider }, spentUsd, apiImages }.
+ * Returns { choice: { id, provider, access, interface, model, declared }, ranked, reason, d11 } when one is found,
+ * { fallback: "svg-generation", reason } for a picture no painter can make, or { waiting: reason }.
+ * `d11` is "applied" (a different provider reviews), "single-provider" (only the maker's provider can), or null.
+ */
+export function route(request, providers, policy = {}, history = {}) {
+  const needs = request.needs?.length ? request.needs : ["text"];
+  const main = MAIN.find((c) => needs.includes(c));
+  const picture = needs.includes("image-generation");
+  const why = [];
+
+  let pool = providers.filter((p) => p.usable === true && needs.every((c) => abilities(p).has(c)));
+  if (!pool.length) {
+    const missing = needs.filter((c) => !providers.some((p) => p.usable === true && abilities(p).has(c)));
+    const reason = `no usable provider has ${missing.length ? missing.join(", ") : needs.join(" + ")} verified`;
+    return picture ? { fallback: "svg-generation", reason } : { waiting: `${request.call ?? main}: ${reason}; run \`vedee doctor --probe\`` };
+  }
+
+  const budget = policy.budget ?? {};
+  const overUsd = budget.apiUsdPerProject != null && (history.spentUsd ?? 0) >= budget.apiUsdPerProject;
+  const overImages = picture && budget.apiImagesPerProject != null && (history.apiImages ?? 0) >= budget.apiImagesPerProject;
+  if (overUsd || overImages) {
+    const kept = pool.filter((p) => p.access !== "api");
+    why.push(`API budget used up (${overUsd ? `${history.spentUsd} of ${budget.apiUsdPerProject} USD` : `${history.apiImages} of ${budget.apiImagesPerProject} images`})`);
+    if (!kept.length) return picture ? { fallback: "svg-generation", reason: why[0] } : { waiting: `${request.call ?? main}: ${why[0]}, and no subscription can answer` };
+    pool = kept;
+  }
+
+  let d11 = null;
+  const maker = request.role === "reviewer" ? history.makers?.[request.item] : null;
+  if (maker) {
+    const others = pool.filter((p) => p.provider !== maker);
+    if (others.length) {
+      pool = others;
+      d11 = "applied";
+      why.push(`reviewer differs from the maker (${maker})`);
+    } else {
+      d11 = "single-provider";
+      why.push(`only ${maker} can review; the maker's provider reviews (single-provider)`);
+    }
+  }
+
+  const order = policy.quality?.[main] ?? DEFAULT_QUALITY[main] ?? DEFAULT_QUALITY.text;
+  const rank = (p) => {
+    const i = order.indexOf(p.provider);
+    return i < 0 ? order.length : i;
+  };
+  const tier = (p) => (p.interface === "async-submission" ? 2 : p.access === "api" ? 1 : 0);
+  // Stable: ways of equal rank and tier keep the registry's order.
+  const ranked = pool.map((p, i) => ({ p, i })).sort((a, b) => (tier(a.p) === 2) - (tier(b.p) === 2) || rank(a.p) - rank(b.p) || tier(a.p) - tier(b.p) || a.i - b.i).map(({ p }) => p);
+  const c = ranked[0];
+  why.unshift(`${main}: ${c.provider} ranks first by quality${c.access ? `, ${c.access}` : ""}`);
+  return {
+    choice: { id: c.id, provider: c.provider, access: c.access ?? null, interface: c.interface, model: modelFor(c.provider, main, c.models ?? {}), declared: !(c.capabilities?.verified ?? []).includes(main) },
+    ranked: ranked.map((p) => p.id),
+    reason: why.join("; "),
+    d11,
+  };
+}

@@ -1,0 +1,350 @@
+{
+  "title": "Một chữ Triều Châu, nhiều tô hủ tiếu",
+  "publish": {
+    "title": "Chữ “hủ tiếu” từ đâu ra? Nam Vang, Mỹ Tho, hủ tiếu gõ khác nhau ra sao",
+    "description": "Chữ “hủ tiếu” thường được cho là đến từ một chữ của người Triều Châu, và nhiều nước Đông Nam Á cũng có tên cùng gốc. Ở Nam Bộ, món này theo chân người Hoa rồi có nhiều kiểu: Nam Vang, Mỹ Tho, rồi hủ tiếu gõ lóc cóc trong hẻm Sài Gòn. Ở chỗ bạn, hủ tiếu ăn kiểu gì?",
+    "hashtags": [
+      "hutieu",
+      "amthucvietnam",
+      "hutieunamvang",
+      "hutieumytho",
+      "hutieugo",
+      "vanhoanambo",
+      "vedee"
+    ]
+  },
+  "pronunciations": [
+    {
+      "write": "kuy teav",
+      "say": "cui tiêu"
+    },
+    {
+      "write": "kway teow",
+      "say": "quay tiêu"
+    },
+    {
+      "write": "Phnom Penh",
+      "say": "Phnôm Pênh"
+    },
+    {
+      "write": "Singapore",
+      "say": "Xin-ga-po"
+    },
+    {
+      "write": "Malaysia",
+      "say": "Ma-lai-xi-a"
+    },
+    {
+      "write": "Indonesia",
+      "say": "In-đô-nê-xi-a"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "hook",
+      "label": "",
+      "question": "Hủ tiếu: một chữ, sao lắm kiểu?",
+      "beats": [
+        {
+          "id": "hook-b1",
+          "role": "hook",
+          "text": "Ăn hủ tiếu bao năm, bạn có biết chữ “hủ tiếu” thường được cho là không phải gốc tiếng Việt?",
+          "say": "",
+          "highlights": [
+            "hủ tiếu"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c1"
+          ],
+          "visual": "Một tô hủ tiếu bốc khói trên bàn quán, phía trên hiện chữ lớn “HỦ TIẾU” kèm một dấu chấm hỏi."
+        },
+        {
+          "id": "hook-b2",
+          "role": "hook",
+          "text": "Vậy nó từ đâu ra, và sao một món lại lắm kiểu thế?",
+          "say": "",
+          "highlights": [
+            "lắm kiểu"
+          ],
+          "breath": "long",
+          "claimIds": [],
+          "visual": "Tô hủ tiếu nhân lên thành nhiều tô khác nhau xếp thành hàng, mỗi tô có một dấu chấm hỏi nhỏ."
+        }
+      ]
+    },
+    {
+      "id": "c01",
+      "label": "01 · MỘT CHỮ TRIỀU CHÂU",
+      "question": "Chữ “hủ tiếu” từ đâu ra?",
+      "beats": [
+        {
+          "id": "c01-b1",
+          "role": "body",
+          "text": "Nhiều nguồn tra cứu cho rằng đó là cách đọc theo tiếng Triều Châu của chữ 粿條.",
+          "say": "Nhiều nguồn tra cứu cho rằng đó là cách đọc theo tiếng Triều Châu của một chữ Hoa.",
+          "highlights": [
+            "Triều Châu",
+            "粿條"
+          ],
+          "breath": "none",
+          "claimIds": [
+            "c1"
+          ],
+          "visual": "Một cuốn sách tra cứu mở ra, giữa trang nổi lên chữ 粿條 với nhãn “tiếng Triều Châu”."
+        },
+        {
+          "id": "c01-b2",
+          "role": "body",
+          "text": "Âm Hán Việt là “quả điều”, chỉ một loại sợi làm từ gạo.",
+          "say": "Âm Hán Việt là quả điều, chỉ một loại sợi làm từ gạo.",
+          "highlights": [
+            "quả điều",
+            "gạo"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c1",
+            "c2"
+          ],
+          "visual": "Chữ 粿條 chuyển thành dòng chữ “quả điều”, bên dưới là nắm hạt gạo biến thành một lọn sợi trắng, nhãn “sợi từ gạo”."
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "label": "02 · ANH EM ĐÔNG NAM Á",
+      "question": "Nước khác có tên cùng gốc không?",
+      "beats": [
+        {
+          "id": "c02-b1",
+          "role": "body",
+          "text": "Tên gọi ấy cũng có mặt ở nhiều nước Đông Nam Á, nơi người Hoa đến định cư.",
+          "say": "",
+          "highlights": [
+            "người Hoa",
+            "Đông Nam Á"
+          ],
+          "breath": "none",
+          "claimIds": [
+            "c12"
+          ],
+          "visual": "Bản đồ Đông Nam Á phẳng, chữ 粿條 bay theo những đường chấm nối các nước."
+        },
+        {
+          "id": "c02-b2",
+          "role": "body",
+          "text": "Campuchia có kuy teav, Singapore có kway teow, Thái Lan, Malaysia, Indonesia cũng có tên cùng gốc.",
+          "say": "",
+          "highlights": [
+            "kuy teav",
+            "kway teow"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c11"
+          ],
+          "visual": "Trên bản đồ, mỗi nước bật lên một nhãn tên: “kuy teav” ở Campuchia, “kway teow” ở Singapore, và các nhãn tên ở Thái Lan, Malaysia, Indonesia; chỉ hiện chữ, không vẽ món ăn giống nhau."
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "label": "03 · THEO CHÂN NGƯỜI HOA",
+      "question": "Ai đưa hủ tiếu về Nam Bộ?",
+      "beats": [
+        {
+          "id": "c03-b1",
+          "role": "body",
+          "text": "Ở Nam Bộ, hủ tiếu cũng theo chân người Hoa, hay được nhắc nhất là người Triều Châu.",
+          "say": "",
+          "highlights": [
+            "Nam Bộ",
+            "người Hoa"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c8",
+            "c9"
+          ],
+          "visual": "Đường chấm trên bản đồ dừng ở Nam Bộ, một gánh hàng và chiếc nồi nước lèo hiện ra, nhãn “người Hoa ở Nam Bộ”."
+        },
+        {
+          "id": "c03-b2",
+          "role": "body",
+          "text": "Thuở trước, nhiều người Hoa bán hủ tiếu quanh chợ Tân Định và khắp Sài Gòn, Chợ Lớn.",
+          "say": "",
+          "highlights": [
+            "Tân Định",
+            "Chợ Lớn"
+          ],
+          "breath": "long",
+          "claimIds": [
+            "c10"
+          ],
+          "visual": "Khu chợ kiểu cũ với mái ngói, vài xe hủ tiếu đặt quanh, nhãn “chợ Tân Định” và “Sài Gòn, Chợ Lớn”; người vẽ dạng bóng, không mặt."
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "label": "04 · NAM VANG",
+      "question": "Sao lại gọi là hủ tiếu Nam Vang?",
+      "beats": [
+        {
+          "id": "c04-b1",
+          "role": "body",
+          "text": "Hủ tiếu bây giờ có nhiều kiểu, như hủ tiếu Nam Vang, mà Nam Vang chính là tên người Việt gọi Phnom Penh.",
+          "say": "",
+          "highlights": [
+            "Nam Vang",
+            "Phnom Penh"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c28",
+            "c14"
+          ],
+          "visual": "Biển hiệu quán ghi “Hủ tiếu Nam Vang”, chữ “Nam Vang” trượt sang chữ “Phnom Penh” trên một chấm bản đồ Campuchia."
+        },
+        {
+          "id": "c04-b2",
+          "role": "body",
+          "text": "Một số bài viết ẩm thực kể món này đi vòng qua Campuchia rồi mới về Sài Gòn, trong tô thường có tôm hoặc mực.",
+          "say": "",
+          "highlights": [
+            "Campuchia",
+            "tôm",
+            "mực"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c15",
+            "c16"
+          ],
+          "visual": "Mũi tên cong từ Phnom Penh về Sài Gòn trên bản đồ, cuối mũi tên là tô hủ tiếu có con tôm và khoanh mực, nhãn “tôm, mực”."
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "label": "05 · MỸ THO",
+      "question": "Hủ tiếu Mỹ Tho có gì riêng?",
+      "beats": [
+        {
+          "id": "c05-b1",
+          "role": "body",
+          "text": "Xuôi về Mỹ Tho, người ta kể sợi làm từ gạo thơm như gạo Gò Cát, ngâm một ngày đêm, ăn mềm mà dai dai.",
+          "say": "",
+          "highlights": [
+            "Gò Cát",
+            "dai dai"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c19",
+            "c20"
+          ],
+          "visual": "Thau gạo ngâm nước cạnh đồng hồ chạy một vòng ngày đêm, rồi những tấm bánh trắng được cắt thành sợi, nhãn “gạo Gò Cát”."
+        },
+        {
+          "id": "c05-b2",
+          "role": "body",
+          "text": "Có bài báo kể, thời kỳ đầu chủ quán phần nhiều là người Hoa, còn lò làm bánh là của người Việt.",
+          "say": "",
+          "highlights": [
+            "người Hoa",
+            "người Việt"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c22"
+          ],
+          "visual": "Hai khung cạnh nhau: một quầy quán hủ tiếu nhãn “quán”, một lò làm bánh có khói nhãn “lò bánh”, giữa là một tô hủ tiếu chung."
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "label": "06 · HỦ TIẾU GÕ",
+      "question": "Tiếng lóc cóc trong hẻm là gì?",
+      "beats": [
+        {
+          "id": "c06-b1",
+          "role": "body",
+          "text": "Còn trong hẻm Sài Gòn, có tô hủ tiếu tự đi tìm khách, bằng tiếng lóc cóc của hai thanh tre gõ vào nhau.",
+          "say": "",
+          "highlights": [
+            "lóc cóc"
+          ],
+          "breath": "none",
+          "claimIds": [
+            "c24"
+          ],
+          "visual": "Con hẻm nhỏ buổi tối, hai thanh tre gõ vào nhau với chữ tượng thanh “lóc cóc” bay lên; người cầm thanh tre chỉ thấy bàn tay."
+        },
+        {
+          "id": "c06-b2",
+          "role": "body",
+          "text": "Khách gọi, người gõ về xe lấy món, bưng tô nóng tới tận nhà, cuối ngày mới quay lại thu tô.",
+          "say": "",
+          "highlights": [
+            "tận nhà",
+            "thu tô"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c25"
+          ],
+          "visual": "Đường đi chấm chấm từ xe hủ tiếu tới cửa một căn nhà, tô nóng bốc khói đặt trước cửa, góc màn hình có mặt trời lặn và chồng tô đã thu."
+        },
+        {
+          "id": "c06-b3",
+          "role": "body",
+          "text": "Không ai biết rõ hủ tiếu gõ có từ bao giờ, chỉ biết nhiều người bán có quê Quảng Ngãi.",
+          "say": "",
+          "highlights": [
+            "Quảng Ngãi"
+          ],
+          "breath": "long",
+          "claimIds": [
+            "c27",
+            "c26"
+          ],
+          "visual": "Một dấu chấm hỏi trên tấm lịch không có năm, bên cạnh là bản đồ nối Quảng Ngãi với Sài Gòn, nhãn “quê nhiều người bán”."
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "label": "",
+      "question": "Hủ tiếu ở chỗ bạn ăn kiểu gì?",
+      "beats": [
+        {
+          "id": "outro-b1",
+          "role": "body",
+          "text": "Hủ tiếu đi tới đâu, người ở đó làm nó thành của mình.",
+          "say": "",
+          "highlights": [
+            "của mình"
+          ],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Các tô hủ tiếu đã xuất hiện trong video, Nam Vang, Mỹ Tho, hủ tiếu gõ, xếp thành vòng tròn quanh chữ 粿條."
+        },
+        {
+          "id": "outro-b2",
+          "role": "cta",
+          "text": "Còn ở chỗ bạn, hủ tiếu ăn kiểu gì? Kể mình nghe nhé.",
+          "say": "",
+          "highlights": [
+            "chỗ bạn"
+          ],
+          "breath": "none",
+          "claimIds": [],
+          "visual": "Một tô hủ tiếu trống bên cạnh khung bình luận có dấu chấm hỏi, nhãn “Hủ tiếu ở chỗ bạn?”."
+        }
+      ]
+    }
+  ]
+}

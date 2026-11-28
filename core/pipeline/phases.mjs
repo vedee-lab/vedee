@@ -14,6 +14,7 @@ import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
 import { captionPhrases } from "./captions.mjs";
+import { canEndPhrase } from "../renderer/phrases.mjs";
 import { loadCatalog } from "./catalog.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
@@ -383,24 +384,32 @@ const checkHook = (s) => {
 };
 
 /**
- * Words a caption phrase must not end on: after a negation the next phrase reads alone as its opposite ("chưa" |
- * "được xác minh."), and after a function word the phrase means nothing on its own (check "caption-split", law
- * L-014; bánh mì c05-s2, 27/11/2026). A split after "và" that starts the next phrase with the word the previous one
- * started with is a list of two like things and reads true ("phở Hà Nội và" | "phở Nam Định."). The phrases are cut exactly as the captions are (captionPhrases). A beat ends a
- * sentence, so it is cut on its own; the writer fixes it with other words or a comma where the phrase should end.
+ * Check "caption-split" (law L-014; bánh mì c05-s2, 27/11/2026: "…vẫn chưa" | "được xác minh."). The renderer cuts
+ * captions so that no phrase ends on a word that leans on the next one (a negation, an auxiliary, a preposition, a
+ * conjunction, a classifier) whenever another cut exists (core/renderer/phrases.mjs). This is the net under that
+ * guarantee: the beat is cut exactly as the captions are (captionPhrases) and judged by the same rule (canEndPhrase),
+ * so a phrase that still ends on such a word means the clause left no other cut. The writer fixes it with other
+ * words or a comma where the phrase should end. A beat ends a sentence, so it is cut on its own.
  */
-export const SPLIT_WORDS = ["chưa", "không", "chẳng", "đừng", "của", "và", "là", "những", "các", "một"];
-const checkCaptionSplit = (b) => {
-  const phrases = captionPhrases(b.text.split(/\s+/).filter(Boolean).map((w) => ({ w })));
+/**
+ * The caption phrases of a run of beats, cut as the video cuts them: the video joins the caption words (`text`, split
+ * on spaces, as voice.py's caption_times does) of every beat of a scene and cuts them with captionPhrases
+ * (timing.ts, chrome.tsx). Each word keeps the id of its beat.
+ */
+export const captionRun = (beats) => captionPhrases(beats.flatMap((b) => b.text.split(/\s+/).filter(Boolean).map((w) => ({ w, beat: b.id }))));
+/** The caption-split faults of a run of beats; each is put on the beat that holds the phrase's last word. */
+const captionSplits = (beats) => {
+  const phrases = captionRun(beats);
   const show = (q) => q.map((w) => w.w).join(" ");
   return phrases.slice(0, -1).flatMap((p, i) => {
     // Closing quotes and brackets after a word are not where the phrase ends: "chưa”" ends on "chưa", "rõ.”" on a stop.
     const last = p[p.length - 1].w.replace(/["'”’»)\]]+$/u, "");
-    if (/[,.?!:;…]$/.test(last) || !SPLIT_WORDS.includes(normWord(last))) return [];
-    if (normWord(last) === "và" && normWord(phrases[i + 1][0].w) === normWord(p[0].w)) return [];
-    return [`beat ${b.id}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
+    if (canEndPhrase(last)) return [];
+    return [`beat ${p[p.length - 1].beat}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
   });
 };
+/** Before there is a storyboard, each beat is cut on its own; a beat that ends a sentence is cut the same in its scene. */
+const checkCaptionSplit = (b) => captionSplits([b]);
 
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
@@ -506,9 +515,10 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - visual: one sentence telling the illustrator what the viewer should see while this beat is spoken, and which
   words should be labelled on screen. Flat vector style, simple objects, no real people's faces.
 - text is what the caption shows; say is how the voice reads it, and is only filled in when the two differ.
-  Captions show a beat a few words at a time, cut at punctuation and after about six words. A caption must not
-  end on ${SPLIT_WORDS.map((w) => `"${w}"`).join(", ")}: "…vẫn chưa" then "được xác minh." reads as its opposite.
-  Put a comma where a long sentence should break (check "caption-split").
+  Captions show a beat a few words at a time, cut at punctuation and after about six words, never after a word
+  that leans on the next one when another cut exists: "…vẫn chưa" then "được xác minh." reads as its opposite.
+  A long clause made mostly of such words (chưa, không, của, và, là, những, các, một, được, với…) leaves no good
+  cut: put a comma where it should break (check "caption-split").
   Write numbers, years and foreign words the natural written way in text ("năm 1913", "pot-au-feu") and spell out
   how they are spoken in say ("năm một chín một ba", "pô-tô-phơ"); the whole sentence goes in say, with no digits.
   Leave say empty when the sentence is read exactly as written. For a word that needs the same respelling
@@ -848,7 +858,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -902,6 +912,15 @@ const labelsOn = (sc) => {
  */
 const checkMeaning = (scenes, beat, script, artParts) => {
   const problems = [];
+  // check "caption-split" (law L-014), as the video cuts it: the beats of a scene run together, so a beat that ends
+  // without punctuation shares a phrase with the next. Faults the script check already reports beat by beat are not
+  // reported twice; what is left comes from how beats are grouped into scenes.
+  const byId = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, b])));
+  for (const sc of scenes) {
+    const own = sc.beats.map((id) => byId.get(id)).filter(Boolean);
+    const alone = new Set(own.flatMap((b) => checkCaptionSplit(b)));
+    problems.push(...captionSplits(own).filter((p) => !alone.has(p)).map((p) => `scene ${sc.id}: ${p}`));
+  }
   const textOf = (sc) => sc.beats.filter((id) => beat.has(id)).map((id) => beat.get(id).text);
   const cta = new Set(script.chapters.flatMap((ch) => ch.beats.filter((b) => b.role === "cta").map((b) => b.id)));
   for (const sc of scenes) {
@@ -960,6 +979,62 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   return problems;
 };
 
+/** At most this long, in seconds, with nothing new appearing in a scene (check "cue-gap"). */
+export const CUE_GAP_SEC = 3.5;
+
+/**
+ * When, in seconds from the start of its scene, each word of a scene is spoken, estimated from the text alone: the
+ * channel's speaking rate, its pauses at commas and other stops, a breath between beats, and the lead before a
+ * chapter's first words. Returns the start of each word and the scene's end.
+ */
+export const wordTimes = (beatsOfScene, { speech, pacing, format }, firstOfChapter) => {
+  const times = [];
+  let t = firstOfChapter ? pacing.lead / format.fps : 0;
+  beatsOfScene.forEach((b, i) => {
+    for (const w of b.text.split(/\s+/).filter(Boolean)) {
+      times.push(t);
+      t += 1 / speech.wordsPerSec + (/,$/.test(w) ? speech.pauses.comma : /[.?!;:…]$/.test(w) ? speech.pauses.other : 0);
+    }
+    if (i < beatsOfScene.length - 1) t += speech.pauses.breath[b.breath] ?? 0;
+  });
+  return { times, end: t };
+};
+
+/**
+ * Check "cue-gap": something new appears at least every CUE_GAP_SEC seconds of a scene: the scene itself, an element
+ * on its cue, a mark, an effect or a focus move. A picture that holds still while the voice goes on reads as a slide
+ * (cà phê trứng c05-s1, hủ tiếu c06-s1: about six seconds with nothing new). Times are estimated from the word
+ * positions of the cues (wordTimes), before any voice exists; `vedee metrics` measures the real ones after the render.
+ */
+const checkCueGaps = (scenes, script, pace) => {
+  const beats = new Map(script.chapters.flatMap((ch) => ch.beats.map((b, i) => [b.id, { ...b, first: i === 0 }])));
+  const problems = [];
+  for (const sc of scenes) {
+    const own = sc.beats.map((id) => beats.get(id)).filter(Boolean);
+    if (!own.length) continue;
+    const texts = own.map((b) => b.text);
+    const { times, end } = wordTimes(own, pace, own[0].first);
+    const cues = [];
+    walk(sc.props, (k, v) => (k === "at" || k.endsWith("At")) && cues.push(v));
+    for (const x of [...(sc.marks ?? []), ...(sc.effects ?? []), ...(sc.focus ? [sc.focus] : [])]) if (x.at) cues.push(x.at);
+    const events = [0, ...cues.map((c) => cueIndex(texts, c)).filter((i) => i >= 0).map((i) => times[i])].sort((a, b) => a - b);
+    let worst = { from: 0, to: 0 };
+    events.forEach((e, i) => {
+      const next = events[i + 1] ?? end;
+      if (next - e > worst.to - worst.from) worst = { from: e, to: next };
+    });
+    const gap = worst.to - worst.from;
+    // check "cue-gap"
+    if (gap > CUE_GAP_SEC) {
+      const said = (t) => times.findIndex((x) => x >= t - 1e-9);
+      const words = texts.join(" ").split(/\s+/).filter(Boolean);
+      const from = said(worst.from), to = worst.to >= end ? words.length : said(worst.to);
+      problems.push(`scene ${sc.id}: about ${gap.toFixed(1)}s with nothing new on screen, while the voice says "${words.slice(Math.max(0, from), to).join(" ")}" [check cue-gap]; give an element, a mark or an effect a cue in that stretch (at most ${CUE_GAP_SEC}s), or split the scene`);
+    }
+  }
+  return problems;
+};
+
 /** What the illustrator is asked to draw: the description, plus the parts a callouts scene labels, if any. */
 const PARTS_ASK = " It must clearly show, each as its own distinct and recognisable element: ";
 export const withParts = (a) => {
@@ -982,8 +1057,10 @@ export const withParts = (a) => {
  *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
  * @param {((codePoint: number) => boolean)|null} o.glyphs  what the channel font draws (channelGlyphs); null skips
  *   check "font-glyphs"
+ * @param {object|null} o.pace  the channel's speech and pacing ({ speech, pacing, format }, as in channel.json); null
+ *   skips check "cue-gap"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null, glyphs = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -1077,6 +1154,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   const morphs = sb.scenes.filter((sc) => sc.type === "morph");
   if (morphs.length > 1) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most one in a video [law L-011]`);
   problems.push(...checkMeaning(sb.scenes, beat, script, artParts));
+  if (pace) problems.push(...checkCueGaps(sb.scenes, script, pace));
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
   if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
   const all = [...beat.keys()];
@@ -1187,7 +1265,7 @@ export const rasterArt = (dir) =>
 
 export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
-  const catalog = loadCatalog(workspace, channel.id);
+  const catalog = loadCatalog(workspace, channel.id, path.basename(dir));
   const draftSchema = read(corePath("schemas", "storyboard-draft.schema.json"));
   delete draftSchema.$id;
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
@@ -1223,10 +1301,10 @@ Illustrations that already exist: ${JSON.stringify(existingArt)}
 ${lawsFor(workspace, channel, "storyboard")}
 How to build it:
 - Return a flat list of scenes. A scene covers one or more consecutive beats of one chapter, listed by id in
-  "beats"; every beat of the script is covered exactly once, in order. Each chapter gets 1 or 2 scenes: hold a
+  "beats"; every beat of the script is covered exactly once, in order. Each chapter gets 1 to 3 scenes: hold a
   scene across the beats that make one point, and cut only when the picture has to change. Chapter labels,
   questions and the narration itself come from the script and are not repeated here.
-  Scene ids: <chapterId>-s1, <chapterId>-s2.
+  Scene ids: <chapterId>-s1, <chapterId>-s2, <chapterId>-s3.
 - Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
   three times in a row feels like a slideshow. A spot scene (one picture, one word) is a pause, not a way to tell:
   at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
@@ -1241,6 +1319,12 @@ How to build it:
 - propsJson is the scene's props as a JSON string that satisfies that type's schema. Respect every maxLength:
   on-screen labels are a few words. Labels are in ${channel.editorial.language}.
 - Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.
+  Something new appears at least every ${CUE_GAP_SEC} seconds of a scene, about every
+  ${Math.round(CUE_GAP_SEC * channel.speech.wordsPerSec * 0.85)} words of its narration (pauses at punctuation slow the
+  voice down). Prefer an element on its cue: a chip, a label, an item. Marks are few (${MARKS_PER_VIDEO} in the whole
+  video) and effects rarer still, so they cannot carry the rhythm. A new element needs room of its own, clear of the
+  other texts and pictures (law L-015), and a figure on it is one the narration says (law L-010). A long beat with
+  nothing new to show is split into a second or third scene (check "cue-gap").
   A cue is a phrase copied word for word from the text of that same scene's beats.
 - Sound: routine effects are added automatically (a soft pop for each element that appears on a cue, a whoosh at
   chapter changes), so leave "sfx" empty for most scenes. For the two or three moments of the whole video that
@@ -1303,7 +1387,7 @@ How to build it:
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
     const artParts = new Map(draft.newArt.map((a) => [a.name, a.parts ?? null]));
-    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs })] };
+    return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
   let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });
@@ -1461,7 +1545,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
 export async function direction({ workspace, dir, project, channel }) {
   const s = need(dir, "script");
   const b = hasArtifact(dir, "brief") ? need(dir, "brief") : null;
-  const catalog = loadCatalog(workspace, channel.id);
+  const catalog = loadCatalog(workspace, channel.id, project.id);
   const ledger = directionLedger(workspace, channel.id, project.id);
   const schema = read(corePath("schemas", "direction.schema.json"));
   delete schema.$id;
