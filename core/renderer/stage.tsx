@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { AbsoluteFill, random } from "remotion";
 import { getBackdrop, getBackgroundTile } from "./registry";
 import { C } from "./theme";
@@ -24,32 +24,39 @@ export type StageSpec = {
 const CAPTION_ZONE_MASK = "linear-gradient(to bottom, #000 0px, #000 1040px, transparent 1190px, transparent 1610px, #000 1720px, #000 1920px)";
 const masked: React.CSSProperties = { maskImage: CAPTION_ZONE_MASK, WebkitMaskImage: CAPTION_ZONE_MASK };
 
-const DefaultTexture: React.FC = () => (
+// Pattern ids must be unique in the page: a clearing behind a title draws the background again (scenes/parts.tsx).
+const useUid = () => useId().replace(/[^a-zA-Z0-9]/g, "");
+
+const DefaultTexture: React.FC = () => {
+  const id = `bg-waves-${useUid()}`;
+  return (
   <svg width="100%" height="100%" style={{ opacity: 0.1 }}>
     <defs>
-      <pattern id="bg-waves" width="220" height="150" patternUnits="userSpaceOnUse">
+      <pattern id={id} width="220" height="150" patternUnits="userSpaceOnUse">
         <path d="M0,75 C40,35 70,115 110,75 S180,35 220,75" fill="none" stroke={C.ink} strokeWidth="2" />
         <path d="M0,0 C40,-40 70,40 110,0 S180,-40 220,0" fill="none" stroke={C.ink} strokeWidth="2" />
         <path d="M0,150 C40,110 70,190 110,150 S180,110 220,150" fill="none" stroke={C.ink} strokeWidth="2" />
       </pattern>
     </defs>
-    <rect width="100%" height="100%" fill="url(#bg-waves)" />
+    <rect width="100%" height="100%" fill={`url(#${id})`} />
   </svg>
-);
+  );
+};
 
 /** Tiers 1 and 2: the base colour and the texture. The same for every frame of the video. */
 export const Background: React.FC = () => {
   const tile = getBackgroundTile();
+  const id = `bg-tile-${useUid()}`;
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 38%, ${C.paper} 0%, ${C.paper} 45%, ${C.paperDark} 100%)` }}>
       {tile ? (
         <svg width="100%" height="100%" style={{ opacity: 0.55 }}>
           <defs>
-            <pattern id="bg-tile" width="360" height="360" patternUnits="userSpaceOnUse">
+            <pattern id={id} width="360" height="360" patternUnits="userSpaceOnUse">
               <svg width="360" height="360" viewBox={tile.viewBox} dangerouslySetInnerHTML={{ __html: tile.inner }} />
             </pattern>
           </defs>
-          <rect width="100%" height="100%" fill="url(#bg-tile)" />
+          <rect width="100%" height="100%" fill={`url(#${id})`} />
         </svg>
       ) : (
         <DefaultTexture />

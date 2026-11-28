@@ -9,11 +9,11 @@ import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { TextZonesContext, type Zone } from "./zones";
+import { ClearingsContext, TextZonesContext, type Clearing, type Zone } from "./zones";
 import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
-import { Effects, Grain, motionStyle, MOTIONS, TARGETS, resolveEffects, shakeOffset, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
+import { Effects, Grain, motionStyle, motionView, MOTIONS, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
 const oneOf = <T extends string>(names: readonly T[], value: string, what: string, sceneId: string): T => {
   if (!names.includes(value as T)) throw new Error(`Scene "${sceneId}": unknown ${what} "${value}". Known: ${names.join(", ")}`);
@@ -48,6 +48,7 @@ export const SceneVisual: React.FC<{
   const { style, covers } = transitionStyle(transition, frame);
   // A new list each frame: filled by the scene's texts while it renders, read by its effects (zones.ts).
   const zones: Zone[] = [];
+  const clearings: Clearing[] = [];
   const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration, leave.frames);
   // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
   const focus = slot.spec.focus;
@@ -56,6 +57,12 @@ export const SceneVisual: React.FC<{
   const camera: React.CSSProperties = focus
     ? { scale: zoom, transformOrigin: `${(fx / 1080) * 100}% ${(fy / 1920) * 100}%` }
     : { ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" };
+  // Where the camera (its move or focus, and the shake) puts a point of the scene: o + s·(p − o) + t, so that a
+  // clearing can draw the stage under the scene's pictures with the inverse and stay lined up with the frame.
+  const view = focus ? { s: zoom, ox: fx, oy: fy, tx: 0, ty: 0 } : { ...(({ scale, x }) => ({ s: scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration)) };
+  const [shx, shy] = shakeXY(frame, hits);
+  view.tx += view.s * shx;
+  view.ty += view.s * shy;
   return (
     <SceneContext.Provider value={slot}>
       <CameraContext.Provider value={{ scale: zoom, x: fx, y: fy }}>
@@ -66,8 +73,11 @@ export const SceneVisual: React.FC<{
           <AbsoluteFill style={{ translate: shakeOffset(frame, hits) }}>
             {/* The scene's texts register their boxes as it renders; the effects after it keep their pieces off them. */}
             <TextZonesContext.Provider value={zones}>
-              <Scene {...slot.spec.props} />
+              <ClearingsContext.Provider value={clearings}>
+                <Scene {...slot.spec.props} />
+              </ClearingsContext.Provider>
             </TextZonesContext.Provider>
+            <Clearings clearings={clearings} view={view} />
             <Effects slot={slot} effects={effects} zones={zones} />
           </AbsoluteFill>
         </AbsoluteFill>
@@ -76,6 +86,41 @@ export const SceneVisual: React.FC<{
     </SceneContext.Provider>
   );
 };
+
+/**
+ * What the titles ask to be cleared of the chapter's backdrop (scenes/parts.tsx): the video's own paper, drawn lined
+ * up with the frame (the camera's move undone inside), under the scene's pictures (z-index below them, in the same
+ * stacking context) and over the stage. The solid part covers the whole of the text; only the margin around it fades.
+ */
+const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number; oy: number; tx: number; ty: number } }> = ({ clearings, view }) => (
+  <>
+    {clearings.map((c, i) => {
+      const x = `linear-gradient(to right, transparent 0, #000 ${Math.round(c.padX * 0.5)}px, #000 ${c.width - Math.round(c.padX * 0.5)}px, transparent ${c.width}px)`;
+      const y = `linear-gradient(to bottom, transparent 0, #000 ${Math.round(c.padY * 0.5)}px, #000 ${c.height - Math.round(c.padY * 0.5)}px, transparent ${c.height}px)`;
+      return (
+        <div
+          key={i}
+          data-clearing=""
+          style={{ position: "absolute", left: c.left, top: c.top, width: c.width, height: c.height, zIndex: -1, opacity: c.shown, overflow: "hidden", maskImage: `${x}, ${y}`, WebkitMaskImage: `${x}, ${y}`, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: -c.left,
+              top: -c.top,
+              width: 1080,
+              height: 1920,
+              transformOrigin: `${view.ox}px ${view.oy}px`,
+              transform: `scale(${1 / view.s}) translate(${-view.tx}px, ${-view.ty}px)`,
+            }}
+          >
+            <Background />
+          </div>
+        </div>
+      );
+    })}
+  </>
+);
 
 /**
  * Scenes in playing order, each with the transition it arrives with, its camera move, and how it leaves: the next

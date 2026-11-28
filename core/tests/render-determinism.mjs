@@ -10,6 +10,7 @@
 // one render to the next only when the machine was busy (27/11/2026), which a test cannot count on. The layers are
 // counted instead, through Chrome's DevTools protocol, which finds the cause on every run.
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -65,6 +66,8 @@ const CASES = [
   { id: "Morph", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph (GSAP MorphSVG)" },
   { id: "Focus", frames: [5, 18, 30, 46, 58], moving: [5, 30, 58], what: "the focus move (GSAP ExpoScaleEase)" },
   { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
+  // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
+  { id: "Clearing", frames: [15, 40, 70], moving: [15, 40, 70], what: "the camera drifting behind a title's clearing", clearing: true },
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
   { id: "Odometer", frames: [8, 14, 21, 30, 50], moving: [8, 14, 30], what: "the odometer's digits" },
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
@@ -92,7 +95,7 @@ for (const c of [...CASES].sort((a, b) => cost(b) - cost(a) || a.id.localeCompar
   loads[lightest] += cost(c);
   partOf.set(c.id, lightest + 1);
 }
-const mine = CASES.filter((c) => partOf.get(c.id) === part);
+const mine = CASES.filter((c) => partOf.get(c.id) === part && (!process.env.RENDER_ONLY || process.env.RENDER_ONLY === c.id));
 const rasterHere = loads.indexOf(Math.min(...loads)) + 1 === part;
 if (parts > 1) console.log(`part ${part} of ${parts}: ${mine.map((c) => c.id).join(", ") || "no composition"}${rasterHere ? ", BrokenRaster" : ""}`);
 
@@ -147,6 +150,85 @@ const compositedAt = async (composition, frame) => {
   return found;
 };
 
+const bundleMode = (composition) =>
+  evaluate(`window.remotion_setBundleMode({ type: "composition", compositionName: ${JSON.stringify(composition.id)}, serializedResolvedPropsWithSchema: "{}", compositionDurationInFrames: ${composition.durationInFrames}, compositionFps: ${composition.fps}, compositionHeight: ${composition.height}, compositionWidth: ${composition.width}, compositionDefaultCodec: "h264", compositionDefaultOutName: "test", compositionDefaultVideoImageFormat: "png", compositionDefaultPixelFormat: "yuv420p", compositionDefaultProResProfile: null, compositionDefaultSampleRate: 48000 })`);
+/** An 8-bit RGB(A) PNG, not interlaced, as Chrome writes its screenshots: { width, height, at(x, y) → [r, g, b] }. */
+const decodePng = (buf) => {
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  const channels = buf[25] === 6 ? 4 : 3;
+  const chunks = [];
+  for (let o = 8; o < buf.length; ) {
+    const len = buf.readUInt32BE(o);
+    if (buf.toString("latin1", o + 4, o + 8) === "IDAT") chunks.push(buf.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(chunks));
+  const stride = width * channels;
+  const out = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)];
+    for (let i = 0; i < stride; i++) {
+      const x = raw[y * (stride + 1) + 1 + i];
+      const a = i >= channels ? out[y * stride + i - channels] : 0;
+      const b = y ? out[(y - 1) * stride + i] : 0;
+      const cc = y && i >= channels ? out[(y - 1) * stride + i - channels] : 0;
+      const pa = Math.abs(b - cc), pb = Math.abs(a - cc), pc = Math.abs(a + b - 2 * cc);
+      out[y * stride + i] = (x + (f === 0 ? 0 : f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? b : cc)) & 255;
+    }
+  }
+  return { width, height, at: (x, y) => [out[y * stride + x * channels], out[y * stride + x * channels + 1], out[y * stride + x * channels + 2]] };
+};
+/** A frame of a composition as the page draws it: its pixels, and the boxes of the clearings (data-clearing). */
+const shot = async (composition, frame) => {
+  await bundleMode(composition);
+  await waitUntil("window.remotion_renderReady === true");
+  await evaluate(`window.remotion_setFrame(${frame}, ${JSON.stringify(composition.id)}, 1)`);
+  await waitUntil("window.remotion_renderReady === true");
+  const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+  if (process.env.RENDER_DUMP) fs.writeFileSync(path.join(process.env.RENDER_DUMP, `${composition.id}-${frame}.png`), Buffer.from(data, "base64"));
+  const boxes = await evaluate(`[...document.querySelectorAll("[data-clearing]")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })`);
+  return { png: decodePng(Buffer.from(data, "base64")), boxes };
+};
+// R-MINOR: in the middle of a clearing the chapter's backdrop (solid green) must be gone, and what is drawn must be
+// the video's background itself: its stripes are vertical, so a row of the frame outside the backdrop's band
+// (y 1230, where the backdrop is masked out for the captions) shows where they should be in every column.
+const checkClearing = async (composition, frames) => {
+  const sample = await shot(composition, frames[0]);
+  for (const f of frames) {
+    const { png, boxes } = f === frames[0] ? sample : await shot(composition, f);
+    if (!boxes.length) {
+      problems.push(`Clearing: frame ${f} has no clearing behind the title`);
+      continue;
+    }
+    // The largest clearing (the title's). Its top strip, above the letters and their halo, still in the solid part:
+    // each column of it must be a stripe where the same column of the frame's clean row is one, and paper where it is paper.
+    const [bx, by, bw, bh] = boxes.reduce((m, x) => (x[2] * x[3] > m[2] * m[3] ? x : m));
+    let green = 0, agree = 0, total = 0;
+    const lum = ([r, g, b]) => (r + g + b) / 3;
+    for (let x = Math.round(bx + bw / 4); x < bx + (bw * 3) / 4; x++) {
+      let dark = 0, rows = 0;
+      for (let y = Math.round(by + bh * 0.12); y < by + bh * 0.24; y++) {
+        const [r, g, b] = png.at(x, y);
+        if (g > 200 && r < 80 && b < 80) green++;
+        if (lum([r, g, b]) < 190) dark++;
+        rows++;
+      }
+      total++;
+      if (dark > rows / 2 === lum(png.at(x, 1230)) < 190) agree++;
+    }
+    if (green) problems.push(`Clearing: frame ${f}: ${green} pixels of the chapter's backdrop show through behind the title`);
+    if (agree / total < 0.9) problems.push(`Clearing: frame ${f}: the clearing's paper is out of line with the frame (its stripes agree with the frame's in ${Math.round((100 * agree) / total)}% of the columns; box ${bx.toFixed(0)},${by.toFixed(0)} ${bw.toFixed(0)}x${bh.toFixed(0)})`);
+  }
+  let outside = 0;
+  const [bx, by, bw] = sample.boxes[0] ?? [0, 0, 0];
+  for (let x = 0; x < 1080; x += 4) {
+    const [r, g, b] = sample.png.at(x, Math.max(0, Math.round(by) - 140));
+    if (g > 200 && r < 80 && b < 80) outside++;
+  }
+  if (!outside) problems.push(`Clearing: the test backdrop is not drawn outside the clearing (box at ${Math.round(bx)}, ${Math.round(by)}, ${Math.round(bw)} wide), so the check above proves nothing`);
+};
+
 for (const c of mine) {
   const started = Date.now();
   // inputProps is required from Remotion 5.0; these compositions take none.
@@ -169,7 +251,7 @@ for (const c of mine) {
   for (const f of c.frames) if (!seq[f] || md5(seq[f]) !== first[f]) problems.push(`${c.id}: frame ${f} differs between a single render and a parallel render`);
   if (new Set(c.moving.map((f) => first[f])).size !== c.moving.length) problems.push(`${c.id}: ${c.what} do not move: GSAP or one of its plugins may have stopped working`);
   // Every frame from the first to the last one compared, drawn in one layer.
-  await evaluate(`window.remotion_setBundleMode({ type: "composition", compositionName: ${JSON.stringify(c.id)}, serializedResolvedPropsWithSchema: "{}", compositionDurationInFrames: ${composition.durationInFrames}, compositionFps: ${composition.fps}, compositionHeight: ${composition.height}, compositionWidth: ${composition.width}, compositionDefaultCodec: "h264", compositionDefaultOutName: "test", compositionDefaultVideoImageFormat: "png", compositionDefaultPixelFormat: "yuv420p", compositionDefaultProResProfile: null, compositionDefaultSampleRate: 48000 })`);
+  await bundleMode(composition);
   await waitUntil("window.remotion_renderReady === true");
   for (let f = 0; f <= Math.max(...c.frames); f++) {
     const found = await compositedAt(composition, f);
@@ -178,6 +260,7 @@ for (const c of mine) {
       break;
     }
   }
+  if (c.clearing) await checkClearing(composition, c.frames);
   console.log(`${c.id}: ${Math.round((Date.now() - started) / 1000)} s`);
 }
 await browser.close({ silent: true });

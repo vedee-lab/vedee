@@ -59,24 +59,36 @@ export const transitionStyle = (t: Transition, frame: number): { style: React.CS
 };
 
 /** Slow camera move across a whole scene, so a held picture is never completely still. */
-export const motionStyle = (m: Motion, frame: number, duration: number): React.CSSProperties => {
+export const motionView = (m: Motion, frame: number, duration: number): { scale: number; x: number } => {
   const t = interpolate(frame, [0, duration], [0, 1], { extrapolateRight: "clamp" });
   switch (m) {
     case "push-in":
-      return { scale: 1 + 0.05 * t };
+      return { scale: 1 + 0.05 * t, x: 0 };
     case "pull-out":
-      return { scale: 1.05 - 0.05 * t };
+      return { scale: 1.05 - 0.05 * t, x: 0 };
     case "drift-left":
-      return { scale: 1.04, translate: `${18 - 36 * t}px 0` };
+      return { scale: 1.04, x: 18 - 36 * t };
     case "drift-right":
-      return { scale: 1.04, translate: `${-18 + 36 * t}px 0` };
+      return { scale: 1.04, x: -18 + 36 * t };
     default:
-      return {};
+      return { scale: 1, x: 0 };
   }
+};
+
+export const motionStyle = (m: Motion, frame: number, duration: number): React.CSSProperties => {
+  const { scale, x } = motionView(m, frame, duration);
+  if (scale === 1 && x === 0) return {};
+  return x === 0 ? { scale } : { scale, translate: `${x}px 0` };
 };
 
 /** Offset of a short, decaying camera shake for impacts that land at the given frames. */
 export const shakeOffset = (frame: number, hits: number[]): string => {
+  const [x, y] = shakeXY(frame, hits);
+  return `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+};
+
+/** The same shake as numbers (as written in `shakeOffset`, to two decimals). */
+export const shakeXY = (frame: number, hits: number[]): [number, number] => {
   let x = 0;
   let y = 0;
   for (const h of hits) {
@@ -86,7 +98,7 @@ export const shakeOffset = (frame: number, hits: number[]): string => {
     x += amp * Math.sin(d * 2.3);
     y += amp * 0.6 * Math.cos(d * 2.9);
   }
-  return `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+  return [x, y];
 };
 
 // ---------------------------------------------------------------- overlay effects

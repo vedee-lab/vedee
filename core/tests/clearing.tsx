@@ -1,0 +1,48 @@
+/* eslint-disable @remotion/non-pure-animation -- "transition" here is storyboard data; the video animates through Vedee's own timing */
+// Test compositions for the clearing behind a title (`npm run test:render`, R-MINOR): one scene whose title sits in
+// front of a chapter backdrop of solid green, over a background of strong vertical stripes, while the camera drifts.
+// The clearing must show the video's own paper exactly (the stripes lined up with the frame, the camera's move
+// undone) and leave none of the backdrop behind the title.
+import React from "react";
+import { staticFile } from "remotion";
+import defaults from "../channel-defaults.json";
+import { registerExtension, registerSvgArt } from "../renderer/registry";
+import { applyTheme } from "../renderer/theme";
+import fontUrl from "../workspace/template/channels/example/fonts/Lexend.ttf";
+import { coreScenes } from "../renderer/scenes/core";
+import { Field } from "../renderer/vietnam/art";
+import type { ChannelConfig, Script, Storyboard, Timeline } from "../renderer/types";
+import { VedeeVideo } from "../renderer/Video";
+
+const quiet = staticFile("test/silence.wav");
+registerExtension({ scenes: coreScenes, art: { field: Field }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
+// Stripes 20 wide, in full ink: a background out of line by a few pixels differs on a large part of the frame.
+// Registered again when drawn: another test module's registerSvgArt (which replaces the tile) may come after this one.
+const art = {
+  "background-tile": { viewBox: "0 0 360 360", inner: Array.from({ length: 9 }, (_, i) => `<rect x="${i * 40}" y="0" width="20" height="360" fill="#3B2A1D"/>`).join("") },
+  "backdrop-test-green": { viewBox: "0 0 1080 1920", inner: '<rect width="1080" height="1920" fill="#00FF00"/>' },
+};
+registerSvgArt(art);
+
+const words = "Một bát phở nóng".split(" ").map((w, i) => ({ w, start: i * 0.3, end: i * 0.3 + 0.28 }));
+const script = {
+  title: "Thử",
+  chapters: [{ id: "a", label: "Một", question: "Phở từ đâu ra?", beats: [{ id: "a-b1", role: "body", text: "Một bát phở nóng", say: "", highlights: [], breath: "short", claimIds: [], visual: "" }] }],
+} as unknown as Script;
+const storyboard = {
+  scenes: [{ id: "s1", type: "versus", beats: ["a-b1"], props: { title: "Quán", subtitle: "khắp nơi", tagline: "một bát", left: { art: "field", tag: "Xưa" }, right: { art: "field", tag: "Nay" } } }],
+} as unknown as Storyboard;
+const timeline = {
+  voice: "test",
+  clips: { a: { file: "test/silence.wav", duration: 3 } },
+  beats: { "a-b1": { chapter: "a", start: 0, end: 1.2, words } },
+} as unknown as Timeline;
+const channel = { ...defaults, id: "test", name: "Thử", vfx: { ...(defaults as { vfx: object }).vfx, motion: "drift-left" } } as unknown as ChannelConfig;
+applyTheme(channel.theme, fontUrl);
+
+export const ClearingTest: React.FC = () => {
+  registerSvgArt(art);
+  return (
+  <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-green" } }} />
+  );
+};

@@ -21,3 +21,12 @@ export const useTextZone = () => {
 /** Whether a point, with `margin` around it, touches any of the boxes. */
 export const inZones = (zones: readonly Zone[], x: number, y: number, margin: number) =>
   zones.some((z) => x + margin > z.left && x - margin < z.right && y + margin > z.top && y - margin < z.bottom);
+
+/** A clearing a title asks for: the box in the scene's coordinates and how much of it is shown (0 to 1). */
+export type Clearing = { left: number; top: number; width: number; height: number; padX: number; padY: number; shown: number };
+
+/**
+ * The titles' clearings for the frame being drawn. A title only registers its clearing here; the scene wrapper draws
+ * them (Video.tsx) under the scene's pictures and lined up with the stage, which a title inside the camera cannot do.
+ */
+export const ClearingsContext = React.createContext<Clearing[] | null>(null);

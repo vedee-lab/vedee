@@ -6,8 +6,7 @@ import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, RING_PAD_X, RING_PAD_Y, roomForMark, type Mark } from "../marks";
 import { C, fontFamily } from "../theme";
 import { CameraContext, ease, tween } from "../timing";
-import { Background } from "../stage";
-import { useTextZone } from "../zones";
+import { ClearingsContext, useTextZone } from "../zones";
 
 /**
  * A full-frame drawing in the scene's 1080×1920 coordinates. `opacity` fades the whole drawing.
@@ -60,6 +59,7 @@ export const Title: React.FC<{
   // while the picture closes in. Without this a 960-wide title runs off both edges and into the chapter label.
   const camera = useContext(CameraContext);
   const zone = useTextZone();
+  const clearings = useContext(ClearingsContext);
   // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
   const lines = typeof children !== "string" ? 1 : mark ? 1 : breakLines(children.normalize("NFC"), size, 960, weight).length;
   const widest =
@@ -72,29 +72,21 @@ export const Title: React.FC<{
     const k = 1 / camera.scale;
     zone(camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k);
   }
-  // A clearing behind the letters, fading out at its edges: the chapter's backdrop (lamp posts, washing lines,
-  // clouds) never runs behind a title, whatever the illustrator drew there (bánh mì Q trial, rounds 1 and 2: hook-s1,
-  // c04-s1, c04-s2, c06-s1, outro-s2, outro-s3; cơm tấm's hook). It comes in with the title, under it and its halo.
-  // Whole pixels: a gradient box at a fractional position rasterised differently between renders.
+  // A clearing behind the letters: the chapter's backdrop (lamp posts, washing lines, clouds) never runs behind a
+  // title, whatever the illustrator drew there (bánh mì Q trial, rounds 1 to 3: hook-s1, c04-s1, c04-s2, c06-s1,
+  // outro-s2, outro-s3; cơm tấm's hook). The title only registers it: the scene wrapper draws it (Video.tsx) with
+  // the video's own paper, under the scene's pictures and lined up with the frame whatever the camera does. Whole
+  // pixels: a gradient box at a fractional position rasterised differently between renders.
   const pad = size * 0.9;
   const shown = split ? ease(frame, at, 10) : Math.min(1, p * 1.5);
-  // The clearing shows the video's own paper (base colour and texture, as the stage draws them, lined up with the
-  // frame), so the backdrop simply is not there behind the title rather than covered by a glow.
-  const box = {
-    left: Math.round(540 - widest / 2 - pad),
-    top: Math.round(y - pad * 0.75),
-    width: Math.round(widest + pad * 2),
-    height: Math.round(textHeight + pad * 1.5),
-  };
-  const fade = "radial-gradient(closest-side, #000 72%, transparent 100%)";
-  const clearing =
-    shown > 0 ? (
-      <div style={{ position: "absolute", ...box, opacity: shown, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}>
-        <div style={{ position: "absolute", left: -box.left, top: -box.top, width: 1080, height: 1920 }}>
-          <Background />
-        </div>
-      </div>
-    ) : null;
+  if (shown > 0) {
+    const k = 1 / camera.scale;
+    const w = widest + pad * 2;
+    const h = textHeight + pad * 1.5;
+    const cx = camera.x + (540 - camera.x) * k;
+    const cy = camera.y + (y - pad * 0.75 + h / 2 - camera.y) * k;
+    clearings?.push({ left: Math.round(cx - (w * k) / 2), top: Math.round(cy - (h * k) / 2), width: Math.round(w * k), height: Math.round(h * k), padX: pad * k, padY: pad * 0.75 * k, shown });
+  }
   const text = (
     <div
       data-box="text"
@@ -126,14 +118,8 @@ export const Title: React.FC<{
       )}
     </div>
   );
-  const title = (
-    <>
-      {clearing}
-      {text}
-    </>
-  );
-  if (camera.scale === 1) return title;
-  return <div style={{ position: "absolute", inset: 0, scale: 1 / camera.scale, transformOrigin: `${camera.x}px ${camera.y}px` }}>{title}</div>;
+  if (camera.scale === 1) return text;
+  return <div style={{ position: "absolute", inset: 0, scale: 1 / camera.scale, transformOrigin: `${camera.x}px ${camera.y}px` }}>{text}</div>;
 };
 
 /**
