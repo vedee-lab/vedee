@@ -1,0 +1,12 @@
+{
+  "$comment": "Fields a schema requires that were added after some videos were made, with the core version that first required them. A project made for an earlier core may lack them: `vedee check` does not report the missing field there (the renderer and the director use the defaults those videos were made with). Every newer project is held to the field. Keys are schema names (core/schemas/<name>.schema.json), then the field.",
+  "direction": {
+    "acceptance": "0.2.0",
+    "paper": "0.2.0",
+    "markRoughness": "0.2.0",
+    "drawOn": "0.2.4",
+    "titleStyle": "0.2.5",
+    "feel": "0.2.7",
+    "voice": "0.2.11"
+  }
+}
