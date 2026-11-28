@@ -71,7 +71,9 @@ export const Marked: React.FC<{ mark?: Mark; size: number; stroke: string; child
       );
     case "underline":
       return (
-        <Underline {...shared} color={stroke} strokeWidth={strokeWidth} iterations={2}>
+        // Below the box, clear of the dots under the letters (dấu nặng: "chạy bộ"), which reach about 0.06 em below a
+        // box of line height 1.1: an underline across them read "Gà chạy bộ" as "Gà chay bô" (cà phê trứng c06-s2).
+        <Underline {...shared} color={stroke} strokeWidth={strokeWidth} padding={{ top: size * 0.12 + strokeWidth / 2 }} iterations={2}>
           {children}
         </Underline>
       );

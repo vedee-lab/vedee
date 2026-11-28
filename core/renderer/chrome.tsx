@@ -1,20 +1,36 @@
 import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLines, fitOneLine } from "./fit";
-import { Marked, type Mark } from "./marks";
+import { Marked, roomForMark, type Mark } from "./marks";
 import { captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
 import { ease, pop, useScene } from "./timing";
 
-/** The font size at which a chip's text fits on one line in its column (padding and border included). */
-const chipFit = (text: string, wanted: number, maxWidth: number) => fitOneLine(text, wanted, Math.min(maxWidth, 968) - wanted - 8, 600);
+// A ring drawn around a chip's text keeps this far from the frame's edges, like the letters themselves (layout EDGE).
+const RING_EDGE = 24;
+
+/**
+ * The font size at which a chip's text fits on one line in its column (padding and border included), and, when it
+ * is to be ringed, at which the ring (about √2 times the text plus its padding) fits inside the frame.
+ */
+const chipFit = (text: string, wanted: number, maxWidth: number, ringed = false) =>
+  Math.min(
+    fitOneLine(text, wanted, Math.min(maxWidth, 968) - wanted - 8, 600),
+    ringed ? fitOneLine(text, wanted, roomForMark(1080 - 2 * RING_EDGE - 0.3 * wanted, wanted), 600) : wanted,
+  );
+
+/**
+ * Half the width of the ring around a chip's text of `chars` characters at `size` (estimate, generous): the ellipse
+ * around the text and its padding, 15% more for the hand-drawn wobble (measured 8% on c03-s1), and the stroke.
+ */
+const ringHalf = (chars: number, size: number) => ((chars * size * 0.58 + 0.6 * size) * Math.SQRT2 * 1.15) / 2 + Math.max(5, size * 0.1);
 
 /**
  * One font size for sibling chips (the two sides of a comparison, a lineup's labels, a picture's callouts): the size
  * at which the longest of them still fits, so that one long label does not leave its siblings looking louder.
  */
-export const siblingSize = (texts: (string | undefined)[], wanted: number, maxWidth = 968) =>
-  Math.min(wanted, ...texts.map((t) => (t ? chipFit(t, wanted, maxWidth) : wanted)));
+export const siblingSize = (texts: (string | undefined)[], wanted: number, maxWidth = 968, marks: (Mark | undefined)[] = []) =>
+  Math.min(wanted, ...texts.map((t, i) => (t ? chipFit(t, wanted, maxWidth, marks[i]?.style === "circle") : wanted)));
 
 /** Small label chip. Positioned by its centre. `p` is the pop-in progress. */
 export const Chip: React.FC<{
@@ -32,11 +48,18 @@ export const Chip: React.FC<{
 }> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968, mark }) => {
   if (p <= 0) return null;
   // One line, never wider than its column nor than the frame minus its side margins (968).
-  const size = typeof children === "string" ? chipFit(children, wanted, maxWidth) : wanted;
-  // Keep the whole chip inside the side margins, whatever position a scene asked for. The width is an
-  // estimate from the text (a chip cannot be measured before it is drawn), on the generous side.
-  const half = Math.min(460, (String(children).length * size * 0.58 + size * 1.2) / 2);
+  const ringed = mark?.style === "circle";
+  const size = typeof children === "string" ? chipFit(children, wanted, maxWidth, ringed) : wanted;
+  // Keep the whole chip inside the side margins, whatever position a scene asked for, and a ring around its text
+  // inside the frame (cà phê trứng c03-s1, outro-s1: a ring cut off at the right edge). The widths are estimates
+  // from the text (a chip cannot be measured before it is drawn), on the generous side.
+  const chars = String(children).length;
+  const half = Math.min(460, (chars * size * 0.58 + size * 1.2) / 2);
   x = Math.min(1080 - 56 - half, Math.max(56 + half, x));
+  if (ringed) {
+    const ring = Math.min(540 - RING_EDGE, ringHalf(chars, size));
+    x = Math.min(1080 - RING_EDGE - ring, Math.max(RING_EDGE + ring, x));
+  }
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;
   return (

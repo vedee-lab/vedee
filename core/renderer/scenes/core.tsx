@@ -30,8 +30,8 @@ export const Versus: React.FC<{ title: string; subtitle: string; tagline: string
     { ...p.right, x: 790, from: 20, side: "right" },
   ];
   // Sibling labels share one size (the two tags, the two notes).
-  const tagSize = siblingSize([p.left.tag, p.right.tag], 40, COLUMN[2]);
-  const noteSize = siblingSize([p.left.note, p.right.note], 42, COLUMN[2]);
+  const tagSize = siblingSize([p.left.tag, p.right.tag], 40, COLUMN[2], [mark("left.tag"), mark("right.tag")]);
+  const noteSize = siblingSize([p.left.note, p.right.note], 42, COLUMN[2], [mark("left.note"), mark("right.note")]);
   return (
     <AbsoluteFill>
       {/* One line always: a longer title shrinks to fit instead of wrapping into the subtitle. */}
@@ -72,7 +72,7 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
   const { cue } = useScene();
   const mark = useMarks();
   const card = ease(frame, 0, 12);
-  const chipSize = siblingSize(p.chips.map((c) => c.text), 44);
+  const chipSize = siblingSize(p.chips.map((c) => c.text), 44, 968, p.chips.map((_, i) => mark(`chips.${i}.text`)));
   return (
     <AbsoluteFill>
       <div
@@ -143,7 +143,7 @@ export const Balance: React.FC<{ title: string; titleAt?: string; left: SideSpec
   const rad = (tilt * Math.PI) / 180;
   const pans = [-1, 1].map((d) => ({ x: 540 + d * 330 * Math.cos(rad), y: 640 + d * 330 * Math.sin(rad) }));
   const enter = ease(frame, 0, 12);
-  const noteSize = siblingSize([p.left.note, p.right.note], 44, COLUMN[2]);
+  const noteSize = siblingSize([p.left.note, p.right.note], 44, COLUMN[2], [mark("left.note"), mark("right.note")]);
   return (
     <AbsoluteFill>
       <Title y={320} size={92} p={pop(frame, cue(p.titleAt, 4))} at={cue(p.titleAt, 4)} mark={mark("title")}>
@@ -187,7 +187,7 @@ export const Poll: React.FC<{ title: string; emblem?: string; left: SideSpec; ri
     { ...p.left, x: 290, tone: "green" as const, side: "left" },
     { ...p.right, x: 790, tone: "red" as const, side: "right" },
   ];
-  const labelSize = siblingSize([p.left.label, p.right.label], 46, COLUMN[2]);
+  const labelSize = siblingSize([p.left.label, p.right.label], 46, COLUMN[2], [mark("left.label"), mark("right.label")]);
   return (
     <AbsoluteFill>
       <Title y={270} size={84} p={pop(frame, 2)} at={2} mark={mark("title")}>
@@ -240,7 +240,7 @@ export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: st
       {p.callouts.map((c, i, all) => {
         const [x, y] = CALLOUT_SLOTS[i % CALLOUT_SLOTS.length];
         return (
-          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={siblingSize(all.map((a) => a.text), 42)} mark={mark(`callouts.${i}.text`)}>
+          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={siblingSize(all.map((a) => a.text), 42, 968, all.map((_, k) => mark(`callouts.${k}.text`)))} mark={mark(`callouts.${i}.text`)}>
             {c.text}
           </Chip>
         );
@@ -268,7 +268,12 @@ export const Lineup: React.FC<{
   const layout = LINEUP[Math.min(4, Math.max(2, p.items.length))];
   const half = 200 * layout.scale;
   const labelColumn = COLUMN[p.items.length === 3 ? 3 : 2];
-  const labelSize = siblingSize(p.items.slice(0, 4).map((it) => it.label), p.items.length === 3 ? 34 : 40, labelColumn);
+  const labelSize = siblingSize(
+    p.items.slice(0, 4).map((it) => it.label),
+    p.items.length === 3 ? 34 : 40,
+    labelColumn,
+    p.items.slice(0, 4).map((_, i) => mark(`items.${i}.label`)),
+  );
   const drawOn = useContext(DrawContext).on;
   return (
     <AbsoluteFill>
