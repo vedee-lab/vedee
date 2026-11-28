@@ -59,13 +59,39 @@ export const Title: React.FC<{
   // while the picture closes in. Without this a 960-wide title runs off both edges and into the chapter label.
   const camera = useContext(CameraContext);
   const zone = useTextZone();
+  // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
+  const lines = typeof children !== "string" ? 1 : mark ? 1 : breakLines(children.normalize("NFC"), size, 960, weight).length;
+  const widest =
+    typeof children !== "string"
+      ? 960
+      : Math.min(960, Math.max(...(mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight)).map((l) => measureText({ text: l, fontFamily, fontSize: size, fontWeight: weight }).width)));
+  const textHeight = lines * size * 1.1;
   if (typeof children === "string") {
-    // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
-    const lines = mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight);
-    const widest = Math.max(...lines.map((l) => measureText({ text: l, fontFamily, fontSize: size, fontWeight: weight }).width));
-    zone(540, y + (lines.length * size * 1.1) / 2, Math.min(960, widest) + size * 0.3, lines.length * size * 1.1 + size * 0.3);
+    // In the scene's coordinates: a title scaled back against a focus move covers less of the scene than it seems.
+    const k = 1 / camera.scale;
+    zone(camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k);
   }
-  const title = (
+  // A clearing of plain paper behind the letters, fading out at its edges: the chapter's backdrop (lamp posts,
+  // washing lines, clouds) never runs behind a title, whatever the illustrator drew there (bánh mì c03-s2, c04-s1,
+  // c06-s1, outro-s2; cơm tấm's hook). It comes in with the title, under it and its halo.
+  const pad = size * 0.9;
+  const shown = split ? ease(frame, at, 10) : Math.min(1, p * 1.5);
+  const clearing =
+    shown > 0 ? (
+      <div
+        style={{
+          position: "absolute",
+          // Whole pixels: a gradient box at a fractional position rasterised differently between renders.
+          left: Math.round(540 - widest / 2 - pad),
+          top: Math.round(y - pad * 0.75),
+          width: Math.round(widest + pad * 2),
+          height: Math.round(textHeight + pad * 1.5),
+          opacity: shown,
+          background: `radial-gradient(closest-side, ${C.paper} 70%, transparent 100%)`,
+        }}
+      />
+    ) : null;
+  const text = (
     <div
       data-box="text"
       data-role="title"
@@ -95,6 +121,12 @@ export const Title: React.FC<{
         </Marked>
       )}
     </div>
+  );
+  const title = (
+    <>
+      {clearing}
+      {text}
+    </>
   );
   if (camera.scale === 1) return title;
   return <div style={{ position: "absolute", inset: 0, scale: 1 / camera.scale, transformOrigin: `${camera.x}px ${camera.y}px` }}>{title}</div>;
