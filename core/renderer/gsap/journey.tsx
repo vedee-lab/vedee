@@ -19,7 +19,7 @@ import { drawIn, ease, pop, tween, useScene } from "../timing";
 
 gsap.registerPlugin(MotionPathPlugin);
 
-/** Path shapes (also listed in scenes/catalog.json): start and end sit at the ends of each. */
+/** Path shapes (also listed in core/pipeline/scene-catalog.json): start and end sit at the ends of each. */
 // Every end point is at most y 960, so a label under it (LABEL_DROP below) stays clear of the caption band.
 export const JOURNEY_PATHS = {
   arc: "M 170 940 C 320 400, 760 400, 910 940",

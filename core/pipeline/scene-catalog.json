@@ -829,16 +829,6 @@
     "iris": "a circle opens from the middle onto the new scene. A special transition: at most one scene per video, set on that scene only, for a real turn in the story",
     "paper-tear": "the old scene is torn away left to right. A special transition: at most one scene per video, set on that scene only, for a sharp turn in the story"
   },
-  "transitionFrames": {
-    "cut": 10,
-    "fade": 10,
-    "zoom": 10,
-    "push-left": 10,
-    "push-up": 10,
-    "wipe": 10,
-    "iris": 18,
-    "paper-tear": 18
-  },
   "specialTransitions": [
     "iris",
     "paper-tear"
@@ -919,7 +909,6 @@
     "paper": "a quiet paper surface over everything: fine fibres, a few soft folds; handmade, printed, archival",
     "crumpled": "paper that has been crumpled and smoothed out: many creases and folds; old letters, worn maps, hard times"
   },
-  "paperShade": "#d6ccb6",
   "titleStyles": {
     "pop": "the title springs in whole; quick and plain",
     "rise-words": "the words rise into place one after another; calm, clear, for most topics",

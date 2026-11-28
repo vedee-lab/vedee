@@ -652,7 +652,7 @@ at the cut. A fault counts when the settled frame shows it or it lasts over two 
 checkpoint can catch other elements still arriving. The measurements are kept in `work/layout.json`; a project made
 before 28/11/2026 is only warned.
 
-`core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
+`core/pipeline/scene-catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates
 props against it. A new scene is not usable by the pipeline until it is in a catalog.
 
