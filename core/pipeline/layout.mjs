@@ -143,12 +143,12 @@ export const checkLayout = (scenes) => {
     // check "label-size-even": sibling labels are set in one size; one label shrunk to fit beside the others reads as
     // a mistake (the director's "text-size" notes, gói Đạo diễn). Measured once everything has appeared, from the height of a line.
     // Only siblings are compared: labels of one group (the two tags of a versus scene, its two notes, a stamp's chips),
-    // told apart by the text's path with the side and the index taken out ("left.tag" and "right.tag" are group "tag").
+    // told apart by the text's path with the side and the index taken out ("left.tag" and "right.tag" are group "tag"; a journey's "from.label" and "to.label" are group "label").
     // A label with no path is a fixed decoration of the scene (the "VS" chip), set in a size of its own: it is only
     // compared with other labels that have no path, never with the content labels.
     const labels = (sc.checkpoints.at(-1)?.boxes ?? []).filter((b) => b.kind === "text" && b.role === "label" && b.opacity >= SEEN && b.h > 0);
     const size = (b) => (b.ink ?? b).h / Math.max(1, b.lines ?? 1);
-    const groupOf = (b) => (b.path ? b.path.split(".").filter((seg) => !/^(left|right|\d+)$/.test(seg)).join(".") : "");
+    const groupOf = (b) => (b.path ? b.path.split(".").filter((seg) => !/^(left|right|from|to|\d+)$/.test(seg)).join(".") : "");
     const groups = new Map();
     for (const b of labels) groups.set(groupOf(b), [...(groups.get(groupOf(b)) ?? []), b]);
     for (const group of groups.values()) {
