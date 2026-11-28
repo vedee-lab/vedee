@@ -166,12 +166,26 @@ const alive = (pid) => {
  *
  * The file appears complete or not at all (written aside, then hard-linked into place, which fails if it exists),
  * and a stale lock is taken over by renaming it away, which only one process can win.
+ *
+ * The holder's child processes (`render` runs `vedee layout`) inherit VEDEE_LOCK_TOKEN, the lock's token, and
+ * run under the lock instead of being refused by it; their release does nothing.
  * @returns {() => void} release
  */
 export function lockProject(work, command) {
   const file = path.join(work, ".running");
   fs.mkdirSync(work, { recursive: true });
-  const mine = { pid: process.pid, host: os.hostname(), command, since: new Date().toISOString() };
+  const token = crypto.randomBytes(8).toString("hex");
+  const mine = { pid: process.pid, host: os.hostname(), command, since: new Date().toISOString(), token };
+  const inherited = process.env.VEDEE_LOCK_TOKEN;
+  if (inherited) {
+    let holder = null;
+    try {
+      holder = readJson(file);
+    } catch {
+      // unreadable: not ours to vouch for
+    }
+    if (holder?.token === inherited && holder.pid !== process.pid) return () => {};
+  }
   const aside = `${file}.${process.pid}.${crypto.randomBytes(4).toString("hex")}`;
   fs.writeFileSync(aside, `${JSON.stringify(mine)}\n`);
   const busy = (h) => new ProjectBusy(`project is busy: \`${h.command}\` (pid ${h.pid} on ${h.host}) has been running since ${h.since}`);
@@ -180,8 +194,12 @@ export function lockProject(work, command) {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         fs.linkSync(aside, file);
+        const before = process.env.VEDEE_LOCK_TOKEN;
+        process.env.VEDEE_LOCK_TOKEN = token;
         return () => {
-          if (readJson(file)?.pid === process.pid) fs.rmSync(file, { force: true });
+          if (before === undefined) delete process.env.VEDEE_LOCK_TOKEN;
+          else process.env.VEDEE_LOCK_TOKEN = before;
+          if (readJson(file)?.token === token) fs.rmSync(file, { force: true });
         };
       } catch (e) {
         if (e.code !== "EEXIST") throw e;

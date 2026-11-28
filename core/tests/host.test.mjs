@@ -209,3 +209,29 @@ test("of several processes finding a dead lock together, exactly one takes it ov
   const results = await race(work, 6);
   assert.equal(results.filter((r) => r === "won").length, 1, results.join());
 });
+
+test("a child process of the lock's holder runs under the lock; a stranger is still refused", async () => {
+  const work = tmp();
+  const release = lockProject(work, "vedee render a");
+  const script = `
+    import { lockProject } from ${JSON.stringify(new URL("../pipeline/host/host.mjs", import.meta.url).href)};
+    try { lockProject(process.argv[1], "vedee layout")(); console.log("ok"); } catch (e) { console.log(e.constructor.name); }`;
+  const run = (env) =>
+    new Promise((resolve) => {
+      const c = spawn(process.execPath, ["--input-type=module", "-e", script, work], { env });
+      let out = "";
+      c.stdout.on("data", (d) => (out += d));
+      c.on("close", () => resolve(out.trim()));
+    });
+  assert.equal(await run(process.env), "ok", "inherits VEDEE_LOCK_TOKEN");
+  assert.equal(fs.existsSync(path.join(work, ".running")), true, "the child's release leaves the parent's lock");
+  const stranger = { ...process.env };
+  delete stranger.VEDEE_LOCK_TOKEN;
+  assert.equal(await run(stranger), "ProjectBusy");
+  assert.equal(await run({ ...process.env, VEDEE_LOCK_TOKEN: "0000000000000000" }), "ProjectBusy", "a token that is not the lock's");
+  release();
+  assert.equal(process.env.VEDEE_LOCK_TOKEN, undefined);
+  assert.equal(fs.existsSync(path.join(work, ".running")), false);
+  // A token left over from a finished lock vouches for nothing.
+  assert.equal(await run({ ...process.env, VEDEE_LOCK_TOKEN: "stale" }), "ok", "no lock held: the child takes it itself");
+});
