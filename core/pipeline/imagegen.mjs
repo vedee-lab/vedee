@@ -26,11 +26,9 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { commandLine } from "./command.mjs";
+import { readToolsConfig } from "./providers/config.mjs";
 
-export const loadImageTools = (workspace) => {
-  const file = path.join(workspace, "vedee.tools.json");
-  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")).image ?? []) : [];
-};
+export const loadImageTools = (workspace) => readToolsConfig(workspace).image;
 
 /** The first configured tool that is actually installed, or null. */
 export const detectImageTool = (workspace) =>

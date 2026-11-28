@@ -27,15 +27,8 @@ const BACKENDS = ["cli", "api", "host"];
 
 /** The backend a workspace chose in vedee.tools.json (`"llm"`), or null when it chose none. */
 export const workspaceBackend = (workspace) => {
-  const file = path.join(workspace, "vedee.tools.json");
-  if (!fs.existsSync(file)) return null;
-  let chosen;
-  try {
-    chosen = JSON.parse(fs.readFileSync(file, "utf8")).llm;
-  } catch {
-    return null; // a damaged file is reported by whoever reads the tools in it
-  }
-  if (chosen === undefined) return null;
+  const chosen = readToolsConfig(workspace).llm; // a damaged file is reported by whoever reads the tools in it
+  if (chosen === null) return null;
   if (!BACKENDS.includes(chosen)) throw new LlmError(`vedee.tools.json: "llm" must be "cli", "api" or "host", not ${JSON.stringify(chosen)}`);
   return chosen;
 };

@@ -1,6 +1,6 @@
 // A workspace's vedee.tools.json, read into one shape (docs/providers.md, ADR 0008).
 //
-//   { "providers": [ { "provider": "openai", "access": "api", "models": { "image-generation": "gpt-image-1" } } ],
+//   { "providers": [ { "provider": "openai", "access": "api", "models": { "image-generation": "<model name>" } } ],
 //     "routing": { "quality": { "image-generation": ["google", "openai"] }, "budget": { "apiTokensPerProject": 2000000 } } }
 //
 // `providers` only narrows or tunes: with no entry, every known provider found on the machine may be used; with
@@ -77,5 +77,8 @@ export function readToolsConfig(workspace, json) {
     budget: { ...(r.budget ?? {}) },
     asyncSubmission: { art: art ? { enabled: art.enabled !== false, timeout: art.timeout ?? DEFAULT_SUBMISSION_TIMEOUT } : null },
   };
-  return { providers, custom, routing, problems, notes };
+  // The older fields, read here so that nothing else opens the file: the forced backend (`llm`, validated by the
+  // caller that uses it) and the image tool list as written.
+  const image = Array.isArray(raw.image) ? raw.image : [];
+  return { providers, custom, routing, llm: raw.llm ?? null, image, problems, notes };
 }
