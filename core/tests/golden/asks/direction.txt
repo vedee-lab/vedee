@@ -94,7 +94,7 @@ Fill in:
   {"none":"still air","stars":"stars twinkling in the upper part of the frame; night","fireflies":"a few warm lights wandering slowly; dusk, countryside","dust":"fine motes floating up; old rooms, archives, sunlit air","embers":"sparks rising from below; fire, kitchens, forges","snow":"snow falling","rain":"thin rain","mist":"slow bands of mist drifting sideways; mornings, mountains, steam","sunbeams":"soft shafts of light from the upper left; daytime, optimism"}; ambienceAmount from 0 (barely there) to 1 (rich).
 - backdrops: up to three pieces of scenery that say where we are, each for the chapters it belongs to (chapter
   ids: ["hook","c01","c02","c03","c04","c05","c06","outro"]); a chapter not listed has none. Name each in English
-  kebab-case ("backdrop-hanoi-old-quarter-night", never unaccented Vietnamese such as "backdrop-pho-co-dem"). A backdrop is a tall
+  kebab-case ("hanoi-old-quarter-night", never unaccented Vietnamese such as "pho-co-dem"), without a "backdrop-" prefix: Vedee adds it. A backdrop is a tall
   1080×1920 frame described for an illustrator: skylines, rooftops, shop fronts, landscape, sky, hanging things.
   It sits behind the main illustrations and behind text, so describe silhouettes and large quiet shapes in
   colours close to the background, with at most a few small points of light; the middle band of the frame is

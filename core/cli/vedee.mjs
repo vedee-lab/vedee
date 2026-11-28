@@ -55,8 +55,9 @@ import {
   artStyleOf,
   logWork,
   rasterItems,
-  rasterPrompt,
+  rasterOrderPrompt,
   rasterRequests,
+  readImageRequests,
   readOwnerNotes,
   classifyReview,
   scriptAsText,
@@ -846,7 +847,7 @@ Object.assign(commands, {
     if (problems.length) fail(`${id}: art/${name} was not accepted; nothing was written:\n  - ${problems.join("\n  - ")}`);
     const promptFile = flag("--prompt-file");
     if (promptFile && !fs.existsSync(promptFile)) fail(`no file ${promptFile}`);
-    const prompt = promptFile ? fs.readFileSync(promptFile, "utf8") : rasterPrompt(a.description, a.style, a.paper);
+    const prompt = promptFile ? fs.readFileSync(promptFile, "utf8") : rasterOrderPrompt(a, readImageRequests(dir));
 
     const artDir = path.join(dir, "art");
     fs.mkdirSync(artDir, { recursive: true });
