@@ -58,6 +58,9 @@ jobs:
 
   # After changing core/renderer/ or upgrading remotion, @remotion/gsap or gsap, every test composition must still
   # render identically, in one compositor layer, and still move.
+  # Ubuntu only: videos are rendered for release on Linux, where a frame is the same on every render. Chrome on
+  # Windows drew the same frame differently from one render to the next (Q+4, three CI runs on 28/11/2026), so Windows
+  # is for writing, previewing and checking, not for final renders (owner's decision O17).
   render:
     name: npm run test:render
     runs-on: ubuntu-latest
@@ -67,6 +70,7 @@ jobs:
           fetch-depth: 0
       - name: Did the renderer, GSAP or Remotion change?
         id: changed
+        shell: bash
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -119,6 +123,7 @@ jobs:
       - if: steps.changed.outputs.needed == 'true'
         run: npm run test:render
       - if: steps.changed.outputs.needed != 'true'
+        shell: bash
         run: |
           echo "No change to the renderer, GSAP or Remotion: test:render not needed."
 
