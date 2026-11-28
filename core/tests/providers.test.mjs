@@ -43,6 +43,19 @@ test("the registry knows four providers, each claiming only known capabilities",
   // Antigravity has no API; Anthropic draws no raster images.
   assert.equal(KNOWN_PROVIDERS.antigravity.api, undefined);
   assert.ok(!KNOWN_PROVIDERS.anthropic.claims.includes("image-generation"));
+  // OpenAI and Google claim all three picture capabilities until a probe says otherwise; the others only generate or none.
+  for (const p of ["openai", "google"]) for (const c of ["image-generation", "image-edit", "image-reference"]) assert.ok(KNOWN_PROVIDERS[p].claims.includes(c), `${p} ${c}`);
+  for (const p of ["anthropic", "antigravity"]) assert.ok(!KNOWN_PROVIDERS[p].claims.includes("image-edit") && !KNOWN_PROVIDERS[p].claims.includes("image-reference"), p);
+});
+
+test("vedee.tools.json: the new picture keys are valid in models and quality; a file with only `image` still is; a bad key is refused", () => {
+  const ok = readToolsConfig(tmp(), { providers: [{ provider: "openai", models: { "image-edit": "gpt-image-1" } }], routing: { quality: { "image-reference": ["google", "openai"] } } });
+  assert.deepEqual(ok.problems ?? [], []);
+  const onlyImage = readToolsConfig(tmp(), { image: [{ name: "m", satellite: true }] });
+  assert.deepEqual(onlyImage.problems ?? [], []);
+  assert.ok(onlyImage.custom[0].capabilities.every((c) => c === "image-generation"));
+  const bad = readToolsConfig(tmp(), { routing: { quality: { "image-paint": ["openai"] } } });
+  assert.ok((bad.problems ?? []).length > 0);
 });
 
 test("a workspace's model choice wins over the table, and credentials come only from the environment", () => {
