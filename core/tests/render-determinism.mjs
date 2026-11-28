@@ -24,6 +24,10 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-render-test-"));
 // so a little differently for the first frame a page draws than for the next ones: the whole-video case below
 // differed only at half size (Q+4, 28/11/2026), which says nothing about a real video.
 const SCALE = 1;
+// The OpenGL renderer Chrome draws with. VEDEE_GL (as for the paper sheet in core/cli/vedee.mjs) picks another one; CI
+// tries "swangle" (software) on Windows, where the default drew titles differently from one render to the next.
+const GL = process.env.VEDEE_GL || null;
+const chromiumOptions = GL ? { gl: GL } : {};
 const md5 = (file) => crypto.createHash("md5").update(fs.readFileSync(file)).digest("hex");
 const problems = [];
 
@@ -80,7 +84,7 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const browser = await openBrowser("chrome");
+const browser = await openBrowser("chrome", { chromiumOptions });
 const page = await browser.newPage({ context: () => null, logLevel: "error", indent: false, pageIndex: 0, onBrowserLog: null, onLog: () => {} });
 await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
 const client = page._client();
@@ -128,7 +132,7 @@ for (const c of CASES) {
   const composition = await selectComposition({ serveUrl, id: c.id, inputProps: {} });
   const still = async (frame, name) => {
     const output = path.join(tmp, `${c.id}-${name}-${frame}.png`);
-    await renderStill({ serveUrl, composition, frame, output, scale: SCALE });
+    await renderStill({ serveUrl, composition, frame, output, scale: SCALE, chromiumOptions });
     return md5(output);
   };
   const first = {};
@@ -139,7 +143,7 @@ for (const c of CASES) {
   // The frames, rendered together by 4 browser tabs that each take frames out of order.
   const seqDir = path.join(tmp, `${c.id}-seq`);
   // At most the machine's cores: Remotion refuses more (the GitHub runner has 2).
-  await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: Math.min(4, os.cpus().length), scale: SCALE, onStart: () => {}, onFrameUpdate: () => {} });
+  await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: Math.min(4, os.cpus().length), scale: SCALE, chromiumOptions, onStart: () => {}, onFrameUpdate: () => {} });
   const seq = Object.fromEntries(fs.readdirSync(seqDir).map((f) => [Number(f.match(/(\d+)\.png$/)?.[1]), path.join(seqDir, f)]));
   for (const f of c.frames) if (!seq[f] || md5(seq[f]) !== first[f]) problems.push(`${c.id}: frame ${f} differs between a single render and a parallel render`);
   if (new Set(c.moving.map((f) => first[f])).size !== c.moving.length) problems.push(`${c.id}: ${c.what} do not move: GSAP or one of its plugins may have stopped working`);
