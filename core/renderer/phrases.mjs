@@ -25,15 +25,20 @@ const LEANING = new Set(
   ].map((w) => w.normalize("NFC")),
 );
 
+// A word that ends a clause or a sentence, a closing quote or bracket after the mark aside ("rõ.”").
+const CLAUSE_END = /[,.?!:;…]["'”’»)\]]*$/u;
+const SENTENCE_END = /[.?!…]["'”’»)\]]*$/u;
+
 const bare = (w) => w.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Whether a phrase may end on this word without reading as cut off. */
-export const canEndPhrase = (w) => /[,.?!:;…]$/.test(w) || !LEANING.has(bare(w));
+export const canEndPhrase = (w) => CLAUSE_END.test(w) || !LEANING.has(bare(w));
 
 /**
  * Cut one clause (words between two punctuation marks) into phrases of at most PHRASE_WORDS words: as few as
- * possible, of even length, never ending on a leaning word when another cut exists. A cut after a leaning word costs
- * more than one extra phrase, so "…chưa | được xác minh." becomes "… | chưa được xác minh." instead.
+ * possible, of even length, never ending on a leaning word when another cut exists. A cut after a leaning word (300)
+ * costs more than an extra phrase (20), a one-word phrase (30) and any unevenness, so "…chưa | được xác minh."
+ * becomes "… | chưa được xác minh." instead.
  */
 const cutClause = (c) => {
   const n = c.length;
@@ -41,7 +46,7 @@ const cutClause = (c) => {
   const fewest = Math.ceil(n / PHRASE_WORDS);
   const cost = (from, to, parts) => {
     const len = to - from;
-    const lean = to < n && !canEndPhrase(c[to - 1].w) ? 100 : 0;
+    const lean = to < n && !canEndPhrase(c[to - 1].w) ? 300 : 0;
     return lean + (len === 1 ? 30 : 0) + (len - n / parts) ** 2;
   };
   let best = null;
@@ -80,7 +85,7 @@ export const captionPhrases = (words) => {
   let cur = [];
   for (const w of words) {
     cur.push(w);
-    if (/[,.?!:;]$/.test(w.w)) {
+    if (CLAUSE_END.test(w.w)) {
       clauses.push(cur);
       cur = [];
     }
@@ -90,7 +95,7 @@ export const captionPhrases = (words) => {
   const merged = [];
   for (const c of clauses) {
     const prev = merged[merged.length - 1];
-    if (prev && prev.length + c.length <= PHRASE_WORDS && !/[.?!]$/.test(prev[prev.length - 1].w) && (c.length <= 2 || prev.length <= 2)) prev.push(...c);
+    if (prev && prev.length + c.length <= PHRASE_WORDS && !SENTENCE_END.test(prev[prev.length - 1].w) && (c.length <= 2 || prev.length <= 2)) prev.push(...c);
     else merged.push([...c]);
   }
   return merged.flatMap(cutClause);

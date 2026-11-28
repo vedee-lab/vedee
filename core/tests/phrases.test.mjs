@@ -30,8 +30,15 @@ describe("caption phrases", () => {
     assert.deepEqual(cut("Phở ra đời ở miền Bắc, rồi theo người đi khắp nơi."), ["Phở ra đời ở miền Bắc,", "rồi theo người đi khắp nơi."]);
   });
 
+  test("an ellipsis, and a stop before a closing quote, end a clause", () => {
+    assert.deepEqual(cut("Người ta kể rằng… Phở có từ thời ấy."), ["Người ta kể rằng…", "Phở có từ thời ấy."]);
+    assert.deepEqual(cut("Ông nói: “Chưa ai biết rõ.” Rồi ông im lặng hồi lâu."), ["Ông nói: “Chưa ai biết rõ.”", "Rồi ông im lặng hồi lâu."]);
+  });
+
   test("a leaning word that ends a clause with punctuation may end a phrase", () => {
     assert.ok(canEndPhrase("không?"));
+    assert.ok(canEndPhrase("rằng…"));
+    assert.ok(!canEndPhrase("chưa”"));
     assert.ok(!canEndPhrase("chưa"));
     assert.ok(!canEndPhrase("Của"));
   });
