@@ -1,3 +1,4 @@
+/* global console */
 // The ledger of a project: work/asks.json, one `submission` v1 (core/schemas/submission.schema.json) for every piece
 // of work handed in, by whichever way: an ask() result (via the router), `vedee answer`, `vedee submit`. Nothing else
 // keeps a separate list of orders or submissions (docs/contracts-plan.md 3.6). The router reads from it who made
@@ -14,6 +15,10 @@ const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
 
 /** The problems of a submission against its schema, as sentences; empty when it is valid. */
 export const submissionProblems = (submission) => (validate(submission) ? [] : validate.errors.map((e) => `submission${e.instancePath}: ${e.message}`));
+
+/** A lock file older than this is a dead writer's. A writer waits longer than that, so it clears a dead lock instead of failing. */
+export const LOCK_DEAD_MS = 10000;
+const LOCK_WAIT_MS = LOCK_DEAD_MS + 5000;
 
 const asksFile = (work) => path.join(work, "asks.json");
 /** The project's ledger: { version, asks: [...] }. */
@@ -41,17 +46,25 @@ export function appendSubmission(work, submission) {
   fs.mkdirSync(work, { recursive: true });
   // Hosts hand answers in side by side, and none of them takes the project's lock: one writer at a time here.
   const lock = path.join(work, "asks.json.lock");
-  const until = Date.now() + 5000;
+  const until = Date.now() + LOCK_WAIT_MS;
   for (;;) {
     try {
       fs.closeSync(fs.openSync(lock, "wx"));
       break;
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
-      // A lock older than a few seconds belongs to a writer that died.
-      if (Date.now() - fs.statSync(lock).mtimeMs > 10000) fs.rmSync(lock, { force: true });
+      // The writer that held it may let go between our two calls: then the lock is simply free to take again.
+      let age;
+      try {
+        age = Date.now() - fs.statSync(lock).mtimeMs;
+      } catch (gone) {
+        if (gone.code === "ENOENT") continue;
+        throw gone;
+      }
+      // A lock older than LOCK_DEAD_MS belongs to a writer that died: clear it, and take it on the next turn.
+      if (age > LOCK_DEAD_MS) fs.rmSync(lock, { force: true });
       else if (Date.now() > until) throw new Error(`work/asks.json is locked by another writer (${lock})`);
-      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
     }
   }
   try {
@@ -77,4 +90,19 @@ export function historyOf(record) {
     if (access === "api") apiTokens += (a.usage?.input ?? 0) + (a.usage?.output ?? 0);
   }
   return { makers, apiTokens };
+}
+
+/**
+ * `appendSubmission` for a caller that already has the work in hand: if the ledger cannot be written, that is said
+ * loudly on stderr and the work goes on, because a record that is missing must never cost an answer already taken.
+ * A submission that breaks its schema is the caller's fault and still throws.
+ */
+export function recordSubmission(work, submission) {
+  const problems = submissionProblems(submission);
+  if (problems.length) throw new Error(`a submission was not recorded, it breaks its schema: ${problems.join("; ")}`);
+  try {
+    appendSubmission(work, submission);
+  } catch (e) {
+    console.error(`vedee: warning: could not record this ${submission.via} in work/asks.json (${e.message}); the work itself is kept`);
+  }
 }

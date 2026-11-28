@@ -96,7 +96,7 @@ import {
   binOf,
 } from "./context.mjs";
 import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
-import { appendSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
+import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
 import { refusedOpen, reviewArtRounds, takeReturns } from "./returns.mjs";
@@ -925,7 +925,7 @@ Object.assign(commands, {
     };
     write(manifestFile, manifest);
     if (reopen) setPhase(dir, "art", "pending", `art/${name} handed in by ${provider}: the director looks at it again`);
-    appendSubmission(path.join(dir, "work"), submission);
+    recordSubmission(path.join(dir, "work"), submission);
     logWork(dir, "submit", { item, provider, model, ...(snapshot ? { snapshotId: snapshot } : {}), format, promptHash: sha(prompt) });
     console.log(`${id}: art/${name} accepted (${format}, ${provider} ${model})${reopen ? "; the art phase is open again for the director's review" : ""}. Continue with: vedee run ${id}`);
   },

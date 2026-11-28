@@ -15,7 +15,7 @@ import { ProviderError } from "./http.mjs";
 import { providerReport } from "./index.mjs";
 import { askOpenai } from "./openai.mjs";
 import { modelFor } from "./registry.mjs";
-import { appendSubmission, historyOf, SUBMISSION_VERSION, projectOfWork, readAsks } from "./ledger.mjs";
+import { recordSubmission, historyOf, SUBMISSION_VERSION, projectOfWork, readAsks } from "./ledger.mjs";
 import { mainCapability, needsOf, route } from "./router.mjs";
 
 /** Which adapter answers for a provider over an interface. */
@@ -93,7 +93,7 @@ export async function askRouted(request, o) {
     try {
       const res = await adapter(forAdapter, { ...(model ? { model } : {}), models: way.models ?? {} });
       if (o.work)
-        appendSubmission(o.work, {
+        recordSubmission(o.work, {
           version: SUBMISSION_VERSION,
           order: request.order?.id ?? null,
           project: projectOfWork(o.work),

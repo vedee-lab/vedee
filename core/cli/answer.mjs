@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WORKSPACE } from "../pipeline/paths.mjs";
 import { AnswerRejected, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
-import { appendSubmission, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
+import { recordSubmission, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { CALL_ROLES } from "../pipeline/providers/route-ask.mjs";
 import { fail, load } from "./context.mjs";
 
@@ -68,7 +68,7 @@ export const answerCommands = {
     }
     // The ledger (work/asks.json): this answer, as a submission v1. A host's provider and model are its own claim.
     const known = CALL_ROLES[ticket.call] ?? { role: "maker", item: ticket.call };
-    appendSubmission(work, {
+    recordSubmission(work, {
       version: SUBMISSION_VERSION,
       order: ticket.order?.id ?? null,
       project: id,
