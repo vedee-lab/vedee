@@ -20,6 +20,18 @@ export const Svg: React.FC<{ opacity?: number; children: React.ReactNode }> = ({
   </svg>
 );
 
+/**
+ * The halo of the page colour around large text (structural check "text-halo", law L-015): a stroke of the paper
+ * colour around every letter, then glows that fade out to about half a letter's height. A chapter's backdrop drawn
+ * behind the text (poles, leaves, a washing line) fades out before it reaches the letters instead of running behind
+ * and between them (bánh mì and hủ tiếu, 27/11/2026: seven such notes from the director, Q4, O16).
+ */
+export const textHalo = (size: number): React.CSSProperties => ({
+  WebkitTextStroke: `${Math.max(10, Math.round(size * 0.3))}px ${C.paper}`,
+  paintOrder: "stroke fill",
+  textShadow: [0.25, 0.45, 0.7, 0.7, 0.7].map((r) => `0 0 ${Math.round(size * r)}px ${C.paper}`).join(", "),
+});
+
 export const Title: React.FC<{
   y: number;
   size: number;
@@ -57,11 +69,7 @@ export const Title: React.FC<{
         fontWeight: weight,
         lineHeight: 1.1,
         color,
-        // A halo of the page colour around every letter, so a backdrop drawn behind the title (a string of
-        // lanterns, a washing line) stops short of the letters instead of running through them.
-        WebkitTextStroke: `${Math.max(6, Math.round(size * 0.14))}px ${C.paper}`,
-        paintOrder: "stroke fill",
-        textShadow: `0 0 ${Math.round(size * 0.18)}px ${C.paper}`,
+        ...textHalo(size),
         ...(split ? {} : { opacity: Math.min(1, p * 1.5), scale: 0.8 + 0.2 * p }),
       }}
     >
