@@ -49,6 +49,31 @@ export const loadChannelLaws = (workspace, channelId) => {
   const file = channelPath(workspace, channelId, "laws.json");
   return fs.existsSync(file) ? read(file).laws : [];
 };
+
+/** The names in a law's `check` field ("a, b" lists two); none for a law only told to the agents. */
+export const checkNames = (law) => (law.check ? law.check.split(",").map((n) => n.trim()).filter(Boolean) : []);
+
+/**
+ * Checks kept by how the code is built rather than by a function that reports problems: each names the file and the
+ * code that holds it. They live in the renderer, whose files are fingerprinted, so they are listed here instead of
+ * being marked in a comment there.
+ */
+export const STRUCTURAL_CHECKS = {
+  "vietnam-shape": { file: "core/renderer/vietnam/VietnamMap.tsx", holds: "export const VietnamShape" },
+  "caption-zone-mask": { file: "core/renderer/stage.tsx", holds: "maskImage: CAPTION_ZONE_MASK" },
+};
+
+/**
+ * The check names in `laws` that no code holds: a law that points at a check that does not exist promises a
+ * guarantee nobody gives. A check is held when some source marks it (`check "name"`, any case) or it is a structural check
+ * whose file still contains its code. `sources` maps a file (relative to the repository) to its text.
+ */
+export const unknownChecks = (laws, sources) =>
+  laws.flatMap(checkNames).filter((name) => {
+    const structural = STRUCTURAL_CHECKS[name];
+    if (structural) return !sources[structural.file]?.includes(structural.holds);
+    return !Object.values(sources).some((text) => text.toLowerCase().includes(`check "${name}"`));
+  });
 /**
  * Law ids: base laws stay below L-100 and never take a number a channel law of the template uses (L-005 to L-008);
  * a channel's new laws are numbered from L-101. A workspace upgrades Vedee on its own schedule, so the two ranges
@@ -74,7 +99,7 @@ const lawsFor = (workspace, channel, phase) => {
   return `\nLaws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:\n${laws.map((l) => `- [${l.id}] ${l.rule} (${l.why})`).join("\n")}\n`;
 };
 
-// An illustrator being asked to draw the country's map or outline (law L-002). An object that is merely
+// An illustrator being asked to draw the country's map or outline (law L-002, check "no-illustrated-maps"). An object that is merely
 // *used on* a map ("an icon for the map") is not that, so that phrase is set aside before looking.
 const asksForMap = (text) =>
   /(vẽ|hình|dáng|đường viền|outline|silhouette|shape)[^.]{0,30}(bản đồ|lãnh thổ|đất nước|nước việt|việt nam|vietnam)|hình chữ s|bản đồ (việt nam|miền|cả nước|đông dương)|\bmap of\b/i.test(
@@ -824,7 +849,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
     }
-    // Law L-003: things that are named separately get separate pictures.
+    // Law L-003 (check "distinct-art-in-scene"): things that are named separately get separate pictures.
     const named = [...(Array.isArray(sc.props?.items) ? sc.props.items : []), sc.props?.left, sc.props?.right].map((x) => x?.art).filter(Boolean);
     const repeated = named.filter((a, i) => named.indexOf(a) !== i);
     if (repeated.length) problems.push(`scene ${sc.id}: illustration "${repeated[0]}" is used for more than one item [law L-003]; give each item its own illustration`);
@@ -1163,6 +1188,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   for (const [k, v] of Object.entries(p)) if (!hex(v)) problems.push(`palette.${k} "${v}" is not a #rrggbb colour`);
   if (problems.length) return problems;
   // Legibility is brand, not taste: these pairs carry text.
+  // Law L-004 (check "contrast"): every pair of colours that carries text stays clearly readable.
   for (const [a, b, min, what] of [
     ["ink", "paper", 7, "captions on the background"],
     ["ink", "card", 7, "labels"],

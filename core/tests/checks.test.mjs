@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
-import { checkArtBrief, checkDirection, checkOf, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkArtBrief, checkDirection, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -105,6 +105,17 @@ describe("numbers-from-claims (law L-010)", () => {
     assert.deepEqual(problemsOf(units({})), []);
     assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-010/);
     assert.match(problemsOf(units({ value: 41 })).join(), /more than its total/);
+  });
+});
+
+describe("distinct-art-in-scene (law L-003)", () => {
+  // Phở, 26/11/2026: three origin stories shown with the same covered bowl.
+  const lineup = (arts) => [scene("s1", "lineup", ["b4"], { items: arts.map((art, i) => ({ art, label: `Giả thuyết ${i + 1}` })) })];
+  test("two items of one scene sharing an illustration fail", () => {
+    assert.match(problemsOf(lineup(["a", "b", "a"])).join(), /illustration "a" is used for more than one item \[law L-003\]/);
+  });
+  test("each item with its own illustration passes", () => {
+    assert.ok(!problemsOf(lineup(["a", "b"])).some((p) => p.includes("L-003")));
   });
 });
 
@@ -246,6 +257,62 @@ describe("direction checks", () => {
   });
   test("mark roughness is bounded", () => {
     assert.match(directionProblems({ markRoughness: 4 }).join(), /markRoughness must be between 0 and 3/);
+  });
+});
+
+describe("every law's check is real (Q7)", () => {
+  // The code a check can live in: everything Vedee ships except its tests and the laws themselves.
+  const sources = {};
+  const collect = (dir) => {
+    for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      const rel = path.posix.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!["tests", "node_modules", "__pycache__", "test-fixtures"].includes(e.name)) collect(rel);
+      } else if (/\.(mjs|ts|tsx|py)$/.test(e.name)) sources[rel] = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    }
+  };
+  collect("core");
+  const channelLaws = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/laws.json"), "utf8")).laws;
+
+  test("each name in a base or template law's check field is held by code", () => {
+    assert.deepEqual(unknownChecks([...loadBaseLaws(), ...channelLaws], sources), []);
+  });
+  test("a law pointing at a check that does not exist fails", () => {
+    assert.deepEqual(unknownChecks([{ id: "L-099", check: "contrast, no-such-check" }], sources), ["no-such-check"]);
+  });
+  test("a structural check fails when its file no longer holds its code", () => {
+    const name = Object.keys(STRUCTURAL_CHECKS)[0];
+    const gone = { ...sources, [STRUCTURAL_CHECKS[name].file]: "" };
+    assert.deepEqual(unknownChecks([{ id: "L-099", check: name }], gone), [name]);
+  });
+  test("a law with no check names nothing; a list is split on commas", () => {
+    assert.deepEqual(checkNames({ check: null }), []);
+    assert.deepEqual(checkNames({ check: "a, b" }), ["a", "b"]);
+  });
+});
+
+describe("no-illustrated-maps (law L-002)", () => {
+  test("an illustration that asks for the country's map or outline fails", () => {
+    for (const description of ["Bản đồ Việt Nam với các tỉnh", "a map of the coast", "hình chữ S của đất nước", "outline of Vietnam in red"])
+      assert.match(checkArtBrief([{ name: "x", description }]).join(), /asks for a map or outline of the country \[law L-002\]/, description);
+  });
+  test("an object that is only used on a map, or nothing to do with one, passes", () => {
+    assert.deepEqual(checkArtBrief([{ name: "pin", description: "một chiếc ghim đỏ để cắm trên bản đồ" }, { name: "bowl", description: "a bowl of phở" }]), []);
+  });
+});
+
+describe("contrast (law L-004)", () => {
+  test("the fixture's palette passes", () => {
+    assert.ok(!directionProblems({}).some((p) => /has contrast/.test(p)));
+  });
+  test("captions too faint on the background fail", () => {
+    assert.match(directionProblems({}, { ink: "#9a9a9a", paper: "#ffffff" }).join(), /palette: ink on paper has contrast [\d.]+, needs 7/);
+  });
+  test("titles in an accent too pale for the background fail", () => {
+    assert.match(directionProblems({}, { red: "#f4c9c9" }).join(), /palette: red on paper has contrast [\d.]+, needs 3/);
+  });
+  test("labels on a highlight mark that would sink into it fail", () => {
+    assert.match(directionProblems({}, { red: "#000000", ink: "#444444" }).join(), /ink on a highlight mark/);
   });
 });
 
