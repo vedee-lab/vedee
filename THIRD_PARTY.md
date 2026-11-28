@@ -2,10 +2,12 @@
 
 ## Giấy phép của Vedee và của các thành phần bên thứ ba
 
-**Quyết định của chủ sở hữu (27/11/2026): Vedee là phần mềm đóng, chỉ dùng nội bộ** (`LICENSE`). Vedee không được phát hành hay phân phối cho bên ngoài, nên các câu hỏi về phân phối dưới đây (Remotion: phân phối một công cụ dòng lệnh; GSAP: đóng gói GSAP trong một công cụ khác) không áp dụng lúc này; chỉ cần hỏi lại nếu sau này quyết định phát hành. Vẫn áp dụng khi dùng nội bộ: giấy phép miễn phí của Remotion chỉ dành cho cá nhân và đơn vị có tối đa 3 người; từ 4 người trở lên, đơn vị phải mua giấy phép công ty của Remotion. Câu hỏi GSAP về việc video dựng ra có thuộc "giao diện số" hay không vẫn nên hỏi nếu kiếm tiền từ video.
+**Quyết định của chủ sở hữu (28/11/2026): kho `vedee-lab/vedee` công khai và Vedee theo giấy phép MIT** (`LICENSE`, trường `license` trong `package.json`). Thay quyết định đóng ngày 27/11/2026. MIT chỉ áp cho mã của Vedee; mọi thành phần bên dưới giữ giấy phép riêng và người dùng Vedee phải tuân theo chúng. Vì Vedee giờ được phân phối ra ngoài, các câu hỏi về phân phối ở mục "Chưa rõ" (Remotion: phân phối một công cụ dòng lệnh; GSAP: đóng gói GSAP trong một công cụ khác) **áp dụng từ bây giờ**, không còn hoãn được.
+
+**Remotion có giấy phép riêng, không phải MIT.** Miễn phí cho cá nhân và đơn vị có tối đa 3 người; từ 4 người trở lên, đơn vị phải mua giấy phép công ty của Remotion trước khi dựng video. Người dùng Vedee tự chịu việc này, Vedee không cấp quyền thay Remotion. Câu hỏi GSAP về việc video dựng ra có thuộc "giao diện số" hay không vẫn nên hỏi nếu kiếm tiền từ video.
 
 Đọc trực tiếp từ trang của từng bên ngày 27/11/2026. Đây là tóm tắt, không phải ý kiến pháp lý; những điểm ghi
-**chưa rõ** cần hỏi thẳng bên cấp phép trước khi phát hành rộng.
+**chưa rõ** cần hỏi thẳng bên cấp phép.
 
 | Thành phần | Giấy phép | Với người dùng Vedee |
 |---|---|---|
@@ -15,7 +17,7 @@
 | Lexend (font kênh mẫu) | SIL Open Font License | Kèm `OFL.txt` trong kênh mẫu |
 | Âm thanh kênh mẫu | Tổng hợp từ code (`soundkit.py`) | Không có bản quyền bên ngoài |
 
-**Chưa rõ, cần hỏi trước khi phát hành rộng:**
+**Chưa rõ, cần hỏi bên cấp phép (kho đã công khai, nên hỏi sớm):**
 
 1. **Remotion: phân phối một công cụ dòng lệnh.** Điều khoản cho phép phân phối ứng dụng dùng Remotion nếu có
    "lớp trừu tượng" để người dùng cuối không sửa hay tải lên mã Remotion. Nhưng người dùng Vedee có thể viết cảnh
@@ -33,7 +35,7 @@
    được họ đồng ý. Không dùng VieNeu v4 (đóng, chỉ qua API của họ).
 
 **Tình trạng của chủ kênh Vedee:** làm một mình, nên dùng giấy phép miễn phí của Remotion; không cần đăng ký hay
-khoá giấy phép.
+khoá giấy phép. Người khác dùng Vedee tự xét theo quy mô của họ.
 
 ## Mã được chép vào Vedee
 
