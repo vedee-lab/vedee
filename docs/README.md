@@ -1,0 +1,59 @@
+# Tài liệu Vedee
+
+Mục lục mọi tài liệu của Vedee: đọc gì trước, tài liệu nào mô tả hiện trạng, tài liệu nào là kế hoạch, và cập nhật
+khi nào.
+
+## Đọc gì trước
+
+| Bạn là | Đọc |
+|---|---|
+| Chủ kênh | [vision.md](vision.md) (đi đâu, đo bằng gì) → [roadmap.md](roadmap.md) (làm gì trước) → [metrics.md](metrics.md) |
+| Người viết code, agent làm việc trên Vedee | `CLAUDE.md` ở gốc kho vedee (quy tắc) → [`blueprint.md`](../blueprint.md) (cấu trúc trên một trang) → [`README.md`](../README.md) (vận hành) → [`glossary.md`](../glossary.md) (thuật ngữ) |
+| Người làm phần hình động | [animation.md](animation.md) → [adr/](adr/README.md) |
+| Vệ tinh (AI khác Claude) | [satellite-guide.md](satellite-guide.md) |
+| Người mới, muốn hiểu một video đi qua những file nào | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) |
+
+## Danh sách tài liệu
+
+**Hiện trạng** mô tả cái đang chạy và phải luôn đúng với code. **Kế hoạch** mô tả cái sẽ làm và có dòng trạng thái ở
+đầu. **Quyết định** ghi lại vì sao chọn một hướng; ADR không viết lại, chỉ thay bằng ADR mới.
+
+| Tài liệu | Loại | Nội dung | Cập nhật khi |
+|---|---|---|---|
+| `CLAUDE.md` | Quy tắc | Luật, ai kiểm gì, phát hành, quy ước code (tiếng Anh) | Đổi quy tắc làm việc |
+| [`blueprint.md`](../blueprint.md) | Hiện trạng | Cấu trúc: 12 pha, 3 cổng, 8 vai, 10 lớp | Đổi pha, vai hoặc lớp (cùng thay đổi đó) |
+| [`README.md`](../README.md) | Hiện trạng | Cài đặt, lệnh, tái lập, test (tiếng Anh) | Đổi lệnh, cài đặt, test |
+| [`glossary.md`](../glossary.md) | Hiện trạng | Thuật ngữ Anh–Việt và vị trí trong code | Thêm khái niệm mới |
+| [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) | Hiện trạng | Một thư mục dự án qua từng pha | Đổi file của dự án |
+| [satellite-guide.md](satellite-guide.md) | Hiện trạng | Hướng dẫn vệ tinh làm việc với Vedee (phát hành cùng Vedee) | Đổi `next`, `submit`, `doctor` |
+| [vision.md](vision.md) | Kế hoạch | Tầm nhìn kỹ thuật: mục tiêu, nguyên tắc, đích đến, việc không làm | Chủ kênh đổi hướng |
+| [roadmap.md](roadmap.md) | Kế hoạch | **Thứ tự làm việc duy nhất**: các giai đoạn, cổng, trạng thái | Mỗi khi một giai đoạn bắt đầu hoặc xong |
+| [metrics.md](metrics.md) | Kế hoạch | Định nghĩa chỉ số, nguồn dữ liệu, mốc, mục tiêu | Có số đo mới, đổi mục tiêu |
+| [host-mode.md](host-mode.md) | Kế hoạch | Chi tiết giai đoạn N (nền móng), Q (chất lượng), H (chủ nhà), C (video cũ) | Đổi phạm vi N, Q, H, C |
+| [animation.md](animation.md) | Kế hoạch | Hệ thống kỹ thuật hình động và thiết kế cảnh `tableau` | Đổi danh mục kỹ thuật hoặc thiết kế |
+| [satellites.md](satellites.md) | Quyết định | Vedee ở giữa, AI là vệ tinh; giai đoạn 0–2 xong, giai đoạn 3 có hướng dẫn nhưng còn chờ chạy thử với Muse; phần sau thay bằng host-mode.md | Không sửa nội dung cũ |
+| [adr/](adr/README.md) | Quyết định | Các quyết định kiến trúc, mỗi file một quyết định | Có quyết định mới |
+
+Ngoài thư mục này: luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy tắc cho workspace của
+kênh nằm trong [`core/workspace/template/CLAUDE.md`](../core/workspace/template/CLAUDE.md).
+
+## Quy ước
+
+- **Ngôn ngữ.** Tài liệu trong `docs/` viết tiếng Việt. `CLAUDE.md` và `README.md` viết tiếng Anh. Tên file và thư
+  mục viết tiếng Anh, kebab-case (`CLAUDE.md`, mục "Names are English"). `giai-phau-mot-du-an.md` là tên cũ, giữ
+  nguyên để không gãy liên kết.
+- **Dòng đầu của tài liệu kế hoạch** ghi trạng thái và ngày: `Trạng thái: đề xuất | đã duyệt | đang làm | xong (ngày)`.
+  ADR dùng cùng bộ từ, bỏ hai bước giữa: `đề xuất | đã duyệt (ngày, ai) | thay bởi NNNN`.
+- **Liên kết, không chép lại.** Một sự thật chỉ nằm ở một chỗ: thứ tự làm việc ở `roadmap.md`, chi tiết N/Q/H/C ở
+  `host-mode.md`, định nghĩa chỉ số ở `metrics.md`. Tài liệu khác trỏ tới.
+- **Hiện trạng đi cùng code.** Thay đổi nào làm một tài liệu hiện trạng sai thì sửa tài liệu đó trong cùng pull
+  request.
+- **Kế hoạch xong thì chuyển thành hiện trạng.** Khi một giai đoạn xong: cập nhật trạng thái trong `roadmap.md`,
+  đưa phần đã thành sự thật vào `blueprint.md`, `README.md` hoặc `glossary.md`.
+- **Quyết định kiến trúc** (chọn giữa nhiều hướng, khó đảo ngược, ảnh hưởng nhiều phần) thì viết một ADR theo mẫu ở
+  [adr/README.md](adr/README.md).
+- **Phát hành cùng gói npm.** Gói có `docs/`, `README.md`, `blueprint.md`, `glossary.md`, nên liên kết giữa chúng
+  vẫn đúng trong `node_modules/vedee/`. `CLAUDE.md` cố ý không có trong gói (agent mở thư mục đó sẽ nạp nó như
+  quy tắc của workspace), nên tài liệu nhắc tới nó bằng tên, không bằng liên kết.
+- **Tài liệu không cần tag.** Theo `CLAUDE.md`, không bao giờ gắn tag chỉ vì tài liệu; gộp bằng pull request như
+  mọi thay đổi khác.

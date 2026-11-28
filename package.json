@@ -22,6 +22,8 @@
     "remotion.config.ts",
     "tsconfig.json",
     "README.md",
+    "blueprint.md",
+    "glossary.md",
     "THIRD_PARTY.md",
     "LICENSE"
   ],
