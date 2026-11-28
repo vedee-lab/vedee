@@ -168,8 +168,8 @@ hai lần; quá `timeout` (mặc định 30 phút) kể từ lần hỏi đầu 
 | Registry | bốn provider, cấu hình mới và cũ, capability-probe (#63) | xong |
 | Router | capability, quota, D11, chất lượng, subscription trước api (#67) | xong |
 | `doctor --probe` | bảng provider trong `vedee doctor` (#68) | xong |
-| Adapter chữ | openai (Responses API), google (generateContent): chữ, JSON theo schema, ảnh, tìm web; probe structured-output, vision, web-search qua chính adapter đó | đang gộp |
-| Provider chữ | `ask()` hỏi router khi workspace bật; anthropic thành adapter, có probe; `work/asks.json`; ngân sách theo token | đang làm |
+| Adapter chữ | openai (Responses API), google (generateContent): chữ, JSON theo schema, ảnh, tìm web; probe structured-output, vision, web-search qua chính adapter đó (#72) | xong |
+| Provider chữ | `ask()` hỏi router khi workspace bật; anthropic thành adapter, có probe; `work/asks.json`; ngân sách theo token | đang gộp |
 | Provider ảnh | pha `art` gọi router; openai, google, antigravity; provenance có access | chưa làm |
 | Tên trong code | `next --json` dùng tên mới (`who: "provider"`, `waiting-for-submission`), giữ tên cũ một bản phát hành | chưa làm |
 
