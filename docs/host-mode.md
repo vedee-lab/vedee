@@ -103,7 +103,7 @@ diễn bắt, và video chỉ tới cổng khi đạo diễn đã nhận.
 
 | # | Việc | Xong khi |
 |---|---|---|
-| Q1 | **Kiểm tra bố cục từ dữ liệu renderer.** Renderer xuất hộp bao (vị trí, kích thước) của chữ, hình và đồ trang trí ở khung đã dừng của mỗi cảnh; kiểm tra tất định: chữ không bị hình hay đồ trang trí đè, không chạm mép khung, tiêu đề không ngắt dòng ngoài ý | Bắt được c02-s2 (bánh mì), c01-s1 (cà phê trứng) và các lỗi `code` đồ trang trí đè chữ |
+| Q1 | **Kiểm tra bố cục từ dữ liệu renderer.** Renderer xuất hộp bao (vị trí, kích thước) của chữ, hình và đồ trang trí ở khung đã dừng của mỗi cảnh; kiểm tra tất định: chữ không bị hình hay đồ trang trí đè, không chạm mép khung, tiêu đề không ngắt dòng ngoài ý | Bắt được c02-s2 (bánh mì), c01-s1 (cà phê trứng) và các lỗi `code` đồ trang trí đè chữ. Đo ở các điểm kiểm tra của [ADR 0006](adr/0006-layout-checkpoints.md) |
 | Q2 | **Sửa kiểm tra L-003:** mỗi nhãn hay mục được gọi tên phải có hình riêng hoặc trỏ vào phần riêng của một hình; thêm ca phải hỏng. Làm bằng kiểm tra `art-parts-named`: hình của cảnh `callouts` khai báo `parts`, mỗi nhãn phải là một phần | Bắt được c02-s1 và c05-s2 (bánh mì) |
 | Q3 | **Mở rộng L-010** sang mọi chữ trên màn hình (nhãn, tiêu đề); **kiểm tra glyph**: chữ ngoài bộ glyph của font kênh (粿條) thì hỏng | Bắt được "2 xu – 5 xu" (phở) và 粿條 (hủ tiếu). "8/2024" (phở) khớp lời và claim; nó sai vì claim chỉ "partly", nên thuộc Q6 |
 | Q4 | **Đường về cho lỗi `code`.** Lỗi đạo diễn gắn `code` ghi vào `work/core-issues.json` của dự án; `vedee doctor`/`status` liệt kê; mỗi lỗi lặp ở từ hai video thì thành một việc cần sửa ở vedee, kèm khung hình | Lỗi đồ trang trí đè chữ có một việc cụ thể ở vedee, và Q1 chặn nó |
