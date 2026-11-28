@@ -100,6 +100,20 @@ jobs:
         with:
           path: node_modules
           key: ${{ steps.modules.outputs.cache-primary-key }}
+      # Remotion downloads Chrome Headless Shell into node_modules/.remotion (getDownloadsCacheDir: the folder of the
+      # nearest package.json, here the repository, since the CLI runs from CORE_ROOT). It is cached on its own, per
+      # @remotion/renderer version, shared by "render" and "e2e".
+      - if: steps.changed.outputs.needed == 'true'
+        name: Find the Remotion version
+        id: remotion
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@remotion/renderer/package.json').version")" >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.needed == 'true'
+        name: Cache Chrome Headless Shell
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
       - if: steps.changed.outputs.needed == 'true'
         run: npm run test:render
       - if: steps.changed.outputs.needed != 'true'
@@ -146,6 +160,20 @@ jobs:
         with:
           path: node_modules
           key: ${{ steps.modules.outputs.cache-primary-key }}
+      # Remotion downloads Chrome Headless Shell into node_modules/.remotion (getDownloadsCacheDir: the folder of the
+      # nearest package.json, here the repository, since the CLI runs from CORE_ROOT). It is cached on its own, per
+      # @remotion/renderer version, shared by "render" and "e2e".
+      - if: steps.changed.outputs.needed == 'true'
+        name: Find the Remotion version
+        id: remotion
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@remotion/renderer/package.json').version")" >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.needed == 'true'
+        name: Cache Chrome Headless Shell
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
       - if: steps.changed.outputs.needed == 'true'
         uses: actions/setup-python@v6
         with:
