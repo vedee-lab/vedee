@@ -1,0 +1,375 @@
+{
+  "title": "Từ đồ ăn của lính tới bữa sáng của mình: hành trình ổ bánh mì",
+  "publish": {
+    "title": "Bánh mì Việt: từ đồ ăn của lính tới bữa sáng mỗi ngày",
+    "description": "Hơn 150 năm trước, ổ bánh mì theo quân Pháp vào Việt Nam. Rồi người Việt sửa nó dần: ổ ngắn lại, ruột xốp hơn, kẹp nhân kiểu mình, và tới năm 2011 từ điển tiếng Anh gọi nó bằng chính chữ tiếng Việt. Ổ bánh mì quen của bạn thường kẹp gì?",
+    "hashtags": [
+      "banhmi",
+      "amthucvietnam",
+      "lichsuvietnam",
+      "vanhoaviet",
+      "chuyenxua",
+      "vedee"
+    ]
+  },
+  "pronunciations": [
+    {
+      "write": "banh mi",
+      "say": "bánh mì"
+    },
+    {
+      "write": "Oxford",
+      "say": "Óc-phợt"
+    },
+    {
+      "write": "ba-gét",
+      "say": "ba-ghét"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "hook",
+      "label": "",
+      "question": "Bánh mì từ đâu ra?",
+      "beats": [
+        {
+          "id": "hook-b1",
+          "role": "hook",
+          "text": "Hơn 150 năm trước, bánh mì là đồ ăn của lính.",
+          "say": "Hơn trăm rưỡi năm trước, bánh mì là đồ ăn của lính.",
+          "highlights": [
+            "150 năm",
+            "lính"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c1",
+            "c2"
+          ],
+          "visual": "Một ổ bánh mì dài đặt trên khay sắt quân đội cạnh chiếc mũ lính kiểu xưa, tông màu nâu cũ, chữ trên màn hình: \"Hơn 150 năm trước\"."
+        },
+        {
+          "id": "hook-b2",
+          "role": "hook",
+          "text": "Sao giờ nó thành bữa sáng của mình?",
+          "say": "",
+          "highlights": [
+            "bữa sáng"
+          ],
+          "breath": "long",
+          "claimIds": [],
+          "visual": "Chuyển sang bàn tay cầm ổ bánh mì kẹp nhân bọc giấy, phía sau là xe bánh mì buổi sáng, màu tươi sáng, một dấu chấm hỏi lớn."
+        }
+      ]
+    },
+    {
+      "id": "c01",
+      "label": "01 · NĂM 1859",
+      "question": "Bánh mì vào Việt Nam khi nào?",
+      "beats": [
+        {
+          "id": "c01-b1",
+          "role": "body",
+          "text": "Sách báo thường lấy mốc 1859, khi nó theo quân Pháp vào Việt Nam.",
+          "say": "Sách báo thường lấy mốc một tám năm chín, khi nó theo quân Pháp vào Việt Nam.",
+          "highlights": [
+            "1859"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c1"
+          ],
+          "visual": "Bản đồ Việt Nam đơn giản, tàu buồm kiểu xưa cập vào phía Nam, một ổ bánh mì nhỏ hiện cạnh tàu, nhãn: \"khoảng 1859\"."
+        },
+        {
+          "id": "c01-b2",
+          "role": "body",
+          "text": "Người Hà Nội gọi nó là bánh tây.",
+          "say": "",
+          "highlights": [
+            "bánh tây"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c4"
+          ],
+          "visual": "Ổ bánh mì với bong bóng thoại ghi \"bánh tây\", nền là mái phố cổ đơn giản, không có mặt người."
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "label": "02 · BÀI VĂN TẾ",
+      "question": "Người Việt lúc đầu nghĩ gì về ổ bánh?",
+      "beats": [
+        {
+          "id": "c02-b1",
+          "role": "body",
+          "text": "Năm 1861, trong Văn tế nghĩa sĩ Cần Giuộc, Nguyễn Đình Chiểu chê người đi lính cho Pháp, ăn bánh mì Pháp.",
+          "say": "Năm một tám sáu mốt, trong Văn tế nghĩa sĩ Cần Giuộc, Nguyễn Đình Chiểu chê người đi lính cho Pháp, ăn bánh mì Pháp.",
+          "highlights": [
+            "1861",
+            "Văn tế nghĩa sĩ Cần Giuộc"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c8"
+          ],
+          "visual": "Cuộn giấy chữ Nôm cách điệu bên cây bút lông và nghiên mực, nhãn: \"Văn tế nghĩa sĩ Cần Giuộc · 1861\"."
+        },
+        {
+          "id": "c02-b2",
+          "role": "body",
+          "text": "Khi ấy, nó vẫn là đồ của Tây.",
+          "say": "",
+          "highlights": [
+            "đồ của Tây"
+          ],
+          "breath": "long",
+          "claimIds": [
+            "c4",
+            "c8"
+          ],
+          "visual": "Ổ bánh mì đứng riêng một góc, giữa nó và mâm cơm Việt có một vạch ngăn mờ."
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "label": "03 · RA PHỐ",
+      "question": "Bánh mì ra phố từ khi nào?",
+      "beats": [
+        {
+          "id": "c03-b1",
+          "role": "body",
+          "text": "Rồi năm 1901, một tờ báo Sài Gòn quảng cáo bánh mì thợ Pháp làm.",
+          "say": "Rồi năm một chín linh một, một tờ báo Sài Gòn quảng cáo bánh mì thợ Pháp làm.",
+          "highlights": [
+            "1901"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c11"
+          ],
+          "visual": "Trang báo cũ ngả vàng có ô quảng cáo vẽ ổ bánh mì, nhãn: \"Sài Gòn · 1901\"."
+        },
+        {
+          "id": "c03-b2",
+          "role": "body",
+          "text": "Một nhà sử học kể, khoảng năm 1910, ổ nhỏ đã bán ngoài đường cho người đi làm.",
+          "say": "Một nhà sử học kể, khoảng năm một chín mười, ổ nhỏ đã bán ngoài đường cho người đi làm.",
+          "highlights": [
+            "ngoài đường"
+          ],
+          "breath": "none",
+          "claimIds": [
+            "c12"
+          ],
+          "visual": "Gánh hàng rong với rổ bánh mì nhỏ bên lề đường, một chiếc xe đạp lướt qua, nhãn: \"khoảng 1910\"."
+        },
+        {
+          "id": "c03-b3",
+          "role": "body",
+          "text": "Ổ dài khó cầm khi vội, nên làm ngắn lại.",
+          "say": "",
+          "highlights": [
+            "ngắn lại"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c13"
+          ],
+          "visual": "Ổ bánh mì rất dài co lại thành ổ ngắn vừa tay, nằm gọn trong một bàn tay đang vội."
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "label": "04 · VỎ GIÒN, RUỘT XỐP",
+      "question": "Khác ổ ba-gét Pháp ở đâu?",
+      "beats": [
+        {
+          "id": "c04-b1",
+          "role": "body",
+          "text": "Ổ bánh mình dần khác ba-gét Pháp: nhỏ hơn, vỏ giòn, ruột xốp.",
+          "say": "",
+          "highlights": [
+            "vỏ giòn",
+            "ruột xốp"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c15"
+          ],
+          "visual": "Hai mặt cắt đặt cạnh nhau: bên trái ổ ba-gét ruột đặc, bên phải ổ bánh mì Việt ruột nhiều lỗ khí, nhãn \"ba-gét\" và \"bánh mì Việt\"."
+        },
+        {
+          "id": "c04-b2",
+          "role": "body",
+          "text": "Nhiều người kể là nhờ pha bột gạo.",
+          "say": "",
+          "highlights": [
+            "bột gạo"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c17"
+          ],
+          "visual": "Một túi bột gạo kèm dấu chấm hỏi lớn, chữ trên màn hình: \"Nhiều người kể…\"."
+        },
+        {
+          "id": "c04-b3",
+          "role": "body",
+          "text": "Nhưng người làm bánh, người viết ẩm thực lại bảo không cần bột gạo, bí quyết ở cách làm.",
+          "say": "",
+          "highlights": [
+            "cách làm"
+          ],
+          "breath": "long",
+          "claimIds": [
+            "c17"
+          ],
+          "visual": "Dấu chấm hỏi trên túi bột gạo mờ đi, thay bằng ba biểu tượng nối nhau: tay nhồi bột, khối bột nở, lò nướng bốc hơi nước."
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "label": "05 · KẸP NHÂN",
+      "question": "Nhân bánh mì kiểu Việt có từ khi nào?",
+      "beats": [
+        {
+          "id": "c05-b1",
+          "role": "body",
+          "text": "Rồi khoảng thập niên 1950, ở Sài Gòn, ổ bánh bắt đầu kẹp nhân kiểu Việt.",
+          "say": "Rồi khoảng thập niên năm mươi, ở Sài Gòn, ổ bánh bắt đầu kẹp nhân kiểu Việt.",
+          "highlights": [
+            "thập niên 1950"
+          ],
+          "breath": "none",
+          "claimIds": [
+            "c19"
+          ],
+          "visual": "Ổ bánh mì xẻ đôi mở ra trên quầy xe bánh mì, nhãn: \"Sài Gòn · khoảng thập niên 1950\"."
+        },
+        {
+          "id": "c05-b2",
+          "role": "body",
+          "text": "Pa-tê, giò lụa, thịt nguội, đồ chua, ngò, ớt, nước tương.",
+          "say": "",
+          "highlights": [
+            "Pa-tê",
+            "đồ chua"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c18"
+          ],
+          "visual": "Từng lớp nhân lần lượt rơi vào ổ bánh, mỗi lớp có nhãn: pa-tê, giò lụa, thịt nguội, đồ chua, ngò, ớt, nước tương."
+        },
+        {
+          "id": "c05-b3",
+          "role": "body",
+          "text": "Còn ai kẹp đầu tiên, đến giờ vẫn chưa được xác minh.",
+          "say": "",
+          "highlights": [
+            "chưa được xác minh"
+          ],
+          "breath": "long",
+          "claimIds": [
+            "c20"
+          ],
+          "visual": "Ba bóng người mờ không mặt đứng sau ổ bánh, mỗi bóng một dấu chấm hỏi, chữ trên màn hình: \"Chưa xác minh\"."
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "label": "06 · RA THẾ GIỚI",
+      "question": "Bánh mì đi xa bằng cách nào?",
+      "beats": [
+        {
+          "id": "c06-b1",
+          "role": "body",
+          "text": "Sau năm 1975, ổ bánh theo người Việt ra nước ngoài. Ở Mỹ, người Việt mở tiệm bánh, tiệm đồ nguội.",
+          "say": "Sau năm một chín bảy lăm, ổ bánh theo người Việt ra nước ngoài. Ở Mỹ, người Việt mở tiệm bánh, tiệm đồ nguội.",
+          "highlights": [
+            "1975",
+            "Mỹ"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c21"
+          ],
+          "visual": "Quả địa cầu với đường chấm chấm từ Việt Nam vượt biển ra xa, dừng ở nước Mỹ, cuối đường là mặt tiền một tiệm bánh nhỏ có hình ổ bánh mì và một quầy đồ nguội, nhãn: \"Mỹ\"."
+        },
+        {
+          "id": "c06-b2",
+          "role": "body",
+          "text": "Năm 2011, chữ banh mi vào từ điển tiếng Anh Oxford.",
+          "say": "Năm hai không mười một, chữ banh mi vào từ điển tiếng Anh Oxford.",
+          "highlights": [
+            "2011",
+            "Oxford"
+          ],
+          "breath": "long",
+          "claimIds": [
+            "c24"
+          ],
+          "visual": "Cuốn từ điển dày mở ra, dòng chữ \"banh mi\" được tô sáng, nhãn: \"2011\"."
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "label": "",
+      "question": "Ổ bánh mì của bạn kẹp gì?",
+      "beats": [
+        {
+          "id": "outro-b1",
+          "role": "body",
+          "text": "Thứ bánh từng gọi là bánh tây, giờ tiếng Anh gọi bằng chữ Việt.",
+          "say": "",
+          "highlights": [
+            "bánh tây",
+            "chữ Việt"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c4",
+            "c24"
+          ],
+          "visual": "Chữ \"bánh tây\" mờ dần rồi biến thành chữ \"banh mi\" trên trang từ điển."
+        },
+        {
+          "id": "outro-b2",
+          "role": "body",
+          "text": "Người Việt đã sửa nó dần, cho vừa tay mình.",
+          "say": "",
+          "highlights": [
+            "sửa nó dần"
+          ],
+          "breath": "short",
+          "claimIds": [
+            "c13",
+            "c15",
+            "c19"
+          ],
+          "visual": "Dòng thời gian ngắn lướt qua các hình đã xuất hiện: ổ dài, ổ ngắn, mặt cắt ruột xốp, ổ kẹp nhân."
+        },
+        {
+          "id": "outro-b3",
+          "role": "cta",
+          "text": "Ổ bánh mì quen của bạn thường kẹp gì?",
+          "say": "",
+          "highlights": [
+            "kẹp gì"
+          ],
+          "breath": "none",
+          "claimIds": [],
+          "visual": "Ổ bánh mì kẹp nhân ở giữa màn hình, xung quanh là các nhãn nhân để trống và biểu tượng bình luận."
+        }
+      ]
+    }
+  ]
+}
