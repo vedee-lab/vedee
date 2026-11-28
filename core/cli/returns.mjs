@@ -82,3 +82,18 @@ export const savedStoryboardNotes = (dir) => {
   const notes = readJson(path.join(dir, STORYBOARD_NOTES), []);
   return Array.isArray(notes) ? notes.filter((n) => typeof n === "string") : [];
 };
+
+/**
+ * Returns the scenes of the storyboard to the scene designer: the director's notes are saved first, so that if the
+ * redo fails (or is interrupted) the next run applies the same notes to the same scenes, then `redo(notes)` runs.
+ * @returns {Promise<boolean>} what `redo` returns
+ */
+export async function returnStoryboardScenes(dir, notes, redo) {
+  saveStoryboardNotes(dir, notes);
+  return redo(notes);
+}
+
+/** What `vedee resolve <project> storyboard` drops once the person has mended the scenes by hand. */
+export const dropStoryboardNotes = (dir) => {
+  for (const f of ["storyboard-notes.json", "storyboard-rejected.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
+};

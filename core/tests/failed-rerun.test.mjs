@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { HostWaiting, hostScope, pendingTickets, writeAnswer } from "../pipeline/host/host.mjs";
+import { returnStoryboardScenes } from "../cli/returns.mjs";
 import { storyboard } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -80,8 +81,8 @@ test("a first storyboard that fails the check is still written, so a person can 
   assert.equal(fs.existsSync(path.join(dir, "work", "storyboard-rejected.json")), false);
 });
 
-// The wiring in the command line: `vedee run` on a project whose storyboard failed to apply the director's notes.
-test("vedee run applies the saved notes to a failed storyboard, and vedee redo storyboard starts it again from scratch", async () => {
+// The wiring in the command line: a project whose storyboard failed to apply the director's notes.
+const failedProject = async () => {
   const { spawnSync } = await import("node:child_process");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-rerun-cli-"));
   const ws = path.join(tmp, "ws");
@@ -105,6 +106,12 @@ test("vedee run applies the saved notes to a failed storyboard, and vedee redo s
   fs.mkdirSync(path.join(dir, "work"), { recursive: true });
   const note = `${draft.scenes[0].id}: change the chip`;
   fs.writeFileSync(path.join(dir, "work", "storyboard-notes.json"), JSON.stringify([note]));
+  fs.writeFileSync(path.join(dir, "work", "storyboard-rejected.json"), JSON.stringify({ notes: [note], problems: ["x"] }));
+  return { vedee, id, dir, draft, note };
+};
+
+test("vedee run applies the saved notes to a failed storyboard, and vedee redo storyboard starts it again from scratch", async () => {
+  const { vedee, id, dir, note } = await failedProject();
   const askedStoryboard = () => {
     const asks = path.join(dir, "work", "asks");
     const f = fs.existsSync(asks) ? fs.readdirSync(asks).filter((x) => x.startsWith("storyboard-")) : [];
@@ -125,4 +132,66 @@ test("vedee run applies the saved notes to a failed storyboard, and vedee redo s
   const [scratch] = askedStoryboard();
   assert.ok(scratch, "the storyboard was asked");
   assert.doesNotMatch(scratch.user, /The director reviewed the finished video/);
+});
+
+test("the director's notes are saved before the storyboard is asked to apply them, so a failure leaves them for the next run", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-notes-"));
+  const notes = ["c01-s1: the chip is cut off", "c03-s2: too many labels"];
+  let seen;
+  const ok = await returnStoryboardScenes(dir, notes, async (given) => {
+    // At the moment the redo runs, the notes are already on disk (an interruption now would still leave them).
+    seen = JSON.parse(fs.readFileSync(path.join(dir, "work", "storyboard-notes.json"), "utf8"));
+    assert.deepEqual(given, notes);
+    return false;
+  });
+  assert.equal(ok, false, "what the redo returns is what comes back");
+  assert.deepEqual(seen, notes);
+});
+
+test("vedee resolve confirms a storyboard mended by hand: the checks pass, the saved notes are dropped, the phase is done, and vedee run does not apply the notes again", async () => {
+  const { vedee, id, dir } = await failedProject();
+  // A storyboard that breaks the checks is not resolved, and nothing is dropped.
+  const mended = JSON.parse(fs.readFileSync(path.join(dir, "6-storyboard.json"), "utf8"));
+  fs.writeFileSync(path.join(dir, "6-storyboard.json"), JSON.stringify({ scenes: [{ ...mended.scenes[0], beats: ["no-such-beat"] }, ...mended.scenes.slice(1)] }));
+  const refused = vedee("resolve", id, "storyboard");
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /still has \d+ problem/);
+  assert.ok(fs.existsSync(path.join(dir, "work", "storyboard-notes.json")), "the notes are kept while the storyboard is not right");
+  // Mended: it is resolved.
+  fs.writeFileSync(path.join(dir, "6-storyboard.json"), JSON.stringify(mended));
+  const resolved = vedee("resolve", id, "storyboard");
+  assert.equal(resolved.status, 0, resolved.stderr);
+  assert.match(resolved.stdout, /storyboard resolved \(1 saved note\(s\) of the director dropped\)/);
+  for (const f of ["storyboard-notes.json", "storyboard-rejected.json"]) assert.equal(fs.existsSync(path.join(dir, "work", f)), false, `${f} is dropped`);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "project.json"), "utf8")).phases.storyboard.status, "done");
+  // And the mended file was not touched, and a run no longer asks the storyboard to apply notes over it.
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "6-storyboard.json"), "utf8")), mended);
+  vedee("run", id);
+  const asks = path.join(dir, "work", "asks");
+  const storyboardAsks = fs.existsSync(asks) ? fs.readdirSync(asks).filter((x) => x.startsWith("storyboard-")) : [];
+  assert.deepEqual(storyboardAsks, [], "the storyboard was not asked again");
+});
+
+test("a retry with the saved notes that still fails keeps the reviewed storyboard and names the command that confirms a hand mend", async () => {
+  const { vedee, id, dir, draft, note } = await failedProject();
+  const before = fs.readFileSync(path.join(dir, "6-storyboard.json"), "utf8");
+  const target = draft.scenes[0].id;
+  // The host answers each ask with a draft that fails the check (a beat the script does not have), a different one each time.
+  const bad = (n) => ({ ...draft, scenes: draft.scenes.map((sc) => (sc.id === target ? { ...sc, beats: [`no-such-beat-${n}`] } : sc)) });
+  const asks = path.join(dir, "work", "asks");
+  let out = "";
+  for (let n = 1; n <= 4; n++) {
+    const r = vedee("run", id);
+    out = r.stdout + r.stderr;
+    const open = fs.existsSync(asks) ? fs.readdirSync(asks).filter((f) => f.startsWith("storyboard-")) : [];
+    const unanswered = open.map((f) => f.replace(/\.json$/, "")).filter((tid) => !fs.existsSync(path.join(dir, "work", "answers", `${tid}.json`)));
+    if (!unanswered.length) break;
+    const file = path.join(dir, `answer-${n}.json`);
+    fs.writeFileSync(file, JSON.stringify(bad(n)));
+    assert.equal(vedee("answer", id, unanswered[0], file, "--provider", "t", "--model", "t").status, 0);
+  }
+  assert.match(out, new RegExp(`vedee resolve ${id} storyboard`), "the advice names the command that confirms a hand mend");
+  assert.equal(fs.readFileSync(path.join(dir, "6-storyboard.json"), "utf8"), before, "the storyboard that was reviewed is kept");
+  assert.ok(fs.existsSync(path.join(dir, "work", "storyboard-rejected.json")));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "work", "storyboard-notes.json"), "utf8")), [note], "the notes stay for the next try");
 });

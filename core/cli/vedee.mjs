@@ -101,7 +101,7 @@ import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
 import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
-import { refusedOpen, reviewArtRounds, savedStoryboardNotes, saveStoryboardNotes, takeReturns } from "./returns.mjs";
+import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -580,6 +580,29 @@ Object.assign(commands, {
       process.exit(1);
     }
     console.log(`${id}: all checks passed`);
+  },
+
+  /**
+   * `vedee resolve <project> storyboard`: the person mended the scenes the director returned by hand. The checks must pass
+   * on the storyboard as it stands; then the saved notes and the rejected attempt are dropped and the phase is done, so
+   * `vedee run` does not apply the notes again over the person's work.
+   */
+  resolve(id, phase) {
+    if (phase !== "storyboard") fail("usage: vedee resolve <project> storyboard");
+    const { dir } = load(id);
+    if (!fs.existsSync(path.join(dir, "6-storyboard.json"))) fail(`${id}: there is no 6-storyboard.json to resolve; run: vedee storyboard ${id}`);
+    // The checks on the storyboard as it stands; a project that has no voice yet is not a fault of the storyboard.
+    const problems = check(id).filter((p) => !p.startsWith("no voice yet"));
+    if (problems.length) {
+      console.error(`${id}: the storyboard still has ${problems.length} problem(s); mend them, then vedee resolve ${id} storyboard again`);
+      for (const p of problems) console.error(`  - ${p}`);
+      process.exit(1);
+    }
+    const had = savedStoryboardNotes(dir).length;
+    dropStoryboardNotes(dir);
+    setPhase(dir, "storyboard", "done");
+    record(id, "storyboard");
+    console.log(`${id}: storyboard resolved${had ? ` (${had} saved note(s) of the director dropped)` : ""}; continue with: vedee run ${id}`);
   },
 
   /**
@@ -1251,8 +1274,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         for (const n of Object.keys(artNotes)) if (!(n in allowed)) delete artNotes[n];
         console.log(`  returning ${stageNotes.length} scene(s) to the scene designer and ${Object.keys(artNotes).length} illustration(s) to the illustrators`);
         // The notes are kept until the storyboard has applied them, so a run after a failure applies them again.
-        if (stageNotes.length) saveStoryboardNotes(dir, stageNotes);
-        if (stageNotes.length && !(await runPhase(id, "storyboard", { notes: stageNotes }))) fail("the scene designer could not apply the director's notes");
+        if (stageNotes.length && !(await returnStoryboardScenes(dir, stageNotes, (notes) => runPhase(id, "storyboard", { notes })))) fail("the scene designer could not apply the director's notes");
         if (Object.keys(artNotes).length && !(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
         commands.render(id);
         ({ open: openBlockers } = await watch());
@@ -1554,7 +1576,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         const ok = await runPhase(id, "storyboard", { notes: saved });
         if (!ok && load(id).project.phases.storyboard.status === "failed")
           console.log(
-            `${id}: the storyboard that was reviewed is kept; the director's notes stay in work/storyboard-notes.json and the attempt is in work/storyboard-rejected.json.\n  Mend the scenes the notes return by hand, or write the storyboard again from scratch: vedee redo ${id} storyboard`,
+            `${id}: the storyboard that was reviewed is kept; the director's notes stay in work/storyboard-notes.json and the attempt is in work/storyboard-rejected.json.\n  Mend the scenes the notes return by hand, then confirm it: vedee resolve ${id} storyboard\n  or write the storyboard again from scratch: vedee redo ${id} storyboard`,
           );
         return ok;
       }
@@ -1671,6 +1693,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee approve <project> angle --pick <id> | script | video
   vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
   vedee redo <project> <phase>              reset a phase and everything after it
+  vedee resolve <project> storyboard        after mending by hand the scenes the director returned: check, drop the saved notes, mark done
   vedee check <project>                     run the pre-render machine checks
   vedee migrate <project>                   move a project made for an older core release to this one, once it passes every check
   vedee voice <project> [--force]           synthesise voice + word timings
