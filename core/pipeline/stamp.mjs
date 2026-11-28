@@ -28,16 +28,18 @@ const drawsPicture = (name) => name === "remotion" || name === "gsap" || name ==
 
 /**
  * A fingerprint of everything that decides what the renderer draws: every file under core/renderer/, the Remotion
- * config (concurrency, colour space) and the exact versions of the packages that draw (drawsPicture).
+ * config (concurrency, colour space) and the exact versions of the packages that draw (drawsPicture). `root` is
+ * Vedee's own folder; a test passes a copy. What each scene is for (core/pipeline/scene-catalog.json) is not part
+ * of it: rewording a description does not change a picture (O6).
  */
-export const rendererFingerprint = () => {
+export const rendererFingerprint = (root = CORE_ROOT) => {
   const hash = crypto.createHash("sha1");
-  for (const file of filesUnder(corePath("renderer"))) {
-    hash.update(path.relative(CORE_ROOT, file).split(path.sep).join("/"));
+  for (const file of filesUnder(path.join(root, "core", "renderer"))) {
+    hash.update(path.relative(root, file).split(path.sep).join("/"));
     hash.update(fingerprintBytes(file));
   }
-  hash.update(fingerprintBytes(path.join(CORE_ROOT, "remotion.config.ts")));
-  const pkg = JSON.parse(fs.readFileSync(path.join(CORE_ROOT, "package.json"), "utf8"));
+  hash.update(fingerprintBytes(path.join(root, "remotion.config.ts")));
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   hash.update(JSON.stringify(Object.entries(pkg.dependencies ?? {}).filter(([name]) => drawsPicture(name)).sort()));
   return hash.digest("hex").slice(0, 16);
 };

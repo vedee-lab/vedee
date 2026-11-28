@@ -6,6 +6,8 @@
 # claude.cmd, a venv's Scripts\ folder, CRLF checkouts) once passed a Linux-only CI. "e2e" runs `npm run test:e2e`
 # (a new workspace, a project on the test fixtures, a rendered video, with the real Python voice) when the command,
 # the pipeline, the template workspace or the dependencies changed. No token is needed: it only checks this repository.
+# Every job restores node_modules from a cache (per OS and lockfile) and runs `npm ci` only on a miss; "render" and
+# "e2e" also cache Remotion's Chrome Headless Shell, and "e2e" a static ffmpeg instead of installing it with apt-get.
 name: Check
 
 on:
@@ -34,14 +36,31 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
+      # node_modules is cached whole, per OS and lockfile, and saved right after `npm ci` so that nothing a job adds
+      # later (Remotion's browser in node_modules/.remotion) goes into it. A hit skips `npm ci`.
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.modules.outputs.cache-hit != 'true'
+        name: Save node_modules
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
       - run: npx tsc
       - run: npx eslint core
       - run: npm test
 
   # After changing core/renderer/ or upgrading remotion, @remotion/gsap or gsap, every test composition must still
   # render identically, in one compositor layer, and still move.
+  # Ubuntu only: videos are rendered for release on Linux, where a frame is the same on every render. Chrome on
+  # Windows drew the same frame differently from one render to the next (Q+4, three CI runs on 28/11/2026), so Windows
+  # is for writing, previewing and checking, not for final renders (owner's decision O17).
   render:
     name: npm run test:render
     runs-on: ubuntu-latest
@@ -51,6 +70,7 @@ jobs:
           fetch-depth: 0
       - name: Did the renderer, GSAP or Remotion change?
         id: changed
+        shell: bash
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -71,12 +91,39 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
       - if: steps.changed.outputs.needed == 'true'
+        name: Restore node_modules
+        id: modules
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
         run: npm ci --no-audit --no-fund
+      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
+        name: Save node_modules
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
+      # Remotion downloads Chrome Headless Shell into node_modules/.remotion (getDownloadsCacheDir: the folder of the
+      # nearest package.json, here the repository, since the CLI runs from CORE_ROOT). It is cached on its own, per
+      # @remotion/renderer version, shared by "render" and "e2e".
+      - if: steps.changed.outputs.needed == 'true'
+        name: Find the Remotion version
+        id: remotion
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@remotion/renderer/package.json').version")" >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.needed == 'true'
+        name: Cache Chrome Headless Shell
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
       - if: steps.changed.outputs.needed == 'true'
         run: npm run test:render
       - if: steps.changed.outputs.needed != 'true'
+        shell: bash
         run: |
           echo "No change to the renderer, GSAP or Remotion: test:render not needed."
 
@@ -105,7 +152,35 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+      - if: steps.changed.outputs.needed == 'true'
+        name: Restore node_modules
+        id: modules
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.changed.outputs.needed == 'true' && steps.modules.outputs.cache-hit != 'true'
+        name: Save node_modules
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
+      # Remotion downloads Chrome Headless Shell into node_modules/.remotion (getDownloadsCacheDir: the folder of the
+      # nearest package.json, here the repository, since the CLI runs from CORE_ROOT). It is cached on its own, per
+      # @remotion/renderer version, shared by "render" and "e2e".
+      - if: steps.changed.outputs.needed == 'true'
+        name: Find the Remotion version
+        id: remotion
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@remotion/renderer/package.json').version")" >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.needed == 'true'
+        name: Cache Chrome Headless Shell
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ runner.os }}-remotion-browser-${{ steps.remotion.outputs.version }}
       - if: steps.changed.outputs.needed == 'true'
         uses: actions/setup-python@v6
         with:
@@ -118,11 +193,38 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: hf-${{ hashFiles('core/pipeline/requirements.txt') }}
+      # A static ffmpeg (BtbN's GPL build of the 9.0 branch, with libfreetype for drawtext) instead of apt-get, which
+      # took over a minute. Raise the key's last number to fetch a fresh build of the branch. BtbN keeps only the
+      # newest release branches: when the download answers 404, move URL and key to the branch it now offers.
       - if: steps.changed.outputs.needed == 'true'
+        name: Cache ffmpeg
+        id: ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg
+          key: ffmpeg-n9.0-linux64-gpl-1
+      - if: steps.changed.outputs.needed == 'true' && steps.ffmpeg.outputs.cache-hit != 'true'
+        name: Download a static ffmpeg
+        env:
+          FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
-          npm ci --no-audit --no-fund
+          mkdir -p ~/ffmpeg
+          curl -sSfL --retry 3 "$FFMPEG_URL" | tar -xJ --strip-components=1 -C ~/ffmpeg
+      - if: steps.changed.outputs.needed == 'true'
+        name: Put ffmpeg on the PATH
+        run: |
+          echo "$HOME/ffmpeg/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/ffmpeg/bin:$PATH"
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+          # The filters the pipeline uses: loudness (ebur128), the peak limiter (alimiter), the director's frames.
+          filters=$(ffmpeg -hide_banner -filters)
+          for f in ebur128 alimiter drawtext tile scale; do
+            echo "$filters" | grep -Eq "^ [^ ]+ $f " || { echo "ffmpeg lacks the $f filter"; exit 1; }
+          done
+      - if: steps.changed.outputs.needed == 'true'
+        name: Install the voice
+        run: python -m venv .venv && .venv/bin/pip install -q -r core/pipeline/requirements.txt
       - if: steps.changed.outputs.needed == 'true'
         # The runner has 2 CPU threads; remotion.config.ts asks for 4 (see VEDEE_CONCURRENCY in core/cli/vedee.mjs).
         env:

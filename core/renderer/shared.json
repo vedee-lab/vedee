@@ -1,0 +1,13 @@
+{
+  "transitionFrames": {
+    "cut": 10,
+    "fade": 10,
+    "zoom": 10,
+    "push-left": 10,
+    "push-up": 10,
+    "wipe": 10,
+    "iris": 18,
+    "paper-tear": 18
+  },
+  "paperShade": "#d6ccb6"
+}

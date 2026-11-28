@@ -515,6 +515,25 @@ phase can use them:
 Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
 stay identical.
 
+## Releasing
+
+`core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
+when that pull request's turn to merge comes, after rebasing on `main`:
+
+```sh
+npm run bump                 # a change that leaves finished videos as they are
+npm run bump -- --picture    # a change outside core/renderer/ that alters videos (how the CLI builds a video's settings, the mix)
+```
+
+`npm run bump` (`core/cli/bump.mjs`) fetches `origin/main`, takes its `core/VERSION` plus one in the last number,
+writes it into the three files, records it with `vedee stamp` and prints the new number. Counting from `main` at
+merge time keeps two branches from taking the same number (both took 0.2.22 once). Run it again after another
+rebase: it counts from `main` again, and keeps `--picture` if the branch already said videos change. A renderer
+change moves the stamp's `picture` without being told.
+
+A tag (`v` + the version, on a commit of `main` with green CI) is a release that workspaces install; when to tag is
+in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflow (`.github/workflows/release.yml`).
+
 ## Tests
 
 - `npm test` runs `core/tests/checks.test.mjs` with node's own test runner, in a few seconds: every machine check
@@ -531,8 +550,11 @@ stay identical.
   the workspace is read.
 - `npm run test:render` (about 90 s) renders everything GSAP animates and a poll fading in under a rising title
   (`core/tests/outro.tsx`), and fails unless each frame is identical on repeat and in a parallel render, moves,
-  and is drawn in one compositor layer (counted through Chrome's DevTools protocol). Run it after touching
-  `core/renderer/` or upgrading Remotion or GSAP.
+  and is drawn in one compositor layer (counted through Chrome's DevTools protocol). It also renders a whole
+  `VedeeVideo` (`core/tests/full-video.tsx`: two chapters, transitions, the camera moving), at full size as videos
+  are rendered. It runs on Ubuntu only: videos for release are rendered on Linux (Ubuntu, or WSL2 on a Windows PC),
+  because Chrome on Windows drew the same frame differently from one render to the next (owner's decision O17). Run it after touching `core/renderer/` or upgrading
+  Remotion or GSAP.
 
 ## Upgrading to Remotion 5.0
 
@@ -630,7 +652,7 @@ at the cut. A fault counts when the settled frame shows it or it lasts over two 
 checkpoint can catch other elements still arriving. The measurements are kept in `work/layout.json`; a project made
 before 28/11/2026 is only warned.
 
-`core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
+`core/pipeline/scene-catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates
 props against it. A new scene is not usable by the pipeline until it is in a catalog.
 

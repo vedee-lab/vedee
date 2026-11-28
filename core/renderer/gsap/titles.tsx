@@ -12,7 +12,7 @@ import { span } from "../timing";
 
 gsap.registerPlugin(SplitText);
 
-/** Title styles (also listed in scenes/catalog.json, with what each feels like). */
+/** Title styles (also listed in core/pipeline/scene-catalog.json, with what each feels like). */
 export const TITLE_STYLES = ["pop", "rise-words", "rise-lines"] as const;
 export type TitleStyle = (typeof TITLE_STYLES)[number];
 
