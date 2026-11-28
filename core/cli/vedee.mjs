@@ -60,6 +60,7 @@ import {
   readImageRequests,
   readOwnerNotes,
   classifyReview,
+  CRITERIA_ROLE,
   scriptAsText,
   svgArtNames,
 } from "../pipeline/phases.mjs";
@@ -711,7 +712,6 @@ Object.assign(commands, {
     const { dir, project, channel } = load(id);
     const env = probeEnvironment({ workspace: WORKSPACE, coreRoot: CORE_ROOT });
     const laws = loadLaws(WORKSPACE, project.channel);
-    const CRITERIA_ROLE = { research: "research", script: "script", storyboard: "storyboard", art: "art", sound: "sound", review: "video" };
     const rel = (p) => path.relative(WORKSPACE, p);
     // Asks waiting for the host (provider `host`), from every line of work: the host may answer them side by side.
     const asks = pendingTickets(path.join(dir, "work")).map((t) => ({

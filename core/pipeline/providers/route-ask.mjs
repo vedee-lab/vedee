@@ -4,6 +4,7 @@
 // work/asks.json. Used only when the workspace turns routing on (`wantsRouter`); otherwise ask() keeps its old way.
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { askHost, HostWaiting } from "../host/host.mjs";
 import { askAnthropicApi, askAnthropicCli } from "./anthropic.mjs";
 import { cliText } from "./cli-text.mjs";
@@ -32,18 +33,9 @@ export const ADAPTERS = {
  * Who does what, by call name, when the caller does not say (`role`, `item` in the request). A reviewer's item is
  * the thing it accepts; a maker's item is the thing it makes. D11 compares the two.
  */
-export const CALL_ROLES = {
-  research: { role: "maker", item: "research" },
-  "research.notes": { role: "maker", item: "research" },
-  "verify.notes": { role: "reviewer", item: "research" },
-  verification: { role: "reviewer", item: "research" },
-  script: { role: "maker", item: "script" },
-  "review-script": { role: "reviewer", item: "script" },
-  storyboard: { role: "maker", item: "video" },
-  art: { role: "maker", item: "art" },
-  "review-art": { role: "reviewer", item: "art" },
-  "review-video": { role: "reviewer", item: "video" },
-};
+export const CALL_ROLES = Object.fromEntries(
+  Object.entries(JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../roles.json"), "utf8")).calls).map(([call, c]) => [call, { role: c.role, item: c.item }]),
+);
 export const roleOf = (request) => {
   const known = CALL_ROLES[request.call] ?? { role: "maker", item: request.call };
   return { role: request.role ?? known.role, item: request.item ?? known.item };
