@@ -20,7 +20,7 @@ const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const TEXT = ["text", "structured-output", "vision", "web-search", "svg-generation"];
 const openai = { id: "openai:api", provider: "openai", access: "api", interface: "http", usable: true, models: { "image-generation": "gpt-image-test" }, capabilities: { verified: [...TEXT, "image-generation", "image-edit", "image-reference"], declared: [] } };
 
-const setup = ({ badEdit = false } = {}) => {
+const setup = ({ bad = [] } = {}) => {
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-routed-"));
   fs.cpSync(path.join(ROOT, "core/workspace/template"), ws, { recursive: true });
   // The workspace turns the router on by naming its provider.
@@ -34,7 +34,7 @@ const setup = ({ badEdit = false } = {}) => {
   const picture = (n) => {
     const file = path.join(ws, `painted-${n}.png`);
     // An edit that comes back too small to use, when asked to.
-    subjectOn(file, PAPER, { ink: n === 1 ? "#c0392b" : "#2b6cb0", ...(badEdit && n === 2 ? { width: 512, height: 512 } : {}) });
+    subjectOn(file, PAPER, { ink: n === 1 ? "#c0392b" : "#2b6cb0", ...(bad.includes(n) ? { width: 512, height: 512 } : {}) });
     return fs.readFileSync(file);
   };
   const calls = [];
@@ -97,13 +97,12 @@ test("a workspace that has not turned the router on paints nothing through it", 
 });
 
 test("an edit that comes back unusable leaves the picture file as it was, and the item stays open with the director's note", async () => {
-  const { ws, dir, calls, made, painting } = setup({ badEdit: true });
+  const { ws, dir, calls, made, painting } = setup({ bad: [2] });
   const artHashes = {};
   assert.deepEqual((await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting })).problems, []);
   const fileOf = () => fs.readdirSync(path.join(dir, "art")).find((f) => f.startsWith("bowl."));
   const before = fs.readFileSync(path.join(dir, "art", fileOf()));
-  // The director returns it (the CLI takes its fingerprint out of the lock); the edit comes back 512 pixels wide, which no picture here may be.
-  delete artHashes.bowl;
+  // The director returns it (the lock still holds its fingerprint: only the note says it is returned); the edit comes back 512 pixels wide, which no picture here may be.
   const notes = { bowl: "The rim is cut off" };
   const second = await art({ workspace: ws, dir, channel, artHashes, notes, painting });
   assert.match(calls[1].url, /\/v1\/images\/edits$/);
@@ -125,10 +124,34 @@ test("an edit that comes back unusable leaves the picture file as it was, and th
   assert.deepEqual(asks[1].files, []);
   assert.deepEqual([asks[1].usage.input, asks[1].usage.output], [11, 22]);
   assert.equal(asks[0].check.ok, true);
-  // The next try: the double's third painting is usable, so the edit settles the item.
-  const third = await art({ workspace: ws, dir, channel, artHashes, notes, painting });
+  // The note survived the run: it is kept with the item, which is not current. A run that is given no notes (as `vedee run` is
+  // after a failure) orders the same edit again; the double's third painting is usable, so that settles the item.
+  const kept = JSON.parse(fs.readFileSync(path.join(dir, "work", "image-requests.json"), "utf8")).bowl;
+  assert.deepEqual([kept.note, kept.rejected], ["The rim is cut off", 1]);
+  const third = await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting });
+  assert.match(calls[2].url, /\/v1\/images\/edits$/, "the edit was ordered again without anyone passing the note");
+  assert.match(String(calls[2].init.body.get("prompt")), /The rim is cut off/, "with the director's note");
   assert.deepEqual(third.problems, []);
   assert.ok(artHashes.bowl, "now it is current");
-  assert.equal(notes.bowl, undefined, "and the note is answered");
   assert.equal(sha(fs.readFileSync(path.join(dir, "art", fileOf()))), sha(made[2]));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "work", "image-requests.json"), "utf8")).bowl, undefined, "the answered note is not kept");
+  const { asks: after } = readAsks(path.join(dir, "work"));
+  assert.deepEqual(after[2].images.sources.map((i) => i.sha256), [sha(made[0])], "the retried edit is made from the picture that stands");
+});
+
+test("after two edits come back unusable no more are paid for: the item is left open for a person, with the note", async () => {
+  const { ws, dir, calls, painting } = setup({ bad: [2, 3] });
+  const artHashes = {};
+  await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting });
+  const first = await art({ workspace: ws, dir, channel, artHashes, notes: { bowl: "The rim is cut off" }, painting });
+  const second = await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting });
+  assert.equal(calls.length, 3, "the first picture and two edits");
+  assert.match(first.problems[0], /edit rejected/);
+  assert.match(second.problems[0], /edit rejected/);
+  const third = await art({ workspace: ws, dir, channel, artHashes, notes: {}, painting });
+  assert.equal(calls.length, 3, "no third edit is paid for");
+  assert.match(third.problems[0], /^art bowl: the edit was rejected 2 times; the director's note stands and the item is left for a person/);
+  assert.equal(artHashes.bowl, undefined, "still not current");
+  const kept = JSON.parse(fs.readFileSync(path.join(dir, "work", "image-requests.json"), "utf8")).bowl;
+  assert.deepEqual([kept.note, kept.rejected], ["The rim is cut off", 2]);
 });

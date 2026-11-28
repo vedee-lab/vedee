@@ -1871,6 +1871,8 @@ const sceneSiblings = (dir) => {
 
 /** How many sibling drawings a returned illustration is shown beside (check B0a). */
 const MAX_REFERENCES = 2;
+/** How many edits of a returned picture may come back unusable before the item is left for a person. */
+const MAX_REJECTED_EDITS = 2;
 
 // What the illustrator is told when an item carries `current`: the director returned that drawing.
 const RETURNED_RULE = `
@@ -2078,6 +2080,15 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
       const item = items.get(a.name);
       if (!item) continue;
       const book = readImageRequests(dir);
+      // The director's note stands across runs: the one given now, or the one kept from an edit that was rejected.
+      const kept = book[a.name]?.fingerprint === item.fingerprint ? book[a.name] : null;
+      const standing = notes[a.name] ?? kept?.note;
+      if (standing && (kept?.rejected ?? 0) >= MAX_REJECTED_EDITS && rasterArt(dir)[a.name]) {
+        // Two edits came back unusable: no more are paid for; the item is left open for a person to decide.
+        held.add(a.name);
+        heldProblems.push(`art ${a.name}: the edit was rejected ${kept.rejected} times; the director's note stands and the item is left for a person (mend the picture, or run vedee redo <project> art)`);
+        continue;
+      }
       if (notes[a.name]) book[a.name] = { fingerprint: item.fingerprint, askedAt: new Date().toISOString(), note: notes[a.name], returns: book[a.name]?.fingerprint === item.fingerprint ? (book[a.name].returns ?? 0) : 0 };
       const order = rasterOrder({ workspace, dir, project, channel, item, asked: book });
       const ctx = {
@@ -2121,6 +2132,14 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
         if (order.asset.operation === "edit" && !tool) {
           held.add(a.name);
           heldProblems.push(`art ${a.name}: edit rejected (${result.reason}); the director's note stands`);
+          // The picture is not current, and the note and the count of rejected edits are kept (work/image-requests.json), so a
+          // later run orders the same edit again, up to MAX_REJECTED_EDITS times, and not a run that forgets the note.
+          delete artHashes[a.name];
+          const saved = readImageRequests(dir);
+          const before = saved[a.name]?.fingerprint === item.fingerprint ? saved[a.name] : null;
+          saved[a.name] = { fingerprint: item.fingerprint, askedAt: before?.askedAt ?? new Date().toISOString(), note: standing, returns: before?.returns ?? 1, rejected: (before?.rejected ?? 0) + 1 };
+          fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+          write(path.join(dir, IMAGE_REQUESTS), saved);
         } else paintProblems.push(`${a.name}: ${result.reason} (falling back)`);
         continue;
       }
@@ -2131,6 +2150,12 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
       painted.push(a.name);
       routed.add(a.name);
       delete notes[a.name];
+      // The note is answered: it is not kept for another run.
+      const saved = readImageRequests(dir);
+      if (saved[a.name]) {
+        delete saved[a.name];
+        write(path.join(dir, IMAGE_REQUESTS), saved);
+      }
     }
   }
   const toolTodo = rasterTodo.filter((a) => !routed.has(a.name) && !held.has(a.name));

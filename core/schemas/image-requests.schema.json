@@ -9,7 +9,8 @@
       "fingerprint": { "description": "The illustration's fingerprint the request was made for; a changed description starts a new request.", "type": "string" },
       "askedAt": { "type": "string" },
       "note": { "description": "The director's note when the picture was returned.", "type": "string" },
-      "returns": { "description": "How many times the director returned this picture; the limit is 2.", "type": "integer", "minimum": 0 }
+      "returns": { "description": "How many times the director returned this picture; the limit is 2.", "type": "integer", "minimum": 0 },
+      "rejected": { "description": "How many edits of this picture, ordered through the router, came back unusable; after 2 the item is left for a person.", "type": "integer", "minimum": 0 }
     }
   }
 }
