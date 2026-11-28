@@ -1,3 +1,4 @@
+/* global process */
 // R2: the names a project's entry file is built from cannot climb out of their folder or break the generated code.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
