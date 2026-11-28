@@ -256,3 +256,22 @@ test("a child process of the lock's holder runs under the lock; a stranger is st
   // A token left over from a finished lock vouches for nothing.
   assert.equal(await run({ ...process.env, VEDEE_LOCK_TOKEN: "stale" }), "ok", "no lock held: the child takes it itself");
 });
+
+test("agent, role, phase and item reach the ticket and never change its id (I2)", () => {
+  const work = tmp();
+  const req = { call: "angle", system: "s", user: "u", schema: outlineSchema };
+  const idOf = (extra) => {
+    try {
+      hostAsk({ ...req, ...extra }, work);
+    } catch (e) {
+      if (!(e instanceof HostWaiting)) throw e;
+      return e.ticket;
+    }
+  };
+  const bare = idOf({});
+  const tagged = idOf({ agent: "strategist", role: "maker", phase: "angle", item: "angle" });
+  assert.equal(tagged.id, bare.id);
+  assert.equal(tagged.fingerprint, bare.fingerprint);
+  assert.deepEqual([tagged.agent, tagged.role, tagged.phase, tagged.item], ["strategist", "maker", "angle", "angle"]);
+  assert.equal("agent" in bare, false);
+});

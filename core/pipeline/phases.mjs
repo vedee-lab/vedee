@@ -175,7 +175,7 @@ comes from; when you are unsure, say so in the field meant for doubts instead of
 export async function brief({ dir, project, channel, answers }) {
   const [min, max] = channel.format.durationSec;
   const res = await ask({
-    call: "brief",
+    call: "brief", agent: "strategist", role: "maker", phase: "brief", item: "brief",
     system: system(channel),
     schema: schemaOf("brief"),
     effort: "low",
@@ -203,7 +203,7 @@ Work out what video they most likely want and write the brief.
 export async function angle({ dir, channel }) {
   const b = need(dir, "brief");
   const notes = await ask({
-    call: "angle.notes",
+    call: "angle.notes", agent: "strategist", role: "maker", phase: "angle", item: "angle.notes",
     system: system(channel),
     search: 6,
     effort: "medium",
@@ -215,7 +215,7 @@ coming up, where sources disagree, and which surprising or little-known points a
 solid. Write your findings as notes, with the URL next to each point you might rely on.`,
   });
   const res = await ask({
-    call: "angle",
+    call: "angle", agent: "strategist", role: "maker", phase: "angle", item: "angle",
     system: system(channel),
     schema: schemaOf("angle"),
     effort: "high",
@@ -261,7 +261,7 @@ export async function research({ dir, project, channel, editorNotes = [] }) {
   if (!chosen) throw new Error(`no angle chosen yet: vedee approve ${project.id} angle --pick <id>`);
 
   const notes = await ask({
-    call: "research.notes",
+    call: "research.notes", agent: "researcher", role: "maker", phase: "research", item: "research",
     system: system(channel),
     search: 15,
     effort: "high",
@@ -283,7 +283,7 @@ Folk etymologies, "the first ever" claims and neat origin stories are often repe
 with extra care and report them as uncertain when you cannot find a solid source.`,
   });
   const res = await ask({
-    call: "research",
+    call: "research", agent: "researcher", role: "maker", phase: "research", item: "research",
     system: system(channel),
     schema: schemaOf("research"),
     effort: "medium",
@@ -536,13 +536,13 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 
-  let res = await ask({ call: "script", system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
+  let res = await ask({ call: "script", agent: "scriptwriter", role: "maker", phase: "script", item: "script", system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
   let usage = res.usage;
   let problems = checkScript(res.data, r, channel, verification);
   // One self-correction round: hand the machine check's findings back.
   if (problems.length) {
     res = await ask({
-      call: "script",
+      call: "script", agent: "scriptwriter", role: "maker", phase: "script", item: "script",
       system: system(channel),
       schema: schemaOf("script"),
       effort: "high",
@@ -567,7 +567,7 @@ export async function verify({ dir, channel }) {
   const toCheck = r.claims.filter((c) => c.confidence !== "low");
   const sources = r.sources.filter((x) => toCheck.some((c) => c.sourceIds.includes(x.id)));
   const notes = await ask({
-    call: "verify.notes",
+    call: "verify.notes", agent: "editor", role: "reviewer", phase: "verify", item: "research",
     system: system(channel),
     search: 6,
     effort: "high",
@@ -587,7 +587,7 @@ Quote or closely paraphrase the passage you relied on. A claim's wording matters
   const schema = read(corePath("schemas", "verification.schema.json"));
   delete schema.$id;
   const res = await ask({
-    call: "verification",
+    call: "verification", agent: "editor", role: "reviewer", phase: "verify", item: "research",
     system: system(channel),
     schema,
     effort: "medium",
@@ -612,7 +612,7 @@ export async function reviewScript({ workspace, dir, channel }) {
   const schema = read(corePath("schemas", "review-script.schema.json"));
   delete schema.$id;
   const res = await ask({
-    call: "review-script",
+    call: "review-script", agent: "editor", role: "reviewer", phase: "script", item: "script",
     system: system(channel),
     schema,
     effort: "high",
@@ -864,7 +864,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "file-schema": "2026-11-29" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -1427,12 +1427,12 @@ How to build it:
     return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
-  let res = await ask({ call: "storyboard", system: system(channel), schema: draftSchema, effort: "high", user: base });
+  let res = await ask({ call: "storyboard", agent: "scene-designer", role: "maker", phase: "storyboard", item: "video", system: system(channel), schema: draftSchema, effort: "high", user: base });
   let usage = res.usage;
   let { sb, problems } = convert(res.data);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
-      call: "storyboard",
+      call: "storyboard", agent: "scene-designer", role: "maker", phase: "storyboard", item: "video",
       system: system(channel),
       schema: draftSchema,
       effort: "high",
@@ -1654,13 +1654,13 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
   North in a northern one, of the Centre in a central one. When the story is the whole country or no region in
   particular, take the channel's default, ${channel.voice}.`;
 
-  let res = await ask({ call: "direction", system: system(channel), schema, effort: "high", user: base });
+  let res = await ask({ call: "direction", agent: "director", role: "maker", phase: "direction", item: "direction", system: system(channel), schema, effort: "high", user: base });
   stripBackdropPrefix(res.data);
   let usage = res.usage;
   let problems = checkDirection(res.data, catalog, ledger, s, channel);
   for (let round = 0; round < 2 && problems.length; round++) {
     res = await ask({
-      call: "direction",
+      call: "direction", agent: "director", role: "maker", phase: "direction", item: "direction",
       system: system(channel),
       schema,
       effort: "high",
@@ -1960,7 +1960,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
     let problems = [];
     for (let round = 0; round < 2 && todo.length; round++) {
       const res = await ask({
-        call: "art",
+        call: "art", agent: "illustrator", role: "maker", phase: "art", item: "art",
         system: system(channel),
         schema: artSchema,
         effort: "high",
@@ -2103,11 +2103,11 @@ Each part has a reason: one sentence on how it serves the brief.`;
     if (x.sfx.decay < 0.6 || x.sfx.decay > 1.6) problems.push("sfx decay is outside 0.6–1.6");
     return problems;
   };
-  let res = await ask({ call: "sound", system: system(channel), schema, effort: "medium", user: base });
+  let res = await ask({ call: "sound", agent: "sound-designer", role: "maker", phase: "sound", item: "sound", system: system(channel), schema, effort: "medium", user: base });
   let usage = res.usage;
   let problems = check(res.data);
   if (problems.length) {
-    res = await ask({ call: "sound", system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
+    res = await ask({ call: "sound", agent: "sound-designer", role: "maker", phase: "sound", item: "sound", system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
     usage = addUsage(usage, res.usage);
     problems = check(res.data);
   }
@@ -2140,7 +2140,7 @@ export async function reviewArt({ workspace, dir, channel, sheet }) {
   const brief = orderedArt(dir);
   const usage = artUsage(dir);
   const res = await ask({
-    call: "review-art",
+    call: "review-art", agent: "director", role: "reviewer", phase: "art", item: "art",
     system: system(channel),
     schema: reviewSchema("review-art"),
     effort: "medium",
@@ -2245,7 +2245,7 @@ Return one entry per scene id.
 - note: exactly what is wrong and what to change, in one or two sentences. Empty when ok.
 
 Also pick the cover: in "cover", the id of the scene whose picture would make the strongest cover for the video, shown small in a feed without captions: it says at a glance what the video is about, its main text is large and readable, and it is not cluttered. Prefer a scene with no blocker.`;
-  const request = (text) => ({ call: "review-video", system: system(channel), schema: reviewSchema("review-video"), effort: "high", images: [...sheets, ...motions.flatMap((m) => m.images)], user: text });
+  const request = (text) => ({ call: "review-video", agent: "director", role: "reviewer", phase: "review", item: "video", system: system(channel), schema: reviewSchema("review-video"), effort: "high", images: [...sheets, ...motions.flatMap((m) => m.images)], user: text });
   let res = await ask(request(user));
   // A blocker with fix "none" is a fault of the answer (classifyReview): ask once more, handing the answer back.
   const invalid = classifyReview(res.data.scenes).invalid;
