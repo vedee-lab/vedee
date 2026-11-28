@@ -39,7 +39,7 @@ export const seedOf = (s: string) => {
 
 /** A ring's padding around its text, across and up and down, in font sizes. */
 export const RING_PAD_X = 0.6;
-export const RING_PAD_Y = 0.5;
+export const RING_PAD_Y = 0.42;
 
 /**
  * Widest a marked text may be so that the mark stays inside `width`: a ring around a line of text is about √2
