@@ -858,7 +858,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -1601,7 +1601,11 @@ Fill in:
   look for, beyond the obvious. For each of storyboard, art, music, sound and video give two to four concrete,
   checkable points that follow from your concept (for example "every illustration has one warm light source").
 - music: a brief for a composer who writes a short looping instrumental bed: tempo feel, mood, the character of
-  the lead instrument, how busy. No lyrics, nothing that fights a speaking voice.
+  the lead instrument, how busy. No lyrics, nothing that fights a speaking voice. A small synthesiser plays it, so
+  ask only for what it has: an eight-bar loop in 4/4 at 60–132 bpm; a melody of at least ${MELODY_NOTES} notes (a tune,
+  not a drone) on one lead of ${MUSIC_KIT.lead}; a pad of ${MUSIC_KIT.pad}; percussion of ${MUSIC_KIT.percussion}; a
+  scale of ${MUSIC_KIT.scale}. Name no other instrument (no guitar, đàn bầu, strings or drums), no other metre and no
+  key change: the composer would have to replace it with the nearest thing on the list.
 - sound: a brief for a sound designer: what the small interface sounds (a label appearing, a stamp, a swish, a
   chime) should feel like they are made of.
 - voice: the narrator for this video, by name, one of the channel's voices:
@@ -1906,6 +1910,16 @@ no XML declaration, comment or anything else before or after it.
 
 // ------------------------------------------------------------------ composer + sound designer (sound)
 
+/** The fewest sounding notes a melody has to be a tune (check in checkMusic). */
+export const MELODY_NOTES = 14;
+/** What the music synthesiser can play (core/schemas/sound.schema.json), in words for the director's brief. */
+const MUSIC_KIT = (() => {
+  const m = read(corePath("schemas", "sound.schema.json")).properties.music.properties;
+  const say = { pluck: "pluck (a zither-like string)", flute: "flute (soft, sustained)", musicbox: "music box", none: "none" };
+  const list = (k) => m[k].enum.map((v) => say[v] ?? v).join(", ");
+  return { lead: list("lead"), pad: list("pad"), percussion: list("percussion"), scale: list("scale") };
+})();
+
 export function checkMusic(m) {
   const problems = [];
   if (m.tempo < 60 || m.tempo > 132) problems.push(`tempo ${m.tempo} is outside 60–132`);
@@ -1916,7 +1930,7 @@ export function checkMusic(m) {
   const notes = m.melody.flat();
   if (notes.some((n) => n < -1 || n > 11)) problems.push("melody values are -1 (rest) or 0–11 (scale steps above the root)");
   const sounding = notes.filter((n) => n >= 0).length;
-  if (sounding < 14) problems.push(`melody has only ${sounding} notes; it needs at least 14 to be a tune`);
+  if (sounding < MELODY_NOTES) problems.push(`melody has only ${sounding} notes; it needs at least ${MELODY_NOTES} to be a tune`);
   if (sounding > 44) problems.push(`melody has ${sounding} notes; leave room for the voice (at most 44)`);
   return problems;
 }
@@ -2028,16 +2042,57 @@ Return one entry per illustration and backdrop on the sheet. Set ok to false onl
  */
 export function classifyReview(scenes) {
   const open = scenes.filter((x) => !x.ok && x.severity === "blocker");
-  return { open, returned: open.filter((x) => x.fix === "storyboard" || x.fix === "art"), inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art") };
+  const returned = open.filter((x) => x.fix === "storyboard" || x.fix === "art");
+  // When the scene designer redoes the storyboard anyway, the director's minor staging notes go along: they cost
+  // nothing more then, and would otherwise reach the owner's gate unfixed. They never start a round on their own.
+  const minors = returned.some((x) => x.fix === "storyboard")
+    ? scenes.filter((x) => !x.ok && x.severity === "minor" && x.fix === "storyboard").map((x) => ({ ...x, note: `(minor, fix it if the scene changes anyway) ${x.note}` }))
+    : [];
+  return { open, returned: [...returned, ...minors], inCode: open.filter((x) => x.fix !== "storyboard" && x.fix !== "art") };
 }
 
-export async function reviewVideo({ workspace, dir, channel, sheets, scenes, transitions = [], strips = [] }) {
+/**
+ * What \`vedee metrics\` measured on the rendered video (work/metrics.json), told to the director in words: the longest
+ * stretch with nothing new on screen and where, the events per minute, and the share of each scene type. Empty when
+ * nothing was measured.
+ */
+export const metricsNote = (dir) => {
+  const file = path.join(dir, "work", "metrics.json");
+  if (!fs.existsSync(file)) return "";
+  // Measurements older than the voice or the video describe another render: a project may keep work/metrics.json in
+  // git, and a re-voice or re-render does not rewrite it. Then the director is told nothing rather than something old.
+  const id = path.basename(dir);
+  const newer = [path.join(dir, "timeline.json"), path.join(dir, "out", `${id}.mp4`)].filter((f) => fs.existsSync(f) && fs.statSync(f).mtimeMs > fs.statSync(file).mtimeMs);
+  if (newer.length) return "";
+  let m;
+  try {
+    m = read(file);
+  } catch {
+    return "";
+  }
+  if (!m || typeof m !== "object") return "";
+  const num = (v) => typeof v === "number" && Number.isFinite(v);
+  const said = [];
+  if (num(m.seconds) && num(m.scenes)) said.push(`${m.seconds} s, ${m.scenes} scenes`);
+  if (num(m.events) && num(m.eventsPerMinute)) said.push(`${m.events} visual events (${m.eventsPerMinute} a minute)`);
+  const facts = [];
+  if (said.length) facts.push(`Measured on this render (vedee metrics): ${said.join(", ")}.`);
+  if (num(m.longestQuiet?.seconds) && typeof m.longestQuiet?.after === "string") facts.push(`The longest stretch with nothing new on screen is ${m.longestQuiet.seconds} s, after an event in ${m.longestQuiet.after}.`);
+  const types = Object.entries(m.sceneTypes ?? {}).filter(([, v]) => num(v?.count) && num(v?.share)).map(([t, v]) => `${t} ${v.count} (${v.share}%)`);
+  if (types.length) facts.push(`Scene types: ${types.join(", ")}.`);
+  if (!facts.length) return "";
+  return `
+${facts.join(" ")} A stretch over ${CUE_GAP_SEC} s with nothing new reads as a slide: if it is in a scene, return that scene with fix "storyboard" and ask for a cue, a mark or a split. Spot scenes over ${SPOT_SHARE * 100}% of the video are a fault of the staging too.
+`;
+};
+
+export async function reviewVideo({ workspace, dir, channel, sheets, scenes, transitions = [], strips = [], motions = [] }) {
   const res = await ask({
     call: "review-video",
     system: system(channel),
     schema: reviewSchema("review-video"),
     effort: "high",
-    images: sheets,
+    images: [...sheets, ...motions.flatMap((m) => m.images)],
     user: `${directorIntro(workspace, dir, channel, "storyboard")}
 The images are frames of the finished video, one per scene, each taken at the moment everything in the scene has appeared. The scene id is printed in the corner of each frame. In order:
 ${JSON.stringify(scenes, null, 2)}
@@ -2048,7 +2103,10 @@ ${JSON.stringify(transitions)}
 ${strips.length ? `
 Last come strips, one row per scene that changes as it plays: its frames at each step, numbered in order ("<scene id> 1", "<scene id> 2", …), from the first moment it stands alone on screen to its settled frame. Look along each for anything that is wrong at one step only: text covered for a moment, a label arriving on top of another, something moving across text. Put such a fault in that scene's entry and name the step. Scenes with a strip:
 ${JSON.stringify(strips)}
-` : ""}
+` : ""}${motions.length ? `
+Last come the motions, two images each: first a row of frames taken evenly along one movement, numbered "<scene id> > <n> 1/N" to "N/N"; then the same frames laid over each other, each twice as strong as the one before, so the path shows faintly and where it ends shows clearly. Follow the path in the second image: judge whether the moving thing travels where the narration says, never crosses or covers text on its way, never leaves the frame or ends cut off, and does not move in a way that looks broken (a jump, a reversal, two things colliding). Put a fault in that scene's entry with fix "storyboard" and name the motion. Motions shown:
+${JSON.stringify(motions.map((m) => ({ scene: m.scene, motion: m.label })))}
+` : ""}${metricsNote(dir)}
 Judge every scene against these criteria:
 ${criteriaFor(dir, "video").map((c) => `- ${c}`).join("\n")}
 
