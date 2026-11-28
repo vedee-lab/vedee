@@ -1,4 +1,4 @@
-# Checks every pull request and every push to main the way CLAUDE.md asks after a change:
+# Checks every pull request, every merge group and every push to main the way CLAUDE.md asks after a change:
 # `npx tsc`, `npx eslint core` and `npm test`. `npm test` includes core/tests/version.test.mjs, which fails when the
 # renderer changed without raising core/VERSION; two earlier pull requests slipped through because nothing ran it.
 # The "npm run test:render" job runs only when the renderer, its render test, the dependencies or remotion.config.ts
@@ -9,13 +9,19 @@
 # Every job restores node_modules from a cache (per OS and lockfile) and runs `npm ci` only on a miss; "render" and
 # "e2e" also cache Remotion's Chrome Headless Shell, and "e2e" a static ffmpeg instead of installing it with apt-get.
 # "e2e" caches the voice's venv too. Those steps, and the test of which paths changed, are composite actions in
-# .github/actions/ (changed, node-modules, chrome, ffmpeg, voice), so each cache key and path list is written once. `npm test` runs its files in parallel and the e2e render uses every CPU thread
-# (at most 4). A cache saved on a branch serves only that branch, and "render" and "e2e" often skip on main, so
-# "warm-caches" fills main's caches (Chrome, venv, ffmpeg) on every push there, to serve every pull request.
+# .github/actions/ (changed, node-modules, chrome, ffmpeg, voice), so each cache key and path list is written once.
+# `npm test` runs its files in parallel and the e2e render uses every CPU thread (at most 4). A cache saved on a branch
+# serves only that branch, and "render" and "e2e" often skip on main, so "warm-caches" fills main's caches (Chrome,
+# venv, ffmpeg) on every push there, to serve every pull request and merge group.
 name: Check
 
 on:
   pull_request:
+  # GitHub's merge queue tests the queued pull requests on top of main before merging them; the four required jobs
+  # report on that commit under the same names. "changed" takes the merge group's base, so render and e2e still run
+  # only when their paths changed. A merge group's ref is its own (gh-readonly-queue/...), so the concurrency group
+  # below never cancels one group for another.
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -158,7 +164,7 @@ jobs:
   # request finds them. It only looks each one up (nothing downloaded) and builds what is missing. Not a required check.
   warm-caches:
     name: warm-caches
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
