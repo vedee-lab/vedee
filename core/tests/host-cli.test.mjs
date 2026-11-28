@@ -1,0 +1,105 @@
+// The command line around provider `host` (docs/host-mode.md 6.3, 6.4.1): a run stops at a ticket without failing,
+// `vedee next --json` lists it, `vedee answer` checks and stores the answer, the next run replays it; a second vedee
+// on a busy project is refused; `doctor` counts the host as a way to answer.
+/* global process */
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const FIXTURES = path.join(ROOT, "core/pipeline/test-fixtures");
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-host-cli-"));
+
+const envFor = (ws, extra = {}) => {
+  const env = { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM: "host", ...extra };
+  delete env.VEDEE_LLM_FIXTURES;
+  delete env.VEDEE_LOCK_TOKEN;
+  return env;
+};
+const vedee = (ws, args, extra) => {
+  const r = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, encoding: "utf8", env: envFor(ws, extra) });
+  return { ok: r.status === 0, out: `${r.stdout}${r.stderr}`, stdout: r.stdout };
+};
+const workspace = (keyword) => {
+  const ws = path.join(tmp(), "ws");
+  assert.ok(vedee(ws, ["init", ws]).ok);
+  assert.ok(vedee(ws, ["new", keyword]).ok);
+  const id = fs.readdirSync(path.join(ws, "projects"))[0];
+  return { ws, id, dir: path.join(ws, "projects", id) };
+};
+const phases = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "project.json"), "utf8")).phases;
+const fixtureFile = (ask) => {
+  const file = path.join(tmp(), `${ask.id}.answer`);
+  if (ask.needs.schema) fs.copyFileSync(path.join(FIXTURES, `${ask.call}.json`), file);
+  else fs.writeFileSync(file, "(fixture notes)\n");
+  return file;
+};
+
+test("a host drives a project through the command line to the angle gate", () => {
+  const { ws, id, dir } = workspace("phở bò");
+
+  // The first run stops at the first ticket: waiting, not failed, and the command succeeds.
+  const first = vedee(ws, ["run", id]);
+  assert.ok(first.ok, first.out);
+  assert.equal(phases(dir).brief.status, "waiting");
+  const next = JSON.parse(vedee(ws, ["next", id, "--json"]).stdout);
+  assert.deepEqual(next.asks.map((a) => a.call), ["brief"]);
+  assert.equal(next.items[0].who, "host");
+  assert.match(next.items[0].command[0], new RegExp(`^vedee answer ${id} ${next.asks[0].id} `));
+
+  // A wrong answer is refused and nothing is written; the provider is required.
+  const bad = path.join(tmp(), "bad.json");
+  fs.writeFileSync(bad, '{"nope":1}');
+  const refused = vedee(ws, ["answer", id, next.asks[0].id, bad, "--provider", "fake-host", "--model", "fixtures"]);
+  assert.ok(!refused.ok);
+  assert.match(refused.out, /was not taken; nothing was written/);
+  assert.match(vedee(ws, ["answer", id, next.asks[0].id, bad]).out, /--provider is required/);
+  assert.match(vedee(ws, ["answer", id, "brief-000000000000", bad, "--provider", "p", "--model", "m"]).out, /no ticket "brief-000000000000" waiting/);
+
+  // Answer every ticket from the fixtures until the run stops at the gate.
+  const calls = [];
+  for (let round = 0; round < 10; round++) {
+    const { asks } = JSON.parse(vedee(ws, ["next", id, "--json"]).stdout);
+    if (!asks.length) break;
+    for (const ask of asks) {
+      const r = vedee(ws, ["answer", id, ask.id, fixtureFile(ask), "--provider", "fake-host", "--model", "fixtures"]);
+      assert.ok(r.ok, r.out);
+      calls.push(ask.call);
+    }
+    assert.ok(vedee(ws, ["run", id]).ok);
+  }
+  assert.deepEqual(calls, ["brief", "angle.notes", "angle"]);
+  assert.equal(phases(dir).brief.status, "done");
+  assert.equal(phases(dir).angle.status, "awaiting_approval");
+  assert.ok(!fs.existsSync(path.join(dir, "work", ".running")), "the lock is gone once the command ends");
+});
+
+test("a second vedee on a project at work is refused, naming who holds it; reading is not", () => {
+  const { ws, id, dir } = workspace("bún chả");
+  // Another live vedee on this machine (not started by this test's commands) holds the lock.
+  const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" });
+  try {
+    fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "work", ".running"), JSON.stringify({ pid: holder.pid, host: os.hostname(), command: "vedee run (test)", since: "2026-11-28T00:00:00Z", token: "t" }) + "\n");
+    const r = vedee(ws, ["run", id]);
+    assert.ok(!r.ok);
+    assert.match(r.out, new RegExp(`project is busy: \`vedee run \\(test\\)\` \\(pid ${holder.pid}`));
+    assert.ok(vedee(ws, ["status"]).ok);
+    assert.ok(vedee(ws, ["next", id, "--json"]).ok);
+  } finally {
+    holder.kill();
+  }
+});
+
+test("doctor counts provider host as a way to answer asks, without looking for Claude", () => {
+  const ws = path.join(tmp(), "ws");
+  assert.ok(vedee(ws, ["init", ws]).ok);
+  const r = vedee(ws, ["doctor", "--json"], { PATH: "" });
+  const llm = JSON.parse(r.stdout).capabilities.find((c) => c.key === "llm");
+  assert.equal(llm.ok, true);
+  assert.match(llm.found, /chủ nhà/);
+});

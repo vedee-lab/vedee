@@ -109,13 +109,15 @@ const validateProps = (schema, props) => {
 
 // Tools run from where Vedee is installed (remotion.config.ts, node_modules, core/pipeline/*.py) and are told which
 // workspace to work in.
-const toolEnv = { ...process.env, VEDEE_WORKSPACE: WORKSPACE };
+// Read at each start, not once: the project's lock sets VEDEE_LOCK_TOKEN while a command holds it, so the vedee it
+// starts (render runs `vedee layout`) works under that lock instead of being refused by it.
+const toolEnv = () => ({ ...process.env, VEDEE_WORKSPACE: WORKSPACE });
 // remotion.config.ts renders 4 frames at once on every machine, so a project gives the same video file everywhere,
 // and Remotion refuses that on a machine with fewer CPU threads. VEDEE_CONCURRENCY overrides it there, for tests
 // and CI (a 2-core runner): the video then comes out right, but its file may differ from a 4-thread render.
 const concurrencyFlag = process.env.VEDEE_CONCURRENCY ? [`--concurrency=${process.env.VEDEE_CONCURRENCY}`] : [];
-const run = (cmd, args) => spawnSync(cmd, args, { cwd: CORE_ROOT, env: toolEnv, stdio: "inherit" }).status === 0;
-const runAsync = (cmd, args) => new Promise((resolve) => spawn(cmd, args, { cwd: CORE_ROOT, env: toolEnv, stdio: "inherit" }).on("close", (code) => resolve(code === 0)));
+const run = (cmd, args) => spawnSync(cmd, args, { cwd: CORE_ROOT, env: toolEnv(), stdio: "inherit" }).status === 0;
+const runAsync = (cmd, args) => new Promise((resolve) => spawn(cmd, args, { cwd: CORE_ROOT, env: toolEnv(), stdio: "inherit" }).on("close", (code) => resolve(code === 0)));
 
 const python = () => {
   const found = pythonCandidates(WORKSPACE, CORE_ROOT).find((c) => fs.existsSync(c));
