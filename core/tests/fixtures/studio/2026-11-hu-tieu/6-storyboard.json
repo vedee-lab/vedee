@@ -1,0 +1,406 @@
+{
+  "scenes": [
+    {
+      "id": "hook-s1",
+      "type": "spot",
+      "beats": [
+        "hook-b1"
+      ],
+      "props": {
+        "art": "bat-su-hu-tieu",
+        "word": "Hủ tiếu?",
+        "at": "bạn có biết chữ"
+      }
+    },
+    {
+      "id": "hook-s2",
+      "type": "lineup",
+      "beats": [
+        "hook-b2"
+      ],
+      "props": {
+        "items": [
+          {
+            "art": "hu-tieu-nam-vang",
+            "label": "Nam Vang",
+            "at": "sao một món"
+          },
+          {
+            "art": "hu-tieu-my-tho",
+            "label": "Mỹ Tho",
+            "at": "lắm kiểu"
+          },
+          {
+            "art": "hu-tieu-go",
+            "label": "hủ tiếu gõ",
+            "at": "kiểu thế"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c01-s1",
+      "type": "stamp",
+      "beats": [
+        "c01-b1",
+        "c01-b2"
+      ],
+      "props": {
+        "word": "粿條",
+        "chips": [
+          {
+            "text": "Triều Châu",
+            "at": "tiếng Triều Châu"
+          },
+          {
+            "text": "quả điều",
+            "at": "Âm Hán Việt"
+          },
+          {
+            "text": "sợi từ gạo",
+            "at": "làm từ gạo"
+          }
+        ]
+      },
+      "marks": [
+        {
+          "target": "chips.1.text",
+          "style": "highlight",
+          "at": "quả điều"
+        }
+      ]
+    },
+    {
+      "id": "c02-s1",
+      "type": "journey",
+      "beats": [
+        "c02-b1"
+      ],
+      "props": {
+        "art": "bat-su-hu-tieu",
+        "path": "arc",
+        "title": "Cùng người Hoa",
+        "at": "Tên gọi ấy",
+        "until": "Đông Nam Á",
+        "from": {
+          "label": "粿條"
+        },
+        "to": {
+          "label": "Đông Nam Á",
+          "at": "Đông Nam Á"
+        }
+      }
+    },
+    {
+      "id": "c02-s2",
+      "type": "lineup",
+      "beats": [
+        "c02-b2"
+      ],
+      "props": {
+        "items": [
+          {
+            "art": "to-kuy-teav",
+            "label": "kuy teav",
+            "at": "Campuchia có kuy teav"
+          },
+          {
+            "art": "to-kway-teow",
+            "label": "kway teow",
+            "at": "Singapore có kway teow"
+          },
+          {
+            "art": "to-kuaytiao",
+            "label": "kuaytiao",
+            "at": "Thái Lan"
+          },
+          {
+            "art": "to-kuetiau",
+            "label": "kuetiau",
+            "at": "Malaysia"
+          }
+        ]
+      },
+      "motion": "none"
+    },
+    {
+      "id": "c03-s1",
+      "type": "callouts",
+      "beats": [
+        "c03-b1",
+        "c03-b2"
+      ],
+      "props": {
+        "art": "cho-xua-sai-gon",
+        "callouts": [
+          {
+            "text": "Nam Bộ",
+            "at": "Ở Nam Bộ"
+          },
+          {
+            "text": "người Hoa",
+            "at": "theo chân người Hoa"
+          },
+          {
+            "text": "chợ Tân Định",
+            "at": "chợ Tân Định"
+          },
+          {
+            "text": "Sài Gòn",
+            "at": "khắp Sài Gòn"
+          },
+          {
+            "text": "Chợ Lớn",
+            "at": "Chợ Lớn"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "steam",
+          "target": "center",
+          "at": "bán hủ tiếu quanh"
+        }
+      ]
+    },
+    {
+      "id": "c04-s1",
+      "type": "stamp",
+      "beats": [
+        "c04-b1"
+      ],
+      "props": {
+        "word": "Nam Vang",
+        "at": "hủ tiếu Nam Vang",
+        "chips": [
+          {
+            "text": "Phnom Penh",
+            "at": "gọi Phnom Penh"
+          }
+        ]
+      },
+      "sfx": [
+        {
+          "sound": "ding",
+          "at": "gọi Phnom Penh"
+        }
+      ]
+    },
+    {
+      "id": "c04-s2",
+      "type": "map",
+      "beats": [
+        "c04-b2"
+      ],
+      "props": {
+        "view": "vietnam",
+        "markers": [
+          {
+            "name": "Campuchia",
+            "lon": 105.2,
+            "lat": 12.5
+          },
+          {
+            "name": "Sài Gòn",
+            "lon": 106.7,
+            "lat": 10.78,
+            "at": "rồi mới về"
+          }
+        ],
+        "route": {
+          "from": 0,
+          "to": 1,
+          "at": "qua Campuchia",
+          "until": "về Sài Gòn"
+        },
+        "icons": [
+          {
+            "art": "hu-tieu-nam-vang",
+            "lon": 107.5,
+            "lat": 9.3,
+            "at": "tôm hoặc mực"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c05-s1",
+      "type": "spot",
+      "beats": [
+        "c05-b1"
+      ],
+      "props": {
+        "art": "hu-tieu-my-tho",
+        "word": "gạo Gò Cát",
+        "at": "gạo Gò Cát"
+      },
+      "focus": {
+        "target": "center",
+        "zoom": 1.5,
+        "at": "ăn mềm mà dai dai"
+      }
+    },
+    {
+      "id": "c05-s2",
+      "type": "balance",
+      "beats": [
+        "c05-b2"
+      ],
+      "props": {
+        "title": "Hủ tiếu Mỹ Tho",
+        "left": {
+          "art": "quay-quan-hu-tieu",
+          "note": "quán",
+          "at": "chủ quán"
+        },
+        "right": {
+          "art": "lo-banh-hu-tieu",
+          "note": "lò bánh",
+          "at": "lò làm bánh"
+        }
+      },
+      "effects": [
+        {
+          "type": "steam",
+          "target": "right",
+          "at": "lò làm bánh"
+        }
+      ]
+    },
+    {
+      "id": "c06-s1",
+      "type": "journey",
+      "beats": [
+        "c06-b1",
+        "c06-b2"
+      ],
+      "props": {
+        "art": "hu-tieu-go",
+        "path": "wave",
+        "title": "lóc cóc",
+        "at": "tự đi tìm khách",
+        "until": "tới tận nhà",
+        "from": {
+          "label": "xe hủ tiếu"
+        },
+        "to": {
+          "label": "tận nhà",
+          "at": "tới tận nhà"
+        }
+      },
+      "sfx": [
+        {
+          "sound": "tick",
+          "at": "tiếng lóc cóc"
+        }
+      ],
+      "marks": [
+        {
+          "target": "title",
+          "style": "underline",
+          "at": "tiếng lóc cóc"
+        }
+      ]
+    },
+    {
+      "id": "c06-s2",
+      "type": "map",
+      "beats": [
+        "c06-b3"
+      ],
+      "props": {
+        "view": "vietnam",
+        "markers": [
+          {
+            "name": "Quảng Ngãi",
+            "lon": 108.8,
+            "lat": 15.12,
+            "at": "quê Quảng Ngãi"
+          },
+          {
+            "name": "Sài Gòn",
+            "lon": 106.7,
+            "lat": 10.78
+          }
+        ],
+        "route": {
+          "from": 0,
+          "to": 1,
+          "at": "quê Quảng Ngãi"
+        },
+        "icons": [
+          {
+            "art": "hu-tieu-go",
+            "lon": 106.2,
+            "lat": 11.6
+          }
+        ]
+      }
+    },
+    {
+      "id": "outro-s1",
+      "type": "lineup",
+      "beats": [
+        "outro-b1"
+      ],
+      "props": {
+        "title": "Thành của mình",
+        "items": [
+          {
+            "art": "to-kuy-teav",
+            "label": "kuy teav",
+            "at": "đi tới đâu"
+          },
+          {
+            "art": "hu-tieu-nam-vang",
+            "label": "Nam Vang",
+            "at": "người ở đó"
+          },
+          {
+            "art": "hu-tieu-my-tho",
+            "label": "Mỹ Tho",
+            "at": "làm nó"
+          },
+          {
+            "art": "hu-tieu-go",
+            "label": "hủ tiếu gõ",
+            "at": "thành của mình"
+          }
+        ]
+      },
+      "marks": [
+        {
+          "target": "title",
+          "style": "circle",
+          "at": "của mình"
+        }
+      ]
+    },
+    {
+      "id": "outro-s2",
+      "type": "poll",
+      "beats": [
+        "outro-b2"
+      ],
+      "props": {
+        "title": "Bạn ăn kiểu nào?",
+        "left": {
+          "art": "bat-su-hu-tieu",
+          "label": "Hủ tiếu nước"
+        },
+        "right": {
+          "art": "hu-tieu-kho",
+          "label": "Hủ tiếu khô"
+        },
+        "emblem": "vietnam"
+      },
+      "effects": [
+        {
+          "type": "steam",
+          "target": "left",
+          "at": "ở chỗ bạn"
+        }
+      ]
+    }
+  ]
+}

@@ -76,6 +76,10 @@ describe("the real storyboards (vedee-studio, core/tests/fixtures/studio)", () =
   test("bánh mì c04-s2: two theories said over one picture for about five seconds fails", () => {
     assert.match(studio("2026-11-banh-mi").join("\n"), /scene c04-s2: about 5\.\ds with nothing new/);
   });
+  test("cà phê trứng c05-s1 and hủ tiếu c06-s1, the stretches the director flagged, fail", () => {
+    assert.match(studio("2026-11-ca-phe-trung").join("\n"), /scene c05-s1: about [5-9]\.\ds with nothing new/);
+    assert.match(studio("2026-11-hu-tieu").join("\n"), /scene c06-s1: about [5-9]\.\ds with nothing new/);
+  });
   test("phở passes", () => {
     assert.deepEqual(studio("2026-11-pho"), []);
   });
