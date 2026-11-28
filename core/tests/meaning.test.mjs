@@ -7,6 +7,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
+import { captionPhrases } from "../pipeline/captions.mjs";
 import { CHECK_SINCE, checkOf, checkScript, checkStoryboard, loadCatalog } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -41,30 +42,29 @@ test("every check of the pack blocks new work only, from the day it came in", ()
 });
 
 describe("caption-split (law L-014)", () => {
+  // The renderer never ends a phrase on a leaning word when another cut exists (core/renderer/phrases.mjs); this
+  // check is the net under that, so what fails is a clause that leaves no other cut.
   const split = (text) => checkScript(story([text, "Bạn nghĩ sao?"]), null, channel).filter((p) => checkOf(p) === "caption-split");
-  test("bánh mì c05-s2: a caption ending on \"chưa\" leaves \"được xác minh.\" alone, and fails", () => {
-    const p = split("Nguồn gốc của chiếc bánh này đến nay vẫn chưa được xác minh.");
+  const cut = (text) => captionPhrases(text.split(/\s+/).map((w) => ({ w }))).map((p) => p.map((x) => x.w).join(" "));
+  test("bánh mì c05-s2: the captions are now cut before \"vẫn chưa\", so the beat passes", () => {
+    const text = "Nguồn gốc của chiếc bánh này đến nay vẫn chưa được xác minh.";
+    assert.deepEqual(cut(text), ["Nguồn gốc của chiếc bánh", "này đến nay", "vẫn chưa được xác minh."]);
+    assert.deepEqual(split(text), []);
+  });
+  test("a clause with no cut but after a leaning word fails, naming the word and both phrases", () => {
+    const p = split("Và của là những các một chưa xong.");
     assert.equal(p.length, 1);
-    assert.match(p[0], /beat b1: a caption ends on "chưa" \("này đến nay vẫn chưa" \| "được xác minh\."\)/);
+    assert.match(p[0], /beat b1: a caption ends on "những" \("Và của là những" \| "các một chưa xong\."\), so the next one reads alone \[law L-014\] \[check caption-split\]/);
   });
-  test("a function word at a phrase's end fails too", () => {
-    assert.match(split("Ai cũng nhớ mùi của ổ bánh mì nóng giòn.").join(), /ends on "của" \("Ai cũng nhớ mùi của"/);
+  test("a closing quote or bracket after the word does not hide it", () => {
+    assert.match(split("Và của là “những” các một chưa xong.").join(), /ends on "“những" \("Và của là “những”"/);
+    assert.match(split("Và của là (những) các một chưa xong.").join(), /ends on "\(những"/);
   });
-  test("phở: phrases cut at commas and full stops pass", () => {
+  test("ordinary sentences pass: phrases cut at commas, full stops, or after a word that can end one", () => {
     assert.deepEqual(split("Phở ra đời ở miền Bắc, rồi theo người đi khắp nơi."), []);
-    assert.deepEqual(split("Nguồn gốc của bánh mì, đến nay vẫn chưa rõ."), []);
     assert.deepEqual(split("Sau đó có hai trường phái lớn là phở Hà Nội và phở Nam Định."), []);
-  });
-  test("after \"và\", a next phrase that starts like the previous one is a list of two and passes; any other fails", () => {
-    assert.deepEqual(split("Người ta nhắc nhiều tới phở Hà Nội và phở Nam Định cùng lúc."), []);
-    assert.match(split("Người Sài Gòn ăn bánh mì với pa tê và chả lụa mỗi sáng.").join(), /ends on "và" \("mì với pa tê và"/);
-  });
-  test("a closing quote or bracket after the word does not hide it, nor turn a full stop into a split", () => {
-    assert.match(split("Nguồn gốc ấy vẫn “chưa” được ai xác minh.").join(), /ends on "“chưa" \("Nguồn gốc ấy vẫn “chưa”" \| "được ai xác minh\."\)/);
-    assert.match(split("Nguồn gốc ấy vẫn (chưa) được ai xác minh.").join(), /ends on "\(chưa"/);
+    assert.deepEqual(split("Người Sài Gòn ăn bánh mì với pa tê và chả lụa mỗi sáng."), []);
     assert.deepEqual(split("Ông nói: “Nguồn gốc bánh mì đến nay vẫn chưa rõ.” Rồi ông im lặng hồi lâu."), []);
-  });
-  test("a word of the list that ends a clause on purpose passes", () => {
     assert.deepEqual(split("Có phải phở gà không? Không."), []);
   });
 });
@@ -167,8 +167,8 @@ describe("the real storyboards (vedee-studio, core/tests/fixtures/studio)", () =
   };
   const banhMi = studio("2026-11-banh-mi");
   const pho = studio("2026-11-pho");
-  test("bánh mì c05-s2: \"vẫn chưa\" | \"được xác minh.\" is caught", () => {
-    assert.ok(banhMi("caption-split").some((p) => p.startsWith("beat c05-b3:") && p.includes('"được xác minh."')));
+  test("bánh mì c05-s2: the renderer now cuts \"…này đến nay\" | \"vẫn chưa được xác minh.\", so the net stays quiet", () => {
+    assert.ok(!banhMi("caption-split").some((p) => p.startsWith("beat c05-b3:")));
   });
   test("bánh mì: 7 of 15 spot, c01-s1 and c01-s2 on one picture, long-baguette-on-paper in 6 scenes", () => {
     assert.match(banhMi("spot-share").join(), /7 of 15 scenes are spot/);
