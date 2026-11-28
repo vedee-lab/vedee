@@ -1,0 +1,15 @@
+{
+  "$id": "image-requests",
+  "title": "work/image-requests.json: when each raster illustration was first asked of a satellite (written by the art phase, read by rasterRequests)",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "required": ["fingerprint", "askedAt"],
+    "properties": {
+      "fingerprint": { "description": "The illustration's fingerprint the request was made for; a changed description starts a new request.", "type": "string" },
+      "askedAt": { "type": "string" },
+      "note": { "description": "The director's note when the picture was returned.", "type": "string" },
+      "returns": { "description": "How many times the director returned this picture; the limit is 2.", "type": "integer", "minimum": 0 }
+    }
+  }
+}
