@@ -1062,6 +1062,10 @@ export function checkSvg(name, svg, viewBox = "0 0 400 400") {
     [/\son\w+\s*=/i, "has an event handler attribute"],
     [/href\s*=|url\(/i, "references something by href or url()"],
     [/\sid\s*=/i, "uses an id (ids clash between illustrations)"],
+    // A frame must be a pure function of its number (CLAUDE.md): SVG's own animation (SMIL) runs on the browser's clock,
+    // and a CSS transform in a style attribute can put the shape on a compositor layer of its own (Q8).
+    [/<(animate|animateTransform|animateMotion|set)\b/i, "animates itself (SMIL: animate, animateTransform, animateMotion, set); illustrations are still, the scene moves them"],
+    [/\sstyle\s*=\s*["'][^"']*\btransform\s*:/i, 'moves a shape with a CSS transform in style="…"; use the transform attribute'],
   ]) {
     if (bad.test(m[1])) problems.push(`art "${name}": ${why}`);
   }
@@ -1492,8 +1496,8 @@ export const artFingerprint = (styleHash, description) => crypto.createHash("sha
 /** What a raster illustration must never show; told to every painter, whoever it is. */
 export const RASTER_FORBIDDEN = ["text", "lettering", "watermark", "real-face", "map", "country-outline"];
 
-export const rasterPrompt = (description, style, paper) =>
-  `${description}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${paper}. No text, no lettering, no watermark, no real person's face. No map and no outline of a country.`;
+export const rasterPrompt = (description, style, paper, note = "") =>
+  `${description}${note ? `\n\nReturned by the director. Fix this: ${note}` : ""}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${paper}. No text, no lettering, no watermark, no real person's face. No map and no outline of a country.`;
 
 const IMAGE_REQUESTS = path.join("work", "image-requests.json");
 /** When each raster illustration was first asked of a satellite, for which fingerprint, and any director's note. */
@@ -1607,7 +1611,8 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
   } else if (tool) {
     // One at a time: an image tool is an agent with its own rate limits, and each call takes about a minute.
     for (const a of rasterTodo) {
-      const prompt = rasterPrompt(a.description, style, paper);
+      // The director's note goes to the painter as it goes to a satellite (rasterRequests); Q8, 27/11/2026.
+      const prompt = rasterPrompt(a.description, style, paper, notes[a.name]);
       const { file, error } = await generateImage(tool, prompt, path.join(artDir, a.name));
       // The same checks as a picture handed in by a satellite.
       const bad = error ? [error] : checkRasterImage(a.name, file, { aspect: "square", paper });
@@ -1619,6 +1624,9 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
         artHashes[a.name] = fingerprint(a);
         provenance[a.name] = { provider: tool.name, model: null, promptHash: crypto.createHash("sha1").update(prompt).digest("hex").slice(0, 12), references: [], at: new Date().toISOString() };
         painted.push(a.name);
+        // The note is answered: without this the returned picture also counted as not current and was drawn a
+        // second time, as a vector beside the new painting (Q8).
+        delete notes[a.name];
       }
     }
   }
@@ -1684,6 +1692,8 @@ no XML declaration, comment or anything else before or after it.
   // Remove drawings nothing asks for any more, so an old style cannot linger.
   for (const name of svgArtNames(dir)) if (!wanted.some((a) => a.name === name)) fs.unlinkSync(path.join(artDir, `${name}.svg`));
   for (const [name, file] of Object.entries(rasterArt(dir))) if (!wanted.some((a) => a.name === name)) fs.unlinkSync(path.join(artDir, file));
+  // And their fingerprints, which the lock keeps from artHashes (hủ tiếu kept 13 of them, Q8).
+  for (const name of Object.keys(artHashes)) if (!wanted.some((a) => a.name === name)) delete artHashes[name];
   for (const p of paintProblems) console.log(`  note: ${p}`);
   // Who painted each raster illustration that stands: kept beside the fingerprints, for as long as the picture is current.
   const raster = rasterArt(dir);
