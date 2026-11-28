@@ -3,7 +3,7 @@
 Trạng thái: đề xuất
 Ngày: 28/11/2026
 
-Số 0008 để dành cho ADR provider mà `core/pipeline/providers/` đã dẫn tới (`docs/providers.md`, làn M).
+Liên quan: [ADR 0008](0008-provider-registry-and-router.md) (provider registry và router). Kế hoạch triển khai: [contracts-plan.md](../contracts-plan.md).
 
 ## Bối cảnh
 
