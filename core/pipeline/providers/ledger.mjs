@@ -54,21 +54,23 @@ function retrying(fn, until, what) {
 }
 
 /** Takes the ledger's lock, waiting for a writer that holds it and clearing a dead one's. */
-function takeLock(lock) {
-  const until = Date.now() + LOCK_WAIT_MS;
+function takeLock(lock, waitMs) {
+  const until = Date.now() + waitMs;
   for (;;) {
     try {
       fs.closeSync(fs.openSync(lock, "wx"));
       return;
     } catch (e) {
       if (e.code !== "EEXIST" && !BUSY.has(e.code)) throw e;
-      if (Date.now() > until) throw new Error(`work/asks.json is locked by another writer (${lock}): ${e.code}`, { cause: e });
+      if (Date.now() > until)
+        throw new Error(e.code === "EEXIST" ? `work/asks.json is locked by another writer (${lock})` : `the ledger lock could not be created (${e.code}: ${lock})`, { cause: e });
       // The writer that held it may let go between our two calls: then the lock is simply free to take again.
       let age = 0;
       try {
         age = Date.now() - fs.statSync(lock).mtimeMs;
       } catch (gone) {
         if (gone.code !== "ENOENT" && !BUSY.has(gone.code)) throw gone;
+        pause(10); // never turn round at once: a lock that cannot be created must not spin the processor until the time is up
         continue;
       }
       // A lock older than LOCK_DEAD_MS belongs to a writer that died: clear it, and take it on the next turn.
@@ -108,15 +110,15 @@ function readLocked(work, until) {
  * built it, and is reported rather than left to mislead the router. The ledger is written whole to a file of its own
  * and renamed over asks.json, so a reader sees the old ledger or the new one, never half of one.
  */
-export function appendSubmission(work, submission) {
+export function appendSubmission(work, submission, { waitMs = LOCK_WAIT_MS } = {}) {
   if (!work) return;
   const problems = submissionProblems(submission);
   if (problems.length) throw new Error(`a submission was not recorded, it breaks its schema: ${problems.join("; ")}`);
   fs.mkdirSync(work, { recursive: true });
   // Hosts hand answers in side by side, and none of them takes the project's lock: one writer at a time here.
   const lock = path.join(work, "asks.json.lock");
-  takeLock(lock);
-  const until = Date.now() + LOCK_WAIT_MS;
+  takeLock(lock, waitMs);
+  const until = Date.now() + waitMs;
   const temp = path.join(work, `asks.json.${process.pid}.tmp`);
   try {
     const all = readLocked(work, until);
@@ -124,9 +126,14 @@ export function appendSubmission(work, submission) {
     fs.writeFileSync(temp, JSON.stringify(all, null, 2) + "\n");
     retrying(() => fs.renameSync(temp, asksFile(work)), until, "work/asks.json could not be replaced");
   } finally {
+    // Two tries, not one: the lock is let go even when the temporary file could not be removed.
     try {
       fs.rmSync(temp, { force: true });
-      retrying(() => fs.rmSync(lock, { force: true }), Date.now() + LOCK_WAIT_MS, "the ledger lock could not be released");
+    } catch (e) {
+      console.error(`vedee: warning: the temporary ledger ${temp} could not be removed (${e.code ?? e.message})`);
+    }
+    try {
+      retrying(() => fs.rmSync(lock, { force: true }), Date.now() + waitMs, "the ledger lock could not be released");
     } catch (e) {
       console.error(`vedee: warning: ${e.message}; it is cleared once it is ${LOCK_DEAD_MS / 1000} s old`);
     }

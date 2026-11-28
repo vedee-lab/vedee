@@ -122,3 +122,47 @@ test("a ledger that is not a ledger is left as it is and reported, not replaced 
   assert.equal(fs.readFileSync(path.join(work, "asks.json"), "utf8"), '{ "asks": "not a list" }');
   assert.equal(fs.existsSync(path.join(work, "asks.json.lock")), false);
 });
+
+test("a lock that can never be created (a folder that cannot be written) fails with its own label and does not spin the processor", () => {
+  const work = workDir();
+  fs.mkdirSync(work, { recursive: true });
+  const real = fs.openSync;
+  let opened = 0;
+  fs.openSync = (p, ...rest) => {
+    if (String(p).endsWith("asks.json.lock")) {
+      opened++;
+      throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
+    }
+    return real(p, ...rest);
+  };
+  const cpu = process.cpuUsage();
+  try {
+    assert.throws(() => appendSubmission(work, sub(1), { waitMs: 400 }), /ledger lock could not be created \(EACCES/);
+  } finally {
+    fs.openSync = real;
+  }
+  const used = process.cpuUsage(cpu);
+  assert.ok(opened <= 80, `${opened} tries in 400 ms: it pauses between them`);
+  assert.ok((used.user + used.system) / 1000 < 250, `${Math.round((used.user + used.system) / 1000)} ms of processor for a 400 ms wait`);
+});
+
+test("the lock is let go even when the temporary file cannot be removed", () => {
+  const work = workDir();
+  const real = fs.rmSync;
+  const warned = [];
+  const log = console.error;
+  console.error = (m) => warned.push(m);
+  fs.rmSync = (p, o) => {
+    if (String(p).endsWith(".tmp")) throw Object.assign(new Error("EPERM: busy"), { code: "EPERM" });
+    return real(p, o);
+  };
+  try {
+    appendSubmission(work, sub(1));
+  } finally {
+    fs.rmSync = real;
+    console.error = log;
+  }
+  assert.equal(fs.existsSync(path.join(work, "asks.json.lock")), false, "no lock left");
+  assert.equal(readAsks(work).asks.length, 1);
+  assert.match(warned.join(""), /temporary ledger .* could not be removed \(EPERM\)/);
+});
