@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { commandLine } from "./command.mjs";
-import { hostAsk } from "./host/host.mjs";
+import { askHost } from "./host/host.mjs";
 
 const API_MODEL = process.env.VEDEE_MODEL || "claude-opus-5-5";
 let client;
@@ -21,8 +21,8 @@ const hasKey = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHRO
 
 export const backend = () => {
   const forced = process.env.VEDEE_LLM;
-  if (forced === "cli" || forced === "api") return forced;
-  if (forced) throw new LlmError(`VEDEE_LLM must be "cli" or "api", not "${forced}"`);
+  if (forced === "cli" || forced === "api" || forced === "host") return forced;
+  if (forced) throw new LlmError(`VEDEE_LLM must be "cli", "api" or "host", not "${forced}"`);
   if (hasCli()) return "cli";
   if (hasKey()) return "api";
   throw new LlmError("no way to reach Claude: install and log in to the Claude CLI (`claude`), or set ANTHROPIC_API_KEY.");
@@ -50,10 +50,7 @@ export async function ask({ call, system, user, schema, search = 0, effort = "me
   }
 
   // Provider `host`: an agent driving Vedee answers through ticket files (core/pipeline/host/host.mjs).
-  if (process.env.VEDEE_LLM === "host") {
-    if (!process.env.VEDEE_HOST_DIR) throw new LlmError("VEDEE_LLM=host needs VEDEE_HOST_DIR, the project's work folder.");
-    return hostAsk({ call, system, user, schema, search, effort, images }, process.env.VEDEE_HOST_DIR);
-  }
+  if (backend() === "host") return askHost({ call, system, user, schema, search, effort, images });
 
   return backend() === "cli" ? askCli({ call, system, user, schema, search, effort, images }) : askApi({ call, system, user, schema, search, effort, images });
 }

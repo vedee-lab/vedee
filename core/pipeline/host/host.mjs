@@ -72,6 +72,12 @@ export function hostAsk({ call, system, user, schema, search = 0, effort = "medi
   throw new HostWaiting(ticket);
 }
 
+/** `ask()`'s entry for the host backend: the project's work folder comes from VEDEE_HOST_DIR (set by the CLI). */
+export function askHost(request) {
+  if (!process.env.VEDEE_HOST_DIR) throw new Error("VEDEE_LLM=host needs VEDEE_HOST_DIR, the project's work folder.");
+  return hostAsk(request, process.env.VEDEE_HOST_DIR);
+}
+
 /** Tickets that have no valid answer yet, oldest name first. */
 export function pendingTickets(work) {
   if (!fs.existsSync(asksDir(work))) return [];
