@@ -18,6 +18,7 @@ import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../p
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { fingerprintBytes } from "../pipeline/bytes.mjs";
 import { channelGlyphs } from "../pipeline/glyphs.mjs";
+import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, renderStillCurrent, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
@@ -1149,6 +1150,11 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       setPhase(dir, "render", "failed", problems[0]);
       fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
     }
+    // Check "layout" (law L-015): every scene measured at its checkpoints in a browser, before the long render.
+    if (!run(process.execPath, [corePath("cli", "vedee.mjs"), "layout", id])) {
+      setPhase(dir, "render", "failed", "the layout check failed: vedee layout " + id);
+      fail(`${id} is not ready to render: the layout check failed (see above)`);
+    }
     const out = path.join(dir, "out", `${id}.mp4`);
     commands.paper(id);
     const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag, ...flags]);
@@ -1351,6 +1357,73 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       setPhase(dir, "review", "failed", e.message);
       fail(e instanceof LlmError ? e.message : `review failed: ${e.message}`);
     }
+  },
+
+  /**
+   * The layout probe (ADR 0006, Q1): every scene of the project, alone, measured at each of its checkpoints. Writes
+   * work/layout.json: per scene its spans, checkpoints, the spans that do not settle before the cut, and at each
+   * checkpoint the box of every text, illustration and decoration. Needs the voice (the timeline gives the frames).
+   */
+  async layout(id) {
+    const { dir } = load(id);
+    if (!fs.existsSync(path.join(dir, "timeline.json"))) fail(`${id} has no voice yet, so its scenes have no frames: vedee voice ${id}`);
+    const sb = read(path.join(dir, "6-storyboard.json"));
+    const { bundle } = coreRequire("@remotion/bundler");
+    const { openBrowser, renderStill, selectComposition } = coreRequire("@remotion/renderer");
+    console.log(`\n▸ ${id}: layout (${sb.scenes.length} scenes)`);
+    // As remotion.config.ts sets up the CLI's bundler (the Node APIs do not read it): rspack, and "@vedee/core".
+    const serveUrl = await bundle({
+      entryPoint: commands.entry(id),
+      publicDir: path.join(dir, "media"),
+      rspack: true,
+      webpackOverride: (config) => ({ ...config, resolve: { ...config.resolve, alias: { ...config.resolve?.alias, "@vedee/core": corePath("renderer", "kit.ts") } } }),
+    });
+    const browser = await openBrowser("chrome");
+    const report = async (composition, frame) => {
+      let found = null;
+      await renderStill({
+        serveUrl,
+        composition,
+        frame,
+        output: null,
+        imageFormat: "jpeg",
+        scale: 0.25,
+        puppeteerInstance: browser,
+        inputProps: composition.props,
+        onBrowserLog: (log) => {
+          if (log.text.startsWith(LAYOUT_REPORT)) found = JSON.parse(log.text.slice(LAYOUT_REPORT.length));
+        },
+      });
+      if (!found) throw new Error(`the layout probe sent no report for frame ${frame}`);
+      return found;
+    };
+    const scenes = [];
+    try {
+      for (const sc of sb.scenes) {
+        const composition = await selectComposition({ serveUrl, id: "Layout", inputProps: { scene: sc.id }, puppeteerInstance: browser });
+        // Spans come from every element that renders; some render only once their cue has come, so ask at both ends.
+        const atEnd = await report(composition, composition.durationInFrames - 1);
+        const atStart = await report(composition, 0);
+        const spans = [...new Map([...atStart.spans, ...atEnd.spans].map((s) => [`${s.start}:${s.end}:${s.motion}`, s])).values()].sort((a, b) => a.start - b.start || a.end - b.end);
+        const { frames, settled, late } = checkpoints({ spans, duration: atEnd.duration, arrive: atEnd.arrive });
+        const measured = [];
+        for (const f of frames) measured.push(f === atEnd.frame ? atEnd : await report(composition, f));
+        scenes.push({ id: sc.id, type: sc.type, duration: atEnd.duration, arrive: atEnd.arrive, spans, settled, late, checkpoints: measured.map((m) => ({ frame: m.frame, boxes: m.boxes })) });
+        console.log(`  ${sc.id} (${sc.type}): ${frames.length} checkpoint(s) ${frames.join(", ")}${late.length ? `; ${late.length} span(s) end after the cut` : ""}`);
+      }
+    } finally {
+      await browser.close({ silent: true });
+    }
+    const out = path.join(dir, "work", "layout.json");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    write(out, { core: CORE_VERSION, scenes });
+    console.log(`layout: ${path.relative(WORKSPACE, out)}`);
+    // Check "layout" (law L-015). A project made before the check came in is only warned (CHECK_SINCE).
+    const { problems, warnings } = splitBySince(checkLayout(scenes), load(id).project.created);
+    for (const w of warnings) console.log(`${id}: warning (made before check layout, does not block): ${w}`);
+    if (problems.length) fail(`${id}: the layout has ${problems.length} problem(s); fix the storyboard (vedee redo ${id} storyboard) or the art:\n  - ${problems.join("\n  - ")}`);
+    console.log(`${id}: layout passed`);
+    return scenes;
   },
 
   /**
@@ -1718,6 +1791,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
+  vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-015)
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects
   vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);
                                             --picture: this version changes videos without a renderer change

@@ -1,0 +1,126 @@
+// Where the layout check (Q1) measures a scene: its checkpoints, from the spans its animations reported (ADR 0006).
+
+/** The prefix of the layout probe's console report (LAYOUT_REPORT in core/renderer/layout.tsx). */
+export const LAYOUT_REPORT = "vedee-layout:";
+
+/** Checkpoints closer than this many frames are measured once, at the later one. */
+export const MERGE_FRAMES = 3;
+/** At most this many checkpoints per scene. */
+export const MAX_CHECKPOINTS = 12;
+
+/**
+ * The frames, relative to the scene, at which to measure it, and the spans that do not settle in time.
+ * - An appearing span is measured where it ends, once its element stands still.
+ * - A motion span is measured at its start, ¼, ½, ¾ and end.
+ * - The settled frame, where the last span ends, is always measured.
+ * Checkpoints fall where the scene is alone on screen: from the end of its arrival (`arrive` frames) to its last
+ * frame (`duration` − 1); the next scene's arrival comes after that, and spans starting there (the scene's exit)
+ * are left out. An appearing span that ends after the last
+ * frame never settles before the cut: it is returned in `late`.
+ * @param {{ spans: { start: number, end: number, motion: boolean }[], duration: number, arrive: number }} scene
+ * @returns {{ frames: number[], settled: number, late: { start: number, end: number }[] }}
+ */
+export const checkpoints = ({ spans: all, duration, arrive }) => {
+  // What starts once the scene is over is its exit under the next scene's arrival, not part of its layout.
+  const spans = all.filter((s) => s.start < duration);
+  const first = Math.min(Math.max(0, arrive), duration - 1);
+  const last = duration - 1;
+  const clamp = (f) => Math.min(last, Math.max(first, Math.round(f)));
+  const late = spans.filter((s) => !s.motion && s.end > last).map(({ start, end }) => ({ start, end }));
+  const settled = clamp(Math.max(first, ...spans.map((s) => s.end)));
+  const keep = new Set([settled]);
+  const points = [settled];
+  for (const s of spans) {
+    if (!s.motion) {
+      points.push(clamp(s.end));
+      continue;
+    }
+    const along = [0, 0.25, 0.5, 0.75, 1].map((t) => clamp(s.start + t * (s.end - s.start)));
+    points.push(...along);
+    keep.add(along[0]).add(along[4]);
+  }
+  // Merge: of two checkpoints closer than MERGE_FRAMES, the later one stays (unless the earlier one must).
+  let frames = [...new Set(points)].sort((a, b) => a - b);
+  frames = frames.filter((f, i) => keep.has(f) || !(frames[i + 1] !== undefined && frames[i + 1] - f < MERGE_FRAMES));
+  // Cap: drop the checkpoint nearest to a neighbour, never one that must stay.
+  while (frames.length > MAX_CHECKPOINTS) {
+    let drop = -1;
+    let gap = Infinity;
+    frames.forEach((f, i) => {
+      if (keep.has(f)) return;
+      const g = Math.min(f - (frames[i - 1] ?? -Infinity), (frames[i + 1] ?? Infinity) - f);
+      if (g < gap) [drop, gap] = [i, g];
+    });
+    if (drop < 0) break;
+    frames.splice(drop, 1);
+  }
+  return { frames, settled, late };
+};
+
+// ---------------------------------------------------------------- check "layout" (law L-015)
+
+/** How far from the frame's edges text keeps (1080×1920 coordinates). */
+export const EDGE = 24;
+/** Below this opacity an element is not seen; it neither covers nor is covered. */
+const SEEN = 0.5;
+/** Overlaps thinner than this (pixels, in either direction) are an outline touching, not a cover. */
+const TOUCH = 8;
+/** A title may take two lines only when it is longer than this many characters; never three. */
+export const TITLE_ONE_LINE = 24;
+
+const area = (b) => (b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
+/** Where a text's letters are: a title spans the frame, a pill (label, stamp) is its whole box. */
+const letters = (b) => (b.role === "title" || b.role === "figure" ? (b.ink ?? b) : b);
+const overlap = (a, b) => {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > TOUCH && h > TOUCH ? { w, h } : null;
+};
+const named = (b) => (b.kind === "text" ? `${b.role} "${b.text}"` : `${b.kind === "art" ? "illustration" : "decoration"} "${b.role}"`);
+
+/**
+ * Check "layout" (law L-015) on what `vedee layout` measured. At the checkpoints of every scene:
+ * - no text is covered by an illustration or decoration drawn over it, and no two texts overlap;
+ * - every text's letters keep EDGE pixels from the frame's edges;
+ * - a title of TITLE_ONE_LINE characters or fewer stays on one line, and no title takes three;
+ * and every element has finished appearing before the scene is cut. A checkpoint can catch other elements still
+ * arriving (a title rising word by word, a stamp slamming in), so a fault counts when the settled frame shows it
+ * or when it lasts over two checkpoints or more. Each problem names the scene, the frames and the elements.
+ */
+export const checkLayout = (scenes) => {
+  const tag = "[law L-015] [check layout]";
+  const problems = [];
+  for (const sc of scenes) {
+    for (const s of sc.late ?? []) problems.push(`scene ${sc.id}: something that starts appearing at frame ${s.start} is still appearing at the cut (frame ${sc.duration - 1}, ends at ${s.end}); give it an earlier cue or a longer scene ${tag}`);
+    /** fault key → { text, frames } */
+    const found = new Map();
+    const add = (key, frame, text) => {
+      const f = found.get(key) ?? { text, frames: [] };
+      if (!f.frames.includes(frame)) f.frames.push(frame);
+      found.set(key, f);
+    };
+    for (const cp of sc.checkpoints) {
+      const seen = cp.boxes.filter((b) => b.opacity >= SEEN && b.w > 0 && b.h > 0);
+      for (const t of seen.filter((b) => b.kind === "text")) {
+        const own = area(letters(t));
+        for (const o of seen) {
+          if (o === t || o.order < t.order) continue;
+          const hit = overlap(own, o.kind === "text" ? area(letters(o)) : area(o));
+          if (!hit) continue;
+          if (o.kind === "text") add(`text:${t.text}:${o.text}`, cp.frame, `${named(t)} and ${named(o)} overlap (${hit.w}×${hit.h} px); move one or shorten it`);
+          else add(`cover:${t.text}:${o.role}`, cp.frame, `${named(t)} is covered by ${named(o)} (${hit.w}×${hit.h} px); text stays clear of what is drawn over it`);
+        }
+        const ink = area(t.ink ?? t);
+        if (ink.x < EDGE || ink.y < EDGE || ink.x + ink.w > 1080 - EDGE || ink.y + ink.h > 1920 - EDGE)
+          add(`edge:${t.text}`, cp.frame, `${named(t)} reaches the frame's edge (${ink.x}, ${ink.y}, ${ink.w}×${ink.h}); keep ${EDGE} px clear`);
+        if (t.role === "title" && (t.lines > 2 || (t.lines > 1 && [...t.text].length <= TITLE_ONE_LINE)))
+          add(`wrap:${t.text}`, cp.frame, `title "${t.text}" wraps onto ${t.lines} lines; a title of ${TITLE_ONE_LINE} characters or fewer stays on one line, and none takes three: shorten it`);
+      }
+    }
+    const settled = sc.checkpoints.at(-1)?.frame;
+    for (const { text, frames } of found.values()) {
+      if (frames.includes(settled) || frames.length >= 2) problems.push(`scene ${sc.id}, frame ${frames.join(", ")}: ${text} ${tag}`);
+    }
+  }
+  return problems;
+};

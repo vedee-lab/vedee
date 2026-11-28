@@ -228,7 +228,7 @@ Laws are the memory of serious mistakes. Each law has the rule, the reason, the 
 it came from, and the name of its machine check if it has one. Two layers:
 
 - **Base laws**, `core/laws.json`: come with Vedee and hold for every channel (L-001, L-002 sovereignty; L-003,
-  L-004, L-009, L-010, L-011, L-012, L-013, L-014 readability, truth, calm motion, a voice the music never covers, text the channel font can draw, and nothing said more firmly than the editor confirmed). A channel cannot drop or replace them; a
+  L-004, L-009, L-010, L-011, L-012, L-013, L-014, L-015 readability, truth, calm motion, a voice the music never covers, text the channel font can draw, nothing said more firmly than the editor confirmed, and text nothing covers). A channel cannot drop or replace them; a
   channel law using a base law's id is refused.
 - **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
   `vedee law add` writes here, numbered from L-101. `vedee law list` shows both.
@@ -603,6 +603,15 @@ Law L-014 (check `certainty-from-verdict`): a claim the editor confirmed only in
 in `core/pipeline/phases.mjs` ("khoảng", "có lẽ", "được cho là", "người ta kể"…, matched as whole words); and its
 numbers stay off the screen: a figure on it fails, and a number in a title or label passes only when a fully
 confirmed claim the scene cites also states it.
+
+Law L-015 (check `layout`): before every render, `vedee layout <project>` stages each scene alone in a browser (the
+`Layout` composition) and measures it at its checkpoints ([ADR 0006](docs/adr/0006-layout-checkpoints.md)): where
+each animation it reported ends, along each motion, and where it has settled. `core/pipeline/layout.mjs` then fails a
+text covered by an illustration or decoration drawn over it, two texts overlapping, letters within 24 px of the
+frame's edge, a title of 24 characters or fewer on two lines (or any title on three), and anything still appearing
+at the cut. A fault counts when the settled frame shows it or it lasts over two checkpoints, since an early
+checkpoint can catch other elements still arriving. The measurements are kept in `work/layout.json`; a project made
+before 28/11/2026 is only warned.
 
 `core/renderer/scenes/catalog.json` (plus a channel's `catalog.json`) describes every scene: what it is for and
 the JSON Schema of its props. The storyboard phase can only pick from the catalog, and `vedee check` validates
