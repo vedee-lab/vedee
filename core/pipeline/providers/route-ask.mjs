@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { askHost, HostWaiting } from "../host/host.mjs";
+import { askFingerprint, askHost, HostWaiting } from "../host/host.mjs";
 import { askAnthropicApi, askAnthropicCli } from "./anthropic.mjs";
 import { cliText } from "./cli-text.mjs";
 import { readToolsConfig } from "./config.mjs";
@@ -15,6 +15,7 @@ import { ProviderError } from "./http.mjs";
 import { providerReport } from "./index.mjs";
 import { askOpenai } from "./openai.mjs";
 import { modelFor } from "./registry.mjs";
+import { appendSubmission, historyOf, SUBMISSION_VERSION, projectOfWork, readAsks } from "./ledger.mjs";
 import { mainCapability, needsOf, route } from "./router.mjs";
 
 /** Which adapter answers for a provider over an interface. */
@@ -48,35 +49,7 @@ export function wantsRouter({ env = process.env, config, forcedBackend = null })
   return config.providers.length > 0 || Object.keys(r.quality).length > 0 || Object.keys(r.budget).length > 0 || r.asyncSubmission.art !== null;
 }
 
-const asksFile = (work) => path.join(work, "asks.json");
-/** The project's record of routed asks: { version, asks: [...] }. */
-export const readAsks = (work) => {
-  if (!work) return { version: 1, asks: [] };
-  try {
-    const a = JSON.parse(fs.readFileSync(asksFile(work), "utf8"));
-    return Array.isArray(a.asks) ? a : { version: 1, asks: [] };
-  } catch {
-    return { version: 1, asks: [] };
-  }
-};
-const recordAsk = (work, entry) => {
-  if (!work) return;
-  const all = readAsks(work);
-  all.asks.push(entry);
-  fs.mkdirSync(work, { recursive: true });
-  fs.writeFileSync(asksFile(work), JSON.stringify(all, null, 2) + "\n");
-};
-
-/** What the router needs from the record: the provider that last made each item, and the API tokens used. */
-export function historyOf(record) {
-  const makers = {};
-  let apiTokens = 0;
-  for (const a of record.asks) {
-    if (a.role === "maker" && a.provider) makers[a.item] = a.provider;
-    if (a.access === "api") apiTokens += (a.usage?.input ?? 0) + (a.usage?.output ?? 0);
-  }
-  return { makers, apiTokens };
-}
+export { historyOf, readAsks };
 
 /** A failure as it is recorded: its first line, cut short, so a long HTTP body never fills the record. */
 const shortError = (e) => String(e.message ?? e).split("\n")[0].slice(0, 160);
@@ -119,22 +92,25 @@ export async function askRouted(request, o) {
     const forAdapter = way.interface === "host" ? { ...plain, ...(request.order !== undefined ? { order: request.order } : {}), ...(request.agent !== undefined ? { agent: request.agent } : {}), role, ...(request.phase !== undefined ? { phase: request.phase } : {}), item } : plain;
     try {
       const res = await adapter(forAdapter, { ...(model ? { model } : {}), models: way.models ?? {} });
-      recordAsk(o.work, {
-        at: (o.now ?? new Date()).toISOString(),
-        call: request.call,
-        ...(request.agent !== undefined ? { agent: request.agent } : {}),
-        ...(request.phase !== undefined ? { phase: request.phase } : {}),
-        role,
-        item,
-        provider: way.provider,
-        access: way.access ?? null,
-        interface: way.interface,
-        model: model ?? null,
-        declared: way.interface === "host" || Boolean(way.custom),
-        d11: r.d11,
-        reason: failures.length ? `${r.reason}; fell back past ${failures.join("; ")}` : r.reason,
-        usage: res.usage,
-      });
+      if (o.work)
+        appendSubmission(o.work, {
+          version: SUBMISSION_VERSION,
+          order: request.order?.id ?? null,
+          project: projectOfWork(o.work),
+          item,
+          agent: request.agent ?? null,
+          role,
+          by: { provider: way.provider, access: way.access ?? null, model: model ?? null, declared: way.interface === "host" || Boolean(way.custom) },
+          via: "ask",
+          files: [],
+          promptHash: askFingerprint({ system: request.system, user: request.user, schema: request.schema ?? null, search: request.search ?? 0, effort: request.effort ?? "medium", images: request.images ?? [] }),
+          usage: { input: res.usage?.input ?? 0, output: res.usage?.output ?? 0, searches: res.usage?.searches ?? 0 },
+          check: { ok: true, problems: [] },
+          at: (o.now ?? new Date()).toISOString(),
+          call: request.call,
+          ...(request.phase !== undefined ? { phase: request.phase } : {}),
+          route: { interface: way.interface, d11: r.d11, reason: failures.length ? `${r.reason}; fell back past ${failures.join("; ")}` : r.reason },
+        });
       return res;
     } catch (e) {
       if (e instanceof HostWaiting || !retriable(e)) throw e;

@@ -1,0 +1,64 @@
+{
+  "$id": "next",
+  "title": "`vedee next <project> --json`, version 2: the work a project waits for now. `orders` lists every piece of work waiting for a hand-in, each with the command that hands it in. Version 1 had `asks` and `items[].requests`; they are gone (docs/contracts-plan.md 3.9). Never sent to a model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "channel", "core", "guide", "finished", "items", "orders"],
+  "properties": {
+    "version": { "const": 2 },
+    "project": { "type": "string" },
+    "channel": { "type": "string" },
+    "core": { "type": "string" },
+    "guide": { "type": "string" },
+    "finished": { "type": "boolean" },
+    "items": {
+      "description": "The phases that are not done and current: who acts, what is made, from which files.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["phase", "state", "who", "command", "deliverable", "output", "inputs", "laws", "criteria", "missing"],
+        "properties": {
+          "phase": { "type": "string" },
+          "state": { "type": "string" },
+          "who": { "enum": ["owner", "satellite", "host", "vedee"] },
+          "command": { "type": "array", "items": { "type": "string" } },
+          "deliverable": { "type": "string" },
+          "output": { "type": "string" },
+          "inputs": { "type": "array", "items": { "type": "string" } },
+          "laws": { "type": "array" },
+          "criteria": { "type": "array" },
+          "missing": { "type": "array" }
+        }
+      }
+    },
+    "orders": {
+      "description": "Work waiting for a hand-in. `handIn.via` is `answer` (a host's ticket: vedee answer) or `submit` (a raster picture: vedee submit).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "call", "handIn", "needs", "images", "command"],
+        "properties": {
+          "id": { "type": "string" },
+          "call": { "type": "string" },
+          "handIn": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["via"],
+            "properties": {
+              "via": { "enum": ["answer", "submit"] },
+              "ticket": { "description": "For `answer`: the ticket file, relative to the workspace.", "type": "string" },
+              "item": { "description": "For `submit`: the item, art/<name>.", "type": "string" }
+            }
+          },
+          "needs": { "type": "object" },
+          "expects": { "type": "string" },
+          "order": { "description": "The work order (work-order v1) when the ask was built from one.", "type": "object" },
+          "request": { "description": "For `submit`: the image-request v1 of the picture to paint.", "type": "object" },
+          "images": { "type": "array", "items": { "type": "string" } },
+          "command": { "type": "string" }
+        }
+      }
+    }
+  }
+}

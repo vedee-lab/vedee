@@ -45,7 +45,7 @@ bạn chỉ nhận phiếu của các lần hỏi ấy; phần còn lại do pro
 ```bash
 vedee doctor --json              # 1. máy có gì
 vedee run <project>              # 2. chạy tới khi gặp phiếu chưa trả lời, cổng duyệt, hoặc xong
-vedee next <project> --json      # 3. việc đang chờ: phiếu (asks), cổng, ảnh raster
+vedee next <project> --json      # 3. việc đang chờ: `orders` (phiếu, ảnh raster), cổng
 # 4. trả lời từng phiếu (có thể song song), mỗi phiếu một lần:
 vedee answer <project> <id> <file> --provider <tên> --model <model>
 vedee run <project>              # 5. lặp 2–5 cho tới cổng
@@ -58,19 +58,25 @@ Trong workspace cài qua npm, mỗi lệnh có `npx` đứng trước. Ở bư�
 Đọc `items` của `next --json` như [provider-guide.md](provider-guide.md) mục 3–4 (`who`: `owner` thì dừng và báo chủ
 kênh). Dự án đang chờ host ở trạng thái `waiting-for-host`. `finished: true` và `items` rỗng là video đã xong.
 
-## 4. Đọc một phiếu (`asks`)
+## 4. Đọc một phiếu (`orders`)
 
-`vedee next <project> --json` có mảng `asks`, mỗi phần tử:
+`vedee next <project> --json` (phiên bản 2; schema `core/schemas/next.schema.json`) có mảng `orders`: mỗi việc đang chờ
+được nộp lại. Bản 1 có `asks` và `items[].requests`; cả hai đã bỏ, dồn vào `orders`. Phiếu của chủ nhà là phần tử có
+`handIn.via: "answer"`; ảnh raster cần vẽ là phần tử có `handIn.via: "submit"` (xem [provider-guide.md](provider-guide.md)).
+Mỗi phần tử:
 
 | Trường | Nghĩa |
 |---|---|
 | `id` | Mã phiếu: tên lần hỏi và 12 chữ số hex của vân tay, ví dụ `script-3fa91c0d2b7e` |
+| `handIn` | Cách nộp: `{via: "answer", ticket}` (file phiếu) hoặc `{via: "submit", item}` (ảnh raster) |
 | `call` | Loại lần hỏi: `brief`, `angle.notes`, `angle`, `research.notes`, `research`, `verify.notes`, `verification`, `script`, `review-script`, `direction`, `storyboard`, `art`, `review-art`, `sound`, `review-video` |
 | `needs` | `schema` (trả JSON theo schema), `search` (số lần tìm web tối đa; 0 là không tìm), `vision` (phải nhìn ảnh), `effort` (mức suy luận cần: `low` … `high`) |
 | `expects` | Hình dạng câu trả lời, bằng một câu |
-| `ticket` | Đường dẫn file phiếu. **Đọc file này**: có `system`, `user` (prompt đầy đủ), `schema` |
+| `order` | Đơn hàng (`work-order` v1) của lần hỏi, khi có: ai làm, tiêu chí, luật, đầu vào. Prompt trong đơn là prompt trong file phiếu, từng byte |
+| `request` | Chỉ với `submit`: image-request của hình cần vẽ |
+| `handIn.ticket` | Đường dẫn file phiếu. **Đọc file này**: có `system`, `user` (prompt đầy đủ), `schema` |
 | `images` | Ảnh phải nhìn trước khi trả lời (khi `needs.vision`) |
-| `answer` | Lệnh nộp, điền sẵn |
+| `command` | Lệnh nộp, điền sẵn |
 
 Prompt trong file phiếu là của Vedee, đã gồm luật, tiêu chí nghiệm thu và (ở lần hỏi lại) danh sách lỗi cần sửa.
 **Làm đúng theo prompt đó**, đừng thêm yêu cầu của bạn.
@@ -87,6 +93,10 @@ Ghi câu trả lời ra một file rồi `vedee answer`. Hình dạng file theo 
 
 `--provider` và `--model` bắt buộc: tên provider và model bạn thật sự dùng (ví dụ `--provider claude-code --model
 <model>`). Vedee không kiểm chứng được, nên ghi là **tự khai** (`declared`); khai đúng, vì đây là cách truy ra ai làm.
+
+Mỗi câu trả lời được nhận để lại một bản ghi `submission` v1 trong sổ `work/asks.json` (schema
+`core/schemas/submission.schema.json`): đơn hàng, hạng mục, ai trả lời (`by.provider` là `host`, tên bạn tự khai ở
+`by.claimed`, model ở `by.model`), cách nộp (`via: "answer"`), vân tay prompt và giờ nộp. Sổ chỉ do Vedee ghi; đừng sửa.
 
 Kết quả:
 

@@ -1,0 +1,66 @@
+{
+  "$id": "submission",
+  "title": "submission v1: the record of one piece of work handed in, whichever way it came: an ask() result, `vedee answer`, `vedee submit` (docs/contracts-plan.md 3.4). Each is an entry of work/asks.json. Never sent to a model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "order", "project", "item", "agent", "role", "by", "via", "files", "promptHash", "usage", "check", "at"],
+  "properties": {
+    "version": { "const": 1 },
+    "order": { "description": "The id of the work order this answers, or null when no order was built.", "type": ["string", "null"] },
+    "project": { "type": "string" },
+    "item": { "description": "What was made or judged, e.g. art/rice-bowl-front or brief.", "type": "string", "minLength": 1 },
+    "agent": { "type": ["string", "null"] },
+    "role": { "enum": ["maker", "reviewer"] },
+    "by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "access", "model", "declared"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "access": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "declared": { "description": "True when the provider and model are the submitter's own claim, not something Vedee saw.", "type": "boolean" },
+        "claimed": { "description": "The name a host gave itself (--provider), when `provider` is \"host\".", "type": "string" }
+      }
+    },
+    "via": { "enum": ["ask", "answer", "submit"] },
+    "files": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["path", "sha256"], "properties": { "path": { "type": "string" }, "sha256": { "type": "string" } } }
+    },
+    "promptHash": { "type": ["string", "null"] },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources", "references"],
+      "properties": {
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/imageRef" } },
+        "references": { "type": "array", "items": { "$ref": "#/$defs/imageRef" } }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "output", "searches"],
+      "properties": { "input": { "type": "number" }, "output": { "type": "number" }, "searches": { "type": "number" }, "images": { "type": "number" } }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "problems"],
+      "properties": { "ok": { "type": "boolean" }, "problems": { "type": "array", "items": { "type": "string" } } }
+    },
+    "at": { "type": "string" },
+    "call": { "description": "The call name, when the submission answers an ask.", "type": "string" },
+    "phase": { "type": "string" },
+    "route": {
+      "description": "How the router chose, for an ask() result: the interface used, the D11 note and the reason.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "interface": { "type": ["string", "null"] }, "d11": {}, "reason": { "type": "string" } }
+    }
+  },
+  "$defs": {
+    "imageRef": { "type": "object", "additionalProperties": false, "required": ["item", "sha256"], "properties": { "item": { "type": "string" }, "sha256": { "type": "string" } } }
+  }
+}
