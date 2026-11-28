@@ -2,10 +2,12 @@
 // (project.lock.json) notices that the picture would come out differently. See core/pipeline/stamp.mjs.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { compareVersions, judgeStamp, nextStamp, renderStillCurrent, stampProblem } from "../pipeline/stamp.mjs";
+import { loadCatalog } from "../pipeline/phases.mjs";
+import { compareVersions, judgeStamp, nextStamp, rendererFingerprint, renderStillCurrent, stampProblem } from "../pipeline/stamp.mjs";
 
 test("the core version names the current renderer", () => {
   assert.equal(stampProblem(), null);
@@ -50,4 +52,48 @@ test("the package version is the core version", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   const version = fs.readFileSync(path.join(root, "core/VERSION"), "utf8").trim();
   assert.equal(pkg.version, version, "package.json version and core/VERSION must be the same");
+});
+
+// O6: what each scene is for (the prompt's catalog) lives in core/pipeline/, so rewording it leaves finished videos
+// current; the two values the renderer draws with (core/renderer/shared.json) still change the fingerprint.
+test("rewording a scene's description does not change the renderer fingerprint; a transition's length does", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-o6-"));
+  try {
+    fs.cpSync(path.join(root, "core", "renderer"), path.join(copy, "core", "renderer"), { recursive: true });
+    fs.cpSync(path.join(root, "core", "pipeline", "scene-catalog.json"), path.join(copy, "core", "pipeline", "scene-catalog.json"));
+    for (const f of ["remotion.config.ts", "package.json"]) fs.copyFileSync(path.join(root, f), path.join(copy, f));
+    const before = rendererFingerprint(copy);
+    assert.equal(before, rendererFingerprint(), "the copy fingerprints like Vedee itself");
+
+    const catalogFile = path.join(copy, "core", "pipeline", "scene-catalog.json");
+    const catalog = JSON.parse(fs.readFileSync(catalogFile, "utf8"));
+    const [name] = Object.keys(catalog.scenes);
+    catalog.scenes[name].use += " Reworded.";
+    catalog.conventions += " Reworded.";
+    fs.writeFileSync(catalogFile, JSON.stringify(catalog, null, 2));
+    assert.equal(rendererFingerprint(copy), before);
+
+    const sharedFile = path.join(copy, "core", "renderer", "shared.json");
+    const shared = JSON.parse(fs.readFileSync(sharedFile, "utf8"));
+    shared.transitionFrames.fade += 1;
+    fs.writeFileSync(sharedFile, JSON.stringify(shared, null, 2));
+    assert.notEqual(rendererFingerprint(copy), before);
+  } finally {
+    fs.rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+test("the pipeline reads scene descriptions from core/pipeline/ and the renderer's two values from core/renderer/", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const read = (...p) => JSON.parse(fs.readFileSync(path.join(root, "core", ...p), "utf8"));
+  const descriptions = read("pipeline", "scene-catalog.json");
+  const shared = read("renderer", "shared.json");
+  assert.deepEqual(Object.keys(shared).sort(), ["paperShade", "transitionFrames"]);
+  assert.ok(!("transitionFrames" in descriptions) && !("paperShade" in descriptions), "each value has one home");
+  const catalog = loadCatalog(path.join(root, "core", "workspace", "template"), "example");
+  assert.deepEqual(catalog.transitionFrames, shared.transitionFrames);
+  assert.equal(catalog.paperShade, shared.paperShade);
+  assert.equal(catalog.conventions, descriptions.conventions);
+  assert.deepEqual(catalog.scenes.versus, descriptions.scenes.versus);
 });

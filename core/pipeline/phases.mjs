@@ -610,7 +610,9 @@ const isArtKey = (k) => k === "art" || k === "emblem";
 const pick = (obj, names) => Object.fromEntries(names.filter((n) => n in obj).map((n) => [n, obj[n]]));
 
 export function loadCatalog(workspace, channelId) {
-  const core = read(corePath("renderer", "scenes", "catalog.json"));
+  // What each scene is for and its props live with the pipeline (scene-catalog.json), so rewording a description
+  // does not change the renderer; the two values the renderer draws with stay in core/renderer/shared.json.
+  const core = { ...read(corePath("pipeline", "scene-catalog.json")), ...read(corePath("renderer", "shared.json")) };
   const chPath = channelPath(workspace, channelId, "catalog.json");
   const ch = fs.existsSync(chPath) ? read(chPath) : { scenes: {}, art: {} };
   return {
