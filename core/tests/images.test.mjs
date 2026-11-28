@@ -1,8 +1,10 @@
-/* global FormData */
+/* global FormData, URL */
 // The image adapters (providers/images.mjs): request bodies, replies and error classes, with a fake fetch.
 // No network, no real credential (I13).
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
+import Ajv2019 from "ajv/dist/2019.js";
 import { ProviderError, requestMultipart } from "../pipeline/providers/http.mjs";
 import { paint } from "../pipeline/providers/images.mjs";
 import { registerProbe } from "../pipeline/providers/probe.mjs";
@@ -14,7 +16,7 @@ const b64 = PROBE_RED_PNG.toString("base64");
 const load = (image) => ({ bytes: PROBE_RED_PNG, mediaType: "image/png", item: image.item });
 const src = { role: "source", item: "art/bowl", sha256: "x", instruction: "the bowl as it is" };
 const ref = (n) => ({ role: "reference", item: `art/ref-${n}`, sha256: "y", instruction: `style ${n}` });
-const asset = (o) => ({ medium: "raster", operation: "generate", images: [], preserve: [], composition: null, output: { aspect: "square", minSide: 1024 }, ...o });
+const asset = (o) => ({ kind: "subject", usedIn: [], medium: "raster", operation: "generate", images: [], preserve: [], composition: null, output: { aspect: "square", minSide: 1024 }, ...o });
 const entry = (provider, models = {}) => ({ provider, models });
 
 /** A fetch that answers every call with [status, json] and records what it was sent. */
@@ -126,4 +128,13 @@ test("the painting probes are registered and verify a real picture, only through
   const openai = { id: "openai:api", provider: "openai", access: "api", interface: "http", found: true, models: {}, claims: ["image-generation", "image-edit", "image-reference"], credential: "OPENAI_API_KEY" };
   const r = await probeEntry(openai, { env, fetch: f, capabilities: ["image-generation", "image-edit", "image-reference"] });
   assert.deepEqual(r.verified.filter((c) => c.startsWith("image")), ["image-generation", "image-edit", "image-reference"]);
+});
+
+test("the assets these tests paint follow $defs/asset of work-order.schema.json, so paint() reads the real block", () => {
+  const schema = JSON.parse(fs.readFileSync(new URL("../schemas/work-order.schema.json", import.meta.url), "utf8"));
+  const validate = new Ajv2019({ allErrors: true, strict: false }).compile({ ...schema.$defs.asset, $defs: schema.$defs });
+  for (const a of [asset(), asset({ operation: "edit", images: [src], preserve: ["the rim"] }), asset({ images: [ref(1), ref(2)], output: { aspect: "tall", minSide: 1024 } })])
+    assert.ok(validate(a), JSON.stringify(validate.errors));
+  // The same checks hold for what paint() refuses: two sources is not an asset at all.
+  assert.ok(!validate(asset({ operation: "edit", images: [src, { ...src, item: "art/other" }] })));
 });
