@@ -14,6 +14,7 @@ import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
 import { captionPhrases } from "./captions.mjs";
+import { loadCatalog } from "./catalog.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
 const SCHEMA = { brief: "brief", angle: "angles", research: "research", script: "script" };
@@ -649,7 +650,6 @@ const isCueKey = (k) => k === "at" || k === "until" || k.endsWith("At");
 const isArtKey = (k) => k === "art" || k === "emblem";
 
 /** Scenes and ready-made art a project may use: core + its channel (core/pipeline/catalog.mjs). */
-import { loadCatalog } from "./catalog.mjs";
 export { loadCatalog };
 
 const walk = (node, fn) => {

@@ -90,6 +90,8 @@ test("the pipeline reads scene descriptions from core/pipeline/ and the renderer
   const descriptions = read("pipeline", "scene-catalog.json");
   const shared = read("renderer", "shared.json");
   assert.deepEqual(Object.keys(shared).sort(), ["paperShade", "transitionFrames"]);
+  const underRenderer = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? underRenderer(path.join(dir, e.name)) : [e.name]));
+  assert.deepEqual(underRenderer(path.join(root, "core", "renderer")).filter((n) => /catalog/i.test(n)), [], "no scene catalog under core/renderer/");
   assert.ok(!("transitionFrames" in descriptions) && !("paperShade" in descriptions), "each value has one home");
   const catalog = loadCatalog(path.join(root, "core", "workspace", "template"), "example");
   assert.deepEqual(catalog.transitionFrames, shared.transitionFrames);
