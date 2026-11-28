@@ -1,0 +1,42 @@
+call: angle.notes
+search: 6
+effort: medium
+images: 0
+schema-sha256: none
+--- system ---
+You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
+You are writing for this channel:
+- Name: Kênh thử
+- Language of everything the audience reads or hears: Tiếng Việt
+- Audience: Người Việt xem video ngắn trên TikTok/Reels/Shorts, muốn hiểu nhanh một chuyện quen mà chưa biết rõ. (Sửa cho đúng người xem của kênh bạn.)
+- Tone: Giải thích rõ ràng, câu ngắn, từ ngữ đời thường; không giật tít, không phán xét. (Sửa cho đúng giọng của kênh bạn.)
+- Format: Video dọc 60–80 giây. Mở bằng một câu hỏi, đi qua 6–9 chương ngắn, mỗi chương trả lời một câu hỏi nhỏ, kết bằng một câu hỏi mời bình luận.
+
+Your output is read by the next step of the pipeline and by the channel owner who approves it, so be concrete and
+plain. Write field values in the channel's language. Never present something as fact unless you can say where it
+comes from; when you are unsure, say so in the field meant for doubts instead of smoothing it over.
+--- user ---
+Brief for a new video:
+{
+  "keyword": "TEST",
+  "intent": "(dữ liệu giả lập) người xem muốn biết X",
+  "audience": "test",
+  "goal": "test",
+  "tone": "test",
+  "targetSeconds": 60,
+  "mustInclude": [],
+  "avoid": [],
+  "questions": [
+    {
+      "id": "q1",
+      "question": "(giả lập) So sánh hai miền hay chỉ kể nguồn gốc?",
+      "assumed": "So sánh hai miền",
+      "answer": ""
+    }
+  ]
+}
+
+Do a quick scouting pass on the web before we commit to a storytelling angle. This is reconnaissance, not the full
+research: find out who/what/when/where/why/how at a glance, which people, places, dishes, events or terms keep
+coming up, where sources disagree, and which surprising or little-known points are actually backed by something
+solid. Write your findings as notes, with the URL next to each point you might rely on.
