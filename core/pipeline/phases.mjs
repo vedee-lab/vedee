@@ -14,6 +14,7 @@ import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
 import { captionPhrases } from "./captions.mjs";
+import { loadCatalog } from "./catalog.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
 const SCHEMA = { brief: "brief", angle: "angles", research: "research", script: "script" };
@@ -648,35 +649,8 @@ const normWord = (w) => w.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/
 const isCueKey = (k) => k === "at" || k === "until" || k.endsWith("At");
 const isArtKey = (k) => k === "art" || k === "emblem";
 
-/** Scenes and ready-made art a project may use: core + its channel. */
-const pick = (obj, names) => Object.fromEntries(names.filter((n) => n in obj).map((n) => [n, obj[n]]));
-
-export function loadCatalog(workspace, channelId) {
-  const core = read(corePath("renderer", "scenes", "catalog.json"));
-  const chPath = channelPath(workspace, channelId, "catalog.json");
-  const ch = fs.existsSync(chPath) ? read(chPath) : { scenes: {}, art: {} };
-  return {
-    conventions: core.conventions,
-    // Core's map entries come last, so a channel's catalog cannot redefine them (check "core-map").
-    scenes: { ...core.scenes, ...ch.scenes, ...pick(core.scenes, CORE_MAP.scenes) },
-    art: { ...core.art, ...ch.art, ...pick(core.art, CORE_MAP.art) },
-    sounds: ch.sounds ?? {},
-    transitions: core.transitions,
-    transitionFrames: core.transitionFrames,
-    specialTransitions: core.specialTransitions ?? [],
-    focus: core.focus,
-    motions: core.motions,
-    effects: core.effects,
-    effectTargets: core.effectTargets,
-    marks: core.marks,
-    markKinds: core.markKinds,
-    ambience: core.ambience,
-    papers: core.papers,
-    paperShade: core.paperShade,
-    titleStyles: core.titleStyles,
-    feels: core.feels,
-  };
-}
+/** Scenes and ready-made art a project may use: core + its channel (core/pipeline/catalog.mjs). */
+export { loadCatalog };
 
 const walk = (node, fn) => {
   if (Array.isArray(node)) return node.forEach((n) => walk(n, fn));
@@ -1272,7 +1246,7 @@ export const rasterArt = (dir) =>
 
 export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
-  const catalog = loadCatalog(workspace, channel.id);
+  const catalog = loadCatalog(workspace, channel.id, path.basename(dir));
   const draftSchema = read(corePath("schemas", "storyboard-draft.schema.json"));
   delete draftSchema.$id;
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
@@ -1327,8 +1301,11 @@ How to build it:
   on-screen labels are a few words. Labels are in ${channel.editorial.language}.
 - Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.
   Something new appears at least every ${CUE_GAP_SEC} seconds of a scene, about every
-  ${Math.floor(CUE_GAP_SEC * channel.speech.wordsPerSec)} words of its narration: an element on its cue, a mark or an
-  effect. A long beat with nothing new to show is split into a second or third scene (check "cue-gap").
+  ${Math.round(CUE_GAP_SEC * channel.speech.wordsPerSec * 0.85)} words of its narration (pauses at punctuation slow the
+  voice down). Prefer an element on its cue: a chip, a label, an item. Marks are few (${MARKS_PER_VIDEO} in the whole
+  video) and effects rarer still, so they cannot carry the rhythm. A new element needs room of its own, clear of the
+  other texts and pictures (law L-015), and a figure on it is one the narration says (law L-010). A long beat with
+  nothing new to show is split into a second or third scene (check "cue-gap").
   A cue is a phrase copied word for word from the text of that same scene's beats.
 - Sound: routine effects are added automatically (a soft pop for each element that appears on a cue, a whoosh at
   chapter changes), so leave "sfx" empty for most scenes. For the two or three moments of the whole video that
@@ -1549,7 +1526,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
 export async function direction({ workspace, dir, project, channel }) {
   const s = need(dir, "script");
   const b = hasArtifact(dir, "brief") ? need(dir, "brief") : null;
-  const catalog = loadCatalog(workspace, channel.id);
+  const catalog = loadCatalog(workspace, channel.id, project.id);
   const ledger = directionLedger(workspace, channel.id, project.id);
   const schema = read(corePath("schemas", "direction.schema.json"));
   delete schema.$id;
