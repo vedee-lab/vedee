@@ -333,32 +333,35 @@ Vedee does not generate images itself. For illustrations the scene designer mark
 `art` phase uses the first image tool in `vedee.tools.json` that is installed, one image at a time, and falls
 back to a vector drawing when no tool is installed or a call fails. A painted picture has a flat background
 (no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
-as drawn ones.
+as drawn ones. Routing pictures to OpenAI, Google or Antigravity through the provider router is the next step of
+lane M ([docs/providers.md](docs/providers.md)).
 
 Every painted picture passes the same machine checks (`core/pipeline/raster.mjs`): PNG or JPEG, the shorter side at
 least 1024 px, square, the edges the page colour, something in the middle. A picture that fails is dropped and that
 illustration is drawn as vector. Who painted each one is kept in `art/manifest.json` (`provenance`).
 
-#### A satellite: an assistant with no command line
+#### Async submission: pictures painted outside Vedee
 
-An AI platform that runs in a chat (Muse, ChatGPT, Gemini…) can paint the raster illustrations without a command
-line (docs/satellites.md, stage 2). Declare it in `vedee.tools.json`:
+A model that Vedee cannot call directly (an assistant in a chat, an agent on another machine) can paint the raster
+illustrations and hand them in (docs/providers.md, section 5). The older entry in `vedee.tools.json` turns this on
+and is read as an async-submission painter (`waitMinutes` is its timeout):
 
 ```json
-{ "image": [ { "name": "muse", "satellite": true, "waitMinutes": 30 } ] }
+{ "image": [ { "name": "outside-painter", "satellite": true, "waitMinutes": 30 } ] }
 ```
 
-Then the `art` phase draws the vector illustrations and waits (`…` in `vedee status`). The satellite reads what to
-paint and hands each picture in:
+Then the `art` phase draws the vector illustrations and waits (`…` in `vedee status`). The painter reads what to
+paint and hands each picture in, following [docs/provider-guide.md](docs/provider-guide.md):
 
 ```bash
 npm run vedee -- next <project> --json     # "requests": prompt, style, page colour, laws, the submit command
-npm run vedee -- submit <project> art/<name> <file> --provider muse --model <model> [--snapshot <id>]
+npm run vedee -- submit <project> art/<name> <file> --provider <provider> --model <model> [--snapshot <id>]
 npm run vedee -- run <project>             # the art phase finishes; the director reviews as usual
 ```
 
-A picture that fails the checks is refused with the reasons and nothing is written. After `waitMinutes` from the
-first request, whatever was not handed in is drawn as vector, so nothing hangs.
+A picture that fails the checks is refused with the reasons and nothing is written. After the timeout from the
+first request, whatever was not handed in is drawn as vector, so nothing hangs. Today the first entry of `image` that is
+available wins, so list an async-submission painter after the tools Vedee can run (the router will rank it last).
 
 ```bash
 npm run vedee -- tools        # which image tool is detected
@@ -446,7 +449,7 @@ npm run vedee -- editor <project>                # the editor's reading of the c
 npm run vedee -- show <project> direction        # this video's concept, palette, music
 npm run vedee -- show <project> art              # HTML sheet of the generated illustrations
 npm run vedee -- tools                           # Claude backend and image tool on this machine
-npm run vedee -- doctor [--json]                 # what this machine has, what is missing, and the way around it
+npm run vedee -- doctor [--json] [--probe]       # what this machine has, the way around what is missing, model providers
 npm run vedee -- next <project> [--json]         # the work the project waits for, as work orders any agent can follow
 npm run vedee -- approve <project> script
 npm run vedee -- show <project> review           # the director's notes on the finished video
@@ -461,11 +464,12 @@ Single phases: `brief [--ask]`, `angle`, `research`, `verify`, `script`, `direct
 
 Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
 
-Vedee is the centre and AI platforms are satellites: `doctor` and `next` let any agent (Claude, ChatGPT, Gemini,
-Grok, Antigravity, Muse…) see what the machine offers and what a project waits for. See
-[docs/satellites.md](docs/satellites.md) for the decision and the plan, and
-[docs/satellite-guide.md](docs/satellite-guide.md) for the guide a satellite follows (it ships with Vedee, and
-`vedee next --json` gives its path).
+Vedee keeps what is made and whether it passes; model providers (Anthropic, OpenAI, Google, Antigravity) decide how.
+`doctor` lists each provider with its access (subscription or API), interface and the capabilities a probe has
+verified on this machine (`--probe [<provider>]` runs the probes; nothing is called without it); `next` gives any
+agent the work a project waits for. See [docs/providers.md](docs/providers.md) for the registry and the router
+([ADR 0008](docs/adr/0008-provider-registry-and-router.md)), and [docs/provider-guide.md](docs/provider-guide.md)
+for the guide an agent follows to hand work in (it ships with Vedee, and `vedee next --json` gives its path).
 
 ## Four data layers, one spine
 
