@@ -137,6 +137,7 @@ S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-th
 | Lỗi nhẹ bài thử Q lượt 3 (ô câu hỏi đầu chương phóng từ nhỏ lên, L-011; nền chương còn thấy mờ sau tiêu đề) và bốn ghi chú không chặn của #80 (khoảng sáng sau tiêu đề lệch nền khi máy quay chạy, `id="bg-tile"` trùng, chi phí vẽ thêm nền, khoảng sáng che hình sau tiêu đề) | Sau lượt 3 bài thử Q; làn R |
 | `vedee metrics` trước mỗi lần đạo diễn xem, vân tay đầu vào trong `metrics.json` (nhánh `claude/review-metrics`) | Phiên kế; làn K |
 | Provider ảnh (PR 7), tên trong code (PR 8) | Sau #77; làn M |
+| `dirHash` (`core/cli/lock.mjs`) phân biệt thư mục rỗng với thư mục không có, mà git không giữ thư mục rỗng: `vedee lock` cơm tấm bị từ chối ở máy khác vì `scenes/` rỗng lúc render (28/11, studio thêm `.gitkeep`). Sửa sao cho vân tay đã ghi vẫn đúng | Trước khi workspace dựng video ở hai máy; làn K |
 
 Những việc quyết định không làm được ghi ở [vision.md](vision.md#không-làm). Các kỹ thuật hình động đã bỏ ghi ở
 [animation.md](animation.md#danh-mục-kỹ-thuật).
