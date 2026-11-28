@@ -68,12 +68,13 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   before anything else. Briefs for the contracts work are in `docs/contracts-plan.md` §9.
 - Merge turn, through GitHub's merge queue (on since 28/11/2026): the worker raises `core/VERSION` if needed
   (`npm run bump` once it exists, so two lanes never take the same number), writes its own row of the roadmap status
-  table, and puts the pull request in the queue (auto-merge: `enable_pr_auto_merge`, or "Merge when ready" on the
-  page). It does not rebase or press "Update branch" first: the queue builds `main` plus the pull requests ahead of
-  it, runs Check there (the `merge_group` event), merges only when Check passes, and sends a pull request that fails
-  back to its worker. Never merge into `main` any other way (`merge_pull_request`, the merge button with bypass): every
-  session acts as an admin, so such a merge skips the queue and leaves the pull requests in it behind a `main` they
-  were not tested on. Two lanes that both raise `core/VERSION` conflict in the queue, so the coordinator still gives
+  table, and puts the pull request in the queue: `enable_pr_auto_merge`, which works only while "Allow auto-merge"
+  is on in the repository's settings (it refuses otherwise; then ask the coordinator or the owner to press "Merge
+  when ready" on the page). It does not rebase or press "Update branch" first: the queue builds `main` plus the pull
+  requests ahead of it, runs Check there (the `merge_group` event), merges only when Check passes, and sends a pull
+  request that fails back to its worker. Never merge into `main` any other way (`merge_pull_request`, the merge
+  button with bypass): every session acts as an admin, so such a merge skips the queue and leaves the pull requests
+  in it behind a `main` they were not tested on. Two lanes that both raise `core/VERSION` conflict in the queue, so the coordinator still gives
   those their turn one at a time. A pull request labelled "cần chủ kênh" never goes in the queue on a session's own
   decision. Once it has merged, wait for Check on `main` before reporting back. If `main` goes red after a merge,
   revert within 30 minutes instead of fixing on top. Re-run a red job at most once; red twice is a bug to find, not
