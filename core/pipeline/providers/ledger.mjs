@@ -77,19 +77,23 @@ export function appendSubmission(work, submission) {
 }
 
 /**
- * What the router needs from the ledger: the provider that last made each item, and the API tokens used. Reads both
+ * What the router needs from the ledger: the provider that last made each item, and the API tokens and pictures used. Reads both
  * the submissions (`by.provider`, `by.access`) and the older entries (`provider`, `access` at the top).
  */
 export function historyOf(record) {
   const makers = {};
   let apiTokens = 0;
+  let apiImages = 0;
   for (const a of record.asks) {
     const provider = a.by?.provider ?? a.provider;
     const access = a.by?.access ?? a.access;
     if (a.role === "maker" && provider) makers[a.item] = provider;
-    if (access === "api") apiTokens += (a.usage?.input ?? 0) + (a.usage?.output ?? 0);
+    if (access === "api") {
+      apiTokens += (a.usage?.input ?? 0) + (a.usage?.output ?? 0);
+      apiImages += a.usage?.images ?? 0;
+    }
   }
-  return { makers, apiTokens };
+  return { makers, apiTokens, apiImages };
 }
 
 /**
