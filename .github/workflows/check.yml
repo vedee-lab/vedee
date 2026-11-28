@@ -186,19 +186,20 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: hf-${{ hashFiles('core/pipeline/requirements.txt') }}
-      # A static ffmpeg (BtbN's GPL build of the 7.1 branch, with libfreetype for drawtext) instead of apt-get, which
-      # took over a minute. Raise the key's last number to fetch a fresh build of the branch.
+      # A static ffmpeg (BtbN's GPL build of the 9.0 branch, with libfreetype for drawtext) instead of apt-get, which
+      # took over a minute. Raise the key's last number to fetch a fresh build of the branch. BtbN keeps only the
+      # newest release branches: when the download answers 404, move URL and key to the branch it now offers.
       - if: steps.changed.outputs.needed == 'true'
         name: Cache ffmpeg
         id: ffmpeg
         uses: actions/cache@v4
         with:
           path: ~/ffmpeg
-          key: ffmpeg-n7.1-linux64-gpl-1
+          key: ffmpeg-n9.0-linux64-gpl-1
       - if: steps.changed.outputs.needed == 'true' && steps.ffmpeg.outputs.cache-hit != 'true'
         name: Download a static ffmpeg
         env:
-          FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-linux64-gpl-7.1.tar.xz
+          FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz
         run: |
           mkdir -p ~/ffmpeg
           curl -sSfL --retry 3 "$FFMPEG_URL" | tar -xJ --strip-components=1 -C ~/ffmpeg
