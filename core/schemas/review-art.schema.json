@@ -18,6 +18,7 @@
         "required": [
           "name",
           "ok",
+          "severity",
           "note"
         ],
         "properties": {
@@ -26,6 +27,14 @@
           },
           "ok": {
             "type": "boolean"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "minor",
+              "none"
+            ]
           },
           "note": {
             "type": "string"

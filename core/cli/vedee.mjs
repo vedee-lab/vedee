@@ -60,6 +60,8 @@ import {
   readImageRequests,
   readOwnerNotes,
   classifyReview,
+  orderedArt,
+  picturesNamed,
   CRITERIA_ROLE,
   scriptAsText,
   svgArtNames,
@@ -1180,14 +1182,13 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       // Only a project the pipeline staged itself can be re-staged; a hand-made storyboard is never overwritten.
       const canFix = readDirection(dir) && project.phases.storyboard.status === "done" && fs.existsSync(path.join(dir, "6-art-brief.json"));
       if (blockers.length && canFix) {
-        const names = read(path.join(dir, "6-art-brief.json")).art.map((a) => a.name);
+        const names = orderedArt(dir).map((a) => a.name);
         const stageNotes = blockers.filter((b) => b.fix === "storyboard").map((b) => `${b.id}: ${b.note}`);
         const artNotes = {};
         const artSeverity = {};
         for (const b of blockers.filter((x) => x.fix === "art")) {
           const inScene = scenes.find((x) => x.id === b.id)?.illustrations ?? [];
-          const named = names.filter((n) => b.note.includes(n));
-          for (const n of named.length ? named : inScene) {
+          for (const n of picturesNamed(b, names, inScene)) {
             artNotes[n] = b.note;
             artSeverity[n] = b.severity;
           }

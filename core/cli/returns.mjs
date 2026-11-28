@@ -52,7 +52,7 @@ export const refusedOpen = (dir) => readJson(path.join(dir, "work", "art-open.js
 
 /**
  * The director's review of the illustrations: look, return what is not right, up to `rounds` times. `review()` is the
- * director's look ({ summary, items: [{ name, ok, note }] }); `redraw(notes)` sends notes back to the illustrators.
+ * director's look ({ summary, items: [{ name, ok, severity, note }] }); `redraw(notes)` sends notes back to the illustrators.
  * @returns {Promise<boolean>} false when the illustrators failed
  */
 export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURNS, log = () => {} }) {
@@ -63,7 +63,7 @@ export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURN
     if (!returned.length) return true;
     for (const i of returned) log(`    ↩ ${i.name}: ${i.note}`);
     // Q7: an illustration goes back at most twice in the whole video; a further note waits in `open`.
-    const { allowed } = takeReturns(dir, Object.fromEntries(returned.map((i) => [i.name, i.note])));
+    const { allowed } = takeReturns(dir, Object.fromEntries(returned.map((i) => [i.name, i.note])), Object.fromEntries(returned.filter((i) => i.severity).map((i) => [i.name, i.severity])));
     if (!Object.keys(allowed).length) return true;
     if (!(await redraw(allowed))) return false;
   }
