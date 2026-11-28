@@ -9,7 +9,8 @@ thái dưới đây trong cùng pull request.
 
 ## Quy tắc vận hành
 
-- **Tối đa hai luồng code và một luồng nội dung cùng lúc.** Luồng nội dung là làm và đăng video ở vedee-studio.
+- **Tối đa hai luồng code và một luồng nội dung cùng lúc.** Luồng nội dung là làm và đăng video ở vedee-studio;
+  từ 28/11/2026 luồng này tạm dừng (0b hoãn).
 - **Mỗi luồng một worktree, một nhánh, nhiều pull request nhỏ** (`CLAUDE.md`, mục Shipping). Không làm trong checkout
   của phiên khác.
 - **Gộp lần lượt.** Hai pull request cùng nâng `core/VERSION` thì gộp cái trước, cái sau rebase và lấy số kế tiếp.
@@ -36,14 +37,14 @@ flowchart LR
   S["S1–S3 · Chạy thử"] -. "kết quả" .-> P1
 ```
 
-0b chạy ngay, song song với mọi thứ. S1–S3 là nghiên cứu trong worktree tạm, không gộp, chạy được bất cứ lúc nào.
+0b hoãn (chủ kênh, 28/11/2026): xây Vedee trước, chưa đăng video. S1–S3 là nghiên cứu trong worktree tạm, không gộp, chạy được bất cứ lúc nào.
 
 ## Các giai đoạn
 
 | Mã | Giai đoạn | Mục tiêu | Cần trước | Cổng: xong khi | Cỡ | Trạng thái |
 |---|---|---|---|---|---|---|
 | 0 | Dọn nhà | 4 | — | Checkout dùng chung `D:\vedee-lab\vedee` về `main` sạch; nhánh số lăn và bóng ma, nhánh demo được cất | S | Gần xong (28/11/2026): bước 1–2 xong; PR #16 (0.2.23) mở, chờ gộp cùng Q1 |
-| 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Chưa làm |
+| 0b | Đăng và đo | 1, 5, 6 | — | Video đầu tiên đã đăng và có số liệu người xem sau 7 ngày trong `plan/published.json`; mỗi video mới ghi thời gian và chi phí | S | Hoãn (28/11/2026): chủ kênh ưu tiên xây Vedee trước; bánh mì hoãn |
 | N | Nền móng (N1–N6) | 4 | — | CI xanh trên Ubuntu và Windows; vedee-studio cài theo tag `v0.2.22` | M | Xong (27/11/2026): PR #15, tag `v0.2.22`. `test:render` trên Windows chuyển sang Q+4 |
 | Q | Vòng chất lượng (Q1–Q8, Q+1–Q+4) | 2, 3 | N | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn; đã có mốc chỉ số của 4 video cũ | L | Chưa có người nhận |
 | P1 | Thí điểm `tableau` trong một dự án | 5 | Cổng Q | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
@@ -67,7 +68,10 @@ Bước 1 và 2 xong ngày 28/11/2026: nhánh `feat/odometer-ghost` và `spike/a
 3. Rebase `feat/odometer-ghost` lên `main`, nâng lên 0.2.23, `vedee stamp`, mở pull request.
    Gộp cùng đợt với thay đổi renderer của Q1, để workspace chỉ `vedee lock` một lần.
 
-### 0b · Đăng và đo
+### 0b · Đăng và đo (hoãn)
+
+Hoãn ngày 28/11/2026: chủ kênh ưu tiên xây Vedee trước; video bánh mì hoãn, không đăng. Mở lại khi chủ kênh quyết.
+Trong lúc hoãn, mốc thời gian render lấy ở S3 và Q+3, không chờ 0b. Các bước dưới đây giữ để làm khi mở lại.
 
 1. Chủ kênh quyết video bánh mì (hẹn đăng 1/12, còn 4 lỗi chặn, đồng thời là ca thử của Q): hoãn, sửa tay, hay đăng.
 2. Đăng các video chủ kênh đã duyệt; ghi vào `plan/published.json` theo mẫu ở [metrics.md](metrics.md#mẫu-ghi-video-đã-đăng).
@@ -124,9 +128,9 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | # | Câu hỏi | Chặn |
 |---|---|---|
-| O1 | Video bánh mì: hoãn, sửa tay, hay đăng như hiện tại? | 0b |
+| O1 | ~~Video bánh mì: hoãn, sửa tay, hay đăng như hiện tại?~~ Hoãn (chủ kênh, 28/11/2026) | 0b |
 | O2 | Ai làm Q: phiên đang làm N, hay một phiên khác chạy nhiều agent song song? | Q |
-| O3 | Số liệu người xem: nhập tay, hay lấy qua API của nền tảng? | 0b |
+| O3 | ~~Số liệu người xem: nhập tay, hay lấy qua API của nền tảng?~~ Chưa cần (chủ kênh, 28/11/2026): xây Vedee trước | 0b |
 | O4 | Có bao giờ mang vật qua ranh giới chương không (G6)? | G6 |
 | O5 | Bảng màu có thêm vai "kỳ trước" và "tiền" không? Đó là thay đổi `channel-defaults` | P1 |
 | O6 | Tách phần catalog cho prompt ra khỏi `core/renderer/` để sửa catalog không làm cũ video? | G |
@@ -137,5 +141,6 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Chủ kênh: bánh mì hoãn; 0b hoãn, xây Vedee trước (O1, O3). Cổng P1 tạm bỏ điều kiện giữ chân người xem |
 | 28/11/2026 | N xong (PR #15, tag `v0.2.22`, vedee-studio cài theo tag); `test:render` trên Windows chuyển hẳn sang Q+4. Dọn nhà: bước 1–2 của giai đoạn 0 xong, PR #16 mở; vedee-studio về `main` (nhánh dài đã gộp ở PR #42 và đã xoá). Thêm R1–R3 từ review 27/11 |
 | 27/11/2026 | Tạo lộ trình hợp nhất: gộp kế hoạch N/Q/H/C của host-mode.md với kế hoạch hình động sau phản biện chéo của 6 agent; thêm giai đoạn 0, 0b, Q+1 đến Q+4, P1, P2, G ([ADR 0001](adr/0001-one-roadmap.md) đến [0005](adr/0005-defer-render-infra.md)) |
