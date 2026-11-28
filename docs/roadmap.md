@@ -106,7 +106,7 @@ có chỗ trong Q7, Q8, C và G1.
 | # | Việc | Làm ở | Xong khi |
 |---|---|---|---|
 | R1 | Biểu tượng `vietnam` của core (`core/renderer/vietnam/`): nhãn "Hoàng Sa" đè lên đường bờ biển (review ghi, chưa kiểm lại) | Đầu Q, vì liên quan L-001 | Nhãn không chạm đường bờ; có ca thử. Xong (28/11/2026, core 0.2.23): nhãn Hoàng Sa đặt trên chùm đảo, `core/tests/vietnam-labels.test.mjs` |
-| R2 | `entry()` (`core/cli/vedee.mjs`) chèn mã dự án, kênh và tên file vào import TSX mà không escape; `project.channel` không bị giới hạn trong `channels/` | Q | Mã dự án hay tên kênh lạ bị từ chối; có ca phải hỏng |
+| R2 | `entry()` (`core/cli/vedee.mjs`) chèn mã dự án, kênh và tên file vào import TSX mà không escape; `project.channel` không bị giới hạn trong `channels/` | Q | Mã dự án hay tên kênh lạ bị từ chối; có ca phải hỏng. Xong (28/11/2026): `entryNameProblems` (`core/pipeline/paths.mjs`), `core/tests/names.test.mjs` |
 | R3 | `validateFile` tạo Ajv và biên dịch schema mỗi lần gọi | Để sau | Khi đo thấy chậm |
 
 ## Để sau, và khi nào làm
@@ -148,6 +148,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 | Ngày | Thay đổi |
 |---|---|
 | 28/11/2026 | Q+2: khung cho đạo diễn rộng 720 px (2×2 mỗi tờ); mỗi cảnh có từ ba điểm kiểm tra của Q1 trở lên có thêm một dải khung theo từng bước, cắt từ MP4; lời dặn của đạo diễn nói cách đọc dải; lệnh mới `vedee frames <project>` |
+| 28/11/2026 | R2: mã dự án, mã kênh và tên file hình phải là kebab-case trước khi vào đường dẫn hay file entry; mọi import trong entry được đặt trong chuỗi JSON |
 | 28/11/2026 | Q8, phần không đổi renderer: `checkSvg` chặn SMIL và `style="transform:…"`; ảnh raster bị trả lại được vẽ lại với ghi chú của đạo diễn và không còn sinh thêm bản vector; pha `art` bỏ khỏi lock dấu vân tay của hình không còn dùng. Còn lại của Q8 (ảnh raster lỗi khi render, đỉnh âm thanh) đổi hình hoặc tiếng, chờ cùng đợt với Q4b |
 | 28/11/2026 | Q4: lỗi `code` của đạo diễn có loại (`codeKind`), ghi vào `work/core-issues.json` kèm khung hình; `vedee issues` gom qua mọi video, `vedee status` hiện số lỗi. Trên vedee-studio, việc cần sửa ở Vedee: nền trang trí của chương chạm chữ (7 chỗ ở bánh mì và hủ tiếu). Còn lại để xong Q4: Q1 đo cả nền (Q4b) để chặn lỗi này |
 | 28/11/2026 | Q1b, Q1c: `vedee layout` đo mọi cảnh ở các điểm kiểm tra và ghi `work/layout.json`; luật nền L-015, kiểm tra `layout` chạy trước mỗi lần render (O10). Trên 4 video thật: bắt c02-s2 (bánh mì, tiêu đề ngắt dòng và bị hình đè), sao lấp lánh đè tiêu đề hook (bánh mì), đũa chạm chữ (hủ tiếu c05-s1), hai thành phần chưa hiện xong khi cắt (hủ tiếu outro-s1) |
