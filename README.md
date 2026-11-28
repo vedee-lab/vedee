@@ -443,7 +443,8 @@ a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names ar
   change plays `onChapter`, and a scene type can name its own sound for a prop (the stamp thuds, a map route
   whooshes). Sounds closer than 5 frames are thinned out.
 - **Special moments** are the storyboard's: a scene may carry `"sfx": [{ "sound": "ding", "at": "năm 1913" }]`.
-- `vedee render` prints the final mix's loudness and peak, and warns when it is close to clipping.
+- `vedee render` prints the final mix's loudness and true peak. A peak above −1 dBFS goes through a limiter (`alimiter`,
+  picture copied as it is) before the video is recorded, so the approved file never clips (Q8).
 
 ## Picture effects
 

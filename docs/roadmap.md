@@ -151,6 +151,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q8 xong: ảnh raster không tải được thì dừng render và nêu tên hình thay vì để ô trống (`cancelRender`, ca `BrokenRaster` trong `test:render`); tiếng của video cuối có đỉnh trên −1 dBFS thì qua bộ giới hạn trước khi ghi lock (`limiterArgs`; e2e khẳng định đỉnh dưới trần). Core 0.2.29 |
 | 28/11/2026 | Q4b (O16, phương án A): quầng màu giấy quanh mọi chữ lớn (`textHalo`, viền giấy 0,3em và quầng mờ tới 0,7em), kiểm tra cấu trúc `text-halo` thêm vào L-015; nền của chương dừng trước chữ ở bánh mì hook-s1, c01-s2, c04-s1. Core 0.2.28; vedee-studio lock lại ở tag sau. Q4 xong |
 | 28/11/2026 | Chủ kênh duyệt O15 (workflow `Release` cho phiên cloud; vedee-studio tự xoá nhánh) và O16 (Q4b theo phương án A). Thêm `.github/workflows/release.yml` |
 | 28/11/2026 | Q+3: `vedee metrics <project>` tính từ các khoảng mà bộ đo bố cục ghi: khoảng dài nhất không có sự kiện hình, sự kiện mỗi phút, số chuyển động, tỉ lệ loại cảnh. Mốc của 4 video cũ đã vào [metrics.md](metrics.md) |

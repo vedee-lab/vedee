@@ -5,6 +5,7 @@
 // (VieNeu, see README) and takes a few minutes, so it is not part of `npm test`.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { mixLevels, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,6 +51,9 @@ if (!measured.length || measured.some((sc) => !sc.checkpoints.length || !sc.chec
 // Q+2: the director saw a strip of steps for the scenes that change as they play.
 const framesDir = path.join(ws, ".vedee", `${id}-frames`);
 if (!fs.existsSync(framesDir) || !fs.readdirSync(framesDir).some((f) => f.startsWith("strip_"))) fail("the director's frames have no step strip");
+// Q8: the final mix peaks under the ceiling (the render limits it when it would not).
+const { peak } = mixLevels(video);
+if (peak === null || peak > PEAK_CEILING_DB) fail(`the video's sound peaks at ${peak} dBFS, over ${PEAK_CEILING_DB} dBFS`);
 if (!vedee("check", id).ok) fail("vedee check");
 if (!vedee("lint").ok) fail("vedee lint");
 
