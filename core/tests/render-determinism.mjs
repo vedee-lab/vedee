@@ -69,8 +69,31 @@ const CASES = [
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
-  { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving" },
+  { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },
 ];
+
+// RENDER_SHARD=k/n (CI runs the parts side by side) runs only part k of n. The cases are dealt out by their expected
+// time, longest first, each to the lightest part so far, the same way on every machine, so the parts together run
+// every case exactly once; the raster check goes to the lightest part. Without RENDER_SHARD everything runs.
+// A case takes about 8 s plus 0.1 s per frame up to its last compared one; `cost` weighs a heavier composition
+// (measured 28/11/2026: FullVideo 53 s, the others 8 to 19 s). Each case prints its time, to keep these true.
+const shard = process.env.RENDER_SHARD ?? "1/1";
+const [part, parts] = shard.split("/").map(Number);
+if (!/^\d+\/\d+$/.test(shard) || part < 1 || part > parts) {
+  console.error(`RENDER_SHARD must be k/n with 1 ≤ k ≤ n, not "${shard}"`);
+  process.exit(1);
+}
+const cost = (c) => (c.cost ?? 1) * (80 + Math.max(...c.frames) + 1);
+const loads = Array(parts).fill(0);
+const partOf = new Map();
+for (const c of [...CASES].sort((a, b) => cost(b) - cost(a) || a.id.localeCompare(b.id))) {
+  const lightest = loads.indexOf(Math.min(...loads));
+  loads[lightest] += cost(c);
+  partOf.set(c.id, lightest + 1);
+}
+const mine = CASES.filter((c) => partOf.get(c.id) === part);
+const rasterHere = loads.indexOf(Math.min(...loads)) + 1 === part;
+if (parts > 1) console.log(`part ${part} of ${parts}: ${mine.map((c) => c.id).join(", ") || "no composition"}${rasterHere ? ", BrokenRaster" : ""}`);
 
 // The page Remotion renders in, opened in Remotion's own browser and driven frame by frame over the DevTools
 // protocol, to see which layers Chrome composites each frame from.
@@ -123,7 +146,8 @@ const compositedAt = async (composition, frame) => {
   return found;
 };
 
-for (const c of CASES) {
+for (const c of mine) {
+  const started = Date.now();
   // inputProps is required from Remotion 5.0; these compositions take none.
   const composition = await selectComposition({ serveUrl, id: c.id, inputProps: {} });
   const still = async (frame, name) => {
@@ -153,20 +177,23 @@ for (const c of CASES) {
       break;
     }
   }
+  console.log(`${c.id}: ${Math.round((Date.now() - started) / 1000)} s`);
 }
 await browser.close({ silent: true });
 server.close();
 
 // Q8: a raster illustration that cannot be loaded stops the render, naming the picture (broken-raster.tsx).
+if (rasterHere) {
 const brokenUrl = await bundle({ entryPoint: path.join(ROOT, "core/tests/broken-raster.tsx"), rootDir: ROOT });
 const broken = await selectComposition({ serveUrl: brokenUrl, id: "BrokenRaster", inputProps: {} }).catch((e) => ({ error: e }));
 const brokenError = broken.error ?? (await renderStill({ serveUrl: brokenUrl, composition: broken, frame: 0, output: path.join(tmp, "broken.png"), scale: 0.25 }).then(() => null, (e) => e));
 if (!brokenError) problems.push("BrokenRaster: a raster illustration that could not be loaded rendered anyway, as an empty card");
 else if (!String(brokenError.message ?? brokenError).includes('Illustration "missing-painting" could not be loaded')) problems.push(`BrokenRaster: the render stopped, but not with the picture's name: ${String(brokenError.message ?? brokenError).split("\n")[0]}`);
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
 if (problems.length) {
   console.error(`render test failed:\n  - ${problems.join("\n  - ")}`);
   process.exit(1);
 }
-console.log(`render test passed: ${CASES.map((c) => c.id).join(", ")}: every frame identical on repeat and in a parallel render, drawn in one layer, and everything moves; a missing raster picture stops the render with its name`);
+console.log(`render test passed${parts > 1 ? ` (part ${part} of ${parts})` : ""}: ${mine.map((c) => c.id).join(", ") || "no composition"}: every frame identical on repeat and in a parallel render, drawn in one layer, and everything moves${rasterHere ? "; a missing raster picture stops the render with its name" : ""}`);
