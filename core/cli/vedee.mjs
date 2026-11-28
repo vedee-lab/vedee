@@ -498,7 +498,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   problems.push(...checkScript(script, research, channel, readVerification(dir)));
   const artBrief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   const artParts = new Map(artBrief.map((a) => [a.name, a.parts ?? null]));
-  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel, id), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel) }));
+  problems.push(...checkStoryboard(sb, script, loadCatalog(WORKSPACE, project.channel, id), validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
