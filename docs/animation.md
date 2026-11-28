@@ -28,7 +28,7 @@ Video mẫu cũng làm hai điều Vedee không làm: đọc số đã làm trò
 | Ràng buộc | Nguồn | Hệ quả cho `tableau` |
 |---|---|---|
 | Mọi con số trên màn có claim và được đọc, khớp nhau | L-010 `numbers-from-claims`, `numbers-in-text` | Số đếm có nghĩa (`tally`, `accent.count`, `tag.value`) khai báo trong `figures` của catalog; vật trang trí (`count`) không được trùng một số được đọc |
-| Chuyển động nhẹ: không nghiêng, cắt dải, nhoè, lắc | L-011 `calm-motion` | Không `swing`, không xoay. Chủ kênh chốt thêm (27/11/2026): thí điểm không nảy |
+| Chuyển động nhẹ: không nghiêng, cắt dải, nhoè, lắc | L-011 `calm-motion` | Không `swing`, không xoay. Chủ kênh chốt thêm (27/11/2026): thí điểm không nảy. Từ giai đoạn D cho đà theo nhẹ (`follow-through`, mục "Sau G") |
 | Mỗi thứ được gọi tên có hình riêng | L-003 `distinct-art-in-scene` | Hai vật trong `cast` không dùng chung một hình |
 | Chữ trên màn chỉ dùng ký tự font kênh có | L-013 `font-glyphs` | Mọi chuỗi chữ trong `props` của `tableau` đều được đọc, như cảnh khác |
 | Khung hình là hàm thuần của số khung; không biến đổi 3D; không `<g opacity>` lồng nhau | `CLAUDE.md` | Tư thế tính từ `props`, mốc lời và số khung; mờ bằng opacity CSS của từng vật |
@@ -157,9 +157,15 @@ bước.
 
 ### Duyệt chuyển động
 
-`frames()` (`core/cli/vedee.mjs`) cắt thêm một khung cho mỗi bước của `tableau`: ở mốc lời, cộng số khung của kiểu di
-chuyển, cộng 2. Prompt nghiệm thu của đạo diễn thêm một đoạn: vật có giữ nguyên qua các bước không, và từng bước có
-đọc được không.
+Đạo diễn là mô hình chỉ đọc ảnh, nên chuyển động phải hiện ra trong ảnh tĩnh. Dải khung của Q+2 chỉ có các khung
+đã dừng; P0b (làm trước P1, không đụng renderer) thêm vào `frames()` (`core/cli/vedee.mjs`):
+
+- 4 khung đều nhau dọc theo mỗi lần di chuyển mà bộ đo bố cục ghi (`work/layout.json`), cắt từ MP4;
+- một ảnh chồng mờ (onion skin) cho mỗi lần di chuyển: các khung đó ghép bằng ffmpeg, khung sau đậm hơn, để thấy
+  đường đi và nhịp trong một ảnh.
+
+Prompt nghiệm thu của đạo diễn thêm một đoạn: vật có giữ nguyên qua các bước không, đường đi có êm không, và từng
+bước có đọc được không.
 
 ## Chạy thử
 
@@ -206,6 +212,29 @@ Mỗi bước một pull request có test riêng; mỗi bước đổi phần v�
 | G5 | Kiểm tra thời gian trong `vedee check` sau khi có giọng | Test trên timeline giả |
 
 Cùng pull request cuối: cập nhật bảng 10 lớp trong `blueprint.md`, `README.md` và `glossary.md`.
+
+## Sau G: chiều sâu và hoạt hình
+
+Gói này làm ở giai đoạn D ([roadmap.md](roadmap.md)), sau khi `tableau` vào core. Nó cho hình có chiều sâu và chuyển
+động có sức sống mà không phá các ràng buộc ở trên. Không thuộc gói: hoạt hình có nhân vật (ADR riêng, sau G); các
+kỹ thuật đã bỏ ở mục "Danh mục kỹ thuật". Chồng lấn theo lớp (`x-back`, `x-front`), lệch nhịp đám đông và tiếng
+động theo bước đã nằm trong P1, G2 và G4, không lặp lại ở đây.
+
+Ràng buộc chung cho cả gói: chỉ dịch và co giãn 2D (không `translateZ`, không `perspective`), không xoay, không blur,
+không `opacity` trên `<g>` lồng nhau, màu lấy từ `C` của theme, mọi giá trị là hàm thuần của số khung. Mỗi mục thêm
+một ca vào `test:render` (ra cùng khung, không tách lớp vẽ) và đi qua kiểm tra bố cục L-015.
+
+| Mã | Tên | Cách làm | Ràng buộc chạm tới | Kiểm bằng | Độ khó |
+|---|---|---|---|---|---|
+| `parallax` | Thị sai | 2–3 lớp (phông cảnh, cảnh, tiền cảnh), mỗi lớp dịch 2D theo hệ số riêng của máy quay trôi (`vfx.tsx`). Chỉ ở cảnh có máy quay; `tableau` vẫn `motion: none` | L-011 (biên độ nhỏ), vùng an toàn, đổi hình mọi video có máy quay | `test:render`; kiểm tra bố cục ở đầu và cuối cảnh | 3 |
+| `depth-tint` | Phối cảnh bằng tỉ lệ và màu | Vật xa nhỏ hơn và pha về màu nền; mức pha tính từ `C`, không viết mã màu cứng | L-013 không chạm; tương phản chữ vẫn đạt | Kiểm tra tương phản có sẵn; ca thử màu pha nằm trong bảng màu | 2 |
+| `cast-shadow` | Bóng và ánh sáng | Bóng và vùng sáng là hình SVG phẳng (elip, đa giác, gradient), không `box-shadow` CSS, không blur. Cách vẽ theo kết quả Q+4 khi gộp | Tất định (Q+4), không `<g opacity>` lồng | `test:render` trên Ubuntu và Windows | 3 |
+| `follow-through` | Đà theo | Khi vật dừng, easing vượt tối đa 3% quãng đường một lần rồi về, không lặp. Chủ kênh chốt không tính là nảy (28/11/2026) | L-011 `calm-motion`: kiểm tra mới chặn vượt quá 3% hay vượt hơn một lần | Ca phải qua và phải hỏng trong `checks.test.mjs` | 2 |
+| `ambient` | Chuyển động phụ | Hơi nước, khói, ánh lấp lánh: đổi hình dạng, vị trí hay độ mờ CSS theo chu kỳ, tính từ `seedOf`. Không xoay, không lăn | L-011 (nhỏ, chậm); L-015 (đồ trang trí không chạm chữ) | Kiểm tra bố cục; `vedee metrics` đếm | 3 |
+| `tableau-morph` | Biến hình trong `tableau` | Một vật đổi thành vật khác bằng MorphSVG (chỉ trong `core/renderer/gsap/`). Vật biến hình vẽ theo quy ước riêng: một đường đơn mỗi phần, cùng số phần | `checkSvg`, L-003 (hai vật vẫn có hình riêng) | `test:render`; kiểm tra quy ước vẽ khi nhận hình | 5 |
+
+Duyệt cả gói cần Đạo diễn thấy được chuyển động; công cụ đó làm trước P1 (P0b ở roadmap.md, mục "Duyệt chuyển
+động" ở trên).
 
 ## Mã liên quan
 

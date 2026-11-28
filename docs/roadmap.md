@@ -31,6 +31,8 @@ flowchart LR
   H1 --> G
   GQ --> C["C · Sửa video cũ"]
   P0["P0 · Danh mục cảnh của dự án"] --> P1
+  P0b["P0b · Xem chuyển động"] --> P1
+  G --> D["D · Chiều sâu"]
 ```
 
 ## Các giai đoạn
@@ -41,14 +43,16 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 |---|---|---|---|---|---|---|
 | Q | Vòng chất lượng | 1, 2 | — | Bánh mì chạy lại qua các kiểm tra của Q, đạo diễn nhận, 0 lỗi chặn | L | Đang làm: Q1–Q8, Q+1–Q+3 xong (core 0.2.29); còn Q+4 và bài kiểm tra của Q |
 | P0 | Danh mục cảnh của dự án (mục "Trước P1") | — | — | Như ở mục dưới | S | Chưa làm |
-| P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0 | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
+| P0b | Xem chuyển động: `vedee frames` thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ (mục "Trước P1") | 2 | Q+2 | Như ở mục dưới | S | Chưa làm |
+| P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0, P0b | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Chờ Q |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | — | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Chờ P1 |
 | H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Chờ Q |
 | H2–H5 | Sổ năng lực, bộ phân việc, hướng dẫn, đo | 4 | H1 | Theo [host-mode.md](host-mode.md) mục 6.5 | L | Chờ H1 |
 | G | Đưa `tableau` vào core (G1–G5) | — | Cổng P2, H1 | Các bước G1–G5 gộp, một tag mốc, 4 video cũ `vedee lock` không phát sinh lỗi mới | L | Chờ P2 |
+| D | Chiều sâu và hoạt hình: 6 kỹ thuật ở [animation.md](animation.md#sau-g-chiều-sâu-và-hoạt-hình) | — | G | Một video dùng ít nhất 3 kỹ thuật của D; `test:render` có ca mới cho từng kỹ thuật, không tách lớp vẽ trên Ubuntu và Windows; đạo diễn nhận trong tối đa 2 lượt; chủ kênh nói rõ hay hơn video trước D | L | Chờ G |
 | C | Sửa nội dung video cũ | 1, 2 | Q | Chủ kênh quyết từng video: sửa và render lại, hay giữ | M | Chờ Q |
 
-P1, P2 và G phục vụ chặng "hình biết kể" của [vision.md](vision.md), không phục vụ một chỉ số người xem. Cỡ là ước
+P1, P2, G và D phục vụ chặng "hình biết kể" của [vision.md](vision.md), không phục vụ một chỉ số người xem. Cỡ là ước
 lượng tương đối (S nhỏ, M vừa, L lớn), chưa phải lịch.
 
 ### Q · việc còn lại
@@ -62,10 +66,11 @@ luật mới ngoài L-015, khi một kiểm tra chặn video đang làm, hoặc 
 
 ### Trước P1
 
-S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-thử). Một việc core rút ra từ S2, làm trước P1:
+S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-thử). Hai việc làm trước P1, không đụng renderer:
 
 | # | Việc | Xong khi |
 |---|---|---|
+| P0b | Xem chuyển động: `frames()` cắt 4 khung đều nhau dọc mỗi lần di chuyển trong `work/layout.json` và ghép một ảnh chồng mờ; lời dặn của đạo diễn nói cách đọc. Đặt trước P1 chứ không ở D, vì cổng P1 đã cần đạo diễn duyệt từng bước; chỉ sửa CLI, không đổi hình | Đạo diễn thấy đường đi của mọi lần di chuyển ở một video cũ (hủ tiếu có 6) |
 | P0 | Danh mục cảnh của dự án: `loadCatalog` đọc thêm `projects/<id>/catalog.json`, chỉ nhận tên core và kênh chưa dùng | `vedee check` kiểm `props` và số đếm của một cảnh dự án; pha storyboard ở chế độ chặt nhận cảnh đó; có ca phải qua và phải hỏng |
 
 ## Để sau, và khi nào làm
@@ -94,5 +99,6 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | O8 | Chọn mặc định theo chất lượng; người duyệt là mô hình khác người làm khi có từ hai provider (D11); giữ D14 | H |
 | O13 | Giữ chặt luật rào đón của Q6; chỉ nới khi chặn nhầm một kịch bản thật từ 2 lần | Q |
 | O14 | Thứ tự còn lại của Q và khi nào hỏi chủ kênh (mục Q ở trên) | Q |
+| — | Đà theo (`follow-through`) vượt tối đa 3% quãng đường, một lần, không lặp: không tính là nảy, cho phép từ giai đoạn D. Thí điểm P1 vẫn không nảy, không đà theo. L-011 không đổi | D |
 | — | Đề tài P1 do Chiến lược đề xuất từ `plan/calendar.json`; chủ kênh chọn ở cổng góc kể | P1 |
 | — | Bỏ giai đoạn đăng và đo (0b) cùng hai mục tiêu đăng video và giữ chân người xem | — |

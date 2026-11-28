@@ -42,7 +42,7 @@ Không gắn ngày: mỗi chặng xong khi các cổng trong roadmap.md đạt.
 |---|---|---|
 | **Ngắn hạn: chắc nền** | Chạy ổn trên Windows của chủ kênh. Máy bắt được các lỗi khung tĩnh mà đạo diễn từng bắt bằng mắt. Video tới cổng là video đạo diễn đã nhận. | 0, N, Q |
 | **Trung hạn: hình biết kể** | Trong một cảnh, đồ vật của đề tài biến đổi theo lời đọc (cảnh `tableau`), đã thử trên hai video có số liệu. Một môi trường AI có shell chạy trọn một video. | P1, P2, H1 |
-| **Dài hạn: mở rộng có đo** | `tableau` và các kỹ thuật đã qua thí điểm vào core. Nhiều mô hình AI được chọn theo số đo. Render và lịch chạy lên máy chủ khi số đo cần. Cân nhắc khổ hình khác 9:16 và kênh thứ hai. Hoạt hình có nhân vật: viết ADR sau G (chủ kênh, 28/11/2026). | G, H2–H5 |
+| **Dài hạn: mở rộng có đo** | `tableau` và các kỹ thuật đã qua thí điểm vào core. Nhiều mô hình AI được chọn theo số đo. Render và lịch chạy lên máy chủ khi số đo cần. Cân nhắc khổ hình khác 9:16 và kênh thứ hai. Gói chiều sâu (thị sai, bóng, đà theo, chuyển động phụ) cho hình có chiều sâu mà vẫn tất định. Hoạt hình có nhân vật: viết ADR sau G (chủ kênh, 28/11/2026). | G, D, H2–H5 |
 
 ## Không làm
 
