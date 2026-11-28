@@ -21,8 +21,9 @@ const writeJson = (file, value) => {
 /**
  * Split `notes` ({ name: note }) into the returns still allowed and those past the limit. Each allowed return is
  * counted; each refused one is recorded as an open note and not returned. A refused note keeps the severity of the
- * note it came from (`severities`, { name: severity }); the director returns an illustration because it is not right,
- * so without one it is a "blocker": the video gate must not open on it (D14).
+ * note it came from (`severities`, { name: severity }; the video review passes its blockers, which keep the video gate
+ * closed, D14). Without one it is "minor": at the review of the illustrations, what stands after two returns is
+ * accepted and never held the video back.
  * @returns {{ allowed: Record<string, string>, refused: Record<string, string> }}
  */
 export function takeReturns(dir, notes, severities = {}) {
@@ -35,7 +36,7 @@ export function takeReturns(dir, notes, severities = {}) {
   for (const [name, note] of Object.entries(notes)) {
     if ((counts[name] ?? 0) >= MAX_RETURNS) {
       refused[name] = note;
-      if (!open.some((o) => o.id === `art/${name}` && o.note === note)) open.push({ id: `art/${name}`, ok: false, severity: severities[name] ?? "blocker", fix: "art", note: `${note} (returned ${MAX_RETURNS} times already; not returned again)` });
+      if (!open.some((o) => o.id === `art/${name}` && o.note === note)) open.push({ id: `art/${name}`, ok: false, severity: severities[name] ?? "minor", fix: "art", note: `${note} (returned ${MAX_RETURNS} times already; not returned again)` });
     } else {
       counts[name] = (counts[name] ?? 0) + 1;
       allowed[name] = note;

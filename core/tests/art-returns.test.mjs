@@ -18,6 +18,10 @@ test("a fake director returns the same illustration at the art review and again 
   assert.deepEqual(sent, [{ bowl: "bát vẫn méo" }, { bowl: "bát vẫn méo" }]);
   assert.deepEqual(counts(dir), { bowl: 2 });
   assert.deepEqual(refusedOpen(dir), [], "nothing refused yet");
+  // A third look at the illustrations is refused, as a minor note that does not fail the review.
+  assert.equal(await reviewArtRounds({ dir, review: director, redraw: async () => assert.fail("not returned a third time") }), true);
+  assert.equal(refusedOpen(dir).filter((x) => x.severity === "blocker").length, 0);
+  fs.rmSync(path.join(dir, "work", "art-open.json"));
   // The video review wants it back once more.
   const { allowed, refused } = takeReturns(dir, { bowl: "bát vẫn méo ở cảnh 3" }, { bowl: "blocker" });
   assert.deepEqual(allowed, {});
@@ -40,13 +44,13 @@ test("with the returns used up at the video review, the art review stops at once
   assert.equal(refusedOpen(dir).length, 1);
 });
 
-test("a refused note keeps its severity: a blocker stays a blocker (it holds the video gate), a minor stays minor, none given is a blocker", () => {
+test("a refused note keeps its severity: a video-review blocker stays a blocker (it holds the video gate), a minor stays minor, and an art-review refusal (none given) is minor", () => {
   const dir = tmp();
   takeReturns(dir, { a: "1", b: "1", c: "1" });
   takeReturns(dir, { a: "2", b: "2", c: "2" });
   takeReturns(dir, { a: "3", b: "3", c: "3" }, { a: "blocker", b: "minor" });
   const bySev = Object.fromEntries(refusedOpen(dir).map((o) => [o.id, o.severity]));
-  assert.deepEqual(bySev, { "art/a": "blocker", "art/b": "minor", "art/c": "blocker" });
+  assert.deepEqual(bySev, { "art/a": "blocker", "art/b": "minor", "art/c": "minor" });
   // videoGateProblems reads review.json `open` for severity "blocker"
-  assert.deepEqual(refusedOpen(dir).filter((x) => x.severity === "blocker").map((x) => x.id), ["art/a", "art/c"]);
+  assert.deepEqual(refusedOpen(dir).filter((x) => x.severity === "blocker").map((x) => x.id), ["art/a"]);
 });
