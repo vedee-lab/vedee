@@ -17,7 +17,7 @@
         {
           "id": "hook-b1",
           "role": "hook",
-          "text": "Đây là một câu thoại giả lập dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
+          "text": "Đây là một câu thoại giả lập. Nó dài vừa phải để kiểm tra luồng xử lý của hệ thống.",
           "say": "",
           "highlights": [
             "giả lập"

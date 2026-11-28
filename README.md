@@ -515,6 +515,25 @@ phase can use them:
 Anything random (sparkle positions, confetti, the strokes of a mark) is seeded from the scene id, so renders
 stay identical.
 
+## Releasing
+
+`core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
+when that pull request's turn to merge comes, after rebasing on `main`:
+
+```sh
+npm run bump                 # a change that leaves finished videos as they are
+npm run bump -- --picture    # a change outside core/renderer/ that alters videos (how the CLI builds a video's settings, the mix)
+```
+
+`npm run bump` (`core/cli/bump.mjs`) fetches `origin/main`, takes its `core/VERSION` plus one in the last number,
+writes it into the three files, records it with `vedee stamp` and prints the new number. Counting from `main` at
+merge time keeps two branches from taking the same number (both took 0.2.22 once). Run it again after another
+rebase: it counts from `main` again, and keeps `--picture` if the branch already said videos change. A renderer
+change moves the stamp's `picture` without being told.
+
+A tag (`v` + the version, on a commit of `main` with green CI) is a release that workspaces install; when to tag is
+in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflow (`.github/workflows/release.yml`).
+
 ## Tests
 
 - `npm test` runs `core/tests/checks.test.mjs` with node's own test runner, in a few seconds: every machine check

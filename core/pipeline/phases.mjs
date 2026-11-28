@@ -13,6 +13,7 @@ import { channelGlyphs, missingGlyphs } from "./glyphs.mjs";
 import { ask } from "./llm.mjs";
 import { readChannel } from "./channel.mjs";
 import { channelPath, corePath, projectsPath } from "./paths.mjs";
+import { captionPhrases } from "./captions.mjs";
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
 const SCHEMA = { brief: "brief", angle: "angles", research: "research", script: "script" };
@@ -117,7 +118,7 @@ const asksForMap = (text) =>
 const ROLE_CRITERIA = {
   research: ["Every claim says only what its source says: no rounding a hedge up into a certainty.", "Sources are the best available, and their URLs are real.", "Gaps and disagreements are reported, not smoothed over."],
   script: ["Every factual sentence rests on confirmed claims and says no more than they do.", "It is one told story: each sentence leans on the one before.", "Uncertain things are said as uncertain; nothing is stated more firmly than the editor's verdict allows."],
-  storyboard: ["Every beat's point is visible in its scene without the narration.", "Scene types vary; no three in a row alike.", "On-screen labels are short and none repeats the caption word for word.", "Marks are rare and each one falls on a word the narration is stressing at that moment."],
+  storyboard: ["Every beat's point is visible in its scene without the narration.", "Scene types vary; no three in a row alike; spot scenes are at most a quarter of the video and never the opening.", "On-screen labels are short and none repeats the caption word for word; a title uses words the narration of its scene says.", "Each picture stands for one thing: one label per illustration, an illustration in at most 3 scenes and never in two scenes in a row.", "Marks are rare and each one falls on a word the narration is stressing at that moment."],
   art: ["Recognisable at the size it is used.", "Follows the style brief and palette; looks like one set with the others.", "Nothing touches or leaves the edge of its box."],
   sound: ["The music leaves room for a speaking voice: sparse, no high busy lines.", "The music has a recognisable motif and its last bar leads back into the first.", "The effects are short, soft and of one material that fits the music.", "Nothing harsh or louder in character than speech."],
   video: ["All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.", "Every figure on screen is the one the narration says at that moment, written the Vietnamese way.", "Each scene shows what its caption is saying.", "No illustration is repeated for different things, no element is covered by another.", "Every law of the channel holds in every frame."],
@@ -365,6 +366,41 @@ export const isHedged = (text) => {
 };
 const isWeak = (verdict) => WEAK_VERDICTS.includes(verdict);
 
+/**
+ * Check "hook-short": the video's first sentence is at most HOOK_WORDS words. It is said before the viewer has
+ * decided to stay, so it carries one idea, said at once.
+ */
+export const HOOK_WORDS = 12;
+const checkHook = (s) => {
+  const first = s.chapters[0]?.beats[0]?.text ?? "";
+  // TODO: a full stop inside an abbreviation or a number ("TP. Hồ Chí Minh", "3.5") ends the sentence early here,
+  // so such a hook can pass when it is too long; it never fails a short one.
+  const sentence = first.match(/^[^.?!…]*[.?!…]?/)[0];
+  const n = countWords(sentence);
+  // check "hook-short"
+  return n > HOOK_WORDS ? [`beat ${s.chapters[0].beats[0].id}: the opening sentence "${sentence.trim()}" is ${n} words; the first sentence of the video has at most ${HOOK_WORDS} [check hook-short]`] : [];
+};
+
+/**
+ * Words a caption phrase must not end on: after a negation the next phrase reads alone as its opposite ("chưa" |
+ * "được xác minh."), and after a function word the phrase means nothing on its own (check "caption-split", law
+ * L-014; bánh mì c05-s2, 27/11/2026). A split after "và" that starts the next phrase with the word the previous one
+ * started with is a list of two like things and reads true ("phở Hà Nội và" | "phở Nam Định."). The phrases are cut exactly as the captions are (captionPhrases). A beat ends a
+ * sentence, so it is cut on its own; the writer fixes it with other words or a comma where the phrase should end.
+ */
+export const SPLIT_WORDS = ["chưa", "không", "chẳng", "đừng", "của", "và", "là", "những", "các", "một"];
+const checkCaptionSplit = (b) => {
+  const phrases = captionPhrases(b.text.split(/\s+/).filter(Boolean).map((w) => ({ w })));
+  const show = (q) => q.map((w) => w.w).join(" ");
+  return phrases.slice(0, -1).flatMap((p, i) => {
+    // Closing quotes and brackets after a word are not where the phrase ends: "chưa”" ends on "chưa", "rõ.”" on a stop.
+    const last = p[p.length - 1].w.replace(/["'”’»)\]]+$/u, "");
+    if (/[,.?!:;…]$/.test(last) || !SPLIT_WORDS.includes(normWord(last))) return [];
+    if (normWord(last) === "và" && normWord(phrases[i + 1][0].w) === normWord(p[0].w)) return [];
+    return [`beat ${b.id}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
+  });
+};
+
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
   const problems = [];
@@ -384,6 +420,7 @@ export function checkScript(s, r, channel, verification = null) {
       const spoken = spokenOf(b);
       if (countWords(spoken) > 32) problems.push(`beat ${b.id} is ${countWords(spoken)} words: split it (one breath, at most ~30)`);
       if (/\d/.test(spoken)) problems.push(`beat ${b.id}: the voice cannot read digits reliably; keep "${b.text.match(/\S*\d\S*/)?.[0] ?? "the number"}" in text and spell it out in say`);
+      problems.push(...checkCaptionSplit(b));
       for (const h of b.highlights) if (!hasCue([b.text], h)) problems.push(`beat ${b.id}: highlight "${h}" is not a phrase of its text`);
       for (const cid of b.claimIds) {
         if (!r) continue;
@@ -403,6 +440,7 @@ export function checkScript(s, r, channel, verification = null) {
       }
     }
   });
+  problems.push(...checkHook(s));
   const [min, max] = channel.format.durationSec;
   const est = estimateSeconds(s, channel);
   if (est.seconds < min || est.seconds > max) problems.push(`script would run about ${est.seconds.toFixed(0)}s (${est.words} words); channel allows ${min}–${max}s`);
@@ -450,6 +488,7 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
   piece, and let a chapter open by picking up where the previous one stopped. If the sentences could be shuffled
   without anyone noticing, it is not a story yet.
 - The first chapter (id "hook", empty label) is the hook: it states the tension and asks the core question.
+  Its first sentence is at most ${HOOK_WORDS} words: one idea, said at once (check "hook-short").
   The last chapter (id "outro") lands the story and asks the viewer a question to answer in the comments.
 - In between, one chapter per step of the story. label is a short numbered tag such as "01 · HÀ NỘI XƯA";
   question is a small on-screen caption for that step. The narration does not have to answer it like a quiz, and
@@ -466,6 +505,9 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - visual: one sentence telling the illustrator what the viewer should see while this beat is spoken, and which
   words should be labelled on screen. Flat vector style, simple objects, no real people's faces.
 - text is what the caption shows; say is how the voice reads it, and is only filled in when the two differ.
+  Captions show a beat a few words at a time, cut at punctuation and after about six words. A caption must not
+  end on ${SPLIT_WORDS.map((w) => `"${w}"`).join(", ")}: "…vẫn chưa" then "được xác minh." reads as its opposite.
+  Put a comma where a long sentence should break (check "caption-split").
   Write numbers, years and foreign words the natural written way in text ("năm 1913", "pot-au-feu") and spell out
   how they are spoken in say ("năm một chín một ba", "pô-tô-phơ"); the whole sentence goes in say, with no digits.
   Leave say empty when the sentence is read exactly as written. For a word that needs the same respelling
@@ -806,7 +848,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -834,6 +876,88 @@ const checkCalloutParts = (sc, artParts) => {
   return (sc.props.callouts ?? [])
     .filter((c) => !parts.some((p) => sameLabel(p, c.text)))
     .map((c) => `scene ${sc.id}: label "${c.text}" is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
+};
+
+/** At most this share of a video's scenes are spot scenes (check "spot-share"). */
+export const SPOT_SHARE = 0.25;
+/** At most this many scenes show one illustration (check "art-reuse"). */
+export const ART_SCENES = 3;
+
+/** Every illustration a scene shows, and its main one: `art` for a one-picture scene, else none. */
+const artOf = (sc) => {
+  const all = new Set();
+  walk(sc.props, (k, v) => isArtKey(k) && all.add(v));
+  return { all, main: typeof sc.props?.art === "string" ? sc.props.art : null };
+};
+/** The labels a scene puts on its pictures, each with the illustration it names: a spot's word, a lineup item's label. */
+const labelsOn = (sc) => {
+  if (sc.type === "spot" && sc.props?.art && sc.props?.word) return [{ art: sc.props.art, text: sc.props.word, path: "word" }];
+  if (sc.type === "lineup") return (sc.props?.items ?? []).filter((it) => it?.art && it?.label).map((it, i) => ({ art: it.art, text: it.label, path: `items.${i}.label` }));
+  return [];
+};
+
+/**
+ * What the words and pictures of a whole storyboard mean together (gói Nghĩa, 28/11/2026, from the bánh mì review:
+ * 7 of 15 scenes were spot, one baguette stood for six things, a caption read "được xác minh." after "chưa").
+ */
+const checkMeaning = (scenes, beat, script, artParts) => {
+  const problems = [];
+  const textOf = (sc) => sc.beats.filter((id) => beat.has(id)).map((id) => beat.get(id).text);
+  const cta = new Set(script.chapters.flatMap((ch) => ch.beats.filter((b) => b.role === "cta").map((b) => b.id)));
+  for (const sc of scenes) {
+    const texts = textOf(sc);
+    // check "title-in-narration": a title says what the narration of its scene says, in its words: at least half of
+    // them are spoken in the scene ("Ra đường" over "…bánh mì ra đường…" passes; "Đổi tên, đổi dáng" over a
+    // narration that says neither fails).
+    // The closing call to comment ("Bình luận nhé!") may say it its own way.
+    const title = typeof sc.props?.title === "string" && !sc.beats.some((id) => cta.has(id)) ? sc.props.title : "";
+    const said = new Set(texts.join(" ").split(/\s+/).map(normWord));
+    const words = title.split(/\s+/).map(normWord).filter(Boolean);
+    const unsaid = words.filter((w) => !said.has(w));
+    if (unsaid.length * 2 > words.length) problems.push(`scene ${sc.id}: title "${title}" is mostly words its narration does not say (${unsaid.join(", ")}) [check title-in-narration]; title it with words the voice says in this scene`);
+    // check "spot-numbers" (law L-010): a figure gets a scene made for figures.
+    if (sc.type === "spot" && /\d/.test(sc.props?.word ?? "")) problems.push(`scene ${sc.id}: spot word "${sc.props.word}" is a number [law L-010] [check spot-numbers]; show a year or a term with stamp, a figure with stat`);
+  }
+  // check "hook-not-spot": the opening scene shows the story's tension, not one picture and one word.
+  const firstBeat = script.chapters[0]?.beats[0]?.id;
+  const opening = scenes.find((sc) => sc.beats.includes(firstBeat));
+  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…), with no figure from a partly or unverified claim (law L-014)`);
+  // check "spot-share": one picture and one word is a pause, not the way a video tells its story.
+  const spots = scenes.filter((sc) => sc.type === "spot");
+  const allowed = Math.max(1, Math.floor(scenes.length * SPOT_SHARE));
+  if (spots.length > allowed) problems.push(`${spots.length} of ${scenes.length} scenes are spot (${spots.map((sc) => sc.id).join(", ")}); at most ${allowed} (${SPOT_SHARE * 100}%) [check spot-share]; stage the others with a scene that shows how things relate`);
+  // check "art-reuse" (law L-003): a picture that keeps coming back stops saying anything, and two scenes in a row on
+  // the same picture look like one scene that did not change.
+  const seen = new Map();
+  scenes.forEach((sc, i) => {
+    for (const a of artOf(sc).all) seen.set(a, [...(seen.get(a) ?? []), sc.id]);
+    const main = artOf(sc).main;
+    if (i > 0 && main && main === artOf(scenes[i - 1]).main) problems.push(`scenes ${scenes[i - 1].id} and ${sc.id}, one after the other, both show "${main}" [law L-003] [check art-reuse]; change the picture when the scene changes, or hold one scene across both`);
+  });
+  for (const [a, ids] of seen) if (a !== "vietnam" && ids.length > ART_SCENES) problems.push(`illustration "${a}" is in ${ids.length} scenes (${ids.join(", ")}); at most ${ART_SCENES} [law L-003] [check art-reuse]; give the others a picture of what they say`);
+  // check "art-parts-named" (law L-003), extended to spot and lineup: a picture names one thing. The same picture
+  // under two different labels shows two things as one (bánh mì: "long-baguette-on-paper" under six words), and a
+  // label on this video's own picture with listed parts is one of those parts.
+  const named = new Map();
+  for (const sc of scenes) {
+    for (const l of labelsOn(sc)) {
+      const parts = artParts?.get(l.art);
+      if (parts?.length && !parts.some((p) => sameLabel(p, l.text))) problems.push(`scene ${sc.id}: ${l.path} "${l.text}" is not what "${l.art}" shows (${parts.join(", ")}) [law L-003] [check art-parts-named]; label the picture with what it shows, or ask for a picture of "${l.text}"`);
+      named.set(l.art, [...(named.get(l.art) ?? []), { ...l, scene: sc.id }]);
+    }
+  }
+  for (const [a, ls] of named) {
+    // One label that contains another names the same thing ("Ổ ngắn", "Ổ ngắn vừa tay"), when the shorter one is
+    // at least two words: "Bánh" and "Bánh tây" are two things.
+    const key = (l) => l.text.normalize("NFC").trim().toLowerCase();
+    const same = (a, b) => {
+      const [short, long] = key(a).length <= key(b).length ? [key(a), key(b)] : [key(b), key(a)];
+      return short === long || (countWords(short) >= 2 && long.includes(short));
+    };
+    const texts = ls.filter((l, i) => !ls.slice(0, i).some((m) => same(l, m)));
+    if (texts.length > 1) problems.push(`illustration "${a}" is labelled as ${texts.length} different things (${texts.map((l) => `"${l.text}" in ${l.scene}`).join(", ")}) [law L-003] [check art-parts-named]; each label gets its own picture`);
+  }
+  return problems;
 };
 
 /** What the illustrator is asked to draw: the description, plus the parts a callouts scene labels, if any. */
@@ -952,6 +1076,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   if (focused.length > 2) problems.push(`scenes ${focused.map((sc) => sc.id).join(", ")} have focus moves; at most two in a video [law L-011]`);
   const morphs = sb.scenes.filter((sc) => sc.type === "morph");
   if (morphs.length > 1) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most one in a video [law L-011]`);
+  problems.push(...checkMeaning(sb.scenes, beat, script, artParts));
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
   if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
   const all = [...beat.keys()];
@@ -1103,7 +1228,16 @@ How to build it:
   questions and the narration itself come from the script and are not repeated here.
   Scene ids: <chapterId>-s1, <chapterId>-s2.
 - Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
-  three times in a row feels like a slideshow.
+  three times in a row feels like a slideshow. A spot scene (one picture, one word) is a pause, not a way to tell:
+  at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
+  or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
+  lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
+  one (law L-014).
+- A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
+  hear; only the closing call to comment may say it its own way.
+- Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
+  picture of each thing that is named. Show one illustration in at most ${ART_SCENES} scenes, and never in two scenes
+  one after the other: when the scene changes, the picture changes.
 - propsJson is the scene's props as a JSON string that satisfies that type's schema. Respect every maxLength:
   on-screen labels are a few words. Labels are in ${channel.editorial.language}.
 - Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.

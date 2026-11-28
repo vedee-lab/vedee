@@ -56,10 +56,13 @@ const claims = [
   { id: "c5", text: "Doanh thu quán: 600 tỷ năm trước, 795 tỷ năm nay (tăng 32,5%); xe gánh: 150 tỷ còn 120 tỷ (giảm 20%)." },
 ];
 
+// Checks on how a whole storyboard reads (gói Nghĩa); the cases below that are about something else use a few spot
+// scenes on one picture, so these are left to their own cases ("meaning: …").
+const MEANING_CHECKS = ["hook-not-spot", "title-in-narration", "spot-share", "spot-numbers", "art-reuse"];
 /** The problems a storyboard of these scenes gets, without the beat-coverage ones (the cases cover only some beats). */
 const problemsOf = (scenes, { claimList = claims } = {}) =>
   checkStoryboard({ scenes }, script, catalog, validateProps, { claims: claimList, knownArt: new Set(["a", "b", "vietnam"]) }).filter(
-    (p) => !p.includes("must cover the script") && !p.includes("cover the script's"),
+    (p) => !p.includes("must cover the script") && !p.includes("cover the script's") && !MEANING_CHECKS.includes(checkOf(p)),
   );
 const scene = (id, type, beats, props, extra = {}) => ({ id, type, beats, props, ...extra });
 const directionProblems = (motion, palette = {}) =>
