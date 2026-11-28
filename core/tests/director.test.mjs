@@ -42,6 +42,26 @@ describe("metricsNote: the director sees what vedee metrics measured", () => {
   test("nothing measured, nothing said", () => {
     assert.equal(metricsNote(dirWith(null)), "");
   });
+  test("measurements older than the voice or the video are left out", () => {
+    const m = { seconds: 61.2, scenes: 14, events: 40, eventsPerMinute: 39.2, longestQuiet: { seconds: 6.1, after: "c05-s1" }, sceneTypes: {} };
+    for (const later of ["timeline.json", path.join("out", "p.mp4")]) {
+      const dir = dirWith(m);
+      const old = new Date(Date.now() - 60_000);
+      fs.utimesSync(path.join(dir, "work", "metrics.json"), old, old);
+      fs.mkdirSync(path.join(dir, "out"), { recursive: true });
+      fs.writeFileSync(path.join(dir, later.replace("p.mp4", `${path.basename(dir)}.mp4`)), "x");
+      assert.equal(metricsNote(dir), "", later);
+    }
+  });
+  test("a broken or partial file says nothing it does not know", () => {
+    const broken = dirWith(null);
+    fs.mkdirSync(path.join(broken, "work"));
+    fs.writeFileSync(path.join(broken, "work", "metrics.json"), "{ not json");
+    assert.equal(metricsNote(broken), "");
+    const partial = metricsNote(dirWith({ seconds: 50, scenes: 12 }));
+    assert.match(partial, /50 s, 12 scenes/);
+    assert.doesNotMatch(partial, /undefined|longest stretch/);
+  });
 });
 
 describe("the music brief asks only for what the synthesiser plays", () => {

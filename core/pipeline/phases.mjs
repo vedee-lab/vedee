@@ -2059,10 +2059,30 @@ export function classifyReview(scenes) {
 export const metricsNote = (dir) => {
   const file = path.join(dir, "work", "metrics.json");
   if (!fs.existsSync(file)) return "";
-  const m = read(file);
-  const types = Object.entries(m.sceneTypes ?? {}).map(([t, v]) => `${t} ${v.count} (${v.share}%)`).join(", ");
+  // Measurements older than the voice or the video describe another render: a project may keep work/metrics.json in
+  // git, and a re-voice or re-render does not rewrite it. Then the director is told nothing rather than something old.
+  const id = path.basename(dir);
+  const newer = [path.join(dir, "timeline.json"), path.join(dir, "out", `${id}.mp4`)].filter((f) => fs.existsSync(f) && fs.statSync(f).mtimeMs > fs.statSync(file).mtimeMs);
+  if (newer.length) return "";
+  let m;
+  try {
+    m = read(file);
+  } catch {
+    return "";
+  }
+  if (!m || typeof m !== "object") return "";
+  const num = (v) => typeof v === "number" && Number.isFinite(v);
+  const said = [];
+  if (num(m.seconds) && num(m.scenes)) said.push(`${m.seconds} s, ${m.scenes} scenes`);
+  if (num(m.events) && num(m.eventsPerMinute)) said.push(`${m.events} visual events (${m.eventsPerMinute} a minute)`);
+  const facts = [];
+  if (said.length) facts.push(`Measured on this render (vedee metrics): ${said.join(", ")}.`);
+  if (num(m.longestQuiet?.seconds) && typeof m.longestQuiet?.after === "string") facts.push(`The longest stretch with nothing new on screen is ${m.longestQuiet.seconds} s, after an event in ${m.longestQuiet.after}.`);
+  const types = Object.entries(m.sceneTypes ?? {}).filter(([, v]) => num(v?.count) && num(v?.share)).map(([t, v]) => `${t} ${v.count} (${v.share}%)`);
+  if (types.length) facts.push(`Scene types: ${types.join(", ")}.`);
+  if (!facts.length) return "";
   return `
-Measured on this render (vedee metrics): ${m.seconds} s, ${m.scenes} scenes, ${m.events} visual events (${m.eventsPerMinute} a minute). The longest stretch with nothing new on screen is ${m.longestQuiet?.seconds} s, after an event in ${m.longestQuiet?.after}. Scene types: ${types}. A stretch over ${CUE_GAP_SEC} s with nothing new reads as a slide: if it is in a scene, return that scene with fix "storyboard" and ask for a cue, a mark or a split. Spot scenes over ${SPOT_SHARE * 100}% of the video are a fault of the staging too.
+${facts.join(" ")} A stretch over ${CUE_GAP_SEC} s with nothing new reads as a slide: if it is in a scene, return that scene with fix "storyboard" and ask for a cue, a mark or a split. Spot scenes over ${SPOT_SHARE * 100}% of the video are a fault of the staging too.
 `;
 };
 
