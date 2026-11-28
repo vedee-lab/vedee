@@ -1,0 +1,414 @@
+{
+  "scenes": [
+    {
+      "id": "hook-s1",
+      "type": "spot",
+      "beats": [
+        "hook-b1"
+      ],
+      "props": {
+        "art": "ganh-pho-pho-co-dem",
+        "word": "Hơn 100 năm",
+        "at": "hơn trăm năm trước"
+      },
+      "motion": "push-in"
+    },
+    {
+      "id": "hook-s2",
+      "type": "versus",
+      "beats": [
+        "hook-b2"
+      ],
+      "props": {
+        "title": "Đường phở đi",
+        "subtitle": "Từ đôi vai người bán rong",
+        "tagline": "đến bát phở hôm nay",
+        "left": {
+          "art": "ganh-pho",
+          "at": "đôi vai ấy",
+          "tag": "Gánh rong",
+          "note": "đi trên đôi vai"
+        },
+        "right": {
+          "art": "bat-pho-bo",
+          "at": "bát phở đã đi",
+          "tag": "Bát phở",
+          "note": "hôm nay"
+        }
+      }
+    },
+    {
+      "id": "c01-s1",
+      "type": "callouts",
+      "beats": [
+        "c01-b1"
+      ],
+      "props": {
+        "art": "day-nha-ong-ganh-pho",
+        "callouts": [
+          {
+            "text": "Đầu TK 20",
+            "at": "Khoảng đầu thế kỷ 20"
+          },
+          {
+            "text": "“Phở ơ…”",
+            "at": "gánh đi rao"
+          },
+          {
+            "text": "Hà Nội",
+            "at": "phố Hà Nội"
+          }
+        ]
+      },
+      "motion": "drift-right"
+    },
+    {
+      "id": "c01-s2",
+      "type": "stamp",
+      "beats": [
+        "c01-b2"
+      ],
+      "props": {
+        "word": "1913",
+        "at": "năm 1913",
+        "chips": [
+          {
+            "text": "hồi ký Nguyễn Công Hoan",
+            "at": "Nguyễn Công Hoan"
+          },
+          {
+            "text": "2 xu – 5 xu một bát",
+            "at": "vài xu một bát"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c02-s1",
+      "type": "map",
+      "beats": [
+        "c02-b1"
+      ],
+      "props": {
+        "view": "north",
+        "markers": [
+          {
+            "name": "Hà Nội",
+            "lon": 105.85,
+            "lat": 21.03,
+            "at": "ở Hà Nội"
+          },
+          {
+            "name": "Vùng Nam Định",
+            "lon": 106.3,
+            "lat": 20.2,
+            "at": "vùng Nam Định"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c02-s2",
+      "type": "stamp",
+      "beats": [
+        "c02-b2"
+      ],
+      "props": {
+        "word": "Giả thuyết",
+        "at": "giả thuyết",
+        "chips": [
+          {
+            "text": "pot-au-feu (Pháp)",
+            "at": "từ món Pháp"
+          },
+          {
+            "text": "ngưu nhục phấn (Hoa)",
+            "at": "món của người Hoa"
+          },
+          {
+            "text": "bún xáo trâu (Việt)",
+            "at": "bún xáo trâu"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c03-s1",
+      "type": "callouts",
+      "beats": [
+        "c03-b1"
+      ],
+      "props": {
+        "art": "lich-tuan-khong-thit-bo",
+        "callouts": [
+          {
+            "text": "theo Vũ Bằng",
+            "at": "Vũ Bằng viết"
+          },
+          {
+            "text": "Thứ hai",
+            "at": "mỗi tuần"
+          },
+          {
+            "text": "Thứ sáu",
+            "at": "hai ngày"
+          },
+          {
+            "text": "không bò",
+            "at": "không có thịt bò"
+          }
+        ]
+      },
+      "sfx": [
+        {
+          "sound": "tick",
+          "at": "hai ngày"
+        }
+      ]
+    },
+    {
+      "id": "c03-s2",
+      "type": "lineup",
+      "beats": [
+        "c03-b2"
+      ],
+      "props": {
+        "title": "người ta thường kể",
+        "arrows": true,
+        "items": [
+          {
+            "art": "bat-pho-bo",
+            "label": "Phở bò"
+          },
+          {
+            "art": "bat-pho-ga",
+            "label": "Phở gà",
+            "at": "mới có phở gà"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c04-s1",
+      "type": "map",
+      "beats": [
+        "c04-b1"
+      ],
+      "props": {
+        "view": "vietnam",
+        "markers": [
+          {
+            "name": "Miền Bắc",
+            "lon": 105.85,
+            "lat": 21.03
+          },
+          {
+            "name": "Miền Nam",
+            "lon": 106.7,
+            "lat": 10.78,
+            "at": "vào Nam"
+          }
+        ],
+        "route": {
+          "from": 0,
+          "to": 1,
+          "at": "lên đường",
+          "until": "vào Nam",
+          "art": "ganh-pho"
+        }
+      },
+      "sfx": [
+        {
+          "sound": "ding",
+          "at": "sau năm 1954"
+        }
+      ]
+    },
+    {
+      "id": "c04-s2",
+      "type": "callouts",
+      "beats": [
+        "c04-b2"
+      ],
+      "props": {
+        "art": "bat-pho-gia-rau-tuong",
+        "callouts": [
+          {
+            "text": "giá",
+            "at": "thêm giá"
+          },
+          {
+            "text": "rau thơm",
+            "at": "rau thơm"
+          },
+          {
+            "text": "tương đen",
+            "at": "tương đen"
+          },
+          {
+            "text": "tương đỏ",
+            "at": "tương đỏ"
+          },
+          {
+            "text": "vị ngọt",
+            "at": "vị ngọt"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "steam",
+          "target": "center",
+          "at": "Ở đó"
+        }
+      ]
+    },
+    {
+      "id": "c05-s1",
+      "type": "spot",
+      "beats": [
+        "c05-b1"
+      ],
+      "props": {
+        "art": "bat-pho-khong-nguoi-lai",
+        "word": "Bánh và nước",
+        "at": "chỉ có bánh"
+      },
+      "effects": [
+        {
+          "type": "spotlight",
+          "target": "center",
+          "at": "phở không người lái"
+        }
+      ]
+    },
+    {
+      "id": "c05-s2",
+      "type": "callouts",
+      "beats": [
+        "c05-b2"
+      ],
+      "props": {
+        "art": "xep-hang-mua-ve",
+        "callouts": [
+          {
+            "text": "theo một hồi ức",
+            "at": "Có nơi"
+          },
+          {
+            "text": "mua vé",
+            "at": "mua vé"
+          },
+          {
+            "text": "xếp hàng",
+            "at": "xếp hàng"
+          },
+          {
+            "text": "tự bưng bát",
+            "at": "tự bưng bát"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c06-s1",
+      "type": "stamp",
+      "beats": [
+        "c06-b1"
+      ],
+      "props": {
+        "word": "8/2024",
+        "at": "tháng 8 năm 2024",
+        "chips": [
+          {
+            "text": "Di sản văn hoá",
+            "at": "di sản"
+          },
+          {
+            "text": "phi vật thể quốc gia",
+            "at": "quốc gia"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c06-s2",
+      "type": "balance",
+      "beats": [
+        "c06-b2"
+      ],
+      "props": {
+        "title": "Cùng một đợt",
+        "titleAt": "cả hai cùng lúc",
+        "left": {
+          "art": "bat-pho-ha-noi-di-san",
+          "at": "phở Hà Nội",
+          "note": "Phở Hà Nội"
+        },
+        "right": {
+          "art": "bat-pho-nam-dinh-di-san",
+          "at": "phở Nam Định",
+          "note": "Phở Nam Định"
+        }
+      },
+      "sfx": [
+        {
+          "sound": "ding",
+          "at": "cả hai cùng lúc"
+        }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": "outro-s1",
+      "type": "lineup",
+      "beats": [
+        "outro-b1"
+      ],
+      "props": {
+        "title": "Phở chưa đứng yên",
+        "arrows": true,
+        "items": [
+          {
+            "art": "ganh-pho",
+            "label": "Gánh rong"
+          },
+          {
+            "art": "bat-pho-gia-rau-tuong",
+            "label": "Vào Nam"
+          },
+          {
+            "art": "bat-pho-khong-nguoi-lai",
+            "label": "Bao cấp"
+          },
+          {
+            "art": "bat-pho-di-san",
+            "label": "Di sản",
+            "at": "đến di sản"
+          }
+        ]
+      },
+      "motion": "drift-right"
+    },
+    {
+      "id": "outro-s2",
+      "type": "poll",
+      "beats": [
+        "outro-b2"
+      ],
+      "props": {
+        "title": "Bình luận nhé!",
+        "left": {
+          "art": "bat-pho-bo",
+          "at": "để nguyên",
+          "label": "Để nguyên"
+        },
+        "right": {
+          "art": "bat-pho-gia-rau-tuong",
+          "at": "thêm chanh",
+          "label": "Thêm đủ thứ"
+        }
+      }
+    }
+  ]
+}
