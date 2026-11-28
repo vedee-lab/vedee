@@ -40,3 +40,12 @@ test("a file's schema fault warns a project created before the check came in, an
   assert.deepEqual(splitBySince([problem], "2026-11-28").problems, []);
   assert.deepEqual(splitBySince([problem], "2026-11-29").problems, [problem]);
 });
+
+test("the two real cases from the studio: phở (created 2026-11-26) lacks acceptance, paper and markRoughness; cà phê trứng (2026-11-27) lacks voice", () => {
+  const later = ["acceptance", "paper", "markRoughness", "voice"];
+  const told = (problems) => later.filter((f) => missing(problems, f));
+  const pho = { ...direction(dirValid, "acceptance"), motion: {}, background: {} };
+  assert.deepEqual(told(schemaProblems("direction", pho, "2026-11-26")), [], "phở: nothing of these is reported");
+  assert.deepEqual(told(schemaProblems("direction", direction(dirValid, "voice"), "2026-11-27")), [], "cà phê trứng: voice is not reported");
+  assert.deepEqual(told(schemaProblems("direction", direction(dirValid, "voice"), "2026-11-28")), ["voice"], "a project created the next day is held to it");
+});
