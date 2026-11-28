@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Img, Solid, staticFile } from "remotion";
 import { paper } from "@remotion/effects/paper";
-import catalog from "./scenes/catalog.json";
+import shared from "./shared.json";
 
 // A paper texture over the whole frame (layer 7, finish). The texture is drawn by a WebGL shader from
 // @remotion/effects, but only once per project: `vedee paper` renders the PaperSheet composition to
@@ -10,12 +10,12 @@ import catalog from "./scenes/catalog.json";
 // rendering the shader on every frame with software WebGL (--gl=swangle, all this machine has) was 58% slower and
 // did not give the same pixels twice.
 
-/** Paper kinds (also listed in scenes/catalog.json, with what each looks like). */
+/** Paper kinds (also listed in core/pipeline/scene-catalog.json, with what each looks like). */
 export const PAPERS = ["none", "paper", "crumpled"] as const;
 export type PaperKind = (typeof PAPERS)[number];
 
 /** The colour the texture darkens towards ("paperShade" in the catalog, where the direction check reads it). */
-const PAPER_SHADE = catalog.paperShade;
+const PAPER_SHADE = shared.paperShade;
 
 const LOOK = {
   paper: { contrast: 0.3, roughness: 0.4, fiber: 0.35, fiberSize: 0.2, crumples: 0.15, crumpleSize: 0.35, folds: 0.25, foldCount: 3, drops: 0.1 },

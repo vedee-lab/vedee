@@ -549,7 +549,7 @@ describe("the narrator", () => {
 
 describe("core-map (laws L-001, L-002)", () => {
   const owned = JSON.parse(fs.readFileSync(path.join(ROOT, "core/renderer/vietnam/owned.json"), "utf8"));
-  const coreCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, "core/renderer/scenes/catalog.json"), "utf8"));
+  const coreCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/scene-catalog.json"), "utf8"));
 
   test("the protected names are core's own map scene and art", () => {
     for (const n of owned.scenes) assert.ok(n in coreCatalog.scenes, n);
