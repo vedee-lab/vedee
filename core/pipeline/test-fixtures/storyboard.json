@@ -10,13 +10,7 @@
       "sfx": [],
       "transition": "",
       "motion": "",
-      "effects": [
-        {
-          "type": "sparkle",
-          "target": "center",
-          "at": "giả lập"
-        }
-      ],
+      "effects": [],
       "marks": [],
       "focus": []
     },

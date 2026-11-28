@@ -373,6 +373,8 @@ const isWeak = (verdict) => WEAK_VERDICTS.includes(verdict);
 export const HOOK_WORDS = 12;
 const checkHook = (s) => {
   const first = s.chapters[0]?.beats[0]?.text ?? "";
+  // TODO: a full stop inside an abbreviation or a number ("TP. Hồ Chí Minh", "3.5") ends the sentence early here,
+  // so such a hook can pass when it is too long; it never fails a short one.
   const sentence = first.match(/^[^.?!…]*[.?!…]?/)[0];
   const n = countWords(sentence);
   // check "hook-short"
@@ -382,16 +384,19 @@ const checkHook = (s) => {
 /**
  * Words a caption phrase must not end on: after a negation the next phrase reads alone as its opposite ("chưa" |
  * "được xác minh."), and after a function word the phrase means nothing on its own (check "caption-split", law
- * L-014; bánh mì c05-s2, 27/11/2026). "và" is not one: "phở Hà Nội và" | "phở Nam Định." still reads true. The phrases are cut exactly as the captions are (captionPhrases). A beat ends a
+ * L-014; bánh mì c05-s2, 27/11/2026). A split after "và" that starts the next phrase with the word the previous one
+ * started with is a list of two like things and reads true ("phở Hà Nội và" | "phở Nam Định."). The phrases are cut exactly as the captions are (captionPhrases). A beat ends a
  * sentence, so it is cut on its own; the writer fixes it with other words or a comma where the phrase should end.
  */
-export const SPLIT_WORDS = ["chưa", "không", "chẳng", "đừng", "của", "là", "những", "các", "một"];
+export const SPLIT_WORDS = ["chưa", "không", "chẳng", "đừng", "của", "và", "là", "những", "các", "một"];
 const checkCaptionSplit = (b) => {
   const phrases = captionPhrases(b.text.split(/\s+/).filter(Boolean).map((w) => ({ w })));
   const show = (q) => q.map((w) => w.w).join(" ");
   return phrases.slice(0, -1).flatMap((p, i) => {
-    const last = p[p.length - 1].w;
+    // Closing quotes and brackets after a word are not where the phrase ends: "chưa”" ends on "chưa", "rõ.”" on a stop.
+    const last = p[p.length - 1].w.replace(/["'”’»)\]]+$/u, "");
     if (/[,.?!:;…]$/.test(last) || !SPLIT_WORDS.includes(normWord(last))) return [];
+    if (normWord(last) === "và" && normWord(phrases[i + 1][0].w) === normWord(p[0].w)) return [];
     return [`beat ${b.id}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
   });
 };
@@ -924,12 +929,14 @@ const labelsOn = (sc) => {
 const checkMeaning = (scenes, beat, script, artParts) => {
   const problems = [];
   const textOf = (sc) => sc.beats.filter((id) => beat.has(id)).map((id) => beat.get(id).text);
+  const cta = new Set(script.chapters.flatMap((ch) => ch.beats.filter((b) => b.role === "cta").map((b) => b.id)));
   for (const sc of scenes) {
     const texts = textOf(sc);
     // check "title-in-narration": a title says what the narration of its scene says, in its words: at least half of
     // them are spoken in the scene ("Ra đường" over "…bánh mì ra đường…" passes; "Đổi tên, đổi dáng" over a
     // narration that says neither fails).
-    const title = typeof sc.props?.title === "string" ? sc.props.title : "";
+    // The closing call to comment ("Bình luận nhé!") may say it its own way.
+    const title = typeof sc.props?.title === "string" && !sc.beats.some((id) => cta.has(id)) ? sc.props.title : "";
     const said = new Set(texts.join(" ").split(/\s+/).map(normWord));
     const words = title.split(/\s+/).map(normWord).filter(Boolean);
     const unsaid = words.filter((w) => !said.has(w));
@@ -940,7 +947,7 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   // check "hook-not-spot": the opening scene shows the story's tension, not one picture and one word.
   const firstBeat = script.chapters[0]?.beats[0]?.id;
   const opening = scenes.find((sc) => sc.beats.includes(firstBeat));
-  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…)`);
+  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…), with no figure from a partly or unverified claim (law L-014)`);
   // check "spot-share": one picture and one word is a pause, not the way a video tells its story.
   const spots = scenes.filter((sc) => sc.type === "spot");
   const allowed = Math.max(1, Math.floor(scenes.length * SPOT_SHARE));
@@ -1243,13 +1250,15 @@ How to build it:
   Scene ids: <chapterId>-s1, <chapterId>-s2.
 - Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
   three times in a row feels like a slideshow. A spot scene (one picture, one word) is a pause, not a way to tell:
-  at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year or a term goes on a stamp, a figure on a stat). The opening scene shows
-  the hook's tension (versus, stamp, stat, lineup…).
+  at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
+  or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
+  lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
+  one (law L-014).
+- A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
+  hear; only the closing call to comment may say it its own way.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
   picture of each thing that is named. Show one illustration in at most ${ART_SCENES} scenes, and never in two scenes
   one after the other: when the scene changes, the picture changes.
-- A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
-  hear.
 - propsJson is the scene's props as a JSON string that satisfies that type's schema. Respect every maxLength:
   on-screen labels are a few words. Labels are in ${channel.editorial.language}.
 - Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.

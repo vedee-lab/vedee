@@ -53,7 +53,15 @@ describe("caption-split (law L-014)", () => {
   test("phở: phrases cut at commas and full stops pass", () => {
     assert.deepEqual(split("Phở ra đời ở miền Bắc, rồi theo người đi khắp nơi."), []);
     assert.deepEqual(split("Nguồn gốc của bánh mì, đến nay vẫn chưa rõ."), []);
-    assert.deepEqual(split("Sau đó có hai trường phái lớn là phở Hà Nội và phở Nam Định."), [], "\"và\" is not a split word");
+    assert.deepEqual(split("Sau đó có hai trường phái lớn là phở Hà Nội và phở Nam Định."), []);
+  });
+  test("after \"và\", a next phrase that starts like the previous one is a list of two and passes; any other fails", () => {
+    assert.deepEqual(split("Người ta nhắc nhiều tới phở Hà Nội và phở Nam Định cùng lúc."), []);
+    assert.match(split("Người Sài Gòn ăn bánh mì với pa tê và chả lụa mỗi sáng.").join(), /ends on "và" \("mì với pa tê và"/);
+  });
+  test("a closing quote or bracket after the word does not hide it, nor turn a full stop into a split", () => {
+    assert.match(split("Nguồn gốc ấy vẫn “chưa” được ai xác minh.").join(), /ends on "“chưa" \("Nguồn gốc ấy vẫn “chưa”" \| "được ai xác minh\."\)/);
+    assert.deepEqual(split("Ông nói: “Nguồn gốc bánh mì đến nay vẫn chưa rõ.” Rồi ông im lặng hồi lâu."), []);
   });
   test("a word of the list that ends a clause on purpose passes", () => {
     assert.deepEqual(split("Có phải phở gà không? Không."), []);
@@ -79,6 +87,12 @@ describe("title-in-narration", () => {
   const lineup = (title) => [scene("s1", "lineup", ["b1"], { title, items: [{ art: "art1", label: "Pháp" }, { art: "art2", label: "Việt" }] })];
   test("a title with words the scene does not say fails, naming them", () => {
     assert.match(found("title-in-narration", lineup("Ba giả thuyết"), ["Có hai cách kể về nguồn gốc."]).join(), /is mostly words its narration does not say \(ba, giả, thuyết\)/);
+  });
+  test("the closing call to comment may title itself its own way; the outro's other scenes may not", () => {
+    const poll = (title, beat) => [scene("s2", "poll", [beat], { title, left: { art: "art1", label: "Có" }, right: { art: "art2", label: "Không" } })];
+    const texts = ["Câu mở đầu.", "Còn bạn thì nghĩ sao?"];
+    assert.deepEqual(found("title-in-narration", poll("Bình luận nhé!", "b2"), texts), []);
+    assert.match(found("title-in-narration", [scene("s1", "lineup", ["b1"], { title: "Đổi tên, đổi dáng", items: [{ art: "art1", label: "Pháp" }, { art: "art2", label: "Việt" }] })], texts).join(), /Đổi tên, đổi dáng/);
   });
   test("a title in the narration's words passes, case and punctuation aside", () => {
     assert.deepEqual(found("title-in-narration", lineup("Hai cách kể"), ["Có hai cách kể về nguồn gốc."]), []);
