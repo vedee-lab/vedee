@@ -30,3 +30,32 @@ export type Clearing = { left: number; top: number; width: number; height: numbe
  * them (Video.tsx) under the scene's pictures and lined up with the stage, which a title inside the camera cannot do.
  */
 export const ClearingsContext = React.createContext<Clearing[] | null>(null);
+
+// Illustrations keep out of the texts and out of the caption band, by construction (laws L-009 and L-015; cà phê
+// trứng c01-s1 and c07-s1: the steam of a cup drawn over a label and into the captions). Every illustration is drawn
+// through the clip below, whatever it contains, so no illustrator's decoration can reach them.
+
+/** The id of the clip path the scene's illustrations are drawn through (see ArtClip in Video.tsx), or null. */
+export const ArtClipContext = React.createContext<string | null>(null);
+
+/** The caption band: the stage's masks (stage.tsx) are fully clear from 1190 to 1610. */
+const CAPTION_BAND: Zone = { left: -4000, top: 1190, right: 5000, bottom: 1610 };
+const REACH = 3000;
+
+/** The rectangles of the plane (a wide frame around the scene) that no zone and no part of the caption band covers. */
+export const freeRects = (zones: readonly Zone[]): Zone[] => {
+  const blocked = [...zones, CAPTION_BAND];
+  const ys = [...new Set([-REACH, REACH, ...blocked.flatMap((z) => [z.top, z.bottom])])].filter((y) => y >= -REACH && y <= REACH).sort((a, b) => a - b);
+  const out: Zone[] = [];
+  for (let i = 0; i + 1 < ys.length; i++) {
+    const [top, bottom] = [ys[i], ys[i + 1]];
+    const spans = blocked.filter((z) => z.top <= top && z.bottom >= bottom).map((z) => [z.left, z.right]).sort((a, b) => a[0] - b[0]);
+    let x = -REACH;
+    for (const [l, r] of spans) {
+      if (l > x) out.push({ left: x, top, right: l, bottom });
+      x = Math.max(x, r);
+    }
+    if (x < REACH) out.push({ left: x, top, right: REACH, bottom });
+  }
+  return out;
+};

@@ -5,7 +5,8 @@
 import React from "react";
 import { staticFile } from "remotion";
 import defaults from "../channel-defaults.json";
-import { registerExtension, registerSvgArt } from "../renderer/registry";
+import { Art, registerExtension, registerSvgArt } from "../renderer/registry";
+import { Svg, Title } from "../renderer/scenes/parts";
 import { applyTheme } from "../renderer/theme";
 import fontUrl from "../workspace/template/channels/example/fonts/Lexend.ttf";
 import { coreScenes } from "../renderer/scenes/core";
@@ -14,10 +15,23 @@ import type { ChannelConfig, Script, Storyboard, Timeline } from "../renderer/ty
 import { VedeeVideo } from "../renderer/Video";
 
 const quiet = staticFile("test/silence.wav");
-registerExtension({ scenes: coreScenes, art: { field: Field }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
+// A scene whose illustration spills over everything (a cup's steam, drawn by an illustrator, reaching up and down the
+// frame): its title and the caption band must still be clear of it.
+const Spill: React.FC = () => (
+  <>
+    <Svg>
+      <Art name="test-spill" x={540} y={760} scale={1} />
+    </Svg>
+    <Title y={270} size={120} p={1} at={0}>
+      Quán
+    </Title>
+  </>
+);
+registerExtension({ scenes: { ...coreScenes, spill: Spill }, art: { field: Field }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
 // Stripes 20 wide, in full ink: a background out of line by a few pixels differs on a large part of the frame.
 // Registered again when drawn: another test module's registerSvgArt (which replaces the tile) may come after this one.
 const art = {
+  "test-spill": { viewBox: "0 0 400 400", inner: '<rect x="-3000" y="-3000" width="6400" height="6400" fill="#FF00FF"/>' },
   "background-tile": { viewBox: "0 0 360 360", inner: Array.from({ length: 9 }, (_, i) => `<rect x="${i * 40}" y="0" width="20" height="360" fill="#3B2A1D"/>`).join("") },
   "backdrop-test-green": { viewBox: "0 0 1080 1920", inner: '<rect width="1080" height="1920" fill="#00FF00"/>' },
 };
@@ -38,6 +52,14 @@ const timeline = {
 } as unknown as Timeline;
 const channel = { ...defaults, id: "test", name: "Thử", vfx: { ...(defaults as { vfx: object }).vfx, motion: "drift-left" } } as unknown as ChannelConfig;
 applyTheme(channel.theme, fontUrl);
+
+const spillBoard = {
+  scenes: [{ id: "s1", type: "spill", beats: ["a-b1"], props: {} }],
+} as unknown as Storyboard;
+export const ArtKeepOutTest: React.FC = () => {
+  registerSvgArt(art);
+  return <VedeeVideo script={script} storyboard={spillBoard} timeline={timeline} channel={channel} />;
+};
 
 export const ClearingTest: React.FC = () => {
   registerSvgArt(art);

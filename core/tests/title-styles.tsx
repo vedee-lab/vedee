@@ -5,7 +5,7 @@ import React from "react";
 import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
-import { ClearingTest } from "./clearing";
+import { ArtKeepOutTest, ClearingTest } from "./clearing";
 import { FeelsTest } from "./feels";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
@@ -44,6 +44,7 @@ registerRoot(() => (
     <Composition id="Odometer" component={OdometerTest} durationInFrames={60} fps={30} width={1080} height={1920} />
     <Composition id="Ghost" component={GhostTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="MorphEarly" component={MorphEarlyTest} durationInFrames={100} fps={30} width={1080} height={1920} />
+    <Composition id="ArtKeepOut" component={ArtKeepOutTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Clearing" component={ClearingTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={FullVideoTest} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
   </>

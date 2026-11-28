@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
@@ -9,7 +9,7 @@ import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
-import { ClearingsContext, TextZonesContext, type Clearing, type Zone } from "./zones";
+import { ArtClipContext, ClearingsContext, freeRects, TextZonesContext, type Clearing, type Zone } from "./zones";
 import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
@@ -49,6 +49,7 @@ export const SceneVisual: React.FC<{
   // A new list each frame: filled by the scene's texts while it renders, read by its effects (zones.ts).
   const zones: Zone[] = [];
   const clearings: Clearing[] = [];
+  const clipId = `art-clip-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration, leave.frames);
   // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
   const focus = slot.spec.focus;
@@ -74,10 +75,13 @@ export const SceneVisual: React.FC<{
             {/* The scene's texts register their boxes as it renders; the effects after it keep their pieces off them. */}
             <TextZonesContext.Provider value={zones}>
               <ClearingsContext.Provider value={clearings}>
-                <Scene {...slot.spec.props} />
+                <ArtClipContext.Provider value={clipId}>
+                  <Scene {...slot.spec.props} />
+                </ArtClipContext.Provider>
               </ClearingsContext.Provider>
             </TextZonesContext.Provider>
             <Clearings clearings={clearings} view={view} />
+            <ArtClip id={clipId} zones={zones} />
             <Effects slot={slot} effects={effects} zones={zones} />
           </AbsoluteFill>
         </AbsoluteFill>
@@ -86,6 +90,19 @@ export const SceneVisual: React.FC<{
     </SceneContext.Provider>
   );
 };
+
+/** The clip path the scene's illustrations are drawn through; read after the scene has drawn (it fills `zones`). */
+const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => (
+  <svg width={0} height={0} style={{ position: "absolute" }}>
+    <defs>
+      <clipPath id={id}>
+        {freeRects(zones).map((r, i) => (
+          <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} />
+        ))}
+      </clipPath>
+    </defs>
+  </svg>
+);
 
 /**
  * What the titles ask to be cleared of the chapter's backdrop (scenes/parts.tsx): the video's own paper, drawn lined

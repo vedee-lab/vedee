@@ -66,6 +66,8 @@ const CASES = [
   { id: "Morph", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph (GSAP MorphSVG)" },
   { id: "Focus", frames: [5, 18, 30, 46, 58], moving: [5, 30, 58], what: "the focus move (GSAP ExpoScaleEase)" },
   { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
+  // R-MINOR: an illustration that spills over the whole frame stays out of the title's box and of the caption band.
+  { id: "ArtKeepOut", frames: [20, 60], moving: [20, 60], what: "the title over a spilling illustration", keepOut: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
   { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
   // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
@@ -271,6 +273,22 @@ for (const c of mine) {
         problems.push(`${c.id}: frame ${f}: both labels of the morph are on screen (opacity ${seen[0].toFixed(2)} and ${seen[1].toFixed(2)})`);
         break;
       }
+    }
+  }
+  if (c.keepOut) {
+    const magenta = ([r, g, b]) => r > 200 && g < 60 && b > 200;
+    for (const f of c.frames) {
+      const { png } = await shot(composition, f);
+      const count = (x0, x1, y0, y1) => {
+        let n = 0;
+        for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) if (magenta(png.at(x, y))) n++;
+        return n;
+      };
+      const band = count(0, 1080, 1230, 1570);
+      const title = count(420, 660, 290, 380);
+      if (band) problems.push(`${c.id}: frame ${f}: the illustration reaches into the caption band (${band} sampled pixels)`);
+      if (title) problems.push(`${c.id}: frame ${f}: the illustration reaches into the title's box (${title} sampled pixels)`);
+      if (!count(0, 1080, 1000, 1180) || !count(0, 1080, 1630, 1900)) problems.push(`${c.id}: frame ${f}: the test illustration is not drawn around the band, so the check proves nothing`);
     }
   }
   if (c.clearing) await checkClearing(composition, c.frames);

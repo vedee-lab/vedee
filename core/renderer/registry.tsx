@@ -4,6 +4,7 @@ import { prepareDrawing } from "./draw";
 import { flattenNestedOpacity } from "./opacity";
 import { C } from "./theme";
 import type { ArtComponent, Extension } from "./types";
+import { ArtClipContext } from "./zones";
 
 // Illustrations made for this project (files in its art/ folder), for the review sheet.
 const projectArt = new Set<string>();
@@ -47,8 +48,9 @@ export const Art: React.FC<{ name: string; x: number; y: number; scale?: number;
   const Comp = art[name];
   if (!Comp) throw new Error(`Unknown art "${name}". Known: ${Object.keys(art).join(", ")}`);
   // data-box: the layout check (ADR 0006) measures each illustration by its name.
+  const clip = useContext(ArtClipContext);
   return (
-    <g data-box="art" data-name={name}>
+    <g data-box="art" data-name={name} clipPath={clip ? `url(#${clip})` : undefined}>
       <Comp {...rest} />
     </g>
   );
