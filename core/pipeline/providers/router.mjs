@@ -23,18 +23,27 @@ export const DEFAULT_QUALITY = {
   "web-search": ["host", "anthropic", "openai", "google"],
   "svg-generation": ["host", "anthropic", "openai", "google", "antigravity"],
   "image-generation": ["openai", "google", "antigravity"],
+  "image-edit": ["openai", "google"],
+  "image-reference": ["openai", "google"],
 };
 
 /** Which capability decides the order, when a request needs several: the rarest first. */
-const MAIN = ["image-generation", "web-search", "vision", "svg-generation", "structured-output", "text"];
+const MAIN = ["image-edit", "image-reference", "image-generation", "web-search", "vision", "svg-generation", "structured-output", "text"];
+
+/** The capabilities that make a picture; the first two fall back to image-generation, which falls back to svg. */
+const PICTURE = ["image-edit", "image-reference", "image-generation"];
 
 /** Calls that read the web: research and verify (host-mode.md 6.1). */
 const SEARCHING = /^(research|verify)(\.|$)|^verification$/;
 
 /** The capabilities a request needs, from what it asks for. */
-export function needsOf({ call = "", phase = "", schema = false, search = 0, images = 0, output = "text" }) {
+export function needsOf({ call = "", phase = "", schema = false, search = 0, images = 0, output = "text", operation = "generate", references = 0 }) {
   const needs = new Set(["text"]);
-  if (output === "image") return ["image-generation"];
+  if (output === "image") {
+    // An edit changes the picture it is given; references only guide a new one. Both are also pictures.
+    if (operation === "edit") return ["image-edit"];
+    return references > 0 ? ["image-reference"] : ["image-generation"];
+  }
   if (output === "svg") needs.add("svg-generation");
   if (schema || output === "json") needs.add("structured-output");
   if (search || SEARCHING.test(call) || ["research", "verify"].includes(phase)) needs.add("web-search");
@@ -47,6 +56,14 @@ export const mainCapability = (needs) => MAIN.find((c) => needs.includes(c)) ?? 
 
 const abilities = (p) => new Set([...(p.capabilities?.verified ?? []), ...(p.capabilities?.declared ?? [])]);
 
+/** An edit or a reference painting nobody can do becomes plain generation, and says why. */
+function degrade(lead, request, needs, providers, policy, history, reason) {
+  const lower = [...new Set(needs.map((c) => (c === "image-edit" || c === "image-reference" ? "image-generation" : c)))];
+  const r = route({ ...request, needs: lower }, providers, policy, history);
+  const note = `${lead}; ${reason}; falling back to image-generation`;
+  return r.choice ? { ...r, degradedFrom: needs.find((c) => c.startsWith("image-") && c !== "image-generation"), reason: `${note}; ${r.reason}` } : { ...r, reason: `${note}; ${r.reason ?? r.waiting}` };
+}
+
 /**
  * Chooses one way for `request`: { call, phase, role: "maker"|"reviewer", item, needs }.
  * `providers` is providerReport().providers; `policy` is readToolsConfig().routing; `history` is
@@ -58,13 +75,15 @@ const abilities = (p) => new Set([...(p.capabilities?.verified ?? []), ...(p.cap
 export function route(request, providers, policy = {}, history = {}) {
   const needs = request.needs?.length ? request.needs : ["text"];
   const main = mainCapability(needs);
-  const picture = needs.includes("image-generation");
+  const picture = needs.some((c) => PICTURE.includes(c));
   const why = [];
 
   let pool = providers.filter((p) => p.usable === true && needs.every((c) => abilities(p).has(c)));
   if (!pool.length) {
     const missing = needs.filter((c) => !providers.some((p) => p.usable === true && abilities(p).has(c)));
     const reason = `no usable provider has ${missing.length ? missing.join(", ") : needs.join(" + ")} verified`;
+    const lacking = missing.filter((c) => c === "image-edit" || c === "image-reference");
+    if (lacking.length) return degrade(`${lacking.join(", ")} not available`, request, needs, providers, policy, history, reason);
     return picture ? { fallback: "svg-generation", reason } : { waiting: `${request.call ?? main}: ${reason}; run \`vedee doctor --probe\`` };
   }
 

@@ -56,6 +56,7 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 | Thợ hỏi xác nhận lại | Trả lời bằng sự thật kiểm được (ai chọn gì, lúc nào), không chuyển tiếp "chủ kênh đã đồng ý" mà không có nguồn |
 | Thợ bị chặn vì môi trường | Đọc code xem có thật cần thứ đó không (ví dụ giọng đọc dùng lại bản thu khi hash khớp); chỉ đường hoặc đổi cách đo |
 | Làm video lộ lỗi của Vedee | Xác minh trong code; mở làn sửa ngay; làn video làm tiếp phần không bị chặn; ghim commit sửa khi gộp |
+| Phiên thợ hay người rà báo lỗi nó không tự khắc phục được (thiếu môi trường như Python/VieNeu, phiên đã ngừng, chạm giới hạn sử dụng, ngữ cảnh hỏng) | Quy tắc thường trực (chủ kênh, 28/11/2026), không hỏi lại: (1) mở phiên mới cho đúng làn đó (`sonnet`, `medium`) với brief đầy đủ và trạng thái hiện tại (nhánh, SHA, việc còn dở, những gì phiên cũ đã báo); (2) kiểm phiên mới chạy được (`get_session`, thử lại bước đã lỗi); (3) archive phiên cũ khi chắc nó đã đẩy hết lên nhánh, không còn thay đổi chưa commit; (4) cập nhật danh sách phiên trong issue #43 và báo chủ kênh một dòng |
 | Lịch hẹn đến | Việc đã xong thì bỏ qua; còn thì làm; luôn xem `list_sessions` có thợ nào dừng vì giới hạn |
 | Phiên ngoài hàng gộp vào `main` | Đọc diff ngay; PR trùng việc thì đóng PR của mình kèm lý do; hỏi chủ kênh phiên đó còn chạy không |
 

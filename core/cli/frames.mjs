@@ -9,7 +9,7 @@ import { WORKSPACE, corePath } from "../pipeline/paths.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
 import { loadCatalog, readDirection, splitBySince } from "../pipeline/phases.mjs";
 import { commands } from "./commands.mjs";
-import { CORE_VERSION, coreRequire, fail, load, projectDir, read, write } from "./context.mjs";
+import { CORE_VERSION, coreAliasOverride, coreRequire, fail, load, projectDir, read, write } from "./context.mjs";
 
 /** Frames in a scene's strip for the director: its last checkpoints, at most this many (Q+2). */
 const STRIP_FRAMES = 6;
@@ -205,12 +205,13 @@ export const frameCommands = {
     const { bundle } = coreRequire("@remotion/bundler");
     const { openBrowser, renderStill, selectComposition } = coreRequire("@remotion/renderer");
     console.log(`\n▸ ${id}: layout (${sb.scenes.length} scenes)`);
-    // As remotion.config.ts sets up the CLI's bundler (the Node APIs do not read it): rspack, and "@vedee/core".
+    // As remotion.config.ts sets up the CLI's bundler (the Node APIs do not read it): rspack, and "@vedee/core"
+    // (`bundlerOverride`, not `webpackOverride`: Remotion never calls that one under rspack).
     const serveUrl = await bundle({
       entryPoint: commands.entry(id),
       publicDir: path.join(dir, "media"),
       rspack: true,
-      webpackOverride: (config) => ({ ...config, resolve: { ...config.resolve, alias: { ...config.resolve?.alias, "@vedee/core": corePath("renderer", "kit.ts") } } }),
+      bundlerOverride: coreAliasOverride,
     });
     const browser = await openBrowser("chrome");
     const report = async (composition, frame) => {
