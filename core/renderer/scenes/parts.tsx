@@ -136,7 +136,8 @@ export const Stamp: React.FC<{
       ? (() => {
           const m = measureText({ text: word, fontFamily, fontSize: fitted, fontWeight: 800, letterSpacing: "4px" });
           const below = ((m.height + 0.36 * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 0.6 * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
-          return below > ringBelow ? Math.floor((fitted * ringBelow) / below) : fitted;
+          // Never below 90 px (or the fitted size, if that is smaller): the word stays readable at stamp size.
+          return below > ringBelow ? Math.max(Math.min(fitted, 90), Math.floor((fitted * ringBelow) / below)) : fitted;
         })()
       : fitted;
   if (frame < at) return null;
