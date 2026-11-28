@@ -1,14 +1,8 @@
 // since.json: a field the schema began to require later is forgiven only to a project made before. node --test.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compareCore, schemaProblems } from "../cli/since.mjs";
+import { schemaProblems } from "../cli/since.mjs";
 import { splitBySince } from "../pipeline/phases.mjs";
-
-test("core versions compare as numbers", () => {
-  assert.ok(compareCore("0.2.5", "0.2.11") < 0);
-  assert.ok(compareCore("0.2.11", "0.2.11") === 0);
-  assert.ok(compareCore("0.3.0", "0.2.36") > 0);
-});
 
 // A direction as old videos have it: every required field but `voice`.
 const direction = (project, without) => {
@@ -21,16 +15,23 @@ const dirValid = {
 };
 const missing = (problems, field) => problems.some((m) => m.includes(`required property '${field}'`));
 
-test("a project made before voice was required is not told it is missing; a newer one is", () => {
+test("a project created on or before the day voice was required is not told it is missing; a later one is", () => {
   const d = direction(dirValid, "voice");
-  assert.equal(missing(schemaProblems("direction", d, "0.2.5"), "voice"), false);
-  assert.equal(missing(schemaProblems("direction", d, "0.2.11"), "voice"), true);
-  assert.equal(missing(schemaProblems("direction", d, "0.2.36"), "voice"), true);
+  assert.equal(missing(schemaProblems("direction", d, "2026-11-26"), "voice"), false);
+  assert.equal(missing(schemaProblems("direction", d, "2026-11-27"), "voice"), false);
+  assert.equal(missing(schemaProblems("direction", d, "2026-11-28"), "voice"), true);
 });
 
-test("a field not in since.json is never forgiven, whatever the project's core", () => {
+test("raising project.core (vedee lock, vedee migrate) does not make an old project look new: only the creation day counts", () => {
+  const d = direction(dirValid, "acceptance");
+  // schemaProblems is not given project.core at all.
+  assert.equal(missing(schemaProblems("direction", d, "2026-11-26"), "acceptance"), false);
+  assert.equal(missing(schemaProblems("direction", d, undefined), "acceptance"), true, "no creation day: held to the field");
+});
+
+test("a field not in since.json is never forgiven, whatever the creation day", () => {
   const d = direction(dirValid, "concept");
-  assert.equal(missing(schemaProblems("direction", d, "0.2.0"), "concept"), true);
+  assert.equal(missing(schemaProblems("direction", d, "2026-11-26"), "concept"), true);
 });
 
 test("a file's schema fault warns a project created before the check came in, and blocks a newer one", () => {

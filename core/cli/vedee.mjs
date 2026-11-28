@@ -221,7 +221,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   // The files of the phases before the script, the sound effects and the art brief are held to their schemas too. A
   // project created before this check came in (CHECK_SINCE "file-schema") is only warned.
   for (const [file, schema] of [["1-brief.json", "brief"], ["2-angles.json", "angles"], ["3-research.json", "research"], ["3-verification.json", "verification"], ["sfx.json", "sfx"], ["6-art-brief.json", "art-brief"]]) {
-    if (fs.existsSync(path.join(dir, file))) problems.push(...schemaProblems(schema, read(path.join(dir, file)), project.core).map((m) => `${file}: ${m} [check file-schema]`));
+    if (fs.existsSync(path.join(dir, file))) problems.push(...schemaProblems(schema, read(path.join(dir, file)), project.created).map((m) => `${file}: ${m} [check file-schema]`));
   }
   const brief = fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : [];
   problems.push(...checkArtBrief(brief));
@@ -235,7 +235,7 @@ const allProblems = (id, { anyCore = false } = {}) => {
   // made with.
   if (direction)
     problems.push(
-      ...schemaProblems("direction", direction, project.core).map((m) => `5-direction.json: ${m}`),
+      ...schemaProblems("direction", direction, project.created).map((m) => `5-direction.json: ${m}`),
       ...checkDirection(direction, catalog, [], script, channel).map((m) => `5-direction.json: ${m}`),
     );
   const viewBoxOf = new Map([...brief.map((a) => [a.name, a.viewBox]), ...(direction?.backdrops ?? []).map((b) => [`${BACKDROP_PREFIX}${b.name}`, BACKDROP_VIEWBOX])]);

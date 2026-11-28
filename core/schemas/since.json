@@ -1,12 +1,33 @@
 {
-  "$comment": "Fields a schema requires that were added after some videos were made, with the core version that first required them. A project made for an earlier core may lack them: `vedee check` does not report the missing field there (the renderer and the director use the defaults those videos were made with). Every newer project is held to the field. Keys are schema names (core/schemas/<name>.schema.json), then the field.",
+  "$comment": "Fields a schema requires that were added after some videos were made: the core version and the day (of the commit) that first required them. `vedee check` does not report the field as missing in a project created on or before that day: the renderer and the director use the defaults such a video was made with. A project created later is held to it. The creation day, not project.core, decides: `vedee lock` and `vedee migrate` raise project.core, which would make an old project look new. Keys are schema names (core/schemas/<name>.schema.json), then the field.",
   "direction": {
-    "acceptance": "0.2.0",
-    "paper": "0.2.0",
-    "markRoughness": "0.2.0",
-    "drawOn": "0.2.4",
-    "titleStyle": "0.2.5",
-    "feel": "0.2.7",
-    "voice": "0.2.11"
+    "acceptance": {
+      "core": "0.2.0",
+      "day": "2026-11-26"
+    },
+    "paper": {
+      "core": "0.2.0",
+      "day": "2026-11-26"
+    },
+    "markRoughness": {
+      "core": "0.2.0",
+      "day": "2026-11-26"
+    },
+    "drawOn": {
+      "core": "0.2.4",
+      "day": "2026-11-26"
+    },
+    "titleStyle": {
+      "core": "0.2.5",
+      "day": "2026-11-26"
+    },
+    "feel": {
+      "core": "0.2.7",
+      "day": "2026-11-26"
+    },
+    "voice": {
+      "core": "0.2.11",
+      "day": "2026-11-27"
+    }
   }
 }
