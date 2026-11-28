@@ -144,7 +144,7 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Focus** | máy quay tiến vào | Trường `focus` của cảnh: máy quay tiến vào một điểm (1,2–2 lần) khi lời đọc tới mốc. Tối đa hai lần mỗi video. |
 | **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-010). |
 | **Props** | tham số | Dữ liệu điền vào một kiểu cảnh. |
-| **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. `catalog.json`. |
+| **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. Phần mô tả cho prompt nằm ở `core/pipeline/scene-catalog.json`; renderer chỉ giữ `core/renderer/shared.json`; kênh thêm `channels/<id>/catalog.json`. |
 | **Cue** | mốc theo lời | Cụm từ trong `text`; chi tiết gắn cue sẽ xuất hiện đúng lúc cụm từ đó được đọc. Thuộc tính `at`. |
 | **Art** | minh hoạ | Hình vẽ gọi theo tên: file `.svg` trong `art/` hoặc component đăng ký bằng mã. Luôn vừa khung 400×400, đặt theo tâm. |
 | **Art brief** | đề bài minh hoạ | Danh sách hình cần vẽ kèm mô tả. `6-art-brief.json`. |
