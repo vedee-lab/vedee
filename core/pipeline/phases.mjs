@@ -180,6 +180,25 @@ const askOrder = ({ workspace, dir, channel }, request) => {
   return ask({ ...request, system, user, order });
 };
 
+/**
+ * The loop every making phase runs (brief P7): make, check, and when the check finds problems make again with them, up to
+ * `redo` more times. `make(null)` is the first attempt; `make({ previous, problems })` a redo, which hands the last
+ * attempt and its problems back to the maker. `check(out)` gives the problems of an attempt; `again(problems)` says
+ * whether another attempt is worth making (by default, when there are problems). The usage of every attempt is added up.
+ * @returns {{ out: any, usage: object, problems: string[] }} the last attempt, the usage of all, and what the check found in the last
+ */
+export const makeChecked = async ({ make, check, redo, again = (problems) => problems.length > 0 }) => {
+  let out = await make(null);
+  let usage = out.usage;
+  let problems = check(out);
+  for (let round = 0; round < redo && again(problems); round++) {
+    out = await make({ previous: out, problems });
+    usage = addUsage(usage, out.usage);
+    problems = check(out);
+  }
+  return { out, usage, problems };
+};
+
 /** Keeps what was asked and what came back, per task, in the project's work/ folder. */
 export const logWork = (dir, name, entry) => {
   const folder = path.join(dir, "work");
@@ -568,21 +587,19 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;
 
-  let res = await askOrder({ workspace, dir, channel }, { ...callOf("script"), system: system(channel), schema: schemaOf("script"), effort: "high", user: base });
-  let usage = res.usage;
-  let problems = checkScript(res.data, r, channel, verification);
   // One self-correction round: hand the machine check's findings back.
-  if (problems.length) {
-    res = await askOrder({ workspace, dir, channel }, {
-      ...callOf("script"),
-      system: system(channel),
-      schema: schemaOf("script"),
-      effort: "high",
-      user: `${base}\n\nYour previous draft:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Fix them and return the full corrected script:\n- ${problems.join("\n- ")}`,
-    });
-    usage = addUsage(usage, res.usage);
-    problems = checkScript(res.data, r, channel, verification);
-  }
+  const { out: res, usage, problems } = await makeChecked({
+    redo: 1,
+    make: (redo) =>
+      askOrder({ workspace, dir, channel }, {
+        ...callOf("script"),
+        system: system(channel),
+        schema: schemaOf("script"),
+        effort: "high",
+        user: redo ? `${base}\n\nYour previous draft:\n${JSON.stringify(redo.previous.data, null, 2)}\n\nAn automatic check found these problems. Fix them and return the full corrected script:\n- ${redo.problems.join("\n- ")}` : base,
+      }),
+    check: (out) => checkScript(out.data, r, channel, verification),
+  });
   write(artifactPath(dir, "script"), res.data);
   const est = estimateSeconds(res.data, channel);
   return { problems, usage, summary: `"${res.data.title}": ${res.data.chapters.length} chapters, ${est.words} words, about ${est.seconds.toFixed(0)}s` };
@@ -1456,20 +1473,23 @@ How to build it:
     return { sb, problems: [...errors, ...checkStoryboard(sb, s, catalog, validateProps, { knownArt: usedNames(draft), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
-  let res = await askOrder({ workspace, dir, channel }, { ...callOf("storyboard"), system: system(channel), schema: draftSchema, effort: "high", user: base });
-  let usage = res.usage;
-  let { sb, problems } = convert(res.data);
-  for (let round = 0; round < 2 && problems.length; round++) {
-    res = await askOrder({ workspace, dir, channel }, {
-      ...callOf("storyboard"),
-      system: system(channel),
-      schema: draftSchema,
-      effort: "high",
-      user: `${base}\n\nYour previous draft:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Fix them and return the full corrected storyboard:\n- ${problems.join("\n- ")}`,
-    });
-    usage = addUsage(usage, res.usage);
-    ({ sb, problems } = convert(res.data));
-  }
+  let sb;
+  const { out: res, usage, problems } = await makeChecked({
+    redo: 2,
+    make: (redo) =>
+      askOrder({ workspace, dir, channel }, {
+        ...callOf("storyboard"),
+        system: system(channel),
+        schema: draftSchema,
+        effort: "high",
+        user: redo ? `${base}\n\nYour previous draft:\n${JSON.stringify(redo.previous.data, null, 2)}\n\nAn automatic check found these problems. Fix them and return the full corrected storyboard:\n- ${redo.problems.join("\n- ")}` : base,
+      }),
+    check: (out) => {
+      const converted = convert(out.data);
+      sb = converted.sb;
+      return converted.problems;
+    },
+  });
   write(path.join(dir, "6-storyboard.json"), sb);
   write(path.join(dir, "6-art-brief.json"), { art: res.data.newArt.map(withParts) });
   const scenes = sb.scenes;
@@ -1682,22 +1702,21 @@ ${JSON.stringify(channelVoices(channel), null, 2)}
   North in a northern one, of the Centre in a central one. When the story is the whole country or no region in
   particular, take the channel's default, ${channel.voice}.`;
 
-  let res = await askOrder({ workspace, dir, channel }, { ...callOf("direction"), system: system(channel), schema, effort: "high", user: base });
-  stripBackdropPrefix(res.data);
-  let usage = res.usage;
-  let problems = checkDirection(res.data, catalog, ledger, s, channel);
-  for (let round = 0; round < 2 && problems.length; round++) {
-    res = await askOrder({ workspace, dir, channel }, {
-      ...callOf("direction"),
-      system: system(channel),
-      schema,
-      effort: "high",
-      user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data, null, 2)}\n\nAn automatic check found these problems. Keep the idea, fix them, and return the full direction:\n- ${problems.join("\n- ")}`,
-    });
-    stripBackdropPrefix(res.data);
-    usage = addUsage(usage, res.usage);
-    problems = checkDirection(res.data, catalog, ledger, s, channel);
-  }
+  const { out: res, usage, problems } = await makeChecked({
+    redo: 2,
+    make: async (redo) => {
+      const made = await askOrder({ workspace, dir, channel }, {
+        ...callOf("direction"),
+        system: system(channel),
+        schema,
+        effort: "high",
+        user: redo ? `${base}\n\nYour previous answer:\n${JSON.stringify(redo.previous.data, null, 2)}\n\nAn automatic check found these problems. Keep the idea, fix them, and return the full direction:\n- ${redo.problems.join("\n- ")}` : base,
+      });
+      stripBackdropPrefix(made.data);
+      return made;
+    },
+    check: (out) => checkDirection(out.data, catalog, ledger, s, channel),
+  });
   write(path.join(dir, DIRECTION_FILE), res.data);
   return { problems, usage, summary: `${res.data.concept}\npalette: ${Object.values(res.data.palette).join(" ")}  |  ambience ${res.data.background.ambience}, ${res.data.backdrops.length} backdrop(s)  |  ${res.data.motion.sceneTransition}/${res.data.motion.chapterTransition}, camera ${res.data.motion.camera}` };
 }
@@ -1982,16 +2001,19 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {} 
   }
 
   const drawBatch = async (batch) => {
-    let usage = { input: 0, output: 0, searches: 0 };
     let todo = batch;
-    let problems = [];
-    for (let round = 0; round < 2 && todo.length; round++) {
-      const res = await askOrder({ workspace, dir, channel }, {
-        ...callOf("art"),
-        system: system(channel),
-        schema: artSchema,
-        effort: "high",
-        user: `${workOrder(dir, "art", { deliverable: "the illustrations listed below, as SVG", purpose: "each is placed in a scene at the size and in the company given by its usedIn" })}
+    const { usage, problems } = await makeChecked({
+      redo: 1,
+      // Another attempt is made while something is still undrawn, with what the last attempt got wrong.
+      again: () => todo.length > 0,
+      make: (redo) => {
+        const lastProblems = redo?.problems ?? [];
+        return askOrder({ workspace, dir, channel }, {
+          ...callOf("art"),
+          system: system(channel),
+          schema: artSchema,
+          effort: "high",
+          user: `${workOrder(dir, "art", { deliverable: "the illustrations listed below, as SVG", purpose: "each is placed in a scene at the size and in the company given by its usedIn" })}
 Draw these illustrations as SVG. They belong to one video and are drawn by several illustrators at once, so follow the style brief closely: it is what makes them one set.
 
 Style brief: ${style}
@@ -2007,29 +2029,32 @@ no XML declaration, comment or anything else before or after it.
   text, ids, gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
   side by side into one page.
 - Aim for a clear silhouette first, then a few details that make the thing unmistakable. Draw back-to-front so
-  nearer shapes cover farther ones.${todo.some((a) => a.current) ? RETURNED_RULE : ""}${problems.length ? `\n\nA previous attempt had these problems; avoid them:\n- ${problems.join("\n- ")}` : ""}`,
-      });
-      usage = addUsage(usage, res.usage);
-      problems = [];
-      for (const a of res.data.art) {
-        const want = todo.find((t) => t.name === a.name);
-        if (!want) continue;
-        const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
-        if (bad.length) {
-          problems.push(...bad);
-          fs.mkdirSync(path.join(dir, "work", "rejected-art"), { recursive: true });
-          fs.writeFileSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), a.svg);
+  nearer shapes cover farther ones.${todo.some((a) => a.current) ? RETURNED_RULE : ""}${lastProblems.length ? `\n\nA previous attempt had these problems; avoid them:\n- ${lastProblems.join("\n- ")}` : ""}`,
+        });
+      },
+      check: (res) => {
+        const problems = [];
+        for (const a of res.data.art) {
+          const want = todo.find((t) => t.name === a.name);
+          if (!want) continue;
+          const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
+          if (bad.length) {
+            problems.push(...bad);
+            fs.mkdirSync(path.join(dir, "work", "rejected-art"), { recursive: true });
+            fs.writeFileSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), a.svg);
+          }
+          else {
+            fs.writeFileSync(path.join(artDir, `${a.name}.svg`), cleanSvg(a.svg) + "\n");
+            // An earlier reject of this drawing is no longer the story: the drawing now stands.
+            fs.rmSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), { force: true });
+            artHashes[a.name] = fingerprint(want);
+            delete notes[a.name];
+          }
         }
-        else {
-          fs.writeFileSync(path.join(artDir, `${a.name}.svg`), cleanSvg(a.svg) + "\n");
-          // An earlier reject of this drawing is no longer the story: the drawing now stands.
-          fs.rmSync(path.join(dir, "work", "rejected-art", `${a.name}.svg`), { force: true });
-          artHashes[a.name] = fingerprint(want);
-          delete notes[a.name];
-        }
-      }
-      todo = todo.filter((a) => !isCurrent(a));
-    }
+        todo = todo.filter((a) => !isCurrent(a));
+        return problems;
+      },
+    });
     for (const a of todo) if (!problems.some((p) => p.includes(`"${a.name}"`))) problems.push(`art "${a.name}" was not drawn`);
     return { usage, problems: todo.length ? problems : [] };
   };
@@ -2129,14 +2154,18 @@ Each part has a reason: one sentence on how it serves the brief.`;
     if (x.sfx.decay < 0.6 || x.sfx.decay > 1.6) problems.push("sfx decay is outside 0.6–1.6");
     return problems;
   };
-  let res = await askOrder({ workspace, dir, channel }, { ...callOf("sound"), system: system(channel), schema, effort: "medium", user: base });
-  let usage = res.usage;
-  let problems = check(res.data);
-  if (problems.length) {
-    res = await askOrder({ workspace, dir, channel }, { ...callOf("sound"), system: system(channel), schema, effort: "medium", user: `${base}\n\nYour previous answer:\n${JSON.stringify(res.data)}\n\nFix these problems and return both parts in full:\n- ${problems.join("\n- ")}` });
-    usage = addUsage(usage, res.usage);
-    problems = check(res.data);
-  }
+  const { out: res, usage, problems } = await makeChecked({
+    redo: 1,
+    make: (redo) =>
+      askOrder({ workspace, dir, channel }, {
+        ...callOf("sound"),
+        system: system(channel),
+        schema,
+        effort: "medium",
+        user: redo ? `${base}\n\nYour previous answer:\n${JSON.stringify(redo.previous.data)}\n\nFix these problems and return both parts in full:\n- ${redo.problems.join("\n- ")}` : base,
+      }),
+    check: (out) => check(out.data),
+  });
   const { music: m, sfx: x } = res.data;
   write(path.join(dir, "music.json"), m);
   write(path.join(dir, "sfx.json"), x);
