@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "llm": { "description": "Forces how ask() reaches a model, the older way (core/pipeline/llm.mjs); when set, the router is not used.", "enum": ["cli", "api", "host"] },
     "providers": {
       "type": "array",
       "items": {
@@ -36,7 +37,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "apiUsdPerProject": { "type": "number", "minimum": 0 },
+            "apiTokensPerProject": { "type": "integer", "minimum": 0 },
             "apiImagesPerProject": { "type": "integer", "minimum": 0 }
           }
         },

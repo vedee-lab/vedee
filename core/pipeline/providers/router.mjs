@@ -47,7 +47,7 @@ const abilities = (p) => new Set([...(p.capabilities?.verified ?? []), ...(p.cap
 /**
  * Chooses one way for `request`: { call, phase, role: "maker"|"reviewer", item, needs }.
  * `providers` is providerReport().providers; `policy` is readToolsConfig().routing; `history` is
- * { makers: { [item]: provider }, spentUsd, apiImages }.
+ * { makers: { [item]: provider }, apiTokens, apiImages }: what this project already used through access "api".
  * Returns { choice: { id, provider, access, interface, model, declared }, ranked, reason, d11 } when one is found,
  * { fallback: "svg-generation", reason } for a picture no painter can make, or { waiting: reason }.
  * `d11` is "applied" (a different provider reviews), "single-provider" (only the maker's provider can), or null.
@@ -66,11 +66,11 @@ export function route(request, providers, policy = {}, history = {}) {
   }
 
   const budget = policy.budget ?? {};
-  const overUsd = budget.apiUsdPerProject != null && (history.spentUsd ?? 0) >= budget.apiUsdPerProject;
+  const overTokens = budget.apiTokensPerProject != null && (history.apiTokens ?? 0) >= budget.apiTokensPerProject;
   const overImages = picture && budget.apiImagesPerProject != null && (history.apiImages ?? 0) >= budget.apiImagesPerProject;
-  if (overUsd || overImages) {
+  if (overTokens || overImages) {
     const kept = pool.filter((p) => p.access !== "api");
-    why.push(`API budget used up (${overUsd ? `${history.spentUsd} of ${budget.apiUsdPerProject} USD` : `${history.apiImages} of ${budget.apiImagesPerProject} images`})`);
+    why.push(`API budget used up (${overTokens ? `${history.apiTokens} of ${budget.apiTokensPerProject} tokens` : `${history.apiImages} of ${budget.apiImagesPerProject} images`})`);
     if (!kept.length) return picture ? { fallback: "svg-generation", reason: why[0] } : { waiting: `${request.call ?? main}: ${why[0]}, and no subscription can answer` };
     pool = kept;
   }

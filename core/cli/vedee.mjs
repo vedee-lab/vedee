@@ -1088,8 +1088,9 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n▸ ${id}: review`);
     const rounds = [];
     const watch = async () => {
-      const { sheets, scenes, transitions, strips } = commands.frames(id);
-      const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions, strips });
+      // `motions` (P0b) reaches the director once reviewVideo shows them and says how to read them (lane P).
+      const { sheets, scenes, transitions, strips, motions } = commands.frames(id);
+      const r = await reviewVideo({ workspace: WORKSPACE, dir, channel, sheets, scenes, transitions, strips, motions });
       rounds.push({ summary: r.summary, scenes: r.scenes, cover: r.cover });
       const flagged = r.scenes.filter((x) => !x.ok && x.severity !== "none");
       console.log(`  director on the video (viewing ${rounds.length}): ${r.summary}`);
