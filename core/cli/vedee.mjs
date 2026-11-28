@@ -140,17 +140,24 @@ const setDecision = (dir, key, value) => {
   write(p, project);
 };
 
+// One Ajv for the whole run; each schema is compiled once (a check over a project validates dozens of files).
+const ajv = new Ajv({ allErrors: true });
+const fileValidators = new Map();
+const propsValidators = new WeakMap();
+
 const validateFile = (name, data) => {
-  const ajv = new Ajv({ allErrors: true });
-  return ajv.validate(read(corePath("schemas", `${name}.schema.json`)), data)
+  if (!fileValidators.has(name)) fileValidators.set(name, ajv.compile(read(corePath("schemas", `${name}.schema.json`))));
+  const validate = fileValidators.get(name);
+  return validate(data)
     ? []
-    : ajv.errors.map((e) => `${name}${e.instancePath}: ${e.message}${e.params?.allowedValues ? ` (${e.params.allowedValues.join(", ")})` : ""}`);
+    : validate.errors.map((e) => `${name}${e.instancePath}: ${e.message}${e.params?.allowedValues ? ` (${e.params.allowedValues.join(", ")})` : ""}`);
 };
 
 /** Validates one scene's props against its catalog schema; returns messages like "/left/note: must be …". */
 const validateProps = (schema, props) => {
-  const ajv = new Ajv({ allErrors: true });
-  return ajv.validate(schema, props) ? [] : ajv.errors.map((e) => `${e.instancePath}: ${e.message}`);
+  if (!propsValidators.has(schema)) propsValidators.set(schema, ajv.compile(schema));
+  const validate = propsValidators.get(schema);
+  return validate(props) ? [] : validate.errors.map((e) => `${e.instancePath}: ${e.message}`);
 };
 
 // Tools run from where Vedee is installed (remotion.config.ts, node_modules, core/pipeline/*.py) and are told which

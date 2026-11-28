@@ -1,6 +1,6 @@
 # 0001. Một lộ trình hợp nhất, ít việc dở dang
 
-Trạng thái: đề xuất
+Trạng thái: đã duyệt (28/11/2026, chủ kênh). Giai đoạn 0b (đăng và đo) sau đó bị bỏ: Vedee không đăng video
 Ngày: 27/11/2026
 
 ## Bối cảnh

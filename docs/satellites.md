@@ -47,13 +47,13 @@ Rút ra từ đề xuất của Muse:
 - Không thêm `background`, `negative`, `styleRef` vào từng mục art brief. Các thứ đó suy ra từ `5-direction.json`
   và từ luật.
 - Không làm ảnh bìa AI có chữ. Bìa vẫn là khung hình đạo diễn chọn, để mọi con số trên bìa đều có nguồn (L-010).
-- Không tổng quát hoá `llm.mjs` cho mọi nền tảng trước khi có số đo (giai đoạn 6).
+- Không tổng quát hoá `llm.mjs` cho mọi nền tảng trước khi có số đo (H5 trong host-mode.md).
 
 ## 2. Các giai đoạn
 
 > Từ 27/11/2026, lộ trình sau giai đoạn 3 nằm ở [host-mode.md](host-mode.md): chủ kênh đổi hướng sang một môi trường AI
 > có shell (Claude Code, Codex, Muse IDE, Antigravity) chạy trọn video, và bỏ ba quyết định ở đây (D1, D2, D3 trong
-> tài liệu đó). Các giai đoạn 4–7 dưới đây chỉ còn để tra lại.
+> tài liệu đó). Các giai đoạn 4–7 cũ đã xoá (28/11/2026); bản cũ còn trong lịch sử git.
 
 | # | Giai đoạn | Trạng thái | Phát hành |
 |---|---|---|---|
@@ -61,10 +61,6 @@ Rút ra từ đề xuất của Muse:
 | 1 | `vedee doctor`, `vedee next` (chỉ đọc) | xong | vào `v0.2.21` |
 | 2 | `vedee submit` cho ảnh raster, hồ sơ nguồn gốc, chờ vệ tinh | xong (core 0.2.21) | **tag `v0.2.21`**: lệnh và khai báo mới |
 | 3 | Hướng dẫn cho vệ tinh, chạy thử với Muse | hướng dẫn xong; chạy thử chờ đội Muse | không tag |
-| 4 | Ảnh khoá phong cách cho raster | sau 3 | gộp vào mốc |
-| 5 | `next`/`submit` cho các pha chữ, khoá provider theo dự án | sau 3, từng pha một | tag mỗi pha |
-| 6 | Đo đạc và so sánh provider | chạy song song từ 3 | không tag |
-| 7 | Phông cảnh raster (có điều kiện) | chỉ khi số đo ủng hộ | tag ở mốc, nâng `VERSION` |
 
 ### Giai đoạn 0: quyết định kiến trúc (xong)
 
@@ -186,54 +182,10 @@ Hướng dẫn được cài cùng Vedee (`docs/` có trong gói), và `vedee ne
    vedee-studio. Từ lúc đó, mọi video mới chờ Muse tối đa 30 phút ở pha `art`, rồi vẽ vector phần còn thiếu.
 3. Làm 2–3 video mới có hình raster, theo cách qua người chuyển (mục 6 của hướng dẫn) cho tới khi Muse có cách
    chạy lệnh trên máy chứa workspace.
-4. Ghi số đo theo giai đoạn 6: số ảnh qua `submit` ngay lần đầu, lỗi hay gặp, số lần Đạo diễn trả lại.
+4. Ghi số đo: số ảnh qua `submit` ngay lần đầu, lỗi hay gặp, số lần Đạo diễn trả lại.
 
 Xong khi: một video đi trọn với ít nhất một hình do Muse vẽ, qua kiểm tra máy và Đạo diễn, và chủ kênh duyệt cổng
 video.
-
-### Giai đoạn 4: ảnh khoá phong cách
-
-- Pha `art` thêm một phiếu `kind: "style-key"` đầu tiên khi video có hình `raster`: một ảnh tổng hợp phong cách
-  dựng từ `5-direction.json` (`artStyle`, `palette`, `concept`).
-- Mọi phiếu raster khác có `references: ["art/style-key.<đuôi>"]`. Vệ tinh hỗ trợ ảnh tham chiếu thì dùng; công cụ
-  dòng lệnh thì có thêm chỗ thay `{refs}` trong `run`.
-- `style-key` không xuất hiện trong video và không vào bảng minh hoạ, nhưng có trong `provenance`.
-- Dấu vân tay của mỗi hình raster cộng thêm dấu vân tay của `style-key`: đổi ảnh khoá thì vẽ lại cả bộ.
-
-### Giai đoạn 5: các pha chữ qua vệ tinh
-
-Làm từng pha một, mỗi pha một bản phát hành. Bắt đầu với `research` vì nhiều nền tảng mạnh về tìm kiếm, và
-Biên tập trưởng đã nghiệm thu nó ở pha `verify`.
-
-- Tách mỗi pha trong `phases.mjs` thành hai nửa:
-  - `order()`: dựng phiếu, gồm system, user, schema, luật, tiêu chí. Đây chính là thứ đang gửi cho `ask()`.
-  - `accept(data)`: chạy đúng các kiểm tra máy hiện có.
-
-  `ask()` dùng cả hai như cũ; `vedee next` trả về `order()`; `vedee submit` gọi `accept()`.
-- Khoá provider theo dự án: `project.lock.json` thêm `providers: { "<phase>": { "provider": "…", "model": "…" } }`.
-  Đổi provider giữa chừng thì `vedee next` báo, và pha đó được coi là đã đổi đầu vào.
-- Người làm và người duyệt khác provider ở pha rủi ro (`research`/`verify`, `script`): ghi lại provider của cả
-  hai; `vedee next` cảnh báo khi trùng. Chỉ là cảnh báo, không chặn, vì Claude làm cả hai vẫn là cấu hình mặc
-  định hợp lệ.
-- Các pha không bao giờ giao ra ngoài: `voice`, `render` và mọi kiểm tra máy.
-
-### Giai đoạn 6: đo đạc
-
-- `work/metrics.json` theo dự án: mỗi lần làm có pha, provider, model, số lần thử, kiểm tra máy hỏng, số lần đạo
-  diễn hay biên tập trả lại, thời gian, lượng dùng (đã có `usage`).
-- `vedee report`: gộp theo provider trên mọi dự án của workspace.
-- Quy tắc mở rộng: chỉ thêm một provider cho một pha khi số đo trên ít nhất 3 dự án tốt hơn mặc định, hoặc bằng
-  mặc định mà rẻ hay nhanh hơn rõ.
-
-### Giai đoạn 7: phông cảnh raster (có điều kiện)
-
-Chỉ làm khi giai đoạn 3–6 cho thấy ảnh raster được đạo diễn chấp nhận ổn định.
-
-- Renderer nhận phông cảnh raster 1080×1920. Thay đổi trong `core/renderer/` nên phải nâng `core/VERSION`,
-  chạy `vedee stamp` và `npm run test:render`.
-- Kiểm tra máy mới cho L-009: dải y 1040–1720 của phông cảnh phải gần như phẳng (độ lệch chuẩn độ sáng dưới
-  ngưỡng sau khi thu nhỏ). Ghi tên kiểm tra vào trường `check` của L-009 và thêm ca thử.
-- `kind: "backdrop"`, `aspect: "tall"` trong phiếu yêu cầu ảnh.
 
 ## 3. Tương thích lâu dài
 

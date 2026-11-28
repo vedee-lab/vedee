@@ -1,11 +1,10 @@
 # Kế hoạch: nền móng, chất lượng, rồi chạy trọn video trong một môi trường AI
 
-Trạng thái: đề xuất, chờ chủ kênh duyệt (27/11/2026). Giai đoạn N xong (27/11/2026, tag `v0.2.22`); thứ tự và
+Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [roadmap.md](roadmap.md)). Giai đoạn N xong (27/11/2026, tag `v0.2.22`); thứ tự và
 trạng thái các giai đoạn nằm ở [roadmap.md](roadmap.md).
 
-Khi duyệt, tài liệu này thay lộ trình giai đoạn 4–7 trong
-[satellites.md](satellites.md); phần đã xong ở đó (giai đoạn 0–3: `doctor`, `next`, `submit` ảnh raster, hướng dẫn
-vệ tinh) giữ nguyên và được dùng lại.
+Tài liệu này thay lộ trình giai đoạn 4–7 cũ của [satellites.md](satellites.md); phần đã xong ở đó (giai đoạn 0–3:
+`doctor`, `next`, `submit` ảnh raster, hướng dẫn vệ tinh) được dùng lại.
 
 Thứ tự làm: **N** (nền móng) → **Q** (vòng chất lượng) → **H1–H5** (chế độ chủ nhà) → **C** (sửa nội dung các video
 cũ, chạy song song từ sau Q). Mục 2 giải thích vì sao.
@@ -259,16 +258,13 @@ giữ như đã duyệt.
 - **Chất lượng không đều giữa các mô hình** (H): kiểm tra máy của Q và nghiệm thu của đạo diễn chặn đầu ra hỏng;
   kịch bản và storyboard giữ Claude làm mặc định tới khi số đo nói khác.
 - **Tìm web khác nhau giữa các provider:** provider không tìm web được thì không được chọn cho research và verify.
-- **Câu hỏi cho chủ kênh:**
-  1. Trước khi có số đo, ưu tiên chất lượng hay chi phí khi chọn mặc định? (Đề xuất: chất lượng.)
-  2. Bắt buộc người duyệt là mô hình khác khi máy có từ hai provider? (Đề xuất: có, D11.)
-  3. D14: hết lượt sửa mà còn lỗi chặn thì dự án dừng ở `failed`, không tới cổng chủ kênh. Đồng ý không?
+- **Chủ kênh đã quyết (28/11/2026, O8):**
+  1. Trước khi có số đo, chọn mặc định theo chất lượng, không theo chi phí.
+  2. Máy có từ hai provider thì người duyệt bắt buộc là mô hình khác người làm (D11).
+  3. D14 giữ: hết lượt sửa mà còn lỗi chặn thì dự án dừng ở `failed`, không tới cổng chủ kênh (đã làm ở Q5).
 
-## 9. Tài liệu cần sửa khi duyệt
+## 9. Tài liệu cần sửa khi làm H
 
-- `docs/satellites.md`: thay lộ trình giai đoạn 4–7 bằng một dòng trỏ về tài liệu này; ghi lại D1, D2, D3.
-- `blueprint.md`: thêm mục "Chủ nhà và provider" (khi làm H) và luồng lỗi `code` (Q4).
-- `glossary.md`: chủ nhà (host), provider, sổ năng lực, bộ phân việc, phiếu lần hỏi, hộp bao.
-- `CLAUDE.md` của vedee: D9, D10, D13; cách tag mới. (Đã làm ở N5, N6.)
-- `core/workspace/template/CLAUDE.md` và `CLAUDE.md` của vedee-studio: D6, D12, D13, D14; vòng làm việc của chủ
-  nhà và Muse là chủ nhà (khi làm H). (D12, D13 đã làm ở N6.)
+- `blueprint.md`: thêm mục "Chủ nhà và provider".
+- `glossary.md`: chủ nhà (host), sổ năng lực, bộ phân việc, phiếu lần hỏi.
+- `core/workspace/template/CLAUDE.md` và `CLAUDE.md` của vedee-studio: vòng làm việc của chủ nhà, Muse là chủ nhà.
