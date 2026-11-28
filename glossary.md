@@ -137,6 +137,9 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`, các cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh biến hình `morph`. |
 | **Journey** | cảnh hành trình | Một minh hoạ đi theo đường vẽ tay từ điểm đầu tới điểm cuối, vết đường hiện theo sau (GSAP MotionPath). Đường tượng trưng, không phải bản đồ (L-002). |
 | **Unit chart** | biểu đồ đơn vị | Cảnh `units`: mỗi đơn vị một dấu (chấm, ô, hình người), hiện từ tâm ra, rồi phần được đếm đổi màu nhấn, kèm số "13/40". Hai con số theo luật L-010. |
+| **Bounding box** | hộp bao | Hình chữ nhật quanh một thứ cảnh vẽ (chữ, hình, đồ trang trí), đo trong trình duyệt bằng composition `Layout`. Với chữ còn có vùng chữ thật (`ink`). |
+| **Checkpoint** | điểm kiểm tra | Khung của một cảnh nơi kiểm tra bố cục đo hộp bao: cuối mỗi chuyển động, dọc mỗi lần di chuyển, và khung đã dừng (ADR 0006, luật L-015). |
+| **Span** | khoảng | Đoạn khung mà một chuyển động chạy, do `tween`, `pop`, `ease`, `drawIn` hay `span` báo; từ đó suy ra điểm kiểm tra. |
 | **Morph** | cảnh biến hình | Cảnh `morph`: một hình bóng biến thành hình bóng khác (GSAP MorphSVG). Hai minh hoạ phải là hình bóng một nét `<path>`; tối đa một cảnh mỗi video. |
 | **Focus** | máy quay tiến vào | Trường `focus` của cảnh: máy quay tiến vào một điểm (1,2–2 lần) khi lời đọc tới mốc. Tối đa hai lần mỗi video. |
 | **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-010). |

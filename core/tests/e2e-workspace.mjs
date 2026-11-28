@@ -42,6 +42,11 @@ const notDone = Object.entries(project.phases).filter(([phase, p]) => p.status !
 if (notDone.length) fail(`phases not done: ${notDone.map(([phase, p]) => `${phase} (${p.status}${p.note ? `: ${p.note}` : ""})`).join(", ")}`);
 const video = path.join(ws, "projects", id, "out", `${id}.mp4`);
 if (!fs.existsSync(video) || fs.statSync(video).size < 100_000) fail(`no video at ${video}`);
+// The layout check (law L-015) measured every scene before the render (ADR 0006).
+const layout = path.join(ws, "projects", id, "work", "layout.json");
+if (!fs.existsSync(layout)) fail("no layout measured before the render");
+const measured = JSON.parse(fs.readFileSync(layout, "utf8")).scenes;
+if (!measured.length || measured.some((sc) => !sc.checkpoints.length || !sc.checkpoints.at(-1).boxes.some((b) => b.kind === "text"))) fail("the layout probe measured a scene with no checkpoint or no text");
 if (!vedee("check", id).ok) fail("vedee check");
 if (!vedee("lint").ok) fail("vedee lint");
 

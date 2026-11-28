@@ -109,6 +109,17 @@
       ],
       "check": "certainty-from-verdict",
       "origin": "2026-11-27, bánh mì: mở đầu \"Hơn 150 năm trước, bánh mì là đồ ăn của lính\" dựa vào claim c2 mà Biên tập trưởng chỉ xác nhận một phần. Phở: dấu \"8/2024\" (c06) dựa vào claim c32, Biên tập trưởng chỉ cho nói \"năm 2024\". Q6 (28/11/2026) thêm kiểm tra certainty-from-verdict."
+    },
+    {
+      "id": "L-015",
+      "rule": "Chữ trên màn hình không bị hình hay đồ trang trí đè, không chồng lên chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng; mọi thành phần hiện xong trước khi cảnh chuyển.",
+      "why": "Chữ bị che hay bị cắt thì người xem không đọc được, và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.",
+      "applies": [
+        "storyboard",
+        "art"
+      ],
+      "check": "layout",
+      "origin": "2026-11-27, bánh mì c02-s2: tiêu đề \"Chưa vào mâm\" ngắt hai dòng, dòng dưới bị tờ giấy có ổ bánh che; cà phê trứng c01-s1: hơi nước bốc từ phin đè lên chữ \"Nội\"; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render."
     }
   ]
 }

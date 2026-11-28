@@ -147,6 +147,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q1b, Q1c: `vedee layout` đo mọi cảnh ở các điểm kiểm tra và ghi `work/layout.json`; luật nền L-015, kiểm tra `layout` chạy trước mỗi lần render (O10). Trên 4 video thật: bắt c02-s2 (bánh mì, tiêu đề ngắt dòng và bị hình đè), sao lấp lánh đè tiêu đề hook (bánh mì), đũa chạm chữ (hủ tiếu c05-s1), hai thành phần chưa hiện xong khi cắt (hủ tiếu outro-s1) |
 | 28/11/2026 | Q1a: `tween` và bộ ghi khoảng (`collectSpans`, `takeSpans`, `span`) trong `timing.ts`; mọi `interpolate` trần trong cảnh chuyển sang `tween`; eslint cấm `interpolate` trần trong cảnh của core, kênh và dự án. Thêm phần renderer của Q1b để studio chỉ lock một lần: nhãn đo `data-box` trên chữ, hình, đồ trang trí và composition `Layout` (`core/renderer/layout.tsx`). Core 0.2.27, hình không đổi |
 | 28/11/2026 | Chủ kênh duyệt O9–O14 một lần: ADR 0006, L-015, tag sau Q1a, phiên Q nâng vedee-studio, giữ luật rào đón, thứ tự sau Q1. Giai đoạn 0 xong: PR #16 (số lăn, bóng ma) gộp ở core 0.2.24 |
 | 28/11/2026 | Q+1: [ADR 0006](adr/0006-layout-checkpoints.md) (đề xuất): điểm kiểm tra bố cục suy từ `pop`, `ease`, `drawIn` và hàm mới `tween`, có bảng điểm kiểm tra theo từng loại cảnh |
