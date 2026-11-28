@@ -178,6 +178,9 @@ the review phase notes it, and the video gate says plainly that the director has
 `vedee run` exits with an error when a phase it ran failed, so a scheduler cannot take a broken run for one waiting
 at a gate; a failure left from an earlier run, beyond the gate where this one stopped, is not reported again.
 
+`vedee metrics <project>` reports, without blocking, how much the picture changes: the longest stretch with no visual
+event (a new scene, something starting to appear or move), events per minute, motions and the share of each scene type,
+from the layout measurements (`work/metrics.json`, Q+3).
 The director watches the video as sheets of frames (`vedee frames <project>` makes them): one frame per scene at
 720 px wide, the moving transitions halfway, and for every scene with three checkpoints or more (Q1) a strip of its
 frames at each step, so a fault that lasts only a moment is seen too (Q+2).

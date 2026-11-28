@@ -85,6 +85,8 @@ Bốn việc nhỏ, rút từ phản biện chéo ngày 27/11/2026, phục vụ 
 | # | Việc | Xong khi |
 |---|---|---|
 | Q+1 | Hộp bao của Q1 nhận **nhiều điểm kiểm tra mỗi cảnh** (khung đã dừng và từng bước), không chỉ một khung. Chốt trước khi làm Q1 | Thiết kế Q1 có danh sách điểm kiểm tra theo cảnh. Đề xuất: [ADR 0006](adr/0006-layout-checkpoints.md) |
+| Q+2 | `frames()` (`core/cli/vedee.mjs`): ảnh đủ to để đọc; thêm dải khung theo mốc lời, cắt từ MP4 cuối | Đạo diễn thấy được mọi lần đổi hình của một cảnh |
+| Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md). Xong (28/11/2026): `vedee metrics` |
 | Q+2 | `frames()` (`core/cli/vedee.mjs`): ảnh đủ to để đọc; thêm dải khung theo mốc lời, cắt từ MP4 cuối | Đạo diễn thấy được mọi lần đổi hình của một cảnh. Xong (28/11/2026): dải theo điểm kiểm tra của Q1 |
 | Q+3 | Chỉ số chỉ báo cáo, không chặn: khoảng dài nhất không có sự kiện hình, tỉ lệ loại cảnh, số sự kiện biến đổi | Có mốc của 4 video cũ trong [metrics.md](metrics.md) |
 | Q+4 | `test:render` chạy trên `windows-latest`; thêm ca dựng cả `VedeeVideo` để kiểm chuyển cảnh, máy quay, đoạn hai cảnh chồng nhau | CI xanh với các ca mới trên cả hai hệ điều hành |
@@ -147,6 +149,7 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Q+3: `vedee metrics <project>` tính từ các khoảng mà bộ đo bố cục ghi: khoảng dài nhất không có sự kiện hình, sự kiện mỗi phút, số chuyển động, tỉ lệ loại cảnh. Mốc của 4 video cũ đã vào [metrics.md](metrics.md) |
 | 28/11/2026 | Q+2: khung cho đạo diễn rộng 720 px (2×2 mỗi tờ); mỗi cảnh có từ ba điểm kiểm tra của Q1 trở lên có thêm một dải khung theo từng bước, cắt từ MP4; lời dặn của đạo diễn nói cách đọc dải; lệnh mới `vedee frames <project>` |
 | 28/11/2026 | R2: mã dự án, mã kênh và tên file hình phải là kebab-case trước khi vào đường dẫn hay file entry; mọi import trong entry được đặt trong chuỗi JSON |
 | 28/11/2026 | Q8, phần không đổi renderer: `checkSvg` chặn SMIL và `style="transform:…"`; ảnh raster bị trả lại được vẽ lại với ghi chú của đạo diễn và không còn sinh thêm bản vector; pha `art` bỏ khỏi lock dấu vân tay của hình không còn dùng. Còn lại của Q8 (ảnh raster lỗi khi render, đỉnh âm thanh) đổi hình hoặc tiếng, chờ cùng đợt với Q4b |

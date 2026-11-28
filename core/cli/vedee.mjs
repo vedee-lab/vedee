@@ -18,6 +18,7 @@ import { channelDefaults, readChannel, resolveChannel, settingsDiff } from "../p
 import { CORE_ROOT, NAME, WORKSPACE, channelPath, corePath, entryNameProblems, projectsPath } from "../pipeline/paths.mjs";
 import { fingerprintBytes } from "../pipeline/bytes.mjs";
 import { codeIssuesOf, coreTasks, projectIssues } from "../pipeline/issues.mjs";
+import { visualMetrics } from "../pipeline/metrics.mjs";
 import { channelGlyphs } from "../pipeline/glyphs.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
@@ -737,6 +738,27 @@ const commands = {
       console.log(`${p.id.padEnd(28)} ${p.channel.padEnd(10)} ${PHASES.map((ph) => cell(ph).padEnd(7)).join("")}${faults ? ` ${faults} lỗi code` : ""}`);
     }
     console.log("\n✓ done   ~ done but out of date   ○ video not on this machine   – skipped   · pending   ? awaiting approval   … waiting for a satellite   ✗ failed");
+  },
+
+  /**
+   * `vedee metrics <project>` (Q+3): how much the picture changes, from the layout measurements (taken now when there
+   * are none) and the scene times. Writes work/metrics.json; reports only, never blocks.
+   */
+  metrics(id) {
+    const { dir, channel } = load(id);
+    const layoutFile = path.join(dir, "work", "layout.json");
+    if (!fs.existsSync(layoutFile) && !run(process.execPath, [corePath("cli", "vedee.mjs"), "layout", id])) fail(`${id}: could not measure the layout (vedee layout ${id})`);
+    if (!fs.existsSync(layoutFile)) fail(`${id}: no layout measurements in work/layout.json`);
+    const script = read(path.join(dir, "4-script.json"));
+    const sb = read(path.join(dir, "6-storyboard.json"));
+    const typeOf = new Map(sb.scenes.map((sc) => [sc.id, sc.type]));
+    const times = sceneTimes(dir, channel, script, sb, read(path.join(dir, "timeline.json"))).map((t) => ({ ...t, type: typeOf.get(t.id) }));
+    const m = visualMetrics(read(layoutFile), times, channel.format.fps);
+    write(path.join(dir, "work", "metrics.json"), { core: CORE_VERSION, ...m });
+    console.log(`${id}: ${m.seconds} giây, ${m.scenes} cảnh, ${m.events} sự kiện hình (${m.eventsPerMinute}/phút), ${m.motions} chuyển động`);
+    console.log(`  khoảng không có sự kiện hình dài nhất: ${m.longestQuiet.seconds} giây (sau một sự kiện ở ${m.longestQuiet.after})`);
+    console.log(`  loại cảnh: ${Object.entries(m.sceneTypes).map(([t, v]) => `${t} ${v.count} (${v.share}%)`).join(", ")}`);
+    return m;
   },
 
   /**
@@ -1878,6 +1900,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
   vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-015)
+  vedee metrics <project>                   how much the picture changes: quiet stretches, events, scene types (reports only)
   vedee frames <project>                    the frames the director reviews: one per scene, transitions, step strips
   vedee issues [--write]                    open faults in Vedee's own code, per video, and those that repeat (Q4)
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects

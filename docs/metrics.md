@@ -47,7 +47,9 @@ kênh xem.
 |---|---|---|---|---|---|
 | Tỉ lệ xem hết | Lượt xem tới hết chia tổng lượt xem, đo sau 7 ngày | Số liệu nền tảng → `plan/published.json` | Chưa có | Không thấp hơn trung vị 5 video đầu | Báo cáo |
 | Giữ chân theo đoạn | Phần người xem còn ở giây 3 và ở giữa video; với video có `tableau`, so đoạn `tableau` với đoạn dùng mẫu cảnh | Số liệu nền tảng | Chưa có | Đoạn `tableau` không kém | Cổng P1 |
-| Khoảng không có sự kiện hình dài nhất | Thời gian dài nhất giữa hai sự kiện hình (cảnh mới, phần tử hiện, bước `tableau`) | `6-storyboard.json` + `timeline.json` (Q+3) | Chưa đo | Đặt sau khi có mốc | Báo cáo |
+| Khoảng không có sự kiện hình dài nhất | Thời gian dài nhất giữa hai sự kiện hình (cảnh mới, phần tử bắt đầu hiện hay di chuyển, bước `tableau`) | `vedee metrics` (Q+3): `work/layout.json` + thời gian các cảnh | phở 4,2 giây / hủ tiếu 4,7 / cà phê trứng 5,2 / bánh mì 4,2 (28/11/2026) | Đặt sau khi có mốc | Báo cáo |
+| Sự kiện hình mỗi phút | Số khung có một sự kiện hình, chia số phút của video | `vedee metrics` | 78,5 / 57,8 / 47,7 / 61,8 | Đặt sau khi có mốc | Báo cáo |
+| Chuyển động trong cảnh | Số khoảng di chuyển (người đi, đường đi, biến hình, máy quay tiến lại gần, cân nghiêng) | `vedee metrics` | 2 / 6 / 2 / 1 | Tăng ở P1 | Báo cáo |
 | Tỉ lệ cảnh một hình một chữ (`spot`) | Số cảnh `spot` chia tổng số cảnh | `6-storyboard.json` | 2/16 (13%) / 2/14 (14%) / 4/14 (29%) / 7/15 (47%) | < 25% mỗi video | Báo cáo |
 | Video dùng `tableau` | | `6-storyboard.json` | 0/4 | ≥ 50% sau P2 | Báo cáo |
 
