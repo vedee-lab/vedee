@@ -194,7 +194,10 @@ P1 đạt khi đủ tất cả:
 - Kiểm tra bố cục của Q1 phủ mọi bước, 0 chỗ chồng lấn.
 - Render hai lần ra cùng file.
 - Thời gian render tăng không quá 20%.
-- Chủ kênh nói rõ chương `tableau` hay hơn các chương dùng mẫu cảnh.
+- Chủ kênh chọn chương `tableau` trong so sánh mù: hai đoạn khoảng 20 giây không ghi tên (chương `tableau` và một
+  chương dùng mẫu cảnh của cùng video), chấm 1–5 theo năm câu: xem một lần có nói lại được con số hay phép so sánh;
+  hình có nói đúng điều lời nói; có muốn xem tiếp; có chỗ nào trông hỏng; tắt tiếng có đoán được đề tài. Đạt khi
+  thắng từ 4/5 câu hoặc tổng hơn từ 3 điểm. Làm ngay trong cổng video, ghi vào `work/p1-verdict.json`.
 
 **Luật dừng:** nếu hai thí điểm (P1, P2) không cải thiện được đánh giá của chủ kênh, dừng ở mức cảnh
 riêng của dự án, không đưa vào core.
@@ -205,7 +208,7 @@ Mỗi bước một pull request có test riêng; mỗi bước đổi phần v�
 
 | Bước | Việc | Xong khi |
 |---|---|---|
-| G1 | Tách phần mô tả cảnh dùng cho prompt ra khỏi `core/renderer/` (O6), để sửa lời dặn agent không làm cũ video. `core/renderer/schedule.mjs` thuần (`buildSchedule`, `findCue`, `norm`); CLI bỏ bản sao trong `vedee.mjs` | Test node cho lịch giống hệt trên fixtures và 4 timeline của studio |
+| G1 | `core/renderer/schedule.mjs` thuần (phần O6 đã làm ở làn R trước tag mốc Q) (`buildSchedule`, `findCue`, `norm`); CLI bỏ bản sao trong `vedee.mjs` | Test node cho lịch giống hệt trên fixtures và 4 timeline của studio |
 | G2 | `core/renderer/actors/plan.mjs` thuần: `layoutSlots`, `planTableau`, `settledFrames`, `boxesAt`, `soundEvents` | Test node: kết quả không đổi khi chạy lại; mọi vị trí trong vùng an toàn với 1 đến 40 vật |
 | G3 | `core/renderer/scenes/tableau.tsx`; catalog (`tableau`, `tableauLayouts`, `tableauMoves`) đi qua `loadCatalog`; `checkTableau`; bắt buộc hình vector; `artUsage`; một ý trong prompt storyboard | Ca phải hỏng và phải qua trong `checks.test.mjs`; ca `Tableau` và `TableauCrowd` (40 vật) trong `test:render` không tách lớp |
 | G4 | Tiếng động theo bước; dải khung theo bước (nếu Q chưa làm); đoạn prompt nghiệm thu; một cảnh `tableau` trong fixture e2e | `test:e2e` xanh |
@@ -216,7 +219,7 @@ Cùng pull request cuối: cập nhật bảng 10 lớp trong `blueprint.md`, `R
 ## Sau G: chiều sâu và hoạt hình
 
 Gói này làm ở giai đoạn D ([roadmap.md](roadmap.md)), sau khi `tableau` vào core. Nó cho hình có chiều sâu và chuyển
-động có sức sống mà không phá các ràng buộc ở trên. Không thuộc gói: hoạt hình có nhân vật (ADR riêng, sau G); các
+động có sức sống mà không phá các ràng buộc ở trên. Không thuộc gói: hoạt hình có nhân vật (ADR riêng, sau G); biến hình trong `tableau` (`tableau-morph`, đã bỏ 28/11/2026); các
 kỹ thuật đã bỏ ở mục "Danh mục kỹ thuật". Chồng lấn theo lớp (`x-back`, `x-front`), lệch nhịp đám đông và tiếng
 động theo bước đã nằm trong P1, G2 và G4, không lặp lại ở đây.
 
@@ -231,7 +234,6 @@ một ca vào `test:render` (ra cùng khung, không tách lớp vẽ) và đi qu
 | `cast-shadow` | Bóng và ánh sáng | Bóng và vùng sáng là hình SVG phẳng (elip, đa giác, gradient), không `box-shadow` CSS, không blur. Cách vẽ theo kết quả Q+4 khi gộp | Tất định (Q+4), không `<g opacity>` lồng | `test:render` trên Ubuntu và Windows | 3 |
 | `follow-through` | Đà theo | Khi vật dừng, easing vượt tối đa 3% quãng đường một lần rồi về, không lặp. Chủ kênh chốt không tính là nảy (28/11/2026) | L-011 `calm-motion`: kiểm tra mới chặn vượt quá 3% hay vượt hơn một lần | Ca phải qua và phải hỏng trong `checks.test.mjs` | 2 |
 | `ambient` | Chuyển động phụ | Hơi nước, khói, ánh lấp lánh: đổi hình dạng, vị trí hay độ mờ CSS theo chu kỳ, tính từ `seedOf`. Không xoay, không lăn | L-011 (nhỏ, chậm); L-015 (đồ trang trí không chạm chữ) | Kiểm tra bố cục; `vedee metrics` đếm | 3 |
-| `tableau-morph` | Biến hình trong `tableau` | Một vật đổi thành vật khác bằng MorphSVG (chỉ trong `core/renderer/gsap/`). Vật biến hình vẽ theo quy ước riêng: một đường đơn mỗi phần, cùng số phần | `checkSvg`, L-003 (hai vật vẫn có hình riêng) | `test:render`; kiểm tra quy ước vẽ khi nhận hình | 5 |
 
 Duyệt cả gói cần Đạo diễn thấy được chuyển động; công cụ đó làm trước P1 (P0b ở roadmap.md, mục "Duyệt chuyển
 động" ở trên).
