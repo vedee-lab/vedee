@@ -21,7 +21,7 @@ Role: art
 Deliverable: the illustrations listed below, as SVG
 Why it is needed: each is placed in a scene at the size and in the company given by its usedIn
 You will be judged on:
-- Recognisable at the size it is used.
+- Recognisable at the size it is used, with the sound off and without its label: its outline alone says what it is.
 - Follows the style brief and palette; looks like one set with the others.
 - Nothing touches or leaves the edge of its box.
 - (giả lập) tiêu chí

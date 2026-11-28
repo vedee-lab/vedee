@@ -57,7 +57,7 @@ What was ordered:
 ]
 
 Judge each illustration against the order and these criteria:
-- Recognisable at the size it is used.
+- Recognisable at the size it is used, with the sound off and without its label: its outline alone says what it is.
 - Follows the style brief and palette; looks like one set with the others.
 - Nothing touches or leaves the edge of its box.
 - (giả lập) tiêu chí
