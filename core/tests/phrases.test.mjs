@@ -9,6 +9,23 @@ import { captionPhrases as srtPhrases } from "../pipeline/captions.mjs";
 const cut = (text) => captionPhrases(text.split(" ").map((w) => ({ w }))).map((p) => p.map((x) => x.w).join(" "));
 
 describe("caption phrases", () => {
+  test("cà phê trứng outro-s1: \"nước ngoài\" is not cut in two, and a phrase does not open with a trailing particle", () => {
+    // main cut "…nước" | "ngoài gọi là tiramisu dạng lỏng."
+    for (const text of ["Một trang ẩm thực nước ngoài gọi là tiramisu dạng lỏng.", "Trên một trang ẩm thực nước ngoài gọi là tiramisu dạng lỏng.", "Có trang ẩm thực nước ngoài gọi là tiramisu dạng lỏng."]) {
+      const phrases = cut(text);
+      assert.equal(phrases.join(" "), text);
+      for (const [i, p] of phrases.slice(0, -1).entries()) {
+        const [a, b] = [p.split(" ").at(-1), phrases[i + 1].split(" ")[0]];
+        assert.ok(!bound(a, b), `"${p}" | "${phrases[i + 1]}" cuts a word apart`);
+      }
+    }
+    for (const text of ["Cậu ấy làm việc chăm chỉ mãi rồi quá lắm rồi", "Món này ngon đấy nhé"]) {
+      const phrases = cut(text);
+      assert.equal(phrases.join(" "), text);
+      for (const p of phrases.slice(1)) assert.ok(!["lắm", "nhé", "đấy", "quá"].includes(p.split(" ")[0]) || phrases.length === 1, `"${p}" opens with a trailing particle`);
+    }
+  });
+
   test("cà phê trứng outro-s2: the syllables of one word are never cut apart", () => {
     assert.ok(bound("phô", "mai") && bound("Cà", "phê,") && bound("cô", "la") && !bound("phô", "bò") && !bound("mai", undefined));
     // Six words and a seventh: the even cut would fall between "phô" and "mai".

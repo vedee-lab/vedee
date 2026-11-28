@@ -30,12 +30,17 @@ const LEANING = new Set(
 // consecutive syllables; "sô cô la" is "sô cô" and "cô la".
 const BOUND = new Set(
   [
-    "phô mai", "cà phê", "ca cao", "sô cô", "cô la", "bít tết", "xúc xích", "sa lát", "ni lông", "ô tô", "cà ri", "pi za", "xì dầu", "cà rem", "sữa chua", "bột mì",
+    "phô mai", "cà phê", "ca cao", "sô cô", "cô la", "bít tết", "xúc xích", "sa lát", "ni lông", "ô tô", "cà ri", "pi za", "xì dầu", "cà rem", "sữa chua", "bột mì", "nước ngoài", "trong nước", "ngoài nước", "ẩm thực", "gọi là",
   ].map((w) => w.normalize("NFC")),
 );
 
 /** Whether two consecutive words are the syllables of one word and so stay on one line and in one phrase. */
 export const bound = (a, b) => b !== undefined && BOUND.has(`${bare(a)} ${bare(b)}`);
+
+// Words that lean on the word before them (particles, intensifiers): a phrase that starts with one reads as cut off
+// from what it modifies ("…đẹp" | "lắm rồi", "…xong" | "nhé"). A cut before one
+// costs more than an extra phrase, like a cut after a leaning word.
+const TRAILING = new Set(["nữa", "thôi", "lắm", "quá", "luôn", "nhé", "nhỉ", "ạ", "xong", "đấy"].map((w) => w.normalize("NFC")));
 
 // A word that ends a clause or a sentence, a closing quote or bracket after the mark aside ("rõ.”").
 const CLAUSE_END = /[,.?!:;…]["'”’»)\]]*$/u;
@@ -58,7 +63,7 @@ const cutClause = (c) => {
   const fewest = Math.ceil(n / PHRASE_WORDS);
   const cost = (from, to, parts) => {
     const len = to - from;
-    const lean = to < n && (!canEndPhrase(c[to - 1].w) || bound(c[to - 1].w, c[to].w)) ? 300 : 0;
+    const lean = (to < n && (!canEndPhrase(c[to - 1].w) || bound(c[to - 1].w, c[to].w)) ? 300 : 0) + (from > 0 && TRAILING.has(bare(c[from].w)) ? 300 : 0);
     return lean + (len === 1 ? 30 : 0) + (len - n / parts) ** 2;
   };
   let best = null;
