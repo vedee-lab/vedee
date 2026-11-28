@@ -61,10 +61,14 @@ export const backend = ({ workspace = WORKSPACE } = {}) => {
  * @param {number} [o.search]  max web searches; replies are free text (search and schema are not combined)
  * @param {string[]} [o.images] paths of images the model must look at before answering
  * @param {"low"|"medium"|"high"|"xhigh"} [o.effort]
+ * @param {string} [o.agent]  the agent role asking (strategist, illustrator, ...); metadata only
  * @param {"maker"|"reviewer"} [o.role] who asks, for D11 when the router is on (default from the call name)
+ * @param {string} [o.phase]  the phase the call belongs to; metadata only
  * @param {string} [o.item]   the item made or reviewed (default from the call name)
+ * `agent`, `role`, `phase` and `item` describe the ask; they reach the host ticket and the router, and are never
+ * part of the host ask's fingerprint (contracts-plan I2).
  */
-export async function ask({ call, system, user, schema, search = 0, effort = "medium", images = [], role, item }) {
+export async function ask({ call, system, user, schema, search = 0, effort = "medium", images = [], agent, role, phase, item }) {
   // Test mode: replay canned answers so the pipeline can be exercised without the API.
   const fixtures = process.env.VEDEE_LLM_FIXTURES;
   if (fixtures) {
@@ -77,10 +81,10 @@ export async function ask({ call, system, user, schema, search = 0, effort = "me
   // machine that set nothing keeps the old way below exactly.
   const config = readToolsConfig(WORKSPACE);
   if (wantsRouter({ config, forcedBackend: workspaceBackend(WORKSPACE) }))
-    return askRouted({ call, system, user, schema, search, effort, images, role, item }, { workspace: WORKSPACE, config, work: scopeWork() ?? process.env.VEDEE_HOST_DIR ?? null });
+    return askRouted({ call, system, user, schema, search, effort, images, agent, role, phase, item }, { workspace: WORKSPACE, config, work: scopeWork() ?? process.env.VEDEE_HOST_DIR ?? null });
 
   // Provider `host`: an agent driving Vedee answers through ticket files (core/pipeline/host/host.mjs).
-  if (backend() === "host") return askHost({ call, system, user, schema, search, effort, images });
+  if (backend() === "host") return askHost({ call, system, user, schema, search, effort, images, agent, role, phase, item });
 
   return backend() === "cli" ? askAnthropicCli({ call, system, user, schema, search, effort, images }) : askAnthropicApi({ call, system, user, schema, search, effort, images });
 }
