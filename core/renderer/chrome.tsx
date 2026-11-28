@@ -63,8 +63,9 @@ export const Chip: React.FC<{
     const ring = Math.min(540 - RING_EDGE, ringHalf(chars, size));
     x = Math.min(1080 - RING_EDGE - ring, Math.max(RING_EDGE + ring, x));
   }
-  // Registered before it appears, so decoration placed earlier does not sit where it will pop in.
-  zone(x, y, half * 2 + 16, size * 1.44 + 24);
+  // Registered before it appears, so decoration placed earlier does not sit where it will pop in; but only a label
+  // that shows cuts a hole out of the illustrations (zones.ts, `later`).
+  zone(x, y, half * 2 + 16, size * 1.44 + 24, p <= 0);
   if (p <= 0) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;

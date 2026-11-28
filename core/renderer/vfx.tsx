@@ -4,7 +4,7 @@ import grainUrl from "./assets/grain.png";
 import shared from "./shared.json";
 import { C } from "./theme";
 import { CameraContext, ease, findCue, type SceneSlot } from "./timing";
-import { inZones, type Zone } from "./zones";
+import { ArtClipContext, inZones, type Zone } from "./zones";
 
 // ---------------------------------------------------------------- names (also listed in core/pipeline/scene-catalog.json)
 
@@ -106,10 +106,12 @@ export const shakeXY = (frame: number, hits: number[]): [number, number] => {
 const Steam: React.FC<{ x: number; y: number; from: number }> = ({ x, y, from }) => {
   const frame = useCurrentFrame();
   const on = ease(frame, from, 14);
+  const clip = useContext(ArtClipContext);
   if (on <= 0) return null;
   return (
     // The fade is multiplied into each wisp, not set on the group: no SVG opacity inside another (see Svg in parts.tsx).
-    <g>
+    // Drawn through the scene's clip (Video.tsx): no wisp reaches a text or the caption band (cà phê trứng c01-s1).
+    <g clipPath={clip ? `url(#${clip})` : undefined}>
       {[-90, 0, 90].map((dx, i) => {
         const t = ((frame + i * 19) % 56) / 56;
         return (

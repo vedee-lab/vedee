@@ -1,6 +1,6 @@
-import React, { useId, useMemo } from "react";
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Audio } from "@remotion/media";
-import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, continueRender, delayRender, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { DrawContext, getScene, getSceneVfx } from "./registry";
 import { focusScale } from "./gsap/focus";
@@ -82,7 +82,9 @@ export const SceneVisual: React.FC<{
             </TextZonesContext.Provider>
             <Clearings clearings={clearings} view={view} />
             <ArtClip id={clipId} zones={zones} />
-            <Effects slot={slot} effects={effects} zones={zones} />
+            <ArtClipContext.Provider value={clipId}>
+              <Effects slot={slot} effects={effects} zones={zones} />
+            </ArtClipContext.Provider>
           </AbsoluteFill>
         </AbsoluteFill>
       </AbsoluteFill>
@@ -91,18 +93,76 @@ export const SceneVisual: React.FC<{
   );
 };
 
-/** The clip path the scene's illustrations are drawn through; read after the scene has drawn (it fills `zones`). */
-const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => (
-  <svg width={0} height={0} style={{ position: "absolute" }}>
-    <defs>
-      <clipPath id={id}>
-        {freeRects(zones).map((r, i) => (
-          <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} />
-        ))}
-      </clipPath>
-    </defs>
-  </svg>
-);
+/** The edge each text's box is widened by before illustrations are kept out of it, in the scene's pixels. */
+const KEEP_OUT_MARGIN = 6;
+
+/**
+ * Where the scene's texts really are, measured on the page after it has drawn: the lines of every text marked
+ * `data-box="text"` (their glyph boxes, accents included) and the card of any that has a border or a background,
+ * in the scene's own 1080×1920 coordinates (the box of `root`, whatever the camera did to it). Measured, not
+ * estimated, so that a text a scene draws without registering a zone (zones.ts) is kept clear too.
+ */
+const measureTexts = (root: HTMLElement): Zone[] => {
+  const frame = root.getBoundingClientRect();
+  if (!frame.width) return [];
+  const k = 1080 / frame.width;
+  const out: Zone[] = [];
+  const add = (r: DOMRect) => {
+    if (r.width < 1 || r.height < 1) return;
+    out.push({
+      left: Math.floor((r.left - frame.left) * k) - KEEP_OUT_MARGIN,
+      top: Math.floor((r.top - frame.top) * k) - KEEP_OUT_MARGIN,
+      right: Math.ceil((r.right - frame.left) * k) + KEEP_OUT_MARGIN,
+      bottom: Math.ceil((r.bottom - frame.top) * k) + KEEP_OUT_MARGIN,
+    });
+  };
+  for (const el of root.querySelectorAll<HTMLElement>('[data-box="text"]')) {
+    const style = getComputedStyle(el);
+    if (Number(style.opacity) === 0 || style.visibility === "hidden") continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    for (const r of range.getClientRects()) add(r);
+    const card = parseFloat(style.borderTopWidth) > 0 || !/^rgba\(.*, 0\)$|^transparent$/.test(style.backgroundColor);
+    if (card) add(el.getBoundingClientRect());
+  }
+  return out;
+};
+
+/**
+ * The clip path the scene's illustrations and steam are drawn through: the frame without the texts and the caption
+ * band. Read after the scene has drawn: the zones it registered fill `zones` while it renders, and its texts are
+ * measured once it is on the page (a layout effect, so before the frame is painted).
+ */
+const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => {
+  const ref = useRef<SVGSVGElement>(null);
+  const [measured, setMeasured] = useState<Zone[]>([]);
+  const holds = useRef<number[]>([]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- measures after every draw; it sets state only when the boxes changed
+  useLayoutEffect(() => {
+    const root = ref.current?.parentElement;
+    if (!root) return;
+    const now = measureTexts(root);
+    if (JSON.stringify(now) !== JSON.stringify(measured)) {
+      // The frame is not captured until the boxes it was drawn with are the ones measured (a state update made here
+      // is not always applied before the page is captured).
+      holds.current.push(delayRender("measuring the scene's texts"));
+      setMeasured(now);
+    } else {
+      for (const h of holds.current.splice(0)) continueRender(h);
+    }
+  });
+  return (
+    <svg ref={ref} width={0} height={0} style={{ position: "absolute" }}>
+      <defs>
+        <clipPath id={id}>
+          {freeRects([...zones, ...measured]).map((r, i) => (
+            <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} />
+          ))}
+        </clipPath>
+      </defs>
+    </svg>
+  );
+};
 
 /**
  * What the titles ask to be cleared of the chapter's backdrop (scenes/parts.tsx): the video's own paper, drawn lined

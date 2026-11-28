@@ -68,6 +68,10 @@ const CASES = [
   { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
   // R-MINOR: an illustration that spills over the whole frame stays out of the title's box and of the caption band.
   { id: "ArtKeepOut", frames: [20, 60], moving: [20, 60], what: "the title over a spilling illustration", keepOut: true },
+  // R-MINOR (review, law L-001): the illustration clip never touches core's picture of the country, whose Trường Sa
+  // lies inside the caption band on these scenes.
+  { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
+  { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
   { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
   // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
@@ -240,6 +244,7 @@ for (const c of mine) {
   const still = async (frame, name) => {
     const output = path.join(tmp, `${c.id}-${name}-${frame}.png`);
     await renderStill({ serveUrl, composition, frame, output, scale: SCALE });
+    if (process.env.RENDER_DUMP) fs.copyFileSync(output, path.join(process.env.RENDER_DUMP, `still-${name}-${c.id}-${frame}.png`));
     return md5(output);
   };
   const first = {};
@@ -252,6 +257,7 @@ for (const c of mine) {
   // At most the machine's cores: Remotion refuses more (the GitHub runner has 2).
   await renderFrames({ serveUrl, composition, outputDir: seqDir, imageFormat: "png", frameRange: [0, Math.max(...c.frames)], concurrency: Math.min(4, os.cpus().length), scale: SCALE, onStart: () => {}, onFrameUpdate: () => {} });
   const seq = Object.fromEntries(fs.readdirSync(seqDir).map((f) => [Number(f.match(/(\d+)\.png$/)?.[1]), path.join(seqDir, f)]));
+  if (process.env.RENDER_DUMP) for (const f of c.frames) if (seq[f]) fs.copyFileSync(seq[f], path.join(process.env.RENDER_DUMP, `seq-${c.id}-${f}.png`));
   for (const f of c.frames) if (!seq[f] || md5(seq[f]) !== first[f]) problems.push(`${c.id}: frame ${f} differs between a single render and a parallel render`);
   if (new Set(c.moving.map((f) => first[f])).size !== c.moving.length) problems.push(`${c.id}: ${c.what} do not move: GSAP or one of its plugins may have stopped working`);
   // Every frame from the first to the last one compared, drawn in one layer.
@@ -275,8 +281,21 @@ for (const c of mine) {
       }
     }
   }
+  if (c.vietnam) {
+    for (const f of c.frames) {
+      const { png } = await shot(composition, f);
+      const clip = await evaluate(`[...document.querySelectorAll('[data-box="art"][data-name="vietnam"]')].map((e) => e.getAttribute("clip-path"))`);
+      if (!clip.length) problems.push(`${c.id}: frame ${f}: the picture of the country is not drawn`);
+      if (clip.some(Boolean)) problems.push(`${c.id}: frame ${f}: the picture of the country is drawn through a clip (${clip.find(Boolean)}), which can cut off Hoàng Sa or Trường Sa (L-001)`);
+      // Ink (the labels and dots of the archipelagos) in the first rows of the caption band, above the caption itself.
+      let ink = 0;
+      for (let y = 1195; y < 1290; y++) for (let x = 0; x < 1080; x++) if (png.at(x, y).every((v) => v < 110)) ink++;
+      if (ink < 100) problems.push(`${c.id}: frame ${f}: nothing of the country's picture is drawn in the caption band (${ink} dark pixels), where Trường Sa lies`);
+    }
+  }
   if (c.keepOut) {
     const magenta = ([r, g, b]) => r > 200 && g < 60 && b > 200;
+    let sawSteam = false;
     for (const f of c.frames) {
       const { png } = await shot(composition, f);
       const count = (x0, x1, y0, y1) => {
@@ -284,10 +303,24 @@ for (const c of mine) {
         for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) if (magenta(png.at(x, y))) n++;
         return n;
       };
+      const white = (x0, x1, y0, y1) => {
+        let n = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (png.at(x, y).every((v) => v > 253)) n++;
+        return n;
+      };
+      let pink = 0;
+      for (let y = 430; y < 515; y++) for (let x = 300; x < 780; x++) {
+        const [r, g, b] = png.at(x, y);
+        if (r > 240 && b > 240 && g > 60 && g < 200) pink++;
+      }
+      sawSteam ||= pink > 0;
+      const label = count(300, 780, 520, 590) + white(300, 780, 522, 588);
+      if (label) problems.push(`${c.id}: frame ${f}: the illustration or the steam reaches the label the scene drew itself (${label} sampled pixels)`);
       const band = count(0, 1080, 1230, 1570);
       const title = count(420, 660, 290, 380);
       if (band) problems.push(`${c.id}: frame ${f}: the illustration reaches into the caption band (${band} sampled pixels)`);
       if (title) problems.push(`${c.id}: frame ${f}: the illustration reaches into the title's box (${title} sampled pixels)`);
+      if (f === c.frames.at(-1) && !sawSteam) problems.push(`${c.id}: the test steam is never drawn above the label, so the check proves nothing`);
       if (!count(0, 1080, 1000, 1180) || !count(0, 1080, 1630, 1740)) problems.push(`${c.id}: frame ${f}: the test illustration is not drawn around the band, so the check proves nothing`);
     }
   }

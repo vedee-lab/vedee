@@ -5,7 +5,7 @@ import React, { useContext } from "react";
 // rendered after the scene in the same pass (Video.tsx), read the boxes and place their pieces elsewhere. The boxes
 // are estimates on the generous side, in the scene's own coordinates (inside the camera, like the effects).
 
-export type Zone = { left: number; top: number; right: number; bottom: number };
+export type Zone = { left: number; top: number; right: number; bottom: number; /** Not on screen yet: decoration keeps off it, illustrations are not cut for it. */ later?: boolean };
 
 /** The boxes of one scene's texts for the frame being drawn: a new list per scene and frame. */
 export const TextZonesContext = React.createContext<Zone[] | null>(null);
@@ -13,8 +13,8 @@ export const TextZonesContext = React.createContext<Zone[] | null>(null);
 /** Registers a text's box (centre, width, height) with the scene being drawn. */
 export const useTextZone = () => {
   const zones = useContext(TextZonesContext);
-  return (cx: number, cy: number, w: number, h: number) => {
-    zones?.push({ left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2 });
+  return (cx: number, cy: number, w: number, h: number, later = false) => {
+    zones?.push({ left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2, ...(later ? { later: true } : {}) });
   };
 };
 
@@ -44,7 +44,7 @@ const REACH = 3000;
 
 /** The rectangles of the plane (a wide frame around the scene) that no zone and no part of the caption band covers. */
 export const freeRects = (zones: readonly Zone[]): Zone[] => {
-  const blocked = [...zones, CAPTION_BAND];
+  const blocked = [...zones.filter((z) => !z.later), CAPTION_BAND];
   const ys = [...new Set([-REACH, REACH, ...blocked.flatMap((z) => [z.top, z.bottom])])].filter((y) => y >= -REACH && y <= REACH).sort((a, b) => a - b);
   const out: Zone[] = [];
   for (let i = 0; i + 1 < ys.length; i++) {

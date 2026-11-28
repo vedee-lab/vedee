@@ -178,7 +178,7 @@ export const Stamp: React.FC<{
     const w = m.width + size * 0.56 + 20;
     const h = m.height + size * 0.1 + 20;
     const tilt = Math.sin((7 * Math.PI) / 180);
-    zone(x, y, w + h * tilt, h + w * tilt);
+    zone(x, y, w + h * tilt, h + w * tilt, frame < at);
   }
   if (frame < at) return null;
   const p = ease(frame, at, 9);

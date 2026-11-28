@@ -5,6 +5,7 @@ import { flattenNestedOpacity } from "./opacity";
 import { C } from "./theme";
 import type { ArtComponent, Extension } from "./types";
 import { ArtClipContext } from "./zones";
+import owned from "./vietnam/owned.json";
 
 // Illustrations made for this project (files in its art/ folder), for the review sheet.
 const projectArt = new Set<string>();
@@ -48,9 +49,13 @@ export const Art: React.FC<{ name: string; x: number; y: number; scale?: number;
   const Comp = art[name];
   if (!Comp) throw new Error(`Unknown art "${name}". Known: ${Object.keys(art).join(", ")}`);
   // data-box: the layout check (ADR 0006) measures each illustration by its name.
+  // Never the country's own picture (laws L-001 and L-002, check "core-map"): a clip across it could cut off Hoàng Sa
+  // or Trường Sa.
+  // If it has to keep clear of a text, the layout moves it; nothing here cuts it. Tested in test:render (VietnamKeepOut).
   const clip = useContext(ArtClipContext);
+  const clipped = clip && !owned.art.includes(name) ? `url(#${clip})` : undefined;
   return (
-    <g data-box="art" data-name={name} clipPath={clip ? `url(#${clip})` : undefined}>
+    <g data-box="art" data-name={name} clipPath={clipped}>
       <Comp {...rest} />
     </g>
   );
