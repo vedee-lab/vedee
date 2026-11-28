@@ -28,7 +28,9 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
   1. add a law (`vedee law add "<rule>" --why "<reason>" --applies <phases>`), with the incident in `origin`;
   2. make it impossible or machine-checked where you can: a structural guarantee in code, or a check in
      `core/pipeline/phases.mjs` (`checkStoryboard`, `checkArtBrief`, `checkDirection`, `checkScript`), and
-     record the check's name in the law's `check` field;
+     record the check's name in the law's `check` field. Mark the code that holds it with `check "<name>"` (a
+     comment is enough), or, for a structural guarantee inside `core/renderer/`, list it in `STRUCTURAL_CHECKS`;
+     `npm test` fails for a name no code holds;
   3. release it at once (raise the version, tag it; see Shipping), then in each workspace that uses Vedee run `vedee check` on every
      project, because the new check often finds the same fault elsewhere.
 - A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.
