@@ -6,6 +6,8 @@
 # claude.cmd, a venv's Scripts\ folder, CRLF checkouts) once passed a Linux-only CI. "e2e" runs `npm run test:e2e`
 # (a new workspace, a project on the test fixtures, a rendered video, with the real Python voice) when the command,
 # the pipeline, the template workspace or the dependencies changed. No token is needed: it only checks this repository.
+# Every job restores node_modules from a cache (per OS and lockfile) and runs `npm ci` only on a miss; "render" and
+# "e2e" also cache Remotion's Chrome Headless Shell, and "e2e" a static ffmpeg instead of installing it with apt-get.
 name: Check
 
 on:
