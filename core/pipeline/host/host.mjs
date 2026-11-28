@@ -184,7 +184,7 @@ export function lockProject(work, command) {
     } catch {
       // unreadable: not ours to vouch for
     }
-    if (holder?.token === inherited && holder.pid !== process.pid) return () => {};
+    if (holder?.token === inherited && holder.pid !== process.pid && holder.host === mine.host && alive(holder.pid)) return () => {};
   }
   const aside = `${file}.${process.pid}.${crypto.randomBytes(4).toString("hex")}`;
   fs.writeFileSync(aside, `${JSON.stringify(mine)}\n`);
