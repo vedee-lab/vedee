@@ -77,7 +77,7 @@ export async function ask({ call, system, user, schema, search = 0, effort = "me
   // machine that set nothing keeps the old way below exactly.
   const config = readToolsConfig(WORKSPACE);
   if (wantsRouter({ config, forcedBackend: workspaceBackend(WORKSPACE) }))
-    return askRouted({ call, system, user, schema, search, effort, images, role, item }, { workspace: WORKSPACE, config, work: scopeWork() });
+    return askRouted({ call, system, user, schema, search, effort, images, role, item }, { workspace: WORKSPACE, config, work: scopeWork() ?? process.env.VEDEE_HOST_DIR ?? null });
 
   // Provider `host`: an agent driving Vedee answers through ticket files (core/pipeline/host/host.mjs).
   if (backend() === "host") return askHost({ call, system, user, schema, search, effort, images });

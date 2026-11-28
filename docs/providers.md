@@ -123,6 +123,11 @@ Vai của mỗi lần hỏi (maker hay reviewer) và hạng mục của nó lấ
 `verify.notes` duyệt `research`, `storyboard` làm `video`…), trừ khi pha truyền rõ `role` và `item`. Mỗi câu trả lời
 được ghi vào `work/asks.json` của dự án: lần hỏi, vai, hạng mục, provider, access, interface, model, D11, lý do chọn,
 token. D11 đọc ai đã làm hạng mục từ đó; ngân sách `routing.budget.apiTokensPerProject` cộng token của access `api`.
+
+**Ngân sách tính bằng token, không bằng tiền**: API của các hãng trả số token của mỗi lần gọi nhưng không trả giá,
+và giá theo model đổi thường xuyên; một bảng giá trong core sẽ sai mà không ai biết. Muốn ước chi phí, chủ kênh nhân
+token với giá đang niêm yết của model đó (model nằm trong `work/asks.json`): ví dụ 2 triệu token với giá trung bình
+10 USD cho một triệu token là khoảng 20 USD cho một video. Ảnh có trần riêng, `apiImagesPerProject`.
 Provider hỏng vì khoá, hạn mức, mạng hay model thì router thử provider kế tiếp trong danh sách đã xếp; model từ chối
 thì không thử nơi khác.
 
