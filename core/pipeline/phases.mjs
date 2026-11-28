@@ -858,7 +858,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -1047,6 +1047,32 @@ export const withParts = (a) => {
   return { ...a, description: `${end(description)}${PARTS_ASK}${end(list)}` };
 };
 
+/** The art names of a tableau's containers: a container is drawn as two illustrations, "<art>-back" and "<art>-front". */
+const containerParts = (art) => [`${art}-back`, `${art}-front`];
+
+/** The cast entries of a tableau scene that are containers. */
+const containersOf = (sc) => (sc.type === "tableau" && Array.isArray(sc.props?.cast) ? sc.props.cast.filter((c) => c?.container === true) : []);
+
+/**
+ * Check "container-pair": a tableau object marked `container: true` is two illustrations, the back (inside and rear
+ * rim) and the front (body and front rim), so things can sit between them; naming one without the other draws a
+ * container with nothing to hide the things in it behind.
+ */
+const checkContainerPairs = (sc, knownArt) => {
+  const problems = [];
+  for (const c of containersOf(sc)) {
+    const tag = "[check container-pair]";
+    if (typeof c.art !== "string" || !c.art) {
+      problems.push(`scene ${sc.id}: container "${c.name}" has no "art"; name the container's art, and ask for "<art>-back" and "<art>-front" in newArt ${tag}`);
+      continue;
+    }
+    if (!knownArt) continue;
+    const missing = containerParts(c.art).filter((n) => !knownArt.has(n));
+    if (missing.length) problems.push(`scene ${sc.id}: container "${c.name}" (art "${c.art}") needs both "${c.art}-back" and "${c.art}-front"; missing ${missing.map((n) => `"${n}"`).join(", ")} in newArt or shared art ${tag}`);
+  }
+  return problems;
+};
+
 /**
  * Checks a storyboard against the script and the scene catalog. Scene types that are not in the
  * catalog are a project's own scenes; only their beats and cues are checked.
@@ -1134,9 +1160,12 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     // Check "art-parts-named" (law L-003): a callouts scene names several things on one picture, so each label must
     // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
     if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
+    // Check "container-pair": a container's own art name is the base of its two pictures, so only the pair must exist.
+    problems.push(...checkContainerPairs(sc, knownArt));
+    const containerArt = new Set(containersOf(sc).map((c) => c.art));
     walk(sc.props, (k, v) => {
       if (isCueKey(k) && !hasCue(texts, v)) problems.push(`scene ${sc.id}: cue "${v}" is not a phrase in the text of its beats`);
-      if (knownArt && isArtKey(k) && !knownArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
+      if (knownArt && isArtKey(k) && !knownArt.has(v) && !containerArt.has(v)) problems.push(`scene ${sc.id}: art "${v}" does not exist and is not listed in newArt`);
     });
   }
   // The script's words are on screen too: each chapter's label and question, and every beat as a caption.
@@ -1644,7 +1673,12 @@ const ART_BATCH = 4;
  * Batches are drawn by separate calls in parallel; the direction's style brief is what keeps them one set.
  */
 // Roughly how large an illustration appears in each place it can be used, in screen pixels of 1080.
-const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640 };
+const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640, tableau: 260 };
+
+// What the illustrator is told about the two halves of a tableau container (check "container-pair").
+const CONTAINER_BACK = "container back: the inside and the rear rim only, drawn empty so things can be seen in it; nothing that belongs to the front";
+const CONTAINER_FRONT = "container front: the body and the front rim only, drawn so that it hides the lower part of what sits inside; it lines up exactly with its back (same 400x400 frame, same position and width)";
+const TABLEAU_OBJECT = "tableau object: one clear block, centred, standing on the bottom edge, no background and no shadow";
 
 /** Where each illustration is used, so an illustrator knows the size and the company it keeps. */
 const artUsage = (dir) => {
@@ -1652,14 +1686,24 @@ const artUsage = (dir) => {
   const file = path.join(dir, "6-storyboard.json");
   if (!fs.existsSync(file)) return usage;
   for (const sc of read(file).scenes) {
+    const container = new Set(containersOf(sc).map((c) => c.art));
     const visit = (node) => {
       if (Array.isArray(node)) return node.forEach(visit);
       if (!node || typeof node !== "object") return;
       for (const [k, v] of Object.entries(node)) {
         if (isArtKey(k) && typeof v === "string") {
+          if (sc.type === "tableau" && container.has(v)) {
+            // A container is drawn as two files named after its art.
+            const [back, front] = containerParts(v);
+            const size = `tableau scene, about ${USED_SIZE.tableau}px wide`;
+            (usage[back] ??= []).push(size, CONTAINER_BACK, TABLEAU_OBJECT);
+            (usage[front] ??= []).push(size, CONTAINER_FRONT, TABLEAU_OBJECT);
+            continue;
+          }
           const said = node.label ?? node.note ?? node.tag ?? node.name ?? "";
           (usage[v] ??= []).push(`${sc.type} scene, about ${USED_SIZE[sc.type] ?? 400}px wide${said ? `, labelled "${said}"` : ""}`);
           if (sc.type === "morph") usage[v].push(MORPH_SILHOUETTE);
+          if (sc.type === "tableau") usage[v].push(TABLEAU_OBJECT);
         } else visit(v);
       }
     };

@@ -582,6 +582,34 @@ describe("core-map (laws L-001, L-002)", () => {
   });
 });
 
+describe("container-pair (a tableau container is two pictures)", () => {
+  const tableau = (cast, art) => {
+    const sb = { scenes: [scene("c1-s1", "tableau", ["b1"], { cast })] };
+    return checkStoryboard(sb, script, { ...catalog, scenes: { ...catalog.scenes, tableau: { props: {} } } }, () => [], { knownArt: new Set(art) }).filter((p) => checkOf(p) === "container-pair" || p.includes("does not exist"));
+  };
+  const jar = [{ name: "jar", art: "jar", container: true }];
+  test("a container with both its back and its front passes", () => {
+    assert.deepEqual(tableau(jar, ["jar-back", "jar-front"]), []);
+  });
+  test("a front without a back is caught", () => {
+    assert.match(tableau(jar, ["jar-front"]).join(), /needs both "jar-back" and "jar-front"; missing "jar-back".*\[check container-pair\]/);
+  });
+  test("a back without a front is caught", () => {
+    assert.match(tableau(jar, ["jar-back"]).join(), /missing "jar-front"/);
+  });
+  test("a container with no art is caught", () => {
+    assert.match(tableau([{ name: "jar", container: true }], []).join(), /has no "art".*\[check container-pair\]/);
+  });
+  test("an object that is not a container is one picture", () => {
+    assert.deepEqual(tableau([{ name: "plate", art: "plate" }], ["plate"]), []);
+  });
+  test("the check warns, not blocks, on a project made before it", () => {
+    const p = tableau(jar, [])[0];
+    assert.equal(splitBySince([p], "2026-11-20").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-28").problems.length, 1);
+  });
+});
+
 describe("voice-over-music (law L-012)", () => {
   test("music 17 dB under the voice passes (the channel's approved videos)", () => {
     assert.deepEqual(checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: 0.22 }), []);
