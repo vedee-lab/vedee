@@ -36,7 +36,7 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 |---|---|---|
 | R · Renderer | `core/renderer/`, `.github/workflows/check.yml`, `core/pipeline/captions.mjs` | #41 (CI không huỷ lượt chạy trên `main`) → #39 Q+4 (ca `FullVideo`, chỉ Ubuntu theo O17) → O6 → gói Chữ trên màn → tag mốc Q → G1 |
 | P · Pipeline | `core/pipeline/phases.mjs`, `layout.mjs`, `.github/workflows/guard.yml` | T0 → gói Nghĩa → P0 → gói Nhịp → gói Đạo diễn |
-| K · CLI | `core/cli/`, file mới | `npm run bump` → tách `vedee.mjs` (chỉ chuyển code) → P0b → chuẩn bị H1 (chủ nhà giả) → H1 |
+| K · CLI | `core/cli/`, file mới | `npm run bump` (xong, #45) → tách `vedee.mjs` (chỉ chuyển code) → P0b → chuẩn bị H1 (chủ nhà giả) → H1 |
 | S · Studio | vedee-studio | bản nháp `tableau` cơm tấm và rubric so sánh mù → bài kiểm tra Q trên tag mốc Q → P1 cơm tấm → P2 nước mắm |
 
 Bắt đầu không chờ cổng Q: T0, các gói của làn P, P0, `npm run bump`, tách `vedee.mjs`, P0b, phần H1 dùng chủ nhà giả.
