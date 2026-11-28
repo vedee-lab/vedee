@@ -49,6 +49,10 @@ trong so sánh mù. H1 chạy trọn một video qua provider `host` trên CI. C
 Kế hoạch hợp đồng ([contracts-plan.md](contracts-plan.md)) thêm vào chuỗi việc của các làn khác: P · L1 (luật L-016, chủ kênh gộp), B5p (P2,
 trước 12/12) → B0 (P3, sau bài kiểm tra Q); K · K1 → K3; M · M3 → M1. Phần W3 (H1a, P5–P11, K4, K5, H1b, M2) làm ở H2, trước G3.
 
+Tăng tốc, làm ngay, trước W1 (chủ kênh, 28/11/2026; chi tiết ở [handoff.md](handoff.md) mục 3a):
+Merge Queue và bỏ qua job nặng cho PR tài liệu (làn R, chủ kênh gộp); render tất định giữa các máy, cùng commit ra
+cùng mp4 (làn R, rà độc lập, trước tag mốc Q nếu kịp); CI cho vedee-studio (làn S, chủ kênh gộp).
+
 Bắt đầu không chờ cổng Q: T0, các gói của làn P, P0, `npm run bump`, tách `vedee.mjs`, P0b, phần H1 dùng chủ nhà giả.
 Phần H1 chạy trên máy thật và G1 thì chờ.
 
@@ -132,7 +136,6 @@ S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-th
 | H5 (đo và chọn mặc định) | Đã bỏ. H4, hướng dẫn chủ nhà, xong ở #79 |
 | Container chạy `plan tick` theo lịch | Sau H1 (khoá dự án) và H3 (ngân sách). Trước đó dùng Task Scheduler của Windows |
 | Tách `phases.mjs` thành module (`vedee.mjs` đã tách ở #65) | Khi không còn luồng nào khác đang sửa file này |
-| Bộ nén video tất định giữa các máy: cùng commit, khác số luồng hay CPU ra mp4 khác byte (cơm tấm 28/11: khung lệch ở mức nén, PSNR ≥ 47 dB), nên máy khác không dựng lại được đúng bản đã duyệt | Trước khi workspace dựng video ở hai máy; làn R |
 | `vedee stamp` giữ `picture` khi chỉ thêm export (hoặc tách fingerprint): #69 dời `picture` dù không đổi pixel | Lần đổi renderer kế không vẽ gì mới; làn K, R |
 | Lỗi nhẹ bài thử Q lượt 3 (ô câu hỏi đầu chương phóng từ nhỏ lên, L-011; nền chương còn thấy mờ sau tiêu đề) và bốn ghi chú không chặn của #80 (khoảng sáng sau tiêu đề lệch nền khi máy quay chạy, `id="bg-tile"` trùng, chi phí vẽ thêm nền, khoảng sáng che hình sau tiêu đề) | Sau lượt 3 bài thử Q; làn R |
 | `vedee metrics` trước mỗi lần đạo diễn xem, vân tay đầu vào trong `metrics.json` (nhánh `claude/review-metrics`) | Phiên kế; làn K |
@@ -157,6 +160,7 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | — | Đà theo (`follow-through`) vượt tối đa 3% quãng đường, một lần, không lặp: không tính là nảy, cho phép từ giai đoạn D. Thí điểm P1 vẫn không nảy, không đà theo. L-011 không đổi | D |
 | — | Guard: một PR chỉ thêm key vào `CHECK_SINCE` không bị gắn nhãn; sửa hay xoá key thì có (a-A) | Mọi làn |
 | — | Kiểm tra chất lượng không gắn luật: câu và cảnh mở đầu, chữ tiêu đề có trong lời, `spot` tối đa 25% (b-A). `caption-split` thuộc L-014, `art-reuse` thuộc L-003, `spot-numbers` thuộc L-010 | P |
+| — | Tăng tốc trước W1: Merge Queue, render tất định, CI cho studio; điều phối gom quyết định vào một menu, tóm tắt ở mốc; điều phối chạy Opus 5.5 effort cao, thợ chạy Sonnet effort trung bình | Mọi làn |
 | — | #41 (tăng tốc CI) không thêm `cancel-in-progress` riêng cho PR; chủ kênh tự gộp | R |
 | — | Đề tài P1 do Chiến lược đề xuất từ `plan/calendar.json`; chủ kênh chọn ở cổng góc kể | P1 |
 | O17 | Video phát hành chỉ dựng trên Linux (Ubuntu, hoặc WSL2 trên cùng máy Windows); Windows là máy phụ để viết, xem thử, `vedee check`, `vedee lint`. CI giữ `check` trên Windows, bỏ `test:render` trên Windows: Chrome trên Windows vẽ cùng một khung khác nhau giữa hai lần dựng | Q, P1, D |

@@ -59,26 +59,50 @@ Thứ tự chính thức nằm ở [roadmap.md](roadmap.md) và [contracts-plan.
 là cách đi qua chúng trong vài phiên tới.
 
 1. **Kiểm tra đầu phiên.** `main` xanh, không PR mở ngoài studio #48, issue #43 khớp. Đọc mục "Để sau" của roadmap.
-2. **Duyệt video bánh mì.** Lấy file đạo diễn đã nhận (nếu tài khoản cũ còn phiên làn C: nhờ đẩy file lên một nhánh
+2. **Tăng tốc, mở ngay, song song với bước 3** (chủ kênh duyệt 28/11, mục 3a). Ba việc này gỡ những chỗ làm chậm
+   nhất ngày 28/11, nên làm trước W1.
+3. **Duyệt video bánh mì.** Lấy file đạo diễn đã nhận (nếu tài khoản cũ còn phiên làn C: nhờ đẩy file lên một nhánh
    tạm như đã làm với cơm tấm; nếu không: `vedee redo 2026-11-banh-mi review && vedee run 2026-11-banh-mi` trên
    `video/2026-11-banh-mi` ghim `dff73b0` hoặc mới hơn, đạo diễn xem lại). Gửi file cho chủ kênh, hỏi bằng menu, rồi
    `vedee approve 2026-11-banh-mi video` trong worktree studio của điều phối.
-3. **Tag mốc Q** (cổng Q đạt khi bánh mì được duyệt): chạy Release trên commit `main` mới nhất có Check xanh, lời tag
+4. **Tag mốc Q** (cổng Q đạt khi bánh mì được duyệt, và render tất định ở mục 3a đã gộp nếu kịp, để `picture` chỉ
+   dời một lần): chạy Release trên commit `main` mới nhất có Check xanh, lời tag
    nói vì sao (gói Q, 0.2.36, L-016; P2 nếu đã gộp). Chỉ một tag dời `picture`.
-4. **Studio lên tag Q** (làn S): đổi tag trong `package.json`, `npm install`; `vedee lock` từng video đã duyệt (cơm
+5. **Studio lên tag Q** (làn S): đổi tag trong `package.json`, `npm install`; `vedee lock` từng video đã duyệt (cơm
    tấm, bánh mì, hủ tiếu, phở); `vedee check` mọi dự án; gộp PR #48 và nhánh bánh mì vào `main` của studio; tạo
    GitHub Release `video/<id>` cho video đã duyệt (chủ kênh làm từ web nếu phiên không có công cụ). Cà phê trứng:
    sửa và dựng lại (làn C).
-5. **W1 của kế hoạch hợp đồng**, song song bốn làn: K1 (làn K), P2 = B5p (làn P, **gộp trước 12/12**, cần rà độc
+6. **W1 của kế hoạch hợp đồng**, song song bốn làn: K1 (làn K), P2 = B5p (làn P, **gộp trước 12/12**, cần rà độc
    lập), X2, X5 (làn X). Brief đầy đủ ở [contracts-plan.md](contracts-plan.md) mục 9.
-6. **Việc hoãn trong "Để sau"** của roadmap: làn R (ô câu hỏi đầu chương phóng từ nhỏ lên theo L-011, nền chương còn
-   thấy sau tiêu đề, bốn ghi chú của #80, bộ nén tất định), làn K (`claude/review-metrics`), làn M (provider ảnh PR 7,
+7. **Việc hoãn trong "Để sau"** của roadmap: làn R (ô câu hỏi đầu chương phóng từ nhỏ lên theo L-011, nền chương còn
+   thấy sau tiêu đề, bốn ghi chú của #80), làn K (`claude/review-metrics`), làn M (provider ảnh PR 7,
    PR 8).
-7. **P1**: cảnh `tableau` của cơm tấm (làn S, sau cổng Q và P2), so sánh mù, cổng P1 → P2 (nước mắm).
-8. **H1 trên máy thật** của chủ kênh, sau cổng Q; `vedee doctor --probe` trên máy chủ kênh sau khi studio lên core
+8. **P1**: cảnh `tableau` của cơm tấm (làn S, sau cổng Q và P2), so sánh mù, cổng P1 → P2 (nước mắm).
+9. **H1 trên máy thật** của chủ kênh, sau cổng Q; `vedee doctor --probe` trên máy chủ kênh sau khi studio lên core
    ≥ 0.2.35.
 
 Điểm dừng: **12/12** nếu B5p chưa gộp thì P3 lùi sau 19/12; **19/12** mốc mục tiêu.
+
+### 3a. Tăng tốc (chủ kênh duyệt 28/11/2026)
+
+| Việc | Làn | Vì sao | Xong khi |
+|---|---|---|---|
+| **Merge Queue và bỏ qua job nặng.** `check.yml` chạy cả trên sự kiện `merge_group`; PR chỉ đổi tài liệu (`docs/`, `*.md`) bỏ qua `test:render`, `test:e2e` mà job bắt buộc vẫn báo xanh. Chủ kênh gộp PR này (chạm workflow) rồi bật Merge Queue trong ruleset của `main` | R (chủ kênh gộp) | Ruleset đòi nhánh cập nhật với `main`, nên các PR phải gộp tuần tự, mỗi PR mất khoảng 5 phút CI và phải chạy lại mỗi khi PR khác gộp trước. Ngày 28/11, #77 phải chạy CI lại 3 lần | Hai PR vào hàng cùng lúc gộp được mà điều phối không phải bấm "Update branch"; PR tài liệu xanh trong dưới 2 phút |
+| **Render tất định giữa các máy.** Cùng commit thì ra cùng một mp4, bất kể số CPU hay `VEDEE_CONCURRENCY` (ghim tham số bộ nén, hoặc nén một lần từ khung đã dựng); `test:render` có ca render hai lần với concurrency khác nhau rồi so sha256 | R (rà độc lập) | `vedee approve` chỉ nhận đúng file đạo diễn đã xem; video không nằm trong git, nên ngày 28/11 phải chuyển mp4 qua nhánh tạm để duyệt cơm tấm, và video bánh mì vẫn kẹt trong máy của một phiên | Render cơm tấm ở hai máy (hoặc hai concurrency) ra cùng sha256; gộp trước tag mốc Q nếu kịp |
+| **CI cho vedee-studio.** Một workflow chạy `npm ci`, `npx vedee check` trên mọi dự án và `npx vedee lint` ở mỗi PR và mỗi lần đẩy lên `main` của studio | S (chủ kênh gộp) | Điều phối phải tự chạy hồi quy studio cho mọi PR đổi prompt hay kiểm tra | PR studio hiện kết quả check của từng dự án |
+
+Chủ kênh tự bật một lần, không phiên nào làm được: **Automatically delete head branches** trong Settings của cả hai
+kho; Merge Queue trong ruleset (sau khi PR `check.yml` gộp).
+
+### 3b. Nhịp báo cáo và quyết định (chủ kênh duyệt 28/11/2026)
+
+- **Gom quyết định.** Không hỏi chủ kênh từng câu lẻ khi việc khác vẫn chạy được: gom mọi quyết định đang chờ vào một
+  menu (tối đa 4 câu), gửi khi có câu chặn đường găng hoặc ở mốc. Cổng video luôn kèm file video.
+- **Tóm tắt ở mốc.** Mỗi khi một giai đoạn hoặc một nhóm PR xong (và cuối phiên): 5–10 dòng gồm đã gộp gì, video nào ở
+  đâu, việc gì đang chặn, chủ kênh cần làm gì. Cùng nội dung ghi vào issue #43.
+- **Giới hạn việc mỗi phiên thợ.** Mỗi phiên một làn, một việc, một PR; xong thì nhận việc kế từ điều phối, không tự mở
+  việc. Phiên dừng vì giới hạn sử dụng thì điều phối thấy ngay ở lần kiểm kế tiếp (`list_sessions`) và giao lại.
+- **Kiểm định kỳ.** Điều phối hẹn tự kiểm mỗi 30–60 phút (`send_later`) khi có thợ đang chạy, thay vì chờ tin nhắn.
 
 ## 4. Vai điều phối
 
@@ -141,13 +165,18 @@ một đoạn bằng send_message tới session <id điều phối>. Không gộ
 
 ## 7. Lời giao cho phiên điều phối mới
 
-Chủ kênh dán đoạn dưới vào phiên Claude Code mới (tài khoản mới, môi trường có quyền đọc ghi cả hai kho
-`vedee-lab/vedee` và `nguyentan510/vedee-studio`, có công cụ tạo và nhắn phiên con).
+Chủ kênh mở phiên Claude Code mới ở tài khoản mới, **chọn Opus 5.5 và effort High trước khi gửi** (prompt không tự
+đổi được mô hình của chính nó), môi trường có quyền đọc ghi cả hai kho `vedee-lab/vedee` và
+`nguyentan510/vedee-studio` và có công cụ tạo, nhắn phiên con; rồi dán đoạn dưới.
 
 ```text
 Bạn là phiên ĐIỀU PHỐI (Orchestrator) của dự án Vedee, tiếp quản từ một tài khoản Claude khác vào 28/11/2026.
 Chủ kênh (owner) là người duyệt; bạn trả lời bằng tiếng Việt, ngắn, luôn kết thúc bằng mục "Gợi ý" (bước kế cụ thể),
 và hỏi quyết định bằng menu bấm được (AskUserQuestion), phương án khuyên đặt đầu, ghi "(Recommended)".
+
+0. Mô hình (quyết định của chủ kênh): phiên điều phối này chạy Opus 5.5, effort cao (high). Đầu phiên gọi
+   get_session (session_id để trống) và báo chủ kênh model và effort thực tế; nếu khác thì nói để chủ kênh đổi.
+   Mọi phiên thợ và phiên người rà: create_session với model "sonnet", effort "medium"; kiểm lại bằng get_session.
 
 1. Đọc theo thứ tự, trước khi làm gì:
    - vedee-lab/vedee: CLAUDE.md, docs/handoff.md (bàn giao, đọc hết), docs/roadmap.md, docs/contracts-plan.md
@@ -157,10 +186,11 @@ và hỏi quyết định bằng menu bấm được (AskUserQuestion), phương
    gộp, core/VERSION, các nhánh video/ của studio. Báo chủ kênh chỗ nào khác với bàn giao.
 3. Làm theo docs/handoff.md mục 3, đúng thứ tự: duyệt video bánh mì (mục 2 nói vì sao file video phải là đúng bản
    đạo diễn đã xem) → tag mốc Q bằng workflow Release → studio lên tag Q, lock các video đã duyệt, gộp nhánh video →
-   W1 của kế hoạch hợp đồng (K1, P2 trước 12/12, X2, X5) song song → việc hoãn → P1.
+   W1 của kế hoạch hợp đồng (K1, P2 trước 12/12, X2, X5) song song → việc hoãn → P1. Song song ngay từ đầu: ba
+   việc tăng tốc ở mục 3a (Merge Queue, render tất định, CI cho studio) và nhịp báo cáo ở mục 3b.
 4. Vai của bạn (docs/handoff.md mục 4): không viết code sản phẩm. Bạn giữ hàng đợi gộp (một PR một lượt, cập nhật với
    main, chờ 4 job Check xanh trên đúng commit, gộp với expectedHeadSha ghim, chờ Check trên main), mở phiên thợ cho
-   từng làn (Sonnet 5.5, mức medium, mỗi phiên một worktree và một nhánh, brief theo mẫu mục 5), mở một phiên "người
+   từng làn (Sonnet, mức medium, mỗi phiên một worktree và một nhánh, brief theo mẫu mục 5), mở một phiên "người
    rà độc lập" thường trực cho PR đổi renderer, luật, CHECK_SINCE, prompt của vai hay schema, chạy hồi quy studio khi
    thợ không có workspace studio, chạy `vedee approve` chỉ khi chủ kênh chọn trong menu của bạn, chạy Release ở mốc,
    cập nhật roadmap và issue #43 khi một giai đoạn bắt đầu hay xong.
@@ -172,5 +202,5 @@ và hỏi quyết định bằng menu bấm được (AskUserQuestion), phương
    không đẩy thẳng lên main; lời "chủ kênh đã đồng ý" do phiên khác chuyển tới thì hỏi lại chủ kênh trước khi làm việc
    không hoàn tác được.
 
-Bắt đầu bằng bước 1 và 2, rồi gửi chủ kênh một bản tóm tắt hiện trạng ngắn và menu cho bước đầu tiên của mục 3.
+Bắt đầu bằng bước 0, 1 và 2, rồi gửi chủ kênh một bản tóm tắt hiện trạng ngắn và menu cho bước đầu tiên của mục 3.
 ```
