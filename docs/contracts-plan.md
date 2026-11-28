@@ -350,7 +350,7 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | Đ2 | Sửa ADR 0009 theo `main`, viết ADR 0010 (hai phong bì, phán quyết, sổ, version, bất biến, năng lực ảnh), ghi cả hai "đã duyệt" | N | ĐP | W0 | #75 gộp | S | — | Hai ADR trên `main`; `blueprint.md` có một dòng về hai phong bì |
 | Đ3 | `CLAUDE.md` mục Shipping kể đủ các làn, có X; roadmap có các gói của kế hoạch | N | ĐP | W0 | #75 gộp | S | — | Shipping và roadmap khớp mục 5 |
 | Đ4 | Xoá nhánh đã nằm hết trong `main`; hỏi người mở các nhánh cũ còn lại | ĐP | ĐP | W0 | — | S | — | Chỉ còn nhánh có việc đang làm |
-| S1 | Gỡ Muse khỏi vedee-studio: mục `muse` trong `vedee.tools.json`, quy trình Muse trong `CLAUDE.md` (ADR 0008) | S | ĐP | W0 | — | S | — | Studio không còn khai báo Muse; `antigravity` là công cụ ảnh đầu tiên |
+| S1 | Gỡ Muse khỏi vedee-studio: mục `muse` trong `vedee.tools.json`, quy trình Muse trong `CLAUDE.md` (ADR 0008) | S | ĐP | W0 | — | S | — | Xong (vedee-studio#49, 28/11): studio không còn khai báo Muse; `antigravity` là công cụ ảnh đầu tiên |
 | L1 | Luật nền L-016 "hình không chứa chữ", `check: null`; tag ngay; `vedee check` 5 dự án | P | Thợ | W0 | — | S | có; chủ kênh gộp | Luật trên `main`, tag, check sạch |
 | X1 | `core/tests/contracts.test.mjs` | X | Thợ | W0 | — | S | — | Một file; Check xanh; có lần đỏ cố ý |
 | X3 | `core/tests/fingerprints.test.mjs` | X | Thợ | W0 | X1 | S | — | Đổi một ký tự mẫu BACKDROP thì đỏ |
