@@ -143,12 +143,15 @@ Những việc quyết định không làm được ghi ở [vision.md](vision.m
 | O12 | ~~Ai nâng vedee-studio lên tag mới?~~ Phiên làm Q, qua một PR trên vedee-studio (lock 4 video, `vedee check`, `vedee lint`) (chủ kênh, 28/11/2026) | Q |
 | O13 | ~~Nới luật rào đón của Q6?~~ Giữ chặt; chỉ nới khi chặn nhầm một kịch bản thật từ 2 lần (chủ kênh, 28/11/2026) | Q |
 | O14 | ~~Sau Q1 làm gì, khi nào hỏi chủ kênh?~~ Q4 → Q8 → R2 → Q+2 → Q+3 → Q+4 rồi bài kiểm tra của Q; tự gộp khi CI xanh; chỉ hỏi khi cần luật mới ngoài L-015, khi một kiểm tra chặn video đang làm, hoặc khi studio phải lock thêm; C để sau Q (chủ kênh, 28/11/2026) | Q |
+| O15 | ~~Phiên cloud không đẩy được tag và không xoá được nhánh: làm sao?~~ Workflow `Release` tag theo lệnh (kiểm commit trên `main`, CI xanh, phiên bản khớp); vedee-studio bật tự xoá nhánh khi PR gộp (chủ kênh, 28/11/2026) | Q |
+| O16 | ~~Q4b: nền của chương chạm chữ, sửa thế nào?~~ Phương án A: renderer làm quầng giấy sau tiêu đề che nền ở chỗ chữ, kiểm tra nền chỉ là chốt chặn; studio lock thêm một lần ở tag sau (chủ kênh, 28/11/2026) | Q |
 | O8 | Ba câu hỏi ở [host-mode.md](host-mode.md) mục 8: chất lượng hay chi phí, người duyệt khác mô hình, D14 | H |
 
 ## Lịch sử
 
 | Ngày | Thay đổi |
 |---|---|
+| 28/11/2026 | Chủ kênh duyệt O15 (workflow `Release` cho phiên cloud; vedee-studio tự xoá nhánh) và O16 (Q4b theo phương án A). Thêm `.github/workflows/release.yml` |
 | 28/11/2026 | Q+3: `vedee metrics <project>` tính từ các khoảng mà bộ đo bố cục ghi: khoảng dài nhất không có sự kiện hình, sự kiện mỗi phút, số chuyển động, tỉ lệ loại cảnh. Mốc của 4 video cũ đã vào [metrics.md](metrics.md) |
 | 28/11/2026 | Q+2: khung cho đạo diễn rộng 720 px (2×2 mỗi tờ); mỗi cảnh có từ ba điểm kiểm tra của Q1 trở lên có thêm một dải khung theo từng bước, cắt từ MP4; lời dặn của đạo diễn nói cách đọc dải; lệnh mới `vedee frames <project>` |
 | 28/11/2026 | R2: mã dự án, mã kênh và tên file hình phải là kebab-case trước khi vào đường dẫn hay file entry; mọi import trong entry được đặt trong chuỗi JSON |
