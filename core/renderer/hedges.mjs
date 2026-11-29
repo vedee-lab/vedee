@@ -32,21 +32,23 @@ export const UNITS = [
   "năm", "tháng", "ngày", "tuần", "thế kỷ", "thập niên", "thập kỷ", "giờ", "phút", "giây", "lần", "tuổi",
   "xu", "đồng", "hào", "km", "m", "mét", "cm", "mm", "kg", "g", "ký", "cân", "lạng", "tạ", "tấn", "lít", "ha", "hecta", "phần",
 ];
-const words = (t) => t.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-const unitAt = (w, i) => UNITS.some((u) => u.split(" ").every((t, k) => w[i + k] === t));
+const tokens = (t) => [...t.normalize("NFC").matchAll(/[\p{L}\p{N}]+/gu)].map((m) => ({ w: m[0].toLowerCase(), at: m.index }));
+const unitAt = (ts, i) => UNITS.some((u) => u.split(" ").every((t, k) => ts[i + k]?.w === t));
+const isYear = (w) => /^(1\d{3}|20\d{2})$/.test(w);
+
+/** Index in `ts` of the first token that starts a number: a digit token, or number words directly followed by a unit. */
+const firstNumber = (ts) =>
+  ts.findIndex((x, i) => {
+    if (/\d/.test(x.w)) return true;
+    if (!NUMBER_WORDS.includes(x.w) || (i > 0 && NUMBER_WORDS.includes(ts[i - 1].w))) return false;
+    let j = i;
+    while (j + 1 < ts.length && NUMBER_WORDS.includes(ts[j + 1].w)) j++;
+    // The number words end at j; a unit follows them, or they end in one ("một trăm năm").
+    return unitAt(ts, j + 1) || (j > i && unitAt(ts, j));
+  });
 
 /** True when the text holds a number: digits, or number words directly followed by a unit ("2 xu", "Một năm"). */
-export const hasNumber = (text) => {
-  if (/\d/.test(text)) return true;
-  const w = words(text);
-  return w.some((x, i) => {
-    if (!NUMBER_WORDS.includes(x) || (i > 0 && NUMBER_WORDS.includes(w[i - 1]))) return false;
-    let j = i;
-    while (NUMBER_WORDS.includes(w[j + 1]) && j + 1 < w.length) j++;
-    // The number words end at j; a unit follows them, or they end in one ("một trăm năm").
-    return unitAt(w, j + 1) || (j > i && unitAt(w, j));
-  });
-};
+export const hasNumber = (text) => firstNumber(tokens(text)) >= 0;
 
 /** "year" when the whole text is a year ("1859", "Năm 1859"), "measure" for any other text with a number, else "statement". */
 export const kindOf = (text) => {
@@ -57,22 +59,45 @@ export const kindOf = (text) => {
 const upFirst = (s) => s.charAt(0).toLocaleUpperCase("vi") + s.slice(1);
 const downFirst = (s) => (/^\p{Lu}\p{Ll}*(\s|$)/u.test(s) && !/\s\p{Lu}/u.test(s) ? s.charAt(0).toLocaleLowerCase("vi") + s.slice(1) : s);
 
-/** True when the text opens with a hedge (whole words, not a prefix: "Khoảng cách 3 km" is a distance, not a hedge). */
+const WORD_HEDGES = [...HEDGES, ...APPROXIMATORS].filter((h) => !h.includes(" "));
+const PHRASE_HEDGES = [...HEDGES, ...APPROXIMATORS].filter((h) => h.includes(" "));
+
+/**
+ * True when the text is already hedged where it counts: a one-word hedge (khoảng, gần, hơn, độ…) comes immediately
+ * before the first number ("năm" may sit between: "Khoảng năm 1859"), or a phrase hedge (ước tính, có lẽ, được cho là,
+ * truyền thuyết…) comes anywhere before it. A hedge word that merely opens the text is not one: "Bảo Đại 1926",
+ * "Độ ẩm 80%", "Kể từ năm 1859", "Khoảng cách 3 km" still need one.
+ */
 export const startsHedged = (text) => {
-  const w = words(text);
-  return [...HEDGES, ...APPROXIMATORS].some((h) => {
-    const hw = words(h);
-    return hw.every((t, i) => w[i] === t) && !(hw.length === 1 && hw[0] === "khoảng" && w[1] === "cách");
-  });
+  const ts = tokens(text);
+  const n = firstNumber(ts);
+  if (n < 0) return false;
+  const before = ts.slice(0, n).map((x) => x.w);
+  if (PHRASE_HEDGES.some((h) => { const hw = h.split(" "); return before.some((_, i) => hw.every((t, k) => before[i + k] === t)); })) return true;
+  const last = before[before.length - 1] === "năm" ? before[before.length - 2] : before[before.length - 1];
+  return last !== undefined && WORD_HEDGES.includes(last);
 };
 
-/** `text` with the hedge its kind gets, for a claim of this verdict: "Một năm" → "Khoảng một năm". Only a text with a number is hedged. */
+/**
+ * `text` with the hedge its kind gets, put immediately before its first number, for a claim of this verdict:
+ * "Một năm" → "Khoảng một năm", "Hà Nội 1954" → "Hà Nội khoảng năm 1954", "Khoảng cách 3 km" → "Khoảng cách khoảng 3 km".
+ * Only a text with a number is hedged, and one that is hedged already is left alone.
+ *
+ * Known trade-off: the UNITS table does not know counting nouns that are not units ("ba chén", "hai người"), so a
+ * number in words before one of those is not seen as a number (digits always are).
+ */
 export const hedgeText = (text, verdict) => {
   if (!HEDGED_VERDICTS.includes(verdict) || !text.trim() || startsHedged(text)) return text;
-  const kind = kindOf(text);
-  if (kind === "statement") return text;
-  const body = kind === "year" ? text.trim().replace(/^năm\s+/iu, "") : downFirst(text);
-  return upFirst(`${HEDGE_TABLE[kind]} ${body}`);
+  const ts = tokens(text);
+  const n = firstNumber(ts);
+  if (n < 0) return text;
+  // A bare year gets "khoảng năm"; when the text already says "năm" before it, the hedge goes before that "năm".
+  const bareYear = isYear(ts[n].w) && !unitAt(ts, n + 1) && !/^\s*%/.test(text.slice(ts[n].at + ts[n].w.length));
+  const word = bareYear && ts[n - 1]?.w === "năm" ? "khoảng" : bareYear ? HEDGE_TABLE.year : HEDGE_TABLE.measure;
+  const at = bareYear && ts[n - 1]?.w === "năm" ? ts[n - 1].at : ts[n].at;
+  const before = text.slice(0, at);
+  const rest = text.slice(at);
+  return before.trim() ? `${before}${word} ${rest}` : upFirst(`${word} ${downFirst(rest)}`);
 };
 
 /**

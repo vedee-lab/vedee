@@ -831,13 +831,24 @@ describe("text-claims and claim-hedge (law L-002)", () => {
     assert.equal(out.tags[1].label, "Khoảng 5 xu");
     assert.equal(out.sub.text, "Khoảng một năm");
   });
-  test("hedges are recognised by whole words and never stacked; a year is only a whole-text year", () => {
-    for (const t of ["Có lẽ một năm", "Ước tính 2 năm", "Gần một năm", "Chừng 3 tháng", "Hơn 100 năm", "Khoảng 3 km"]) assert.equal(hedgeText(t, "partly"), t, t);
-    assert.equal(hedgeText("Khoảng cách 3 km", "partly"), "Khoảng khoảng cách 3 km", "a distance is not a hedge");
-    assert.equal(hedgeText("Hà Nội 1954", "partly"), "Khoảng Hà Nội 1954");
-    assert.equal(hedgeText("Năm 1859", "partly"), "Khoảng năm 1859");
-    assert.equal(hedgeText("1859", "partly"), "Khoảng năm 1859");
-    assert.equal(hedgeText("Nước mắm", "partly"), "Nước mắm");
+  test("a hedge counts only right before the first number, and goes there", () => {
+    for (const t of ["Có lẽ một năm", "Ước tính 2 năm", "Gần một năm", "Chừng 3 tháng", "Hơn 100 năm", "Khoảng 3 km", "Độ 3 km", "Khoảng năm 1859", "Theo truyền thuyết, năm 1859"]) assert.equal(hedgeText(t, "partly"), t, t);
+    const cases = {
+      "Bảo Đại 1926": "Bảo Đại khoảng năm 1926",
+      "Bảo tàng 3 tầng": "Bảo tàng khoảng 3 tầng",
+      "Kể từ năm 1859": "Kể từ khoảng năm 1859",
+      "Độ ẩm 80%": "Độ ẩm khoảng 80%",
+      "Trên bàn 3 bát": "Trên bàn khoảng 3 bát",
+      "Khoảng cách 3 km": "Khoảng cách khoảng 3 km",
+      "Hà Nội 1954": "Hà Nội khoảng năm 1954",
+      "Năm 1859": "Khoảng năm 1859",
+      "1859": "Khoảng năm 1859",
+      "Một năm": "Khoảng một năm",
+      "2 xu": "Khoảng 2 xu",
+      "Nước mắm": "Nước mắm",
+    };
+    for (const [t, want] of Object.entries(cases)) assert.equal(hedgeText(t, "partly"), want, t);
+    assert.equal(hedgeText("Bảo Đại 1926", "supported"), "Bảo Đại 1926");
   });
   test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
     const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };
