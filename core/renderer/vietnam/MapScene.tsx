@@ -6,6 +6,8 @@ import { Svg } from "../scenes/parts";
 import { C, fontFamily } from "../theme";
 import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
+import { ARCHIPELAGOS, archipelagoLabel } from "./geometry";
+import { chipBox, placeMarkerLabels, type Box } from "./labels";
 
 
 type Marker = { name: string; lon: number; lat: number; at?: string };
@@ -23,6 +25,29 @@ export const MapScene: React.FC<{
   const land = ease(frame, 0, 14);
   const framed = view !== "vietnam";
   const riverAt = river ? cue(river.at) : 0;
+  // Where each marker's name goes: the old place, unless it would cover the river's name, an archipelago, an icon or
+  // another name (labels.ts).
+  const pins = markers.map((m) => {
+    const [x, y] = proj(m.lon, m.lat);
+    return { x, y, text: m.name };
+  });
+  const obstacles: Box[] = [
+    ...ARCHIPELAGOS.flatMap((a) => {
+      const dots = a.dots.map(([dx, dy]) => proj(a.lon + dx, a.lat + dy));
+      const lab = archipelagoLabel(a, proj, 5, 30);
+      const lw = 30 * 0.62 * a.name.length;
+      return [
+        ...dots.map(([x, y]): Box => ({ x0: x - 8, y0: y - 8, x1: x + 8, y1: y + 8 })),
+        { x0: lab.x - lw / 2, y0: lab.y - 26, x1: lab.x + lw / 2, y1: lab.y + 9 },
+      ];
+    }),
+    ...(river ? [chipBox(...proj(104.75, 21.75), river.label, 38)] : []),
+    ...icons.map((ic): Box => {
+      const [x, y] = proj(ic.lon, ic.lat);
+      return { x0: x - 55, y0: y - 55, x1: x + 55, y1: y + 55 };
+    }),
+  ];
+  const labelAt = placeMarkerLabels(pins, 40, obstacles);
   let routeEl: React.ReactNode = null;
   if (route) {
     const [ax, ay] = proj(markers[route.from].lon, markers[route.from].lat);
@@ -86,6 +111,16 @@ export const MapScene: React.FC<{
             const s = pop(frame, cue(m.at, 10));
             return <circle key={i} cx={x} cy={y} r={15 * s} fill={C.red} stroke={C.card} strokeWidth={6} />;
           })}
+          {/* A name moved off the usual place keeps a line to its pin. */}
+          {markers.map((m, i) => {
+            const l = labelAt[i];
+            if (!l.moved) return null;
+            const [x, y] = proj(m.lon, m.lat);
+            const b = chipBox(l.x, l.y, m.name, 40);
+            const ex = Math.min(b.x1 - 8, Math.max(b.x0 + 8, x));
+            const ey = Math.min(b.y1 - 12, Math.max(b.y0 + 12, y));
+            return <line key={`l${i}`} x1={x} y1={y} x2={ex} y2={ey} stroke={C.ink} strokeWidth={4} strokeLinecap="round" strokeOpacity={pop(frame, cue(m.at, 10) + 3)} />;
+          })}
         </g>
         {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill="none" stroke={C.ink} strokeWidth={5} /> : null}
       </Svg>
@@ -95,9 +130,8 @@ export const MapScene: React.FC<{
         </Chip>
       ) : null}
       {markers.map((m, i) => {
-        const [x, y] = proj(m.lon, m.lat);
         return (
-          <Chip key={i} x={x - 150} y={y - 6} p={pop(frame, cue(m.at, 10) + 3)} size={40}>
+          <Chip key={i} x={labelAt[i].x} y={labelAt[i].y} p={pop(frame, cue(m.at, 10) + 3)} size={40} path={`markers.${i}.name`}>
             {m.name}
           </Chip>
         );

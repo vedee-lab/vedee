@@ -74,6 +74,10 @@ const CASES = [
   // lies inside the caption band on these scenes.
   { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
   { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
+  // Nước mắm: the names of pins close together on the map of the country stay clear of one another and of the frame's edge.
+  { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
+  // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
+  { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
   // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
   { id: "RingEdge", frames: [20, 100], moving: [20, 100], what: "the ring around a callout label", ring: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
@@ -283,6 +287,29 @@ for (const c of mine) {
         problems.push(`${c.id}: frame ${f}: both labels of the morph are on screen (opacity ${seen[0].toFixed(2)} and ${seen[1].toFixed(2)})`);
         break;
       }
+    }
+  }
+  if (c.balanceRing) {
+    await shot(composition, c.frames.at(-1));
+    const items = await evaluate(`(() => {
+      const rect = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+      const ring = [...document.querySelectorAll('[data-box="mark"] path')].map((p) => p.getBoundingClientRect());
+      const ringBox = ring.length ? [Math.min(...ring.map((r) => r.left)), Math.min(...ring.map((r) => r.top)), Math.max(...ring.map((r) => r.right)), Math.max(...ring.map((r) => r.bottom))] : null;
+      const get = (p) => { const e = document.querySelector('[data-path="' + p + '"]'); return e ? rect(e) : null; };
+      return { left: get("left.note"), right: get("right.note"), title: get("title"), ring: ringBox };
+    })()`);
+    const inside = (b) => b[0] >= 20 && b[2] <= 1060;
+    for (const k of ["left", "right", "ring"]) if (!items[k]) problems.push(`${c.id}: no ${k} on the page`);
+    else if (!inside(items[k])) problems.push(`${c.id}: the ${k} box ${items[k].map(Math.round)} is not inside the frame with a 20 px margin`);
+    if (items.left && items.ring && items.left[0] < items.ring[2] && items.left[2] > items.ring[0] && items.left[1] < items.ring[3] && items.left[3] > items.ring[1]) problems.push(`${c.id}: the ring of the right note covers the left note (${items.ring.map(Math.round)} over ${items.left.map(Math.round)})`);
+  }
+  if (c.mapLabels) {
+    await shot(composition, c.frames.at(-1));
+    const boxes = await evaluate(`[...document.querySelectorAll('[data-path^="markers."]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; })`);
+    if (boxes.length < 3) problems.push(`${c.id}: only ${boxes.length} marker names on the page`);
+    for (const [i, a] of boxes.entries()) {
+      if (a[1] < 0 || a[3] > 1080 || a[2] < 0 || a[4] > 1920) problems.push(`${c.id}: ${a[0]} leaves the frame`);
+      for (const b of boxes.slice(i + 1)) if (a[1] < b[3] && a[3] > b[1] && a[2] < b[4] && a[4] > b[2]) problems.push(`${c.id}: ${a[0]} and ${b[0]} cover one another`);
     }
   }
   if (c.ring) {

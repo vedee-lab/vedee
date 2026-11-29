@@ -6,7 +6,7 @@ import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { useFontReady } from "../renderer/theme";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
-import { ArtKeepOutTest, ClearingSoftTest, ClearingTest, RingEdgeTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
+import { ArtKeepOutTest, BalanceRingTest, ClearingSoftTest, ClearingTest, MapLabelsTest, RingEdgeTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
 import { FeelsTest } from "./feels";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
@@ -62,6 +62,8 @@ registerRoot(() => (
     <Composition id="VietnamCallouts" component={gate(VietnamCalloutsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="ClearingSoft" component={gate(ClearingSoftTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="RingEdge" component={gate(RingEdgeTest)} durationInFrames={120} fps={30} width={1080} height={1920} />
+    <Composition id="MapLabels" component={gate(MapLabelsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="BalanceRing" component={gate(BalanceRingTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Clearing" component={gate(ClearingTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={gate(FullVideoTest)} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
   </>

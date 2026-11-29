@@ -13,12 +13,13 @@ const RING_EDGE = 72;
 
 /**
  * The font size at which a chip's text fits on one line in its column (padding and border included), and, when it
- * is to be ringed, at which the ring (about √2 times the text plus its padding) fits inside the frame.
+ * is to be ringed, at which the ring (about √2 times the text plus its padding) fits inside the frame and inside its
+ * column (nước mắm: the ring of the right note of a balance ran over the left note).
  */
 const chipFit = (text: string, wanted: number, maxWidth: number, ringed = false) =>
   Math.min(
     fitOneLine(text, wanted, Math.min(maxWidth, 968) - wanted - 8, 600),
-    ringed ? fitOneLine(text, wanted, roomForMark(1080 - 2 * RING_EDGE - 0.3 * wanted, wanted), 600) : wanted,
+    ringed ? fitOneLine(text, wanted, roomForMark(Math.min(1080 - 2 * RING_EDGE - 0.3 * wanted, maxWidth), wanted), 600) : wanted,
   );
 
 /**

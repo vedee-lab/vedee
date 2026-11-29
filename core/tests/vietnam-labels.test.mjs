@@ -65,3 +65,45 @@ for (const use of USES) {
     });
   }
 }
+
+// Marker names (labels.ts): each name takes a free place near its pin; before, they stood 150 px left of the pin
+// whatever was there, and the names of pins close together covered one another (nước mắm c07-s1, outro-s3:
+// "Phú Quốc", "Phan Thiết", "Cà Ná" on the map of the whole country).
+const { chipBox, placeMarkerLabels } = await load("labels");
+const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+const PLACES = [
+  { text: "Phú Quốc", lon: 103.96, lat: 10.23 },
+  { text: "Phan Thiết", lon: 108.1, lat: 10.93 },
+  { text: "Cà Ná", lon: 108.85, lat: 11.35 },
+  { text: "Hà Tiên", lon: 104.49, lat: 10.38 },
+  { text: "Cam Ranh", lon: 109.2, lat: 11.9 },
+];
+test("map: names of pins close together do not cover one another, the pins or the archipelagos", () => {
+  const proj = makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
+  const pins = PLACES.map((p) => {
+    const [x, y] = proj(p.lon, p.lat);
+    return { x, y, text: p.text };
+  });
+  const sea = ARCHIPELAGOS.flatMap((a) => a.dots.map(([dx, dy]) => proj(a.lon + dx, a.lat + dy)).map(([x, y]) => ({ x0: x - 8, y0: y - 8, x1: x + 8, y1: y + 8 })));
+  const out = placeMarkerLabels(pins, 40, sea);
+  const boxes = out.map((o, i) => chipBox(o.x, o.y, pins[i].text, 40));
+  for (let i = 0; i < boxes.length; i++) {
+    assert.ok(boxes[i].x0 >= 56 && boxes[i].x1 <= 1024, `${pins[i].text} leaves the frame`);
+    for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]), `${pins[i].text} covers ${pins[j].text}`);
+    for (const s of sea) assert.ok(!overlap(boxes[i], s), `${pins[i].text} covers an island`);
+    for (let j = 0; j < pins.length; j++) assert.ok(!overlap(boxes[i], { x0: pins[j].x - 15, y0: pins[j].y - 15, x1: pins[j].x + 15, y1: pins[j].y + 15 }), `${pins[i].text} covers the pin of ${pins[j].text}`);
+  }
+});
+test("map: a name with room stays where it always was", () => {
+  const out = placeMarkerLabels([{ x: 600, y: 500, text: "Hà Nội" }], 40, []);
+  assert.deepEqual([out[0].x, out[0].y, out[0].moved], [450, 494, false]);
+});
+test("map: the test places really clash with the old fixed place (150 px left of the pin)", () => {
+  const proj = makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
+  const boxes = PLACES.map((p) => {
+    const [x, y] = proj(p.lon, p.lat);
+    return chipBox(x - 150, y - 6, p.text, 40);
+  });
+  const clashes = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => overlap(a, b)));
+  assert.ok(clashes.length > 0, "no clash: the test would pass on the old layout too");
+});
