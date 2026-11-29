@@ -25,12 +25,28 @@ export const APPROXIMATORS = ["gần", "hơn", "trên", "dưới", "xấp xỉ",
 export const isCueKey = (k) => k === "at" || k === "until" || k.endsWith("At");
 export const isArtKey = (k) => k === "art" || k === "emblem";
 
-// "năm" is left out on purpose: "mỗi năm" is a year, not a five.
-const NUMBER_WORDS = ["một", "hai", "ba", "bốn", "tư", "sáu", "bảy", "tám", "chín", "mười", "trăm", "nghìn", "ngàn", "triệu", "tỷ", "tỉ", "chục", "vài", "nửa", "rưỡi"];
+// A number in words counts only when it is directly followed by a unit of measure or time: "một năm", "hai xu" and
+// "ba tháng" are measures; "một bài viết", "cùng một đợt" and "một hạt" are ordinary words (studio regression, 29/11/2026).
+const NUMBER_WORDS = ["không", "một", "hai", "ba", "bốn", "tư", "năm", "sáu", "bảy", "tám", "chín", "mười", "mươi", "trăm", "nghìn", "ngàn", "triệu", "tỷ", "tỉ", "chục", "vài", "nửa", "rưỡi"];
+export const UNITS = [
+  "năm", "tháng", "ngày", "tuần", "thế kỷ", "thập niên", "thập kỷ", "giờ", "phút", "giây", "lần", "tuổi",
+  "xu", "đồng", "hào", "km", "m", "mét", "cm", "mm", "kg", "g", "ký", "cân", "lạng", "tạ", "tấn", "lít", "ha", "hecta", "phần",
+];
 const words = (t) => t.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const unitAt = (w, i) => UNITS.some((u) => u.split(" ").every((t, k) => w[i + k] === t));
 
-/** True when the text holds a number, in digits or in words ("2 xu", "Một năm"). */
-export const hasNumber = (text) => /\d/.test(text) || words(text).some((w) => NUMBER_WORDS.includes(w));
+/** True when the text holds a number: digits, or number words directly followed by a unit ("2 xu", "Một năm"). */
+export const hasNumber = (text) => {
+  if (/\d/.test(text)) return true;
+  const w = words(text);
+  return w.some((x, i) => {
+    if (!NUMBER_WORDS.includes(x) || (i > 0 && NUMBER_WORDS.includes(w[i - 1]))) return false;
+    let j = i;
+    while (NUMBER_WORDS.includes(w[j + 1]) && j + 1 < w.length) j++;
+    // The number words end at j; a unit follows them, or they end in one ("một trăm năm").
+    return unitAt(w, j + 1) || (j > i && unitAt(w, j));
+  });
+};
 
 /** "year" when the whole text is a year ("1859", "Năm 1859"), "measure" for any other text with a number, else "statement". */
 export const kindOf = (text) => {

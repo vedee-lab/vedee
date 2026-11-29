@@ -814,6 +814,14 @@ describe("text-claims and claim-hedge (law L-002)", () => {
     assert.deepEqual(textClaims(stamp(["b2"], "Mỗi năm"), { claimList: weak }), [], "\"mỗi năm\" is not a number");
     assert.deepEqual(textClaims(stamp(["b1"], "Một bát")), []);
   });
+  test("a number word counts only before a unit: the four strings of the studio regression pass even beside a weak claim", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    for (const t of ["một bài viết", "Cùng một đợt", "…thành một chuỗi…", "…rộng hơn một hạt…", "một bát"]) {
+      assert.deepEqual(textClaims(stamp(["b2"], t), { claimList: weak }), [], t);
+      assert.equal(hedgeStoryboard({ scenes: [scene("s1", "stamp", ["b2"], { word: t, claim: "c2" })] }, { c2: "partly" }).scenes[0].props.word, t, t);
+    }
+    for (const t of ["Một năm", "hai xu", "ba tháng"]) assert.match(textClaims(stamp(["b2"], t), { claimList: weak }).join(), /shows a number but names no claim/, t);
+  });
   test("a text under the object that holds the claim inherits it, in the check and in the renderer", () => {
     const sb = { scenes: [scene("s1", "stamp", ["b2"], { word: "Nước mắm", claim: "c1", chips: [{ text: "2 xu" }], tags: [{ label: "gần 3 xu" }, { label: "5 xu" }], sub: { text: "Một năm" } })] };
     const out = hedgeStoryboard(sb, { c1: "partly" }).scenes[0].props;
