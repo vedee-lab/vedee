@@ -1,6 +1,12 @@
-export const HEDGE_TABLE: Record<"measure" | "year" | "statement", string>;
+export const HEDGE_TABLE: Record<"measure" | "year", string>;
 export const HEDGED_VERDICTS: string[];
+export const HEDGES: string[];
+export const APPROXIMATORS: string[];
+export function isCueKey(k: string): boolean;
+export function isArtKey(k: string): boolean;
+export function hasNumber(text: string): boolean;
 export function kindOf(text: string): "measure" | "year" | "statement";
 export function startsHedged(text: string): boolean;
 export function hedgeText(text: string, verdict: string | undefined): string;
+export function claimedTexts(props: unknown): { path: (string | number)[]; text: string; claim: string | undefined }[];
 export function hedgeStoryboard<S extends { scenes: { props?: unknown }[] }>(storyboard: S, verdicts?: Record<string, string>): S;

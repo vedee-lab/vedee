@@ -1,6 +1,7 @@
 // Figures on screen (law L-002): numbers in a scene's text must come from a usable claim. (split from phases.mjs; behaviour unchanged.)
 import { missingGlyphs } from "../glyphs.mjs";
 import { isWeak } from "./words.mjs";
+import { claimedTexts, hasNumber } from "../../renderer/hedges.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey } from "./cues.mjs";
 
 // ------------------------------------------------------------------ figures on screen (law L-002)
@@ -85,22 +86,8 @@ export const screenTexts = (props) => {
   return out;
 };
 
-/** `screenTexts` with the claim each text answers to: the `claim` of the nearest object around it (or the scene's own). */
-export const screenTextsWithClaim = (props) => {
-  const out = [];
-  const visit = (node, at, claim) => {
-    if (Array.isArray(node)) return node.forEach((n, i) => visit(n, [...at, i], claim));
-    if (!node || typeof node !== "object") return;
-    const own = typeof node.claim === "string" ? node.claim : claim;
-    for (const [k, v] of Object.entries(node)) {
-      if (typeof v === "string") {
-        if (!isCueKey(k) && !isArtKey(k) && k !== "claim" && v.trim()) out.push({ path: [...at, k].join("."), text: v, claim: typeof node.claim === "string" ? node.claim : claim });
-      } else visit(v, [...at, k], own);
-    }
-  };
-  visit(props, [], undefined);
-  return out;
-};
+/** `screenTexts` with the claim each text answers to: the `claim` of the nearest object around it (the renderer's walk, hedges.mjs). */
+export const screenTextsWithClaim = (props) => claimedTexts(props).map((t) => ({ ...t, path: t.path.join(".") }));
 
 /**
  * Law L-002 (check "text-claims"): a number written on screen names the fact it comes from (`claim`, on the text's
@@ -114,9 +101,12 @@ export const checkTextClaims = (sc, sceneBeats, claims, { opening = false } = {}
   const said = sceneBeats.map((b) => b.text).join(" ");
   const cited = new Set(sceneBeats.flatMap((b) => b.claimIds ?? []));
   const tag = "[law L-002] [check text-claims]";
+  // A number written in words ("Một năm") is held to a claim only where a beat of the scene cites a weak one: elsewhere
+  // "mỗi năm" and "một bát" are ordinary words.
+  const weakHere = [...cited].some((cid) => isWeak(claims?.find((c) => c.id === cid)?.editor?.verdict));
   for (const { path: at, text, claim: id } of screenTextsWithClaim(sc.props)) {
     const numbers = figuresIn(text);
-    if (!numbers.length) continue;
+    if (!numbers.length && !(weakHere && hasNumber(text))) continue;
     const where = `scene ${sc.id}: ${at} "${text}"`;
     const claim = id === undefined ? undefined : claims?.find((c) => c.id === id);
     if (id === undefined) problems.push(`${where} shows a number but names no claim ${tag}; add "claim" with the id of the fact it comes from`);

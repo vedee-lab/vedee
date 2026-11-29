@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { captionPhrases } from "../captions.mjs";
 import { canEndPhrase } from "../../renderer/phrases.mjs";
+import { HEDGES } from "../../renderer/hedges.mjs";
 import { askOrder, criteriaFor, logWork, makeChecked, system, workOrder } from "./work.mjs";
 import { addUsage, artifactPath, callOf, hasArtifact, need, read, schemaOf, write } from "./shared.mjs";
 import { hasCue, normWord } from "./cues.mjs";
@@ -198,11 +199,7 @@ export function estimateSeconds(s, channel) {
  * claim the editor allowed only as "năm 2024".
  */
 export const WEAK_VERDICTS = ["partly", "unverified"];
-export const HEDGES = [
-  "khoảng", "chừng", "ước tính", "có thể", "có lẽ", "dường như", "hình như", "nghe nói", "được cho là",
-  "cho rằng", "kể", "bảo", "theo lời", "tương truyền", "giai thoại", "truyền thuyết", "chưa rõ", "chưa chắc",
-  "không rõ", "nhiều nguồn", "một số nguồn", "có nguồn", "có ý kiến", "theo một số", "theo nhiều",
-];
+export { HEDGES };
 /** True when `text` contains one of HEDGES as whole words. */
 export const isHedged = (text) => {
   const hedgeWords = HEDGES.map((h) => h.split(/\s+/).map(normWord));

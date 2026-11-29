@@ -807,6 +807,30 @@ describe("text-claims and claim-hedge (law L-002)", () => {
     assert.equal(hedgeStoryboard(sb, {}).scenes[0].props.word, "Một năm", "an old video with no verdicts is drawn as it was");
     assert.equal(sb.scenes[0].props.word, "Một năm", "the storyboard itself is not changed");
   });
+  test("a number in words with no claim fails where a beat cites a weak claim, and ordinary words do not", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    assert.match(textClaims(stamp(["b2"], "Một năm"), { claimList: weak }).join(), /word "Một năm" shows a number but names no claim/);
+    assert.deepEqual(textClaims(stamp(["b1"], "Một bát"), { claimList: weak }), [], "no weak claim in this scene");
+    assert.deepEqual(textClaims(stamp(["b2"], "Mỗi năm"), { claimList: weak }), [], "\"mỗi năm\" is not a number");
+    assert.deepEqual(textClaims(stamp(["b1"], "Một bát")), []);
+  });
+  test("a text under the object that holds the claim inherits it, in the check and in the renderer", () => {
+    const sb = { scenes: [scene("s1", "stamp", ["b2"], { word: "Nước mắm", claim: "c1", chips: [{ text: "2 xu" }], tags: [{ label: "gần 3 xu" }, { label: "5 xu" }], sub: { text: "Một năm" } })] };
+    const out = hedgeStoryboard(sb, { c1: "partly" }).scenes[0].props;
+    assert.equal(out.word, "Nước mắm", "no number, no hedge");
+    assert.equal(out.chips[0].text, "Khoảng 2 xu");
+    assert.equal(out.tags[0].label, "gần 3 xu", "already softened");
+    assert.equal(out.tags[1].label, "Khoảng 5 xu");
+    assert.equal(out.sub.text, "Khoảng một năm");
+  });
+  test("hedges are recognised by whole words and never stacked; a year is only a whole-text year", () => {
+    for (const t of ["Có lẽ một năm", "Ước tính 2 năm", "Gần một năm", "Chừng 3 tháng", "Hơn 100 năm", "Khoảng 3 km"]) assert.equal(hedgeText(t, "partly"), t, t);
+    assert.equal(hedgeText("Khoảng cách 3 km", "partly"), "Khoảng khoảng cách 3 km", "a distance is not a hedge");
+    assert.equal(hedgeText("Hà Nội 1954", "partly"), "Khoảng Hà Nội 1954");
+    assert.equal(hedgeText("Năm 1859", "partly"), "Khoảng năm 1859");
+    assert.equal(hedgeText("1859", "partly"), "Khoảng năm 1859");
+    assert.equal(hedgeText("Nước mắm", "partly"), "Nước mắm");
+  });
   test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
     const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };
     assert.deepEqual(unknownChecks([{ check: ["claim-hedge"] }], sources), []);
