@@ -13,11 +13,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const ts = createRequire(path.join(ROOT, "package.json"))("typescript");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-vietnam-"));
 const load = async (name) => {
-  const source = fs.readFileSync(path.join(ROOT, "core/renderer/vietnam", `${name}.ts`), "utf8");
-  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
-  const file = path.join(tmp, `${name}.mjs`);
-  fs.writeFileSync(file, outputText);
-  return import(pathToFileURL(file).href);
+  // Each module of the folder is transpiled beside the others, with its imports pointing at the .mjs files.
+  for (const f of fs.readdirSync(path.join(ROOT, "core/renderer/vietnam")).filter((f) => /^(geometry|labels|place|vietnam-geo|islets-geo)\.ts$/.test(f))) {
+    const source = fs.readFileSync(path.join(ROOT, "core/renderer/vietnam", f), "utf8");
+    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+    fs.writeFileSync(path.join(tmp, f.replace(/\.ts$/, ".mjs")), outputText.replace(/from "\.\/([\w-]+)"/g, 'from "./$1.mjs"'));
+  }
+  return import(pathToFileURL(path.join(tmp, `${name}.mjs`)).href);
 };
 const { ARCHIPELAGOS, archipelagoLabel, makeProjection } = await load("geometry");
 const { VIETNAM_POLYGONS } = await load("vietnam-geo");
