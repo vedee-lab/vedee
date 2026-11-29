@@ -123,8 +123,9 @@ export const MapLabelsTest: React.FC = () => (
       view: "vietnam",
       markers: [
         { name: "Phú Quốc", lon: 103.96, lat: 10.23, at: "một" },
-        { name: "Phan Thiết", lon: 108.1, lat: 10.93, at: "bát" },
-        { name: "Cà Ná", lon: 108.85, lat: 11.35, at: "phở" },
+        { name: "Cát Hải", lon: 106.93, lat: 20.79, at: "một" },
+        { name: "Cà Ná", lon: 108.88, lat: 11.34, at: "bát" },
+        { name: "Phan Thiết", lon: 108.1, lat: 10.93, at: "phở" },
       ],
     })}
     timeline={timeline}
@@ -146,6 +147,36 @@ export const BalanceRingTest: React.FC = () => (
             beats: ["a-b1"],
             props: { title: "Nước mắm nguyên chất hay pha", left: { art: "field", note: "ủ chượp đủ mười hai tháng" }, right: { art: "field", note: "pha loãng cho rẻ hơn nhiều" } },
             marks: [{ target: "right.note", style: "circle", at: "phở" }],
+          },
+        ],
+      } as unknown as Storyboard
+    }
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
+// Nước mắm hook-s1: a versus scene with a focus move on the right at zoom 1.4 carried the labels of the left picture
+// out past the left edge, and the ring of the right note covered the left note.
+export const FocusLabelsTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={
+      {
+        scenes: [
+          {
+            id: "s1",
+            type: "versus",
+            beats: ["a-b1"],
+            props: {
+              title: "Nước mắm",
+              subtitle: "truyền thống",
+              tagline: "Một năm trong thùng",
+              left: { art: "field", at: "một", tag: "Chén chấm", note: "mỗi ngày" },
+              right: { art: "field", at: "bát", tag: "Thùng ủ", note: "khoảng một năm" },
+            },
+            marks: [{ target: "right.note", style: "circle", at: "bát" }],
+            focus: { target: "right", zoom: 1.4, at: "phở" },
           },
         ],
       } as unknown as Storyboard

@@ -73,10 +73,14 @@ const { chipBox, placeMarkerLabels } = await load("labels");
 const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 const PLACES = [
   { text: "Phú Quốc", lon: 103.96, lat: 10.23 },
+  { text: "Cát Hải", lon: 106.93, lat: 20.79 },
+  { text: "Cà Ná", lon: 108.88, lat: 11.34 },
   { text: "Phan Thiết", lon: 108.1, lat: 10.93 },
-  { text: "Cà Ná", lon: 108.85, lat: 11.35 },
-  { text: "Hà Tiên", lon: 104.49, lat: 10.38 },
-  { text: "Cam Ranh", lon: 109.2, lat: 11.9 },
+];
+// The map icons of the same scene (nước mắm c07-s1): a name must not cover them either.
+const ICONS = [
+  { lon: 103.4, lat: 9.3 },
+  { lon: 107.9, lat: 20.1 },
 ];
 test("map: names of pins close together do not cover one another, the pins or the archipelagos", () => {
   const proj = makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
@@ -85,12 +89,17 @@ test("map: names of pins close together do not cover one another, the pins or th
     return { x, y, text: p.text };
   });
   const sea = ARCHIPELAGOS.flatMap((a) => a.dots.map(([dx, dy]) => proj(a.lon + dx, a.lat + dy)).map(([x, y]) => ({ x0: x - 8, y0: y - 8, x1: x + 8, y1: y + 8 })));
-  const out = placeMarkerLabels(pins, 40, sea);
+  const icons = ICONS.map((ic) => {
+    const [x, y] = proj(ic.lon, ic.lat);
+    return { x0: x - 55, y0: y - 55, x1: x + 55, y1: y + 55 };
+  });
+  const out = placeMarkerLabels(pins, 40, [...sea, ...icons]);
   const boxes = out.map((o, i) => chipBox(o.x, o.y, pins[i].text, 40));
   for (let i = 0; i < boxes.length; i++) {
     assert.ok(boxes[i].x0 >= 56 && boxes[i].x1 <= 1024, `${pins[i].text} leaves the frame`);
     for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]), `${pins[i].text} covers ${pins[j].text}`);
     for (const s of sea) assert.ok(!overlap(boxes[i], s), `${pins[i].text} covers an island`);
+    for (const ic of icons) assert.ok(!overlap(boxes[i], ic), `${pins[i].text} covers an icon`);
     for (let j = 0; j < pins.length; j++) assert.ok(!overlap(boxes[i], { x0: pins[j].x - 15, y0: pins[j].y - 15, x1: pins[j].x + 15, y1: pins[j].y + 15 }), `${pins[i].text} covers the pin of ${pins[j].text}`);
   }
 });

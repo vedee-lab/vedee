@@ -78,6 +78,8 @@ const CASES = [
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
   // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
   { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
+  // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
+  { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels under a focus move", balanceRing: true, labels: true },
   // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
   { id: "RingEdge", frames: [20, 100], moving: [20, 100], what: "the ring around a callout label", ring: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
@@ -299,6 +301,13 @@ for (const c of mine) {
       return { left: get("left.note"), right: get("right.note"), title: get("title"), ring: ringBox };
     })()`);
     const inside = (b) => b[0] >= 20 && b[2] <= 1060;
+    if (c.labels) {
+      const all = await evaluate(`[...document.querySelectorAll('[data-role="label"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; })`);
+      for (const [name, l, , r, b] of all) {
+        if (l < 20 || r > 1060) problems.push(`${c.id}: the label ${name} is outside the frame (${Math.round(l)} to ${Math.round(r)})`);
+        if (b > 1190) problems.push(`${c.id}: the label ${name} reaches into the caption band (bottom ${Math.round(b)})`);
+      }
+    }
     for (const k of ["left", "right", "ring"]) if (!items[k]) problems.push(`${c.id}: no ${k} on the page`);
     else if (!inside(items[k])) problems.push(`${c.id}: the ${k} box ${items[k].map(Math.round)} is not inside the frame with a 20 px margin`);
     if (items.left && items.ring && items.left[0] < items.ring[2] && items.left[2] > items.ring[0] && items.left[1] < items.ring[3] && items.left[3] > items.ring[1]) problems.push(`${c.id}: the ring of the right note covers the left note (${items.ring.map(Math.round)} over ${items.left.map(Math.round)})`);
