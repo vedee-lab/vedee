@@ -13,6 +13,7 @@ import fontUrl from "../workspace/template/channels/example/fonts/Lexend.ttf";
 import { coreScenes } from "../renderer/scenes/core";
 import { Field, VietnamBackdrop } from "../renderer/vietnam/art";
 import { MapScene } from "../renderer/vietnam/MapScene";
+import { applyFeel, buildSchedule } from "../renderer/timing";
 import type { ChannelConfig, Script, Storyboard, Timeline } from "../renderer/types";
 import { VedeeVideo } from "../renderer/Video";
 
@@ -185,6 +186,33 @@ export const FocusLabelsTest: React.FC = () => (
     channel={channel}
   />
 );
+
+// Nước mắm c06-s1: a stamp with three chips, the last one cued on the last words of the scene, under the "soft" feel
+// (18 frames to settle). The first scene is cut right after its last word, so the chip had not finished appearing when
+// the scene ended; its cue is now moved early enough to settle two frames before the cut. The composition is the first
+// scene alone, so its last frame is the frame before the cut.
+const cueWords = (text: string, from: number) => text.split(" ").map((w, i) => ({ w, start: from + i * 0.3, end: from + i * 0.3 + 0.28 }));
+const cueA = cueWords("Độ đạm ghi trên nhãn trong một lít", 0);
+const cueB = cueWords("rồi tới phần sau", 2.4);
+const cueBeat = (id: string, text: string) => ({ id, role: "body", text, say: "", highlights: [], breath: "short", claimIds: [], visual: "" });
+const cueScript = { title: "Thử", chapters: [{ id: "a", label: "Một", question: "Độ đạm?", beats: [cueBeat("a-b1", "Độ đạm ghi trên nhãn trong một lít"), cueBeat("a-b2", "rồi tới phần sau")] }] } as unknown as Script;
+const cueBoard = {
+  scenes: [
+    { id: "s1", type: "stamp", beats: ["a-b1"], props: { word: "Độ đạm", at: "độ đạm", chips: [{ text: "ghi trên nhãn", at: "ghi trên" }, { text: "số gam nitơ", at: "trên nhãn" }, { text: "trong một lít", at: "lít" }] } },
+    { id: "s2", type: "stamp", beats: ["a-b2"], props: { word: "Xong", at: "rồi", chips: [] } },
+  ],
+} as unknown as Storyboard;
+const cueTimeline = {
+  voice: "test",
+  clips: { a: { file: "test/silence.wav", duration: 4 } },
+  beats: { "a-b1": { chapter: "a", start: 0, end: 2.38, words: cueA }, "a-b2": { chapter: "a", start: 2.4, end: 3.5, words: cueB } },
+} as unknown as Timeline;
+export const CUE_FRAMES = buildSchedule(cueScript, cueBoard, cueTimeline, 30, channel.pacing).chapters[0].scenes[0].duration;
+export const CueSettlesTest: React.FC = () => {
+  applyFeel("soft");
+  React.useLayoutEffect(() => () => applyFeel("smooth"), []);
+  return <VedeeVideo script={cueScript} storyboard={cueBoard} timeline={cueTimeline} channel={channel} />;
+};
 
 export const ClearingTest: React.FC = () => {
   registerSvgArt(art);
