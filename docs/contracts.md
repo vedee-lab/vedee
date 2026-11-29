@@ -288,6 +288,8 @@ Không có `orders.json` hay `submissions.json` riêng. Schema: `core/schemas/su
 | `check?` | `{ok, problems[]}`, chỉ khi đã có máy kiểm thật; không có thì bỏ trường (sổ cũ có `ok: true` giả vẫn đọc được) |
 | `at`, `call?`, `phase?`, `route?` | thời điểm; tên call; pha; cách router chọn (`interface`, `d11`, `reason`) |
 
+**`check` vắng nghĩa là "chưa kiểm", không phải "đạt".** Chỉ `check.ok: true` mới nói máy đã kiểm và qua.
+
 Bốn nơi ghi:
 
 | Nơi ghi | `via` | `promptHash` | `check` |
