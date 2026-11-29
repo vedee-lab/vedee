@@ -84,7 +84,7 @@ describe("figuresIn: numbers read the Vietnamese way", () => {
   });
 });
 
-describe("numbers-from-claims (law L-010)", () => {
+describe("numbers-from-claims (law L-002)", () => {
   const stat = (props, beats = ["b1"]) => [scene("s1", "stat", beats, { label: "giá một bát", ...props })];
   test("a figure the claim and the narration both state passes", () => {
     assert.deepEqual(problemsOf(stat({ value: 2, unit: "xu", claim: "c1" })), []);
@@ -92,10 +92,10 @@ describe("numbers-from-claims (law L-010)", () => {
     assert.deepEqual(problemsOf(stat({ value: 1913, claim: "c1" })), []);
   });
   test("a rounded figure is caught", () => {
-    assert.match(problemsOf(stat({ value: 2.5, unit: "xu", claim: "c1" })).join(), /not in claim c1.*L-010/);
+    assert.match(problemsOf(stat({ value: 2.5, unit: "xu", claim: "c1" })).join(), /not in claim c1.*L-002/);
   });
   test("a percentage that is not one is caught", () => {
-    assert.match(problemsOf(stat({ value: 2, unit: "%", claim: "c1" })).join(), /L-010/);
+    assert.match(problemsOf(stat({ value: 2, unit: "%", claim: "c1" })).join(), /L-002/);
   });
   test("a claim the scene's beats do not cite is caught", () => {
     assert.match(problemsOf(stat({ value: 999, claim: "c9" })).join(), /not cited by the beats of this scene/);
@@ -112,7 +112,7 @@ describe("numbers-from-claims (law L-010)", () => {
   test("a unit chart checks both figures, and value against total", () => {
     const units = (props) => [scene("s1", "units", ["b3"], { total: 40, value: 13, label: "vẫn bán phở gánh", claim: "c3", ...props })];
     assert.deepEqual(problemsOf(units({})), []);
-    assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-010/);
+    assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-002/);
     assert.match(problemsOf(units({ value: 41 })).join(), /more than its total/);
   });
   describe("a bar with a ghost and a change", () => {
@@ -130,7 +130,7 @@ describe("numbers-from-claims (law L-010)", () => {
       assert.deepEqual(problemsOf(bars()), []);
     });
     test("a change is a percentage, not a figure in the scene's scale", () => {
-      assert.match(problemsOf(bars({ change: 600 })).join(), /bars\.0\.change = 600%.*L-010/);
+      assert.match(problemsOf(bars({ change: 600 })).join(), /bars\.0\.change = 600%.*L-002/);
     });
     test("an earlier figure that is not in the claim is caught", () => {
       assert.match(problemsOf(bars({ was: 610, change: 30.3 })).join(), /bars\.0\.was = 610 tỷ: that figure is not in claim c5/);
@@ -141,7 +141,7 @@ describe("numbers-from-claims (law L-010)", () => {
   });
 });
 
-describe("numbers-in-text (law L-010)", () => {
+describe("numbers-in-text (law L-002)", () => {
   const inText = (scenes, opts) => problemsOf(scenes, opts).filter((p) => checkOf(p) === "numbers-in-text");
   const stamp = (beats, word, chips = []) => [scene("s1", "stamp", beats, { word, chips })];
   test("a number in a title or label that the cited claim states and the narration says passes", () => {
@@ -151,7 +151,7 @@ describe("numbers-in-text (law L-010)", () => {
   test("phở: the label \"2 xu – 5 xu\" under narration that says \"vài xu\" fails, for both numbers", () => {
     const p = inText(stamp(["b6"], "Vài xu", [{ text: "2 xu – 5 xu" }]));
     assert.equal(p.length, 2);
-    assert.match(p[0], /chips\.0\.text "2 xu – 5 xu" shows 2, which this scene's narration does not say \[law L-010\]/);
+    assert.match(p[0], /chips\.0\.text "2 xu – 5 xu" shows 2, which this scene's narration does not say \[law L-002\]/);
     assert.match(p[1], /shows 5, which is in no confirmed claim the scene's beats cite \(c1\)/);
   });
   test("phở: the title \"8/2024\" fails when the narration does not say it, and when no cited claim states it", () => {
@@ -208,7 +208,7 @@ describe("font-glyphs (law L-004)", () => {
   });
 });
 
-describe("certainty-from-verdict (law L-010)", () => {
+describe("certainty-from-verdict (law L-002)", () => {
   // Bánh mì, 27/11/2026: the hook "Hơn 150 năm trước, bánh mì là đồ ăn của lính" on a "partly" claim.
   // Phở c06: the stamp "8/2024" on a claim the editor allowed only as "năm 2024".
   const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
@@ -226,7 +226,7 @@ describe("certainty-from-verdict (law L-010)", () => {
   test("the hook never cites a claim the editor confirmed only in part", () => {
     const p = certainty(scriptOf(beatOf("hook-b1", "Hơn 150 năm trước, bánh mì là đồ ăn của lính.", ["c1", "c2"]), beatOf("c01-b1", "Khoảng năm 1859, bánh mì đến.", ["c1"])));
     assert.equal(p.length, 1);
-    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-010\]/);
+    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-002\]/);
   });
   test("a beat on a partly or unverified claim must carry a hedge", () => {
     const firm = certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Đến tháng 8 năm 2024, phở thành di sản.", ["c3"])));
@@ -251,28 +251,28 @@ describe("certainty-from-verdict (law L-010)", () => {
     const b8 = { chapters: [{ id: "c1", beats: [{ id: "b8", text: "Đến tháng 8 năm 2024, phở thành di sản.", claimIds: ["c4"] }] }] };
     const p = checkStoryboard({ scenes: [scene("s1", "stamp", ["b8"], { word: "8/2024", chips: [] })] }, b8, catalog, validateProps, { claims: weakClaims }).filter((x) => checkOf(x) === "certainty-from-verdict");
     assert.equal(p.length, 2);
-    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-010\]/);
+    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-002\]/);
   });
   test("a figure on a partly claim fails; one a supported claim also states passes", () => {
     const weakC1 = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
     const stat = [scene("s1", "stat", ["b1"], { value: 2, unit: "xu", label: "giá một bát", claim: "c1" })];
-    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-010\]/);
+    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-002\]/);
     assert.deepEqual(onScreen([scene("s1", "stamp", ["b1"], { word: "Năm 1913", chips: [] })]), []);
   });
 });
 
-describe("distinct-art-in-scene (law L-003)", () => {
+describe("distinct-art-in-scene (law L-009)", () => {
   // Phở, 26/11/2026: three origin stories shown with the same covered bowl.
   const lineup = (arts) => [scene("s1", "lineup", ["b4"], { items: arts.map((art, i) => ({ art, label: `Giả thuyết ${i + 1}` })) })];
   test("two items of one scene sharing an illustration fail", () => {
-    assert.match(problemsOf(lineup(["a", "b", "a"])).join(), /illustration "a" is used for more than one item \[law L-003\]/);
+    assert.match(problemsOf(lineup(["a", "b", "a"])).join(), /illustration "a" is used for more than one item \[law L-009\]/);
   });
   test("each item with its own illustration passes", () => {
-    assert.ok(!problemsOf(lineup(["a", "b"])).some((p) => p.includes("L-003")));
+    assert.ok(!problemsOf(lineup(["a", "b"])).some((p) => p.includes("L-009")));
   });
 });
 
-describe("art-parts-named (law L-003)", () => {
+describe("art-parts-named (law L-009)", () => {
   // Bánh mì, 27/11/2026: c02-s1 had four labels on a baguette, c05-s2 six fillings on a loaf drawn with a few dots.
   const callouts = (art, labels) => [scene("s1", "callouts", ["b4"], { art, callouts: labels.map((text) => ({ text })) })];
   const partsProblems = (scenes, artParts) =>
@@ -307,8 +307,8 @@ describe("art-parts-named (law L-003)", () => {
     assert.equal(withParts(plain), plain);
   });
   test("a project made before the check came in gets a warning, not a problem; other checks still block it", () => {
-    const newer = 'scene s1: label "X" is not one of the parts [law L-003] [check art-parts-named]';
-    const older = 'scene s1: illustration "a" is used for more than one item [law L-003]';
+    const newer = 'scene s1: label "X" is not one of the parts [law L-009] [check art-parts-named]';
+    const older = 'scene s1: illustration "a" is used for more than one item [law L-009]';
     assert.deepEqual(splitBySince([newer, older], "2026-11-27"), { problems: [older], warnings: [newer] });
     assert.deepEqual(splitBySince([newer, older], "2026-11-28"), { problems: [newer, older], warnings: [] });
     assert.deepEqual(splitBySince([newer], undefined), { problems: [newer], warnings: [] });
@@ -342,11 +342,11 @@ describe("marks", () => {
   });
 });
 
-describe("calm-motion (law L-011)", () => {
+describe("calm-motion (law L-008)", () => {
   const spot = (id, beats, extra) => scene(id, "spot", beats, { art: "a", word: "Phở" }, extra);
   test("a special transition is never a direction's default", () => {
-    assert.match(directionProblems({ chapterTransition: "paper-tear" }).join(), /special transition.*L-011/);
-    assert.deepEqual(directionProblems({ sceneTransition: "fade", chapterTransition: "push-left" }).filter((p) => p.includes("L-011")), []);
+    assert.match(directionProblems({ chapterTransition: "paper-tear" }).join(), /special transition.*L-008/);
+    assert.deepEqual(directionProblems({ sceneTransition: "fade", chapterTransition: "push-left" }).filter((p) => p.includes("L-008")), []);
   });
   test("removed transitions are unknown", () => {
     for (const t of ["page-turn", "blinds", "whip", "clock"]) assert.match(directionProblems({ sceneTransition: t }).join(), /is not one of/);
@@ -354,17 +354,17 @@ describe("calm-motion (law L-011)", () => {
   });
   test("one special transition in a video passes, two are caught", () => {
     assert.deepEqual(problemsOf([spot("s1", ["b1"], { transition: "iris" })]), []);
-    assert.match(problemsOf([spot("s1", ["b1"], { transition: "iris" }), spot("s2", ["b2"], { transition: "paper-tear" })]).join(), /at most one scene in the video may \[law L-011\]/);
+    assert.match(problemsOf([spot("s1", ["b1"], { transition: "iris" }), spot("s2", ["b2"], { transition: "paper-tear" })]).join(), /at most one scene in the video may \[law L-008\]/);
   });
   test("two focus moves pass, three are caught", () => {
     const focus = { focus: { target: "center", zoom: 1.5 } };
     assert.deepEqual(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus)]), []);
-    assert.match(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus), spot("s3", ["b3"], focus)]).join(), /at most two in a video \[law L-011\]/);
+    assert.match(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus), spot("s3", ["b3"], focus)]).join(), /at most two in a video \[law L-008\]/);
   });
   test("one morph passes, two are caught", () => {
     const morph = (id, beats) => scene(id, "morph", beats, { from: { art: "a", label: "Gánh" }, to: { art: "b", label: "Quán" } });
     assert.deepEqual(problemsOf([morph("s1", ["b4"])]), []);
-    assert.match(problemsOf([morph("s1", ["b4"]), morph("s2", ["b5"])]).join(), /at most one in a video \[law L-011\]/);
+    assert.match(problemsOf([morph("s1", ["b4"]), morph("s2", ["b5"])]).join(), /at most one in a video \[law L-008\]/);
   });
   test("removed feels and title styles are unknown", () => {
     assert.match(directionProblems({ feel: "wobbly" }).join(), /motion.feel "wobbly"/);
@@ -645,13 +645,13 @@ describe("container-pair (a tableau container is two pictures)", () => {
   });
 });
 
-describe("voice-over-music (law L-012)", () => {
+describe("voice-over-music (law L-007)", () => {
   test("music 17 dB under the voice passes (the channel's approved videos)", () => {
     assert.deepEqual(checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: 0.22 }), []);
   });
   test("music raised to half volume under the voice fails, and says how low to set it", () => {
     const [p] = checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: 0.5 });
-    assert.match(p, /L-012/);
+    assert.match(p, /L-007/);
     const max = Number(p.match(/at most ([\d.]+)/)[1]);
     assert.deepEqual(checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: max - 0.005 }), []);
   });

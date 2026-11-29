@@ -59,7 +59,7 @@ export const placeMarkerLabels = (
     const options = cands.map(clamp).filter(inside);
     const oldPlace = clamp(cands[0]);
     // When no candidate is free the first one stays (it may still cover something: a map with too many names close
-    // together is caught by the layout check, L-015).
+    // together is caught by the layout check, L-005).
     const pick = (inside(oldPlace) && free(oldPlace, false) ? oldPlace : options.find((c) => free(c, true))) ?? options[0] ?? oldPlace;
     placed.push(chipBox(pick[0], pick[1], p.text, size));
     return { x: pick[0], y: pick[1], moved: pick[0] !== oldPlace[0] || pick[1] !== oldPlace[1] };

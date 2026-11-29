@@ -1,7 +1,7 @@
 // Import rules for code that plugs into the renderer, shared by the repository's eslint.config.mjs and the
 // configuration `vedee lint` / `vedee check` apply to a workspace's channels and projects.
 
-// Law L-001: the country is drawn only through VietnamShape (core/renderer/vietnam/), from Vedee's own data, which
+// Laws L-001: the country is drawn only through VietnamShape (core/renderer/vietnam/), from Vedee's own data, which
 // always includes the Hoàng Sa and Trường Sa archipelagos. Map libraries, tile services and generic world
 // datasets draw borders and islands their own way, so none of them may be used anywhere in the renderer.
 // Name of this rule in laws.json: "no-map-libraries".

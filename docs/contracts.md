@@ -390,7 +390,7 @@ danh sách hình `art()` vẽ và `reviewArt` xét.
 | `background-tile` | đạo diễn (`background.texture`) | vector | `background-tile` | 400×400, `square` | `checkSvg` |
 | `morph-silhouette` | dựng cảnh, qua kiểu cảnh | vector | kebab tự do | 400×400 | `checkSilhouette` |
 | `container-back`, `container-front` | dựng cảnh (`cast` của `tableau`) | vector | `<tên>-back`, `<tên>-front` | 400×400 | `container-pair` |
-| `music` | sound-designer | `music.json` | không | không | `checkMusic`, L-012, `music-motif`, `loop-closure`, `register` |
+| `music` | sound-designer | `music.json` | không | không | `checkMusic`, L-007, `music-motif`, `loop-closure`, `register` |
 | `sfx` | sound-designer | `sfx.json` | không | không | các khoảng số trong `sound()` |
 
 Schema `work-order` chỉ kiểm `asset.kind` có dạng kebab-case, không ép nó nằm trong `kinds.json`; `rasterOrder` chỉ phát

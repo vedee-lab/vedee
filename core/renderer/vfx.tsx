@@ -135,7 +135,7 @@ const STAR = "M0,-26 C3,-8 8,-3 26,0 C8,3 3,8 0,26 C-3,8 -8,3 -26,0 C-8,-3 -3,-8
 
 /**
  * Where sparkle `i` goes: a random point around the target, drawn again (up to 12 times) while the star, at its
- * largest, would touch one of the scene's texts (zones.ts; law L-015, bánh mì c06-s2). null when no point is clear.
+ * largest, would touch one of the scene's texts (zones.ts; law L-005, bánh mì c06-s2). null when no point is clear.
  */
 const sparkleAt = (x: number, y: number, seed: string, i: number, zones: readonly Zone[]) => {
   const scale = 1.3 + random(`${seed}-s${i}`) * 1.3;

@@ -51,7 +51,7 @@ const firstAsk = async (dir, run) => {
   }
 };
 
-const LAWS = [/\[L-004\]/, /\[L-010\]/, /\[L-199\]/];
+const LAWS = [/\[L-004\]/, /\[L-002\]/, /\[L-199\]/];
 
 test("the writer's first draft and its rewrite are told the laws that apply to the script", async () => {
   const { ws, dir, channel, project } = setup();

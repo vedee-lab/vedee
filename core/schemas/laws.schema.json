@@ -46,9 +46,19 @@
             }
           },
           "check": {
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             ]
           },
           "origin": {
@@ -61,14 +71,25 @@
               3
             ]
           },
-          "threshold": {
-            "type": "string"
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
           },
-          "ok": {
-            "type": "string"
+          "tolerance": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
           },
-          "notOk": {
-            "type": "string"
+          "blocks": {
+            "type": "boolean"
+          },
+          "merged": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^L-\\d{3}$"
+            }
           }
         }
       }

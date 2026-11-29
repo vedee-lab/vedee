@@ -22,30 +22,15 @@ Your style brief: (giả lập) nét mảnh
 Your palette: {"paper":"#E8F1EE","paperDark":"#D3E2DD","card":"#FFFFFF","ink":"#12303A","red":"#C2185B","green":"#1E7D5A","blue":"#1F5FA8","tan":"#B9CEC6"}
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
-- [L-001] Bản đồ Việt Nam đúng chủ quyền Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ, không bị che; chỉ vẽ qua bản đồ của Vedee. (Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
-  Allowed: Cảnh `map` hoặc hình `vietnam` của Vedee: cả nước có đủ hai quần đảo.
-  Not allowed: Hoạ sĩ tự vẽ hình chữ S; thư viện bản đồ ngoài; hình toàn quốc thiếu quần đảo hoặc có thành phần khác che lên quần đảo.
-- [L-004] Chữ đọc được: tương phản chữ/nền đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng video ra khác nhau trên hai máy.)
-  Measured: Tương phản ink/paper và ink/card ≥ 7; chữ trên nút màu và tiêu đề đỏ ≥ 3; chữ trên dấu highlight ≥ 4,5; texture giấy không kéo ink/paper xuống dưới 7; ký tự thiếu trong font = 0; vùng phụ đề do renderer làm thoáng (cấu trúc).
-  Allowed: Chữ ink đậm trên giấy kem, mọi ký tự có trong Lexend.
-  Not allowed: Chữ Hoa 粿條 không có trong font kênh; chữ xám nhạt trên giấy kem.
-- [L-005] Không vẽ chân dung người thật; người chỉ vẽ dạng hình đơn giản, không rõ mặt. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-006] Không dùng logo, nhân vật hay hình ảnh có bản quyền của bên khác. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-007] Không dùng hình ảnh hay âm thanh chế giễu một vùng miền hay nhóm người. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-008] Nhạc và tiếng động phải nhường giọng đọc: không có lời hát, không có tiếng chói gắt. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-015] Chữ không chồng chữ, không bị hình hay đồ trang trí che đáng kể, cách mép khung 24 px, tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng. (Chữ bị che hay bị cắt thì người xem không đọc được và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
-  Measured: Đo nét chữ thật ở các điểm kiểm tra: chữ chồng chữ ≤ 4 px mỗi chiều (hai dòng cùng một khối, như tiêu đề và phụ đề, được chạm dọc tới ¼ chiều cao một dòng vì dấu và đuôi chữ); hình hay trang trí che chữ ≤ 15% diện tích chữ; cách mép ≥ 24 px; tiêu đề ≤ 24 ký tự một dòng, không tiêu đề nào ba dòng.
-  Allowed: Hơi nước từ phin che 10% chữ "Nội"; dấu của dòng trên chạm 8 px vào phụ đề.
-  Not allowed: Tờ giấy có ổ bánh che nửa dòng dưới tiêu đề "Chưa vào mâm"; hai nhãn chồng lên nhau.
-- [L-017] Mọi thành phần hiện xong trước khi cảnh chuyển. (Thành phần còn đang hiện lúc cắt cảnh làm video trông hỏng, và đạo diễn chỉ xem một khung mỗi cảnh nên không thấy.)
-  Measured: 0 khung trễ: mọi thành phần xuất hiện kết thúc không muộn hơn khung cuối của cảnh.
-  Allowed: Nhãn xong ở khung 70 của cảnh 80 khung.
-  Not allowed: Nhãn còn đang hiện ở khung cắt.
+- [L-001] Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại; không vẽ hay nói điều trái với quan điểm chính thức của nước đó. Nước sở tại của mọi kênh Vedee là Việt Nam, cố định trong core (kênh không đổi được; muốn mở cho nước khác phải có ADR riêng): có Hoàng Sa, Trường Sa nhìn rõ, không bị che; đủ đảo; không đường lưỡi bò; biển ghi "Biển Đông"; bản đồ chỉ vẽ qua bản đồ của Vedee. (Chủ quyền không phải lựa chọn của kênh. Thiếu hai quần đảo là lỗi không được phép lọt vào bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
+- [L-003] Không chế giễu vùng miền hay nhóm người; không chân dung người thật; không dùng thứ có bản quyền của bên khác (logo, nhân vật, hình ảnh); không chê hay quảng cáo ngầm một thương hiệu hay cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết. (Một video bị coi là xúc phạm, vi phạm bản quyền hay quảng cáo trá hình thì mất cả kênh chứ không chỉ một video; đây là rủi ro pháp lý và uy tín không thuộc về lựa chọn sáng tạo.)
+- [L-004] Chữ luôn đọc được: tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng một video ra khác nhau trên hai máy.)
+- [L-005] Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng. (Chữ bị che hay bị cắt thì người xem không đọc được và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
+- [L-006] Mọi thứ hiện xong trước khi cắt cảnh. (Một thành phần còn đang hiện lúc cắt cảnh làm video trông hỏng, và đạo diễn chỉ xem một khung mỗi cảnh nên không thấy.)
+- [L-007] Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói. (Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ.)
 
-Style guidance, with the numbers to aim for. Stay inside them; the director notes what drifts. A machine check named in a rule still blocks:
-- [L-016] Minh hoạ không chứa chữ, số, biển hiệu hay logo. Mọi chữ trên màn hình do Vedee dàn. (Chữ do mô hình vẽ hay sai chính tả, sai dấu tiếng Việt, và đưa vào video những con số không có nguồn (L-010).)
-  Allowed: Hình vector không có chữ.
-  Not allowed: Biển hiệu có chữ trong hình do mô hình vẽ.
+Style guidance. Aim for it; the director notes what drifts. A machine check that exists for one of these still blocks:
+- [L-009] Mỗi đối tượng được gọi tên có một hình riêng; hình không chứa chữ, số, biển hiệu hay logo. (Ba món khác nhau mà cùng một hình thì người xem không phân biệt được; chữ do mô hình vẽ hay sai chính tả, sai dấu và đưa vào video những con số không có nguồn.)
 
 The image is a sheet of every illustration drawn for the video, each with its name underneath, on the video's real background. Backdrops, if any, are the tall frames at the bottom.
 

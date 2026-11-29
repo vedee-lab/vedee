@@ -68,7 +68,7 @@ export const Chip: React.FC<{
   const k = camera.scale;
   if (k !== 1) {
     x = camera.x + (x - camera.x) * k;
-    // ... and above the captions (the band from 1190 down, law L-009), which a zoom would push it into.
+    // ... and above the captions (the band from 1190 down, law L-004), which a zoom would push it into.
     y = Math.min(camera.y + (y - camera.y) * k, 1180 - (size * 1.44 + 24) / 2);
   }
   x = Math.min(1080 - 56 - half, Math.max(56 + half, x));
@@ -95,7 +95,7 @@ export const Chip: React.FC<{
         left: x,
         top: y,
         translate: "-50% -50%",
-        // Grows only the last 15% into place: popping up from a dot reads as a jump (law L-011; bánh mì Q trial,
+        // Grows only the last 15% into place: popping up from a dot reads as a jump (law L-008; bánh mì Q trial,
         // round 2: hook-s1 "Bây giờ", c04-s2, c05-s1). The fade carries the arrival.
         scale: 0.85 + 0.15 * Math.min(1, p),
         rotate: `${rotate}deg`,
@@ -162,7 +162,7 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
     >
       <div
         style={{
-          // A fade, never a growth from small (law L-011; bánh mì Q trial, round 3: c01-s1, c02-s1, c03-s1).
+          // A fade, never a growth from small (law L-008; bánh mì Q trial, round 3: c01-s1, c02-s1, c03-s1).
           opacity: pop(frame, 2, 12),
           display: "flex",
           alignItems: "center",

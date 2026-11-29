@@ -299,12 +299,13 @@ not a backdrop.
 Laws are the memory of serious mistakes. Each law has the rule, the reason, the phases it applies to, the incident
 it came from, and the name of its machine check if it has one. Two layers:
 
-- **Base laws**, `core/laws.json`: come with Vedee and hold for every channel, in three tiers (owner's decision, 29/11/2026, `docs/laws-v2.md`). Tier 1, hard: L-001 (sovereignty: the map of Vietnam with Hoàng Sa and Trường Sa, drawn only through Vedee's map) and L-010 (truth: every number and claim on screen has a source the editor confirmed, said with the firmness it earned). Tier 2, readable, each with the number it is measured by: L-004 (text that can be read: contrast, clear caption zone, characters the channel font draws), L-015 (text nothing covers: text over text, covers, margins, title lines), L-017 (everything has appeared before the cut), L-012 (music at least 12 dB under the voice). Tier 3, style guidance with numbers, whose existing machine checks still block: L-011 (calm motion), L-003 (one picture per thing), L-016 (illustrations carry no text). A channel cannot drop or replace them; a
-  channel law using a base law's id is refused.
-- **Channel laws**, `channels/<id>/laws.json`: the channel's own (for Vedee, L-005 to L-008, its brand rules).
+- **Base laws**, `core/laws.json`: come with Vedee and hold for every channel; nine laws in three tiers (owner's decision, 29/11/2026; `docs/laws-v2.md` maps the old sixteen to the new nine, and each law's `merged` field lists its old ids). Tier 1, hard: L-001 `sovereignty` (the map of Vietnam, always with Hoàng Sa and Trường Sa, drawn only through Vedee's own map), L-002 `truth` (numbers and claims on screen are what the editor confirmed, said as firmly as they earned), L-003 `respect-legal` (nobody mocked, no real portraits, nothing copyrighted, no covert advertising). Tier 2, each with its numbers in `tolerance`: L-004 `readable` (contrast, caption zone, characters the channel font draws), L-005 `layout` (text over text, covers, margins, title lines), L-006 `timing` (everything has appeared before the cut), L-007 `sound` (the voice always heard). Tier 3, style guidance whose existing machine checks still block: L-008 `calm-motion`, L-009 `art` (one picture per thing, no text in pictures). A channel cannot drop or replace them; a
+  channel law using a base law's id is refused. The numbers a check uses are the `tolerance` of its law, read by `core/pipeline/tolerance.mjs`: no check types its own threshold.
+- **Channel laws**, `channels/<id>/laws.json`: the channel's own, from L-101 (the template channel has none; the brand rules it once had are L-003 and L-007).
   `vedee law add` writes here, numbered from L-101. `vedee law list` shows both.
-- Ids: base laws stay below L-100 and never take a template channel law's id (L-005 to L-008), so a workspace that
-  upgrades Vedee later never finds a new base law with the id of a law it already has.
+- Ids: base laws are L-001 to L-009 and stay below L-100; a channel's laws start at L-101, so a new base law never
+  takes the id of a law a channel already has. A channel that still has its own L-005 to L-008 (the old template's
+  brand rules) must drop them when it upgrades: those ids are base laws now.
 
 
 - Every agent a law applies to is told it, with the reason, on every run.
@@ -414,7 +415,7 @@ repository if you like:
 
 - `channels/<id>/` from the template (`core/workspace/template`): a neutral palette and editorial profile to
   rewrite, the Lexend font (SIL Open Font License), a sound kit synthesised from code by `soundkit.py`, and the
-  template's channel laws (brand rules, L-005 to L-008) to keep, change or extend;
+  an empty list of channel laws to extend (the brand rules are base laws now);
 - empty `projects/` and `plan/`, and a `.gitignore` for the build folder and rendered videos.
 
 The new `channel.json` holds only what makes the channel its own: `id`, `name`, `editorial` and `theme`. Every
@@ -507,7 +508,7 @@ A channel owns a sound kit in `channels/<id>/audio/`: `music/bed.wav` (a loopabl
 a pad; pop, tick, whoosh, stamp, ding). Replace any file with your own; names are what matters.
 
 - **Music** runs under the whole video at `audio.music.volume`, rises to `openVolume` where the voice is
-  silent, and fades at both ends. Under the voice it must stay at least 12 dB quieter than the voice (law L-012,
+  silent, and fades at both ends. Under the voice it must stay at least 12 dB quieter than the voice (law L-007,
   check `voice-over-music`): `vedee check` measures both with ffmpeg (EBU R128 loudness) and says how low to set
   the volume when it is too loud.
 - **Routine effects are automatic**: every element that appears on a cue plays `audio.sfx.onCue`, every chapter
@@ -524,7 +525,7 @@ phase can use them:
 
 - **Transitions** between scenes: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe` (10 frames, quick
   ease-out; the outgoing scene fades out under the incoming one), and two special ones, `iris` and `paper-tear`
-  (18 frames, eased in and out; the outgoing scene stays whole until covered). Law L-011 (check `calm-motion`):
+  (18 frames, eased in and out; the outgoing scene stays whole until covered). Law L-008 (check `calm-motion`):
   transitions should go almost unnoticed, so a special one is never a direction's default and at most one scene
   of a video may use it. Page turns, slats, whip pans and clock wipes were tried and removed for making videos
   hard to watch. Frame counts are in the catalog (`transitionFrames`). `vedee check` requires a scene to last at
@@ -535,7 +536,7 @@ phase can use them:
 - **Focus**: a scene may carry `"focus": { "target": "center", "zoom": 1.5, "at": "cái nồi" }`: on the cue, the
   camera closes in on that point (an effect target) to 1.2–2 times over about a second, then holds, in place of
   the scene's slow camera move. The approach is paced by GSAP's ExpoScaleEase, used as a plain ease function. At
-  most two per video (law L-011, check `calm-motion`). The scene's title does not zoom with it: it is scaled back
+  most two per video (law L-008, check `calm-motion`). The scene's title does not zoom with it: it is scaled back
   about the same point (`CameraContext`), since a frame-wide title pushed in would run off both edges.
 - **Map scene**: an icon placed on a marker's pin or name is moved to the marker's lower right, and a route is
   drawn faster when needed so it reaches its marker by the scene's last spoken word.
@@ -564,13 +565,13 @@ phase can use them:
 
 - **Feel**: the direction's `motion.feel` sets how labels, stamps, illustrations and popping titles arrive:
   `smooth` (a quick spring with a slight overshoot, as before), `bouncy`, `snappy` or `soft` (`wobbly` was removed
-  under law L-011: it shook the frame). Each is an
+  under law L-008: it shook the frame). Each is an
   ease curve made with GSAP's CustomEase or CustomBounce (`core/renderer/gsap/feel.ts`) and used as a plain
   function in Remotion's `interpolate()` by `pop()`, with its own length. `smooth` keeps the original curve
   exactly, so earlier videos render the same.
 - **Title styles**: the direction's `motion.titleStyle` sets how large titles and words come in: `pop` (whole, as
   before), `rise-words` or `rise-lines` (each line rises from behind a mask; letter-by-letter styles were removed
-  under law L-011 as too busy to read). `rise-lines` measures its lines with `@remotion/layout-utils`, because
+  under law L-008 as too busy to read). `rise-lines` measures its lines with `@remotion/layout-utils`, because
   SplitText's line detection splits a centred title one word per line inside a Remotion render. `rise-words` uses
   GSAP's SplitText on a paused GSAP timeline that Remotion seeks to each frame (`@remotion/gsap`), in
   `core/renderer/gsap/`, the only place GSAP may be imported. A word keeps its Vietnamese diacritics in NFC and
@@ -686,14 +687,14 @@ the earlier figure as a dashed ghost it grows past or falls short of, and its ch
 pill, which must agree with the two figures), and `journey` (an illustration travels along a drawn
 path from a start to an end: GSAP MotionPath, in `core/renderer/gsap/`; symbolic roads only, real places go on
 the map scene), `units` (a unit chart, e.g. 13 of 40 shops: one mark per unit coming in from the centre, ordered
-by GSAP's `utils.distribute`, then the counted ones turning to the accent; both figures held to law L-010) and
+by GSAP's `utils.distribute`, then the counted ones turning to the accent; both figures held to law L-002) and
 `morph` (one silhouette becomes another with GSAP MorphSVG; both illustrations must be single-path silhouettes,
 check `morph-silhouette`, asked of the illustrator and checked as the art is drawn and in `vedee check`; at most
 one per video); `map` is core's own (the map of Vietnam, law L-001). A channel adds scenes through its `index` and
 `catalog.json`, and the storyboard phase can then pick them; a scene a project registers in its own `index` is
 not in any catalog, so only a hand-made storyboard uses it.
 
-Figures on screen are held to law L-010 (check `numbers-from-claims`): the catalog lists, under `figures`, each
+Figures on screen are held to law L-002 (check `numbers-from-claims`): the catalog lists, under `figures`, each
 number property of a scene and the property naming the claim it comes from. The claim must be one the editor
 confirmed and one the scene's beats cite, and the number (times its `scale`: nghìn, triệu, tỷ) must appear in
 that claim and in the scene's narration, read the Vietnamese way ("1.234,5", "1,2 triệu", "70%"). Figures are
@@ -709,13 +710,13 @@ captions) uses only characters the channel font draws. The font is the `.ttf` or
 loads no font file of its own is not checked; one that loads another format (`.woff2`) is refused until it gives
 the `.ttf` or `.otf` of the same font.
 
-Law L-010 (check `certainty-from-verdict`): a claim the editor confirmed only in part (`partly`) or could not check
+Law L-002 (check `certainty-from-verdict`): a claim the editor confirmed only in part (`partly`) or could not check
 (`unverified`) is never said firmly. The hook never cites one; a beat that cites one carries a hedge from `HEDGES`
 in `core/pipeline/phases/words.mjs` ("khoảng", "có lẽ", "được cho là", "người ta kể"…, matched as whole words); and its
 numbers stay off the screen: a figure on it fails, and a number in a title or label passes only when a fully
 confirmed claim the scene cites also states it.
 
-Law L-015 (checks `layout` and `text-halo`): large text (titles, the unit chart's figure) carries a halo of the
+Law L-005 (checks `layout` and `text-halo`): large text (titles, the unit chart's figure) carries a halo of the
 paper colour, `textHalo` in `core/renderer/scenes/parts.tsx`, so a chapter's backdrop fades out before it reaches
 the letters (structural check: the title draws through it). Before every render, `vedee layout <project>` stages each scene alone in a browser (the
 `Layout` composition) and measures it at its checkpoints ([ADR 0006](docs/adr/0006-layout-checkpoints.md)): where

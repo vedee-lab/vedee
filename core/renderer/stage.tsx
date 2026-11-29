@@ -10,7 +10,7 @@ import { C } from "./theme";
 //   4. ambience  small slow movement that makes the air alive: stars, embers, …    (whole video)
 //
 // Legibility is guaranteed by construction, not by asking illustrators to be careful: tiers 3 and 4 are
-// masked out across the band where captions and the question pill sit (channel law L-009).
+// masked out across the band where captions and the question pill sit (channel law L-004).
 
 export const AMBIENCE = ["none", "stars", "fireflies", "dust", "embers", "snow", "rain", "mist", "sunbeams"] as const;
 export type StageSpec = {

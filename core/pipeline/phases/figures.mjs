@@ -1,9 +1,9 @@
-// Figures on screen (law L-010): numbers in a scene's text must come from a usable claim. (split from phases.mjs; behaviour unchanged.)
+// Figures on screen (law L-002): numbers in a scene's text must come from a usable claim. (split from phases.mjs; behaviour unchanged.)
 import { missingGlyphs } from "../glyphs.mjs";
 import { isWeak } from "./words.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey } from "./cues.mjs";
 
-// ------------------------------------------------------------------ figures on screen (law L-010)
+// ------------------------------------------------------------------ figures on screen (law L-002)
 
 const SCALE = { nghìn: 1e3, ngàn: 1e3, triệu: 1e6, tỷ: 1e9, tỉ: 1e9 };
 
@@ -26,7 +26,7 @@ const sameFigure = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 const atPath = (node, keys) => keys.reduce((n, k) => (n == null ? undefined : n[/^\d+$/.test(k) ? Number(k) : k]), node);
 
 /**
- * Law L-010 (check "numbers-from-claims"): every figure a scene shows names the claim it comes from; that claim
+ * Law L-002 (check "numbers-from-claims"): every figure a scene shows names the claim it comes from; that claim
  * is one the editor confirmed and one the scene's own beats cite, and the figure (times its scale) appears both
  * in the claim and in what the scene's narration says. A percentage must be a percentage in both. The paths a scene
  * type lists under `percentFigures` (a bar's change) are percentages whatever the scene's unit and scale, and are
@@ -55,12 +55,12 @@ export const checkFigures = (sc, entry, sceneBeats, claims) => {
       const claim = claims?.find((c) => c.id === id);
       const needed = ownPercent ? Math.abs(value) : value * scale;
       const found = (text) => figuresIn(text).some((f) => sameFigure(f.value, needed) && (!percent || f.percent));
-      if (!claims) problems.push(`${where}: this project has no confirmed research, so it cannot show figures [law L-010]`);
-      else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-010]`);
-      else if (!cited.has(id)) problems.push(`${where}: claim ${id} is not cited by the beats of this scene (${[...cited].join(", ") || "none"}) [law L-010]`);
-      else if (!found(claim.text)) problems.push(`${where}: that figure is not in claim ${id} ("${claim.text}") [law L-010]`);
-      else if (isWeak(claim.editor?.verdict)) problems.push(`${where}: claim ${id} is "${claim.editor.verdict}", so its figure is not shown on screen [law L-010] [check certainty-from-verdict]`);
-      else if (!found(said)) problems.push(`${where}: that figure is not said in this scene's narration [law L-010]`);
+      if (!claims) problems.push(`${where}: this project has no confirmed research, so it cannot show figures [law L-002]`);
+      else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-002]`);
+      else if (!cited.has(id)) problems.push(`${where}: claim ${id} is not cited by the beats of this scene (${[...cited].join(", ") || "none"}) [law L-002]`);
+      else if (!found(claim.text)) problems.push(`${where}: that figure is not in claim ${id} ("${claim.text}") [law L-002]`);
+      else if (isWeak(claim.editor?.verdict)) problems.push(`${where}: claim ${id} is "${claim.editor.verdict}", so its figure is not shown on screen [law L-002] [check certainty-from-verdict]`);
+      else if (!found(said)) problems.push(`${where}: that figure is not said in this scene's narration [law L-002]`);
     }
   }
   return problems;
@@ -86,7 +86,7 @@ export const screenTexts = (props) => {
 };
 
 /**
- * Law L-010 (check "numbers-in-text"): a number written in a scene's titles and labels obeys the same rule as a
+ * Law L-002 (check "numbers-in-text"): a number written in a scene's titles and labels obeys the same rule as a
  * figure: it is in a claim the editor confirmed and the scene's beats cite, and the scene's narration says it.
  * Phở, 26/11/2026: the label "2 xu – 5 xu" under narration that said "vài xu"; a title "8/2024".
  */
@@ -95,7 +95,7 @@ export const checkTextFigures = (sc, sceneBeats, claims) => {
   const said = sceneBeats.map((b) => b.text).join(" ");
   const cited = [...new Set(sceneBeats.flatMap((b) => b.claimIds ?? []))];
   const sources = cited.map((id) => claims?.find((c) => c.id === id)).filter(Boolean);
-  const tag = "[law L-010] [check numbers-in-text]";
+  const tag = "[law L-002] [check numbers-in-text]";
   for (const { path: at, text } of screenTexts(sc.props)) {
     for (const f of figuresIn(text)) {
       const found = (t) => figuresIn(t).some((g) => sameFigure(g.value, f.value) && (!f.percent || g.percent));
@@ -103,7 +103,7 @@ export const checkTextFigures = (sc, sceneBeats, claims) => {
       if (!claims) problems.push(`${where}, but this project has no confirmed research ${tag}; write it in words or drop it`);
       else if (!sources.some((c) => found(c.text))) problems.push(`${where}, which is in no confirmed claim the scene's beats cite (${cited.join(", ") || "none"}) ${tag}; show only numbers a claim states`);
       else if (sources.every((c) => !found(c.text) || isWeak(c.editor?.verdict)))
-        problems.push(`${where}, which only ${sources.filter((c) => found(c.text)).map((c) => `claim ${c.id} ("${c.editor.verdict}")`).join(", ")} states, and the editor did not confirm it in full [law L-010] [check certainty-from-verdict]; leave the number off the screen`);
+        problems.push(`${where}, which only ${sources.filter((c) => found(c.text)).map((c) => `claim ${c.id} ("${c.editor.verdict}")`).join(", ")} states, and the editor did not confirm it in full [law L-002] [check certainty-from-verdict]; leave the number off the screen`);
       else if (!found(said)) problems.push(`${where}, which this scene's narration does not say ${tag}; show the number the narration says, or drop it`);
     }
   }

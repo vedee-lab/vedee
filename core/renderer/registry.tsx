@@ -49,7 +49,7 @@ export const Art: React.FC<{ name: string; x: number; y: number; scale?: number;
   const Comp = art[name];
   if (!Comp) throw new Error(`Unknown art "${name}". Known: ${Object.keys(art).join(", ")}`);
   // data-box: the layout check (ADR 0006) measures each illustration by its name.
-  // Never the country's own picture (laws L-001 and L-002, check "core-map"): a clip across it could cut off Hoàng Sa
+  // Never the country's own picture (law L-001, check "core-map"): a clip across it could cut off Hoàng Sa
   // or Trường Sa.
   // If it has to keep clear of a text, the layout moves it; nothing here cuts it. Tested in test:render (VietnamKeepOut).
   const clip = useContext(ArtClipContext);

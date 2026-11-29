@@ -1,124 +1,123 @@
-# Bộ luật nền v2 — BẢN NHÁP (29/11/2026)
+# Bộ luật nền v2: chín luật, ba tầng (29/11/2026)
 
-Trạng thái: chủ kênh duyệt ngày 29/11/2026 và đã vào `core/laws.json`. Ba quyết định kèm theo: (1) L-001 viết "…có Hoàng Sa, Trường Sa nhìn rõ, không bị che; chỉ vẽ qua bản đồ của Vedee"; (2) tầng 3 giữ các kiểm tra máy đã là số (`calm-motion`, `distinct-art-in-scene`, `art-parts-named` vẫn chặn), chỉ phần mơ hồ thành số mềm; (3) đo viền tương phản và "nhãn trên chính hình nó chỉ" để sau video nước mắm. Phần dưới là bản nháp trước khi duyệt, giữ làm lịch sử: những chỗ khác bản đã vào thì `core/laws.json` đúng.
+Chủ kênh duyệt cấu trúc này ngày 29/11/2026. Tài liệu này là chỗ đọc lịch sử: bảng luật cũ → mới, ngưỡng, ví dụ.
+Luật chính thức nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`).
 
 ## Vì sao đổi
 
-Luật viết kiểu tuyệt đối ("không bị đè", "không chồng", "nhẹ, gần như không để ý") nhưng máy đo kiểu khác, và không
-chỗ nào nói "đè bao nhiêu thì được". Agent làm quá tay hoặc bị báo oan; vài luật chồng ý nhau (L-004/L-009/L-013 đều là
-"chữ đọc được"; L-001/L-002 cùng là bản đồ). Hướng chủ kênh đã duyệt: ba tầng.
+Luật cũ viết kiểu tuyệt đối ("không bị đè", "không chồng", "nhẹ, gần như không để ý") nhưng máy đo kiểu khác, và không
+chỗ nào nói "đè bao nhiêu thì được". Agent lúc làm quá tay, lúc bị báo oan trên video đã duyệt; vài luật chồng ý nhau.
+Nay: ít luật hơn, mỗi luật một câu ngắn, con số máy đọc nằm ở một chỗ, và chỉ tầng 1 cùng việc vượt ngưỡng tầng 2 mới chặn.
 
 | Tầng | Là gì | Máy làm gì |
 |---|---|---|
-| 1 | Luật cứng, ít | Bảo đảm bằng cấu trúc hoặc chặn cứng |
-| 2 | Luật đọc được, có ngưỡng đo | Chặn khi vượt ngưỡng; luật nói rõ đo gì, ngưỡng bao nhiêu |
-| 3 | Hướng dẫn phong cách | Không chặn; số đo chỉ để đạo diễn xem |
+| 1 | Cứng: chủ quyền, sự thật, tôn trọng và pháp lý | Chặn khi vi phạm; `tolerance` rỗng `{}` nghĩa là không dung sai |
+| 2 | Có ngưỡng đo: đọc được, bố cục, thời điểm, âm thanh | Chỉ chặn khi **vượt** ngưỡng; lỗi nhỏ trong ngưỡng không chặn |
+| 3 | Hướng dẫn phong cách: nhịp chuyển động, hình | Hướng dẫn cho agent và đạo diễn; check đã là số vẫn chặn |
 
-Mỗi luật dưới đây có: một câu, một ví dụ ĐƯỢC, một ví dụ KHÔNG ĐƯỢC, check (tên), ngưỡng.
+## Cấu trúc một luật trong `core/laws.json`
 
-## Bảng ánh xạ luật cũ → luật mới
+`id`, `tier` (1, 2, 3), `group` (tên tiếng Anh kebab-case), `rule` (một câu ngắn, tiếng Việt), `tolerance` (các ngưỡng
+máy đọc, `{}` là không dung sai), `applies`, `check` (mảng tên check, hoặc `null`: chưa có máy kiểm), `blocks`
+(`true` khi các check của luật chặn), `why`, `origin`, `merged` (số hiệu **cũ** mà luật này thay).
 
-Giữ số hiệu của luật còn lại để ít đổi nhất (`guard.test.mjs` ghim số hiệu và check, xem mục tác động).
+- **Một nguồn số.** Ngưỡng của check đọc từ `tolerance` qua `core/pipeline/tolerance.mjs`; `layout.mjs`, `checkDirection`
+  (tương phản), `checkStoryboard` (calm-motion, art-reuse), `checkVoiceOverMusic` không gõ lại số. Một con số trong
+  `tolerance` chưa có máy đọc (`cameraScale`, `overshoot` của L-008) chỉ là hướng dẫn cho đạo diễn.
+- **Thứ tự** trong file và khi in (`vedee law list`, prompt vai): tầng 1 → 3, trong tầng theo độ nghiêm trọng; luật kênh sau (từ L-101).
+- **Prompt vai** chỉ nhận câu `rule` và `why`, không nhận bảng ngưỡng; agent biết con số qua thông báo lỗi của check. Tầng 3 in dưới tiêu đề riêng ("Style guidance").
+- **`blocks` ở tầng 3.** Chủ kênh quyết (29/11): check đã là số (`calm-motion`, `distinct-art-in-scene`, `art-parts-named`, `art-reuse`) **vẫn chặn**. `blocks: true` của L-008 và L-009 nói về các check đó; phần mơ hồ ("nhẹ", "máy quay ±5%", "vượt đà ≤3%") là hướng dẫn, chưa có máy nên không chặn.
+- **Chủ quyền cố định là Việt Nam** (chủ kênh quyết): `rule` viết chung ("nước sở tại") nhưng giá trị nằm trong core; kênh KHÔNG có khoá `sovereignty` trong `channel.json` hay `channel-defaults.json`; mở cho nước khác cần ADR riêng.
 
-| Luật cũ | Thành | Ý nào vào đâu / vì sao đổi |
-|---|---|---|
-| L-001 Hoàng Sa, Trường Sa | **L-001** (tầng 1) | Giữ nguyên ý: có đủ hai quần đảo, nhìn rõ. Vế "không bị thành phần nào che" thành "nhìn rõ" + check cấu trúc (xem lưu ý 1). |
-| L-002 hoạ sĩ không vẽ bản đồ | gộp vào **L-001** | Cùng một ý: bản đồ chỉ qua bản đồ của Vedee. Hai check `no-illustrated-maps`, `no-map-libraries` chuyển sang L-001. |
-| L-010 số trên màn hình | **L-010** (tầng 1) | Giữ. |
-| L-014 điều chưa chắc không nói chắc | gộp vào **L-010** | Cùng gốc "sự thật": số và điều khẳng định phải có nguồn xác nhận. Hai check `certainty-from-verdict`, `caption-split` chuyển sang L-010. |
-| L-004 tương phản | **L-004** (tầng 2, "chữ đọc được") | Giữ, thêm ngưỡng. |
-| L-009 vùng phụ đề thoáng | gộp vào **L-004** | "Chữ đọc được" gồm cả nền không làm chìm chữ. Check `caption-zone-mask` (cấu trúc) chuyển sang L-004. |
-| L-013 ký tự trong font | gộp vào **L-004** | Chữ vẽ ra ô trống/font lạ cũng là chữ không đọc được. Check `font-glyphs` chuyển sang L-004. |
-| L-015 chữ không bị đè, sát mép, ngắt dòng, hiện xong | **L-015** (tầng 2, "chữ không bị che") | Giữ phần che/chồng/mép/ngắt dòng, thêm ngưỡng. |
-| L-015, vế "hiện xong trước khi cảnh chuyển" | **L-017** mới (tầng 2) | Tách thành luật riêng vì không liên quan chuyện đè; renderer đã bảo đảm (#143) nên không còn phụ thuộc agent. |
-| L-012 nhạc nhỏ hơn giọng 12 dB | **L-012** (tầng 2) | Giữ nguyên, vốn đã có ngưỡng đo. Trùng ý L-008 của kênh mẫu ("nhạc nhường giọng"): L-008 chỉ còn phần không đo được (không lời hát, không chói). |
-| L-011 chuyển cảnh nhẹ | **L-011** (tầng 3) | Đổi "nhẹ, gần như không để ý" thành số (xem dưới). |
-| L-003 mỗi thứ một hình | **L-003** (tầng 3) | Phong cách của Dựng cảnh, xem lưu ý 2. |
-| L-016 hình không chứa chữ | **L-016** (tầng 3) | Giữ; vốn `check: null`, chỉ nói cho hoạ sĩ. |
-| L-005..L-008 (kênh mẫu) | giữ nguyên | Luật kênh, không đụng. |
+## Bảng ánh xạ 16 luật cũ → 9 luật mới
 
-Không luật cũ nào mất ý: L-002, L-009, L-013, L-014 được gộp (số hiệu bỏ, check giữ); vế "hiện xong" của L-015 thành L-017.
+Số hiệu mới đánh lại L-001…L-009, nên **số cũ mang nghĩa khác**: luôn đọc qua `merged`. (Luật kênh L-005…L-008 của kênh mẫu
+cũng đã gộp lên luật nền, kênh mẫu không còn luật kênh nào.)
 
-## Tầng 1 — luật cứng
+| Luật cũ | Là gì | Thành | Ý nào vào đâu / vì sao đổi |
+|---|---|---|---|
+| L-001 | Hoàng Sa, Trường Sa, nhìn rõ không bị che | **L-001 sovereignty** | Giữ nguyên ý, tổng quát hoá thành "nước sở tại"; chi tiết Việt Nam nằm trong core (đủ đảo, không đường lưỡi bò, "Biển Đông"). |
+| L-002 | Hoạ sĩ không tự vẽ bản đồ | **L-001** | Cùng một ý: bản đồ chỉ vẽ qua bản đồ của Vedee. Hai check `no-illustrated-maps`, `no-map-libraries` sang L-001. |
+| L-010 | Số trên màn hình từ dữ kiện đã xác nhận | **L-002 truth** | Giữ. |
+| L-014 | Điều chưa chắc không nói chắc | **L-002** | Cùng gốc "sự thật". Check `certainty-from-verdict`, `caption-split` sang L-002. Ý mới: lời khuyên sức khoẻ, an toàn thực phẩm, rủi ro của hướng dẫn tự làm. |
+| L-005 (kênh mẫu) | Không chân dung người thật | **L-003 respect-legal** | Từ luật kênh mẫu lên luật nền; không có máy kiểm. |
+| L-006 (kênh mẫu) | Không dùng bản quyền của bên khác | **L-003** | Như trên. |
+| L-007 (kênh mẫu) | Không chế giễu vùng miền, nhóm người | **L-003** | Như trên. Ý mới: thương hiệu cụ thể, chỉ dẫn địa lý, chính trị, tôn giáo. |
+| L-004 | Tương phản chữ/nền | **L-004 readable** | Giữ, ghi ngưỡng. |
+| L-009 | Vùng phụ đề thoáng | **L-004** | "Đọc được" gồm cả nền không làm chìm chữ. Check `caption-zone-mask` (cấu trúc) sang L-004. |
+| L-013 | Ký tự có trong font | **L-004** | Ký tự thiếu = chữ không đọc được. Check `font-glyphs` sang L-004. |
+| L-015 | Chữ không bị che, chồng, sát mép, ngắt dòng | **L-005 layout** | Giữ, thêm ngưỡng. |
+| L-015 (vế cuối) | Hiện xong trước khi cảnh chuyển | **L-006 timing** | Tách ra: không liên quan chuyện đè; renderer đã bảo đảm (#143), check `layout` (nhánh `late`) bắt phần còn lại. |
+| L-012 | Nhạc nhỏ hơn giọng ≥12 dB | **L-007 sound** | Giữ nguyên số. |
+| L-008 (kênh mẫu) | Nhạc nhường giọng, không lời hát, không chói | **L-007** | Gộp với L-012; phần không lời hát, không tiếng chói chưa có máy kiểm. |
+| L-011 | Chuyển cảnh, chuyển động nhẹ | **L-008 calm-motion** | "Nhẹ" đổi thành số (xem dưới). |
+| L-003 | Mỗi đối tượng một hình riêng | **L-009 art** | Giữ; check `distinct-art-in-scene`, `art-parts-named`, `art-reuse` vẫn chặn. |
+| L-016 | Hình không chứa chữ | **L-009** | Gộp "hình" lại một luật; vốn không có máy kiểm cho hình raster. |
 
-### L-001 Chủ quyền
-> Bản đồ Việt Nam đúng chủ quyền Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ; chỉ vẽ qua bản đồ của Vedee.
+Không luật cũ nào mất ý. Ý mới thêm ở L-001, L-002, L-003, L-007 chưa có máy kiểm (ghi trong `origin` của từng luật): chỉ nói cho agent, Biên tập trưởng và đạo diễn giữ.
 
-- ĐƯỢC: cảnh `map` hoặc hình `vietnam` của Vedee, cả nước có hai quần đảo. Hoạ sĩ cần "một vòng đất nước" thì xin cảnh `map`.
-- KHÔNG ĐƯỢC: hình hoạ sĩ tự vẽ hình chữ S; thư viện bản đồ ngoài; hình nền toàn quốc thiếu quần đảo hoặc có chữ/hình khác phủ lên quần đảo.
-- Check: `vietnam-shape`, `core-map`, `no-illustrated-maps`, `no-map-libraries` (đủ bốn, như hai luật cũ cộng lại).
-- Ngưỡng: không có (hoặc có, hoặc không).
+## Chín luật
 
-### L-010 Sự thật
-> Mọi con số và mọi điều khẳng định trên màn hình có nguồn Biên tập trưởng đã xác nhận; điều chỉ xác nhận một phần hay chưa kiểm chứng thì nói rào đón, không đặt ở mở đầu, tiêu đề, nhãn.
+### Tầng 1
 
-- ĐƯỢC: nhãn "khoảng 1.000 đồng" khi lời đọc nói "khoảng 1.000 đồng" và claim đã `verified` (hoặc rào bằng "khoảng", "người ta kể").
-- KHÔNG ĐƯỢC: "2 xu – 5 xu" lên nhãn khi lời đọc chỉ nói "vài xu"; "1859" ở cảnh spot; mở đầu "Hơn 150 năm trước…" dựa vào claim `partly`; phụ đề kết bằng "chưa" / "được xác minh." một mình.
-- Check: `numbers-from-claims`, `numbers-in-text`, `spot-numbers`, `certainty-from-verdict`, `caption-split`.
-- Ngưỡng: không có (số khớp đúng giá trị claim và lời đọc).
+**L-001 `sovereignty`**: Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại (Việt Nam, cố định trong core); không vẽ hay nói điều trái với quan điểm chính thức của nước đó.
+- ĐƯỢC: cảnh `map` hoặc hình `vietnam` của Vedee: đủ đảo, Hoàng Sa, Trường Sa nhìn rõ, biển ghi "Biển Đông".
+- KHÔNG ĐƯỢC: hoạ sĩ tự vẽ hình chữ S; thư viện bản đồ ngoài; hình toàn quốc thiếu quần đảo hay bị che; đường lưỡi bò.
+- Check: `vietnam-shape`, `core-map`, `no-illustrated-maps`, `no-map-libraries`. Đường lưỡi bò và tên "Biển Đông": chưa có máy kiểm.
+- Ngưỡng: không (`{}`).
 
-## Tầng 2 — luật đọc được, có ngưỡng
+**L-002 `truth`**: Không nói chắc điều chưa chắc; số trên màn hình đúng dữ kiện đã xác nhận; không đưa lời khuyên sức khoẻ, an toàn thực phẩm chưa có nguồn; hướng dẫn tự làm có rủi ro thì nói rõ rủi ro.
+- ĐƯỢC: nhãn "khoảng 1.000 đồng" khi lời đọc nói đúng vậy và claim đã xác nhận.
+- KHÔNG ĐƯỢC: "2 xu – 5 xu" lên nhãn khi lời đọc chỉ nói "vài xu"; mở đầu khẳng định điều claim chỉ xác nhận một phần; "món này chữa được bệnh" không nguồn.
+- Check: `numbers-from-claims`, `numbers-in-text`, `spot-numbers`, `certainty-from-verdict`, `caption-split`. Phần sức khoẻ, an toàn thực phẩm, rủi ro: chưa có máy kiểm.
+- Ngưỡng: không.
 
-### L-004 Chữ đọc được
-> Chữ không bị nền, vùng phụ đề hay ký tự lạ làm khó đọc: tương phản chữ/nền ≥ 7, vùng phụ đề thoáng, mọi ký tự có trong font kênh.
+**L-003 `respect-legal`**: Không chế giễu vùng miền hay nhóm người; không chân dung người thật; không dùng thứ có bản quyền; không chê hay quảng cáo ngầm một thương hiệu, cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết.
+- ĐƯỢC: người vẽ dạng hình đơn giản, không rõ mặt; nhắc tên một món có chỉ dẫn địa lý đúng nghĩa.
+- KHÔNG ĐƯỢC: giọng điệu giễu "dân vùng X"; logo hay nhân vật của hãng khác; "quán Y ngon nhất, đừng đến quán Z".
+- Check: không (`null`): Biên tập trưởng và đạo diễn giữ. Đã đặt ở **luật nền** (chủ kênh quyết); phương án thay thế là để làm luật kênh (mỗi kênh tự giữ), đã bị loại vì rủi ro này không thuộc lựa chọn của kênh.
+- Ngưỡng: không.
 
-- Đo: tương phản WCAG của từng cặp màu mang chữ; vùng phụ đề (renderer làm mờ phông/hiệu ứng ở đó); ký tự (cmap của font).
-- Ngưỡng: chữ thường/phụ đề/nhãn trên giấy hoặc thẻ ≥ 7; chữ trên nút màu và tiêu đề đỏ ≥ 3; dấu highlight ≥ 4,5; texture giấy không kéo ink/paper xuống dưới 7 (đúng các ngưỡng đang có trong `checkDirection`); ký tự thiếu trong font = 0.
-- ĐƯỢC: ink `#2b2118` trên paper `#f6ecd9` (≈ 12). KHÔNG ĐƯỢC: chữ Hoa 粿條 không có trong Lexend; ink xám nhạt trên giấy kem.
-- Check: `contrast`, `caption-zone-mask` (cấu trúc), `font-glyphs`.
+### Tầng 2
 
-### L-015 Chữ không bị che
-> Chữ không chồng chữ, không bị hình che đáng kể, cách mép khung 24 px, tiêu đề ngắn không ngắt dòng.
+**L-004 `readable`**: Chữ luôn đọc được: tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh.
+- Ngưỡng: `contrastText` 7 (ink/paper, ink/card, và ink/paper dưới texture giấy), `contrastLarge` 3 (chữ trên nút màu, tiêu đề đỏ), `contrastHighlight` 4,5 (ink trên dấu highlight), `missingGlyphs` 0; vùng phụ đề do renderer làm thoáng (cấu trúc).
+- ĐƯỢC: ink đậm trên giấy kem (≈12). KHÔNG ĐƯỢC: chữ Hoa 粿條 không có trong Lexend; ink xám nhạt trên giấy kem.
+- Check: `contrast`, `caption-zone-mask`, `font-glyphs`.
 
-- Đo (hộp thật ở các điểm kiểm tra ADR 0006, trên khung 1080×1920):
-  1. chữ chồng chữ: đo **nét chữ thật** (`ink`), cho phép chạm ≤ 4 px mỗi chiều (nay: 8 px và dùng cả hộp pill của nhãn); các dòng cùng một khối (tiêu đề và phụ đề) được chạm dọc tới ¼ chiều cao một dòng;
-  2. nhãn đè **chính hình nó chỉ**: không giới hạn (nhãn chỉ vào cái bát thì nằm trên cái bát);
-  3. hình/trang trí đè lên chữ, hay nhãn đè hình **khác**: ≤ 15% diện tích chữ/nhãn, và chữ phải có viền tương phản (quầng giấy `textHalo`, check `text-halo`); vượt thì báo;
-  4. cách mép khung ≥ 24 px; tiêu đề ≤ 24 ký tự một dòng, không tiêu đề nào ba dòng.
-- ĐƯỢC: hơi nước từ phin che 10% chữ "Nội" có quầng giấy. KHÔNG ĐƯỢC: tờ giấy có ổ bánh che nửa dòng dưới của tiêu đề "Chưa vào mâm".
-- Check: `layout`, `text-halo` (cấu trúc).
+**L-005 `layout`**: Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng.
+- Ngưỡng (1080×1920): `coverShare` 0,15 (hình hay trang trí che ≤15% diện tích chữ), `coverTouch` 8 px (chạm mỏng hơn thế là nét viền), `textTouch` 4 px (chồng nét giữa hai thành phần khác nhau, đo nét chữ thật `ink`), `blockTouch` 0,25 (hai dòng cùng khối, như tiêu đề và phụ đề, chạm dọc tới ¼ chiều cao một dòng vì dấu và đuôi chữ), `edge` 24 px, `titleOneLine` 24 ký tự (tiêu đề ngắn hơn không ngắt dòng, không tiêu đề nào ba dòng), `labelSizeSpread` 0,15, `seenOpacity` 0,5.
+- ĐƯỢC: hơi nước che 10% chữ "Nội"; dấu của dòng trên chạm 8 px vào phụ đề cùng khối. KHÔNG ĐƯỢC: tờ giấy có ổ bánh che nửa dòng dưới tiêu đề "Chưa vào mâm"; hai nhãn chồng lên nhau.
+- Check: `layout`, `text-halo` (cấu trúc). "Nhãn được nằm trên chính hình nó chỉ" hiện đúng vì máy chỉ báo hình vẽ đè lên chữ; chưa đo liên kết nhãn → hình, để sau video nước mắm.
 
-### L-017 Hiện xong trước khi cắt (mới)
-> Mọi thành phần hiện xong trước khi cảnh chuyển.
+**L-006 `timing`**: Mọi thứ hiện xong trước khi cắt cảnh.
+- Ngưỡng: `lateFrames` 0.
+- ĐƯỢC: nhãn cuối hiện xong ở khung 70 của cảnh 80 khung. KHÔNG ĐƯỢC: nhãn còn đang hiện ở khung cắt.
+- Check: `layout` (nhánh `late`), cộng bảo đảm của renderer (#143).
 
-- Đo: span xuất hiện kết thúc ≤ khung cuối của cảnh. Ngưỡng: 0 khung trễ.
-- ĐƯỢC: nhãn cuối hiện xong ở khung 70/80. KHÔNG ĐƯỢC: nhãn còn đang hiện ở khung cắt (khung 100/80).
-- Check: `layout` (nhánh `late`), cộng bảo đảm cấu trúc của renderer (#143) khiến lỗi này gần như không xảy ra.
+**L-007 `sound`**: Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói.
+- Ngưỡng: `voiceOverMusicDb` 12 (LUFS, khi có lời đọc).
+- ĐƯỢC: nhạc dưới giọng 17 dB (phở, hủ tiếu, cà phê trứng). KHÔNG ĐƯỢC: nhạc chỉ thấp hơn 6 dB; nhạc có lời hát.
+- Check: `voice-over-music`. Không lời hát, không tiếng chói: chưa có máy kiểm.
 
-### L-012 Giọng nghe rõ
-> Khi có lời đọc, nhạc nền nhỏ hơn giọng ≥ 12 dB (LUFS). Giữ nguyên. Check: `voice-over-music`.
+### Tầng 3
 
-## Tầng 3 — hướng dẫn phong cách (không chặn)
+**L-008 `calm-motion`**: Chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý: máy quay đổi cỡ khung không quá ±5%, vượt đà không quá 3%, không nghiêng, cắt dải, nhoè hay lắc, tối đa một hiệu ứng nổi bật mỗi video.
+- Ngưỡng: `cameraScale` 0,05 và `overshoot` 0,03 (hướng dẫn, chưa có máy đo); `specialTransitionsPerVideo` 1, `focusPerVideo` 2, `morphPerVideo` 1 (máy chặn).
+- ĐƯỢC: push-in 3%, tiêu đề chững lại đúng chỗ. KHÔNG ĐƯỢC: lật trang mỗi chương, chữ lắc, nhảy từng chữ cái.
+- Check: `calm-motion` (vẫn chặn).
 
-| Luật | Thành hướng dẫn có số | Đi vào đâu |
-|---|---|---|
-| L-011 | Chuyển cảnh nhẹ: **máy quay đổi cỡ khung ≤ ±5%**; chữ/hình **vượt đà (overshoot) ≤ 3%** so với vị trí cuối; hiệu ứng nổi bật (iris, paper-tear) tối đa một cảnh mỗi video; không nghiêng, cắt dải, nhoè, lắc | Prompt Đạo diễn (direction) và Dựng cảnh, cùng bản ghi chú đạo diễn xem bằng mắt. Số đo ra từ `metrics`, không chặn |
-| L-003 | Một thứ một hình trong một cảnh | Prompt Dựng cảnh |
-| L-016 | Hình không chứa chữ | Prompt Hoạ sĩ |
-| L-005..L-008 | giữ như cũ (luật kênh) | Luật kênh |
+**L-009 `art`**: Mỗi đối tượng được gọi tên có một hình riêng; hình không chứa chữ, số, biển hiệu hay logo.
+- Ngưỡng: `artMaxScenes` 3 (một hình tối đa 3 cảnh; hai cảnh liền nhau không cùng hình chính).
+- ĐƯỢC: ba món khác nhau, ba hình khác nhau. KHÔNG ĐƯỢC: một ổ bánh mì dùng cho sáu thứ; biển hiệu có chữ trong hình.
+- Check: `distinct-art-in-scene`, `art-parts-named`, `art-reuse` (vẫn chặn). Hình raster không chứa chữ: chưa có máy kiểm (hình vector đã bị `checkSvg` cấm `<text>`).
 
-Cách đưa vào: `laws.json` thêm trường `tier` (1, 2, 3). `lawsFor` in tầng 1–2 như nay ("none may be broken") và in tầng 3 dưới
-tiêu đề riêng "Phong cách, theo đúng số, vượt thì đạo diễn ghi chú, không chặn".
+## Tác động
 
-## Điểm cần chủ kênh quyết (không tự quyết được)
-
-1. **L-001 "không bị che":** luật cũ nói rõ hơn ("không bị thành phần nào khác che lên"). Bản mới chỉ nói "nhìn rõ". Đề nghị: viết "nhìn rõ, không bị che" (vẫn đơn giản), vì check `vietnam-shape` hiện bảo đảm ở cấu trúc.
-2. **Tầng 3 vs check đã ghim:** `guard.test.mjs` ghim `calm-motion` (L-011) và `distinct-art-in-scene`, `art-parts-named` (L-003). Hạ hai luật này thành "không chặn" là bỏ check, tức đúng loại việc guard chặn. Đề nghị: **giữ các check đó** (trần 1 cảnh đặc biệt, 2 focus, 1 morph; hình trùng tên) vì chúng đã là số; chỉ phần mơ hồ ("nhẹ") mới thành số mềm. Hay chủ kênh muốn bỏ hẳn?
-3. **Viền tương phản (L-015, mục 3):** dữ liệu đo hiện chưa nói nhãn nào có quầng. Nguyên mẫu mặc định coi chữ có quầng khi vượt ngưỡng ≤ 15%; muốn đo thật cần probe ghi thêm `halo: true` (đổi renderer, tăng `core/VERSION`).
-4. **"Nhãn đè chính hình nó chỉ":** hộp `art` hiện chưa có trường `for`. Nguyên mẫu chưa nới điểm này, cần probe ghi liên kết nhãn → hình.
-
-## Tác động tới CHECK_SINCE / guard
-
-- **`guard.test.mjs` (pin):** `BASE_LAW_IDS` còn L-002, L-009, L-013, L-014; `PINNED_CHECKS` ghi check theo luật cũ. Phải sửa: thêm bảng "đã gộp" (L-002→L-001, L-014→L-010, L-009/L-013→L-004), pin check theo luật mới, test vẫn kiểm không check nào mất. Sửa file này và `core/laws.json` đều gắn nhãn "cần chủ kênh".
-- **`CHECK_SINCE`:** không đổi tên check nên không phải sửa; guard cấm sửa/xoá khoá có sẵn. Chỉ ngưỡng mới (nới) thay đổi cái bị báo: ngưỡng nới thì video cũ ít bị báo hơn, không cần entry. Nếu sau này thêm check mới (ví dụ `halo`), thêm khoá `CHECK_SINCE` với ngày đó, đúng quy ước.
-- **Tham chiếu số hiệu:** nhắn lỗi có "[law L-009/L-013/L-014/L-002]" (`figures.mjs`, `storyboard.mjs`…), `core/workspace/template/CLAUDE.md` ("L-001 và L-002"), `CLAUDE.md`, `glossary.md`, `blueprint.md`, `docs/`: đổi cùng PR. `laws.test.mjs` kiểm id < L-100 và không trùng L-005..L-008: các id mới (L-017) hợp lệ.
-- **Phát hành:** sửa luật + ngưỡng của check là tag ngay (CLAUDE.md, "luật hoặc check đổi"); ngưỡng `layout` đổi thì `core/VERSION` tăng, `vedee stamp --keep-picture` không dùng được nếu đổi pixel, nhưng đổi ngưỡng check không đổi pixel nên không đụng `picture`. Sau tag, mỗi workspace chạy `vedee check` mọi dự án.
-- **Rà độc lập** cần khi mở PR thật (luật, check, prompt vai).
-
-## Ngưỡng đã vào code
-
-`core/pipeline/layout.mjs`: `LAYOUT_PROFILES` (`v2` = luật, mặc định; `v1` = hành vi cũ, chỉ để test cho thấy cái gì đổi). Đã so sánh trên 6 dự án studio (nhánh nháp `laws-v2`): v2 bỏ 2 lỗi (hơi nước ở cà phê trứng c01-s1; hình ở hủ tiếu c05-s1), không thêm lỗi nào. Hai dòng cùng một khối (cùng role `title`, hoặc chung gốc `data-path`) được chạm dọc tới ¼ chiều cao một dòng, vì dấu và đuôi chữ chạm dòng dưới (7–8 px ở cơm tấm, bánh mì, nước mắm).
-
-Cần biết: ca thử Q1 "Trứng + cà phê" / "một món uống lạ" (chồng 18 px) trước đây bị báo; nay bị coi là dấu chạm vì ngưỡng khối là ¼ dòng (37 px ở dòng 148 px). Ca thử đã được đẩy lên chồng 58 px. Nếu muốn chặt hơn, hạ `blockTouch` (nhưng phải chạy lại trên video studio).
-
-Chưa làm: viền tương phản thật, nhãn đè đúng hình nó chỉ (sau nước mắm), số đo máy quay ±5% và vượt đà ≤3% (hai số này chỉ nằm trong luật, chưa có máy đo).
+- **`core/workspace/template`**: `channels/example/laws.json` thành `{ "laws": [] }`; `CLAUDE.md` của template đồng bộ với `CLAUDE.md` của repo (luật chủ quyền, sự thật, pháp lý thì thêm luật; lỗi hình, bố cục, thời gian thì thêm bảo đảm cấu trúc và ca kiểm dựng lại cảnh thật, không thêm luật).
+- **Workspace đã có luật kênh L-005…L-008** (kênh `vedee` của studio): `loadLaws` từ chối id trùng luật nền, nên sau khi nâng Vedee, `vedee check` và `vedee law list` báo lỗi cho tới khi studio bỏ bốn luật đó khỏi `channels/vedee/laws.json` (đã nằm trong L-003 và L-007). Studio cần một PR riêng ngay sau khi Vedee gắn tag; chưa gộp thì studio giữ tag cũ.
+- **`guard.test.mjs`**: ghim theo luật cũ → mới: mọi số hiệu cũ phải nằm trong `merged` của một luật, và luật đó phải giữ các check cũ; chín luật đứng đầu theo thứ tự. File này và `core/laws.json` đều gắn nhãn "cần chủ kênh".
+- **`CHECK_SINCE`**: không đổi (tên check không đổi). Ngưỡng nới (layout) chỉ làm video cũ ít bị báo hơn.
+- **Số hiệu trong mã, prompt, docs**: đổi theo nghĩa (không đổi máy móc) trong mã, test, README, `CLAUDE.md`, `core/workspace/template/CLAUDE.md`, glossary, blueprint, docs đang dùng. ADR, roadmap, kế hoạch hợp đồng và host-mode là tài liệu lịch sử: giữ số cũ, đầu mỗi file có ghi chú "số hiệu luật là số cũ" trỏ về bảng trên.
+- **Chú thích trong `core/renderer/`** đổi số hiệu nên `core/VERSION` tăng và `vedee stamp --keep-picture`: không đổi pixel, cần rà độc lập.
+- **Sau khi gộp và tag**: mỗi workspace chạy `vedee check` mọi dự án.

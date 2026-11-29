@@ -42,8 +42,6 @@ khi nào.
 | [providers.md](providers.md) | Kế hoạch | Provider registry, capability-probe, router, ảnh raster qua sync-call và async-submission; các bước của làn M | Một bước của làn M bắt đầu hoặc xong |
 | [adr/](adr/README.md) | Quyết định | Các quyết định kiến trúc, mỗi file một quyết định | Có quyết định mới |
 
-Bộ luật nền ba tầng (ngưỡng đo, ví dụ được và không được, bảng gộp luật cũ): [`laws-v2.md`](laws-v2.md).
-
 Ngoài thư mục này: luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy tắc cho workspace của
 kênh nằm trong [`core/workspace/template/CLAUDE.md`](../core/workspace/template/CLAUDE.md).
 

@@ -1,5 +1,7 @@
 # Quyết định kiến trúc (ADR)
 
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
+
 Mỗi file ghi một quyết định: bối cảnh, các phương án đã cân nhắc, quyết định, hệ quả. ADR không viết lại. Khi đổi
 hướng, viết ADR mới và ghi "Thay bởi ADR xxxx" vào trạng thái của ADR cũ.
 

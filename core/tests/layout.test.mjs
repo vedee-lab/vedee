@@ -4,8 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkLayout, checkpoints, LAYOUT_PROFILES, LAYOUT_REPORT, MAX_CHECKPOINTS } from "../pipeline/layout.mjs";
+import { checkLayout, checkpoints, EDGE, LAYOUT_REPORT, MAX_CHECKPOINTS } from "../pipeline/layout.mjs";
 import { splitBySince } from "../pipeline/phases.mjs";
+import { tolerance } from "../pipeline/tolerance.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const appear = (start, end) => ({ start, end, motion: false });
@@ -47,7 +48,7 @@ test("the probe and the CLI agree on the report's prefix", () => {
   assert.ok(fs.readFileSync(path.join(ROOT, "core/renderer/layout.tsx"), "utf8").includes(`export const LAYOUT_REPORT = "${LAYOUT_REPORT}"`));
 });
 
-// Check "layout" (law L-015) on measured scenes. Bánh mì c02-s2 (27/11/2026): the title wrapped onto two lines and
+// Check "layout" (law L-005) on measured scenes. Bánh mì c02-s2 (27/11/2026): the title wrapped onto two lines and
 // the picture covered the second; cà phê trứng c01-s1: steam over the title.
 const text = (t, x, y, w, h, extra = {}) => ({ kind: "text", role: "title", text: t, x: 60, y, w: 960, h, ink: { x, y, w, h }, lines: 1, opacity: 1, ...extra });
 const art = (name, x, y, w, h, extra = {}) => ({ kind: "art", role: name, x, y, w, h, opacity: 1, ...extra });
@@ -61,7 +62,7 @@ test("a title clear of the picture, on one line, inside the frame passes", () =>
 test("bánh mì c02-s2: a picture drawn over a title, and a short title on two lines, fail", () => {
   const p = checkLayout([scene([at(71, [text("Chưa vào mâm", 216, 317, 647, 341, { lines: 2 }), art("long-baguette-on-paper", 305, 574, 476, 456)])])]);
   assert.equal(p.length, 2);
-  assert.match(p[0], /scene s1, frame 71: title "Chưa vào mâm" is covered by illustration "long-baguette-on-paper" \(476×84 px\).*\[law L-015\] \[check layout\]/);
+  assert.match(p[0], /scene s1, frame 71: title "Chưa vào mâm" is covered by illustration "long-baguette-on-paper" \(476×84 px\).*\[law L-005\] \[check layout\]/);
   assert.match(p[1], /title "Chưa vào mâm" wraps onto 2 lines/);
 });
 
@@ -110,7 +111,7 @@ test("a mark that crosses another text fails, whichever is drawn first", () => {
   const chip = { ...text("Giòn", 300, 520, 300, 90, { path: "chips.0.text", order: 2 }), role: "label" };
   const p = checkLayout([scene([at(40, [title, chip, mark("circle", "title", 280, 310, 520, 300, { order: 3 })])])]);
   assert.equal(p.length, 1);
-  assert.match(p[0], /mark "circle" on title crosses label "Giòn" \(\d+×\d+ px\); a mark stays on its own text \[law L-015\] \[check layout\]/);
+  assert.match(p[0], /mark "circle" on title crosses label "Giòn" \(\d+×\d+ px\); a mark stays on its own text \[law L-005\] \[check layout\]/);
 });
 
 test("a mark that reaches the frame's edge fails", () => {
@@ -127,25 +128,32 @@ test("a box of an unknown kind is not measured", () => {
   assert.deepEqual(checkLayout([scene([at(40, [text("Bánh mì", 300, 330, 480, 140, { path: "title", order: 1 }), box])])]), []);
 });
 
-// Thresholds of law L-015 (docs/laws-v2.md): v2 is the default, v1 the earlier behaviour.
-test("v2: texts may touch by 4 px, not 6; v1 flags both", () => {
+// The thresholds are the `tolerance` of law L-005 (core/laws.json, read through core/pipeline/tolerance.mjs): the cases
+// below pin what they mean, and the last one shows that changing the tolerance changes the check.
+const tol = tolerance("layout");
+
+test("texts of different components may touch by 4 px, not more", () => {
   const two = (gap) => [scene([at(40, [text("Hà Nội", 300, 300, 480, 140), text("Phố cổ", 300, 440 - gap, 480, 140, { role: "label" })])])];
-  assert.equal(checkLayout(two(6), LAYOUT_PROFILES.v1).length, 0, "6 px is still under v1's 8 px touch");
-  assert.equal(checkLayout(two(10), LAYOUT_PROFILES.v1).length, 1);
-  assert.equal(checkLayout(two(4), LAYOUT_PROFILES.v2).length, 0);
-  assert.equal(checkLayout(two(10), LAYOUT_PROFILES.v2).length, 1);
+  assert.equal(checkLayout(two(tol.textTouch)).length, 0);
+  assert.equal(checkLayout(two(10)).length, 1);
 });
 
-test("v2: a decoration may cover up to 15% of a text, not more; v1 flags any cover", () => {
+test("a decoration may cover up to 15% of a text, not more", () => {
   const steam = (w) => [scene([at(40, [text("Hà Nội", 300, 480, 480, 140), { kind: "decor", role: "steam", x: 300, y: 480, w, h: 140, opacity: 1 }])])];
-  assert.equal(checkLayout(steam(60), LAYOUT_PROFILES.v2).length, 0, "60/480 = 12.5%");
-  assert.equal(checkLayout(steam(100), LAYOUT_PROFILES.v2).length, 1, "100/480 = 21%");
-  assert.equal(checkLayout(steam(60), LAYOUT_PROFILES.v1).length, 1);
+  assert.equal(checkLayout(steam(60)).length, 0, "60/480 = 12.5%");
+  assert.equal(checkLayout(steam(100)).length, 1, "100/480 = 21%");
 });
 
-test("v2: a title and its subtitle may touch vertically by a quarter of a line (accents), two other texts only by 4 px", () => {
+test("a title and its subtitle may touch vertically by a quarter of a line (accents), two other texts only by 4 px", () => {
   const pair = (gap, role) => [scene([at(40, [text("Bánh mì", 300, 300, 480, 100), text("Ngày xưa", 300, 400 - gap, 480, 100, { role })])])];
-  assert.equal(checkLayout(pair(8, "title"), LAYOUT_PROFILES.v2).length, 0, "8 px of a 100 px line");
-  assert.equal(checkLayout(pair(30, "title"), LAYOUT_PROFILES.v2).length, 1, "30 px is too much even in one block");
-  assert.equal(checkLayout(pair(8, "label"), LAYOUT_PROFILES.v2).length, 1, "different components: 4 px");
+  assert.equal(checkLayout(pair(8, "title")).length, 0, "8 px of a 100 px line");
+  assert.equal(checkLayout(pair(30, "title")).length, 1, "30 px is too much even in one block");
+  assert.equal(checkLayout(pair(8, "label")).length, 1, "different components: 4 px");
+});
+
+test("the numbers come from one place: a stricter tolerance makes the same scene fail", () => {
+  const steam = [scene([at(40, [text("Hà Nội", 300, 480, 480, 140), { kind: "decor", role: "steam", x: 300, y: 480, w: 60, h: 140, opacity: 1 }])])];
+  assert.equal(checkLayout(steam).length, 0);
+  assert.equal(checkLayout(steam, { ...tol, coverShare: 0 }).length, 1);
+  assert.equal(EDGE, tol.edge);
 });

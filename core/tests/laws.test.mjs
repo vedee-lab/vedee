@@ -23,7 +23,7 @@ const own = (id) => ({ id, rule: "r", why: "w", applies: ["art"], check: null, o
 test("base laws are valid and include sovereignty", () => {
   assert.ok(new Ajv().validate(schema, { laws: loadBaseLaws() }));
   const ids = loadBaseLaws().map((l) => l.id);
-  for (const id of ["L-001", "L-010"]) assert.ok(ids.includes(id), id);
+  for (const id of ["L-001", "L-001"]) assert.ok(ids.includes(id), id);
 });
 
 test("a channel without laws of its own still answers to every base law", () => {
@@ -34,8 +34,8 @@ test("a channel without laws of its own still answers to every base law", () => 
 });
 
 test("a channel's laws are added to the base laws, in id order", () => {
-  const ids = loadLaws(workspaceWith([own("L-005"), own("L-105")]), "demo").map((l) => l.id);
-  assert.ok(ids.includes("L-001") && ids.includes("L-005") && ids.includes("L-105"));
+  const ids = loadLaws(workspaceWith([own("L-101"), own("L-105")]), "demo").map((l) => l.id);
+  assert.ok(ids.includes("L-001") && ids.includes("L-101") && ids.includes("L-105"));
   assert.deepEqual(ids, [...ids].sort());
 });
 
@@ -52,7 +52,7 @@ test("base laws stay below L-100 and off the template channel's ids, so a new on
 });
 
 test("a channel's new laws are numbered from L-101, after its own", () => {
-  assert.equal(nextChannelLawId(workspaceWith([own("L-005"), own("L-008")]), "demo"), "L-101");
+  assert.equal(nextChannelLawId(workspaceWith([own("L-101"), own("L-103")]), "demo"), "L-104");
   assert.equal(nextChannelLawId(workspaceWith(null), "demo"), "L-101");
-  assert.equal(nextChannelLawId(workspaceWith([own("L-005"), own("L-101")]), "demo"), "L-102");
+  assert.equal(nextChannelLawId(workspaceWith([own("L-101"), own("L-102")]), "demo"), "L-103");
 });

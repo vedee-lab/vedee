@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { channelGlyphs } from "../glyphs.mjs";
 import { corePath } from "../paths.mjs";
+import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
@@ -17,7 +18,7 @@ const sameLabel = (a, b) => a.normalize("NFC").trim().toLowerCase() === b.normal
 /** Check "art-parts-named": every label of a callouts scene is one of the parts its illustration must show. */
 const checkCalloutParts = (sc, artParts) => {
   const art = sc.props.art;
-  const tag = "[law L-003] [check art-parts-named]";
+  const tag = "[law L-009] [check art-parts-named]";
   if (!artParts.has(art))
     return [`scene ${sc.id}: callouts on "${art}", which is not this video's own illustration ${tag}; ask for one in newArt and list in its "parts" what each label points at`];
   const parts = artParts.get(art) ?? [];
@@ -30,7 +31,7 @@ const checkCalloutParts = (sc, artParts) => {
 /** At most this share of a video's scenes are spot scenes (check "spot-share"). */
 export const SPOT_SHARE = 0.25;
 /** At most this many scenes show one illustration (check "art-reuse"). */
-export const ART_SCENES = 3;
+export const ART_SCENES = tolerance("art").artMaxScenes;
 
 /** Every illustration a scene shows, and its main one: `art` for a one-picture scene, else none. */
 const artOf = (sc) => {
@@ -51,7 +52,7 @@ const labelsOn = (sc) => {
  */
 const checkMeaning = (scenes, beat, script, artParts) => {
   const problems = [];
-  // check "caption-split" (law L-010), as the video cuts it: the beats of a scene run together, so a beat that ends
+  // check "caption-split" (law L-002), as the video cuts it: the beats of a scene run together, so a beat that ends
   // without punctuation shares a phrase with the next. Faults the script check already reports beat by beat are not
   // reported twice; what is left comes from how beats are grouped into scenes.
   const byId = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, b])));
@@ -73,34 +74,34 @@ const checkMeaning = (scenes, beat, script, artParts) => {
     const words = title.split(/\s+/).map(normWord).filter(Boolean);
     const unsaid = words.filter((w) => !said.has(w));
     if (unsaid.length * 2 > words.length) problems.push(`scene ${sc.id}: title "${title}" is mostly words its narration does not say (${unsaid.join(", ")}) [check title-in-narration]; title it with words the voice says in this scene`);
-    // check "spot-numbers" (law L-010): a figure gets a scene made for figures.
-    if (sc.type === "spot" && /\d/.test(sc.props?.word ?? "")) problems.push(`scene ${sc.id}: spot word "${sc.props.word}" is a number [law L-010] [check spot-numbers]; show a year or a term with stamp, a figure with stat`);
+    // check "spot-numbers" (law L-002): a figure gets a scene made for figures.
+    if (sc.type === "spot" && /\d/.test(sc.props?.word ?? "")) problems.push(`scene ${sc.id}: spot word "${sc.props.word}" is a number [law L-002] [check spot-numbers]; show a year or a term with stamp, a figure with stat`);
   }
   // check "hook-not-spot": the opening scene shows the story's tension, not one picture and one word.
   const firstBeat = script.chapters[0]?.beats[0]?.id;
   const opening = scenes.find((sc) => sc.beats.includes(firstBeat));
-  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…), with no figure from a partly or unverified claim (law L-010)`);
+  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…), with no figure from a partly or unverified claim (law L-002)`);
   // check "spot-share": one picture and one word is a pause, not the way a video tells its story.
   const spots = scenes.filter((sc) => sc.type === "spot");
   const allowed = Math.max(1, Math.floor(scenes.length * SPOT_SHARE));
   if (spots.length > allowed) problems.push(`${spots.length} of ${scenes.length} scenes are spot (${spots.map((sc) => sc.id).join(", ")}); at most ${allowed} (${SPOT_SHARE * 100}%) [check spot-share]; stage the others with a scene that shows how things relate`);
-  // check "art-reuse" (law L-003): a picture that keeps coming back stops saying anything, and two scenes in a row on
+  // check "art-reuse" (law L-009): a picture that keeps coming back stops saying anything, and two scenes in a row on
   // the same picture look like one scene that did not change.
   const seen = new Map();
   scenes.forEach((sc, i) => {
     for (const a of artOf(sc).all) seen.set(a, [...(seen.get(a) ?? []), sc.id]);
     const main = artOf(sc).main;
-    if (i > 0 && main && main === artOf(scenes[i - 1]).main) problems.push(`scenes ${scenes[i - 1].id} and ${sc.id}, one after the other, both show "${main}" [law L-003] [check art-reuse]; change the picture when the scene changes, or hold one scene across both`);
+    if (i > 0 && main && main === artOf(scenes[i - 1]).main) problems.push(`scenes ${scenes[i - 1].id} and ${sc.id}, one after the other, both show "${main}" [law L-009] [check art-reuse]; change the picture when the scene changes, or hold one scene across both`);
   });
-  for (const [a, ids] of seen) if (a !== "vietnam" && ids.length > ART_SCENES) problems.push(`illustration "${a}" is in ${ids.length} scenes (${ids.join(", ")}); at most ${ART_SCENES} [law L-003] [check art-reuse]; give the others a picture of what they say`);
-  // check "art-parts-named" (law L-003), extended to spot and lineup: a picture names one thing. The same picture
+  for (const [a, ids] of seen) if (a !== "vietnam" && ids.length > ART_SCENES) problems.push(`illustration "${a}" is in ${ids.length} scenes (${ids.join(", ")}); at most ${ART_SCENES} [law L-009] [check art-reuse]; give the others a picture of what they say`);
+  // check "art-parts-named" (law L-009), extended to spot and lineup: a picture names one thing. The same picture
   // under two different labels shows two things as one (bánh mì: "long-baguette-on-paper" under six words), and a
   // label on this video's own picture with listed parts is one of those parts.
   const named = new Map();
   for (const sc of scenes) {
     for (const l of labelsOn(sc)) {
       const parts = artParts?.get(l.art);
-      if (parts?.length && !parts.some((p) => sameLabel(p, l.text))) problems.push(`scene ${sc.id}: ${l.path} "${l.text}" is not what "${l.art}" shows (${parts.join(", ")}) [law L-003] [check art-parts-named]; label the picture with what it shows, or ask for a picture of "${l.text}"`);
+      if (parts?.length && !parts.some((p) => sameLabel(p, l.text))) problems.push(`scene ${sc.id}: ${l.path} "${l.text}" is not what "${l.art}" shows (${parts.join(", ")}) [law L-009] [check art-parts-named]; label the picture with what it shows, or ask for a picture of "${l.text}"`);
       named.set(l.art, [...(named.get(l.art) ?? []), { ...l, scene: sc.id }]);
     }
   }
@@ -113,7 +114,7 @@ const checkMeaning = (scenes, beat, script, artParts) => {
       return short === long || (countWords(short) >= 2 && long.includes(short));
     };
     const texts = ls.filter((l, i) => !ls.slice(0, i).some((m) => same(l, m)));
-    if (texts.length > 1) problems.push(`illustration "${a}" is labelled as ${texts.length} different things (${texts.map((l) => `"${l.text}" in ${l.scene}`).join(", ")}) [law L-003] [check art-parts-named]; each label gets its own picture`);
+    if (texts.length > 1) problems.push(`illustration "${a}" is labelled as ${texts.length} different things (${texts.map((l) => `"${l.text}" in ${l.scene}`).join(", ")}) [law L-009] [check art-parts-named]; each label gets its own picture`);
   }
   return problems;
 };
@@ -260,14 +261,14 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (sc.focus.at && !hasCue(texts, sc.focus.at)) problems.push(`scene ${sc.id}: focus cue "${sc.focus.at}" is not a phrase in the text of its beats`);
     }
     if (sc.type === "units" && sc.props?.value > sc.props?.total) problems.push(`scene ${sc.id}: units value ${sc.props.value} is more than its total ${sc.props.total}`);
-    // A bar's change pill must say what its ghost and its bar show (law L-010): each figure can come from its claim
+    // A bar's change pill must say what its ghost and its bar show (law L-002): each figure can come from its claim
     // and still disagree with the others when one of them is misread. A source's own rounding is allowed for.
     if (sc.type === "compare") {
       for (const [i, b] of (sc.props?.bars ?? []).entries()) {
         if (typeof b?.change !== "number" || typeof b.was !== "number" || b.was === 0) continue;
         const real = ((b.value - b.was) / Math.abs(b.was)) * 100;
         if (Math.abs(real - b.change) > Math.max(1, Math.abs(b.change) * 0.02))
-          problems.push(`scene ${sc.id}: bar ${i} shows a change of ${b.change}% but goes from ${b.was} to ${b.value}, a change of ${real.toFixed(1)}% [law L-010]`);
+          problems.push(`scene ${sc.id}: bar ${i} shows a change of ${b.change}% but goes from ${b.was} to ${b.value}, a change of ${real.toFixed(1)}% [law L-002]`);
       }
     }
     if (sc.type === "morph") {
@@ -294,11 +295,11 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
     }
-    // Law L-003 (check "distinct-art-in-scene"): things that are named separately get separate pictures.
+    // Law L-009 (check "distinct-art-in-scene"): things that are named separately get separate pictures.
     const named = [...(Array.isArray(sc.props?.items) ? sc.props.items : []), sc.props?.left, sc.props?.right].map((x) => x?.art).filter(Boolean);
     const repeated = named.filter((a, i) => named.indexOf(a) !== i);
-    if (repeated.length) problems.push(`scene ${sc.id}: illustration "${repeated[0]}" is used for more than one item [law L-003]; give each item its own illustration`);
-    // Check "art-parts-named" (law L-003): a callouts scene names several things on one picture, so each label must
+    if (repeated.length) problems.push(`scene ${sc.id}: illustration "${repeated[0]}" is used for more than one item [law L-009]; give each item its own illustration`);
+    // Check "art-parts-named" (law L-009): a callouts scene names several things on one picture, so each label must
     // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
     if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
     // Check "container-pair": a container's own art name is the base of its two pictures, so only the pair must exist.
@@ -316,13 +317,15 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       for (const b of ch.beats) problems.push(...checkTextGlyphs(`beat ${b.id}: caption`, b.text, glyphs));
     }
   }
-  // Law L-011 (check "calm-motion"): a special transition marks one real turn in the story, so at most one scene.
+  // Law L-008 (check "calm-motion"): a special transition marks one real turn in the story, so at most one scene.
   const special = sb.scenes.filter((sc) => catalog.specialTransitions.includes(sc.transition));
-  if (special.length > 1) problems.push(`scenes ${special.map((sc) => sc.id).join(", ")} use special transitions (${catalog.specialTransitions.join(", ")}); at most one scene in the video may [law L-011]`);
+  const calm = tolerance("calm-motion");
+  const word = (n) => ["no", "one", "two", "three"][n] ?? String(n);
+  if (special.length > calm.specialTransitionsPerVideo) problems.push(`scenes ${special.map((sc) => sc.id).join(", ")} use special transitions (${catalog.specialTransitions.join(", ")}); at most ${word(calm.specialTransitionsPerVideo)} scene in the video may [law L-008]`);
   const focused = sb.scenes.filter((sc) => sc.focus);
-  if (focused.length > 2) problems.push(`scenes ${focused.map((sc) => sc.id).join(", ")} have focus moves; at most two in a video [law L-011]`);
+  if (focused.length > calm.focusPerVideo) problems.push(`scenes ${focused.map((sc) => sc.id).join(", ")} have focus moves; at most ${word(calm.focusPerVideo)} in a video [law L-008]`);
   const morphs = sb.scenes.filter((sc) => sc.type === "morph");
-  if (morphs.length > 1) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most one in a video [law L-011]`);
+  if (morphs.length > calm.morphPerVideo) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most ${word(calm.morphPerVideo)} in a video [law L-008]`);
   problems.push(...checkMeaning(sb.scenes, beat, script, artParts));
   if (pace) problems.push(...checkCueGaps(sb.scenes, script, pace));
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
@@ -338,11 +341,11 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
 }
 
 /**
- * Check "voice-over-music" (law L-012): while the voice speaks, the music bed sits at least VOICE_OVER_MUSIC_DB
+ * Check "voice-over-music" (law L-007): while the voice speaks, the music bed sits at least VOICE_OVER_MUSIC_DB
  * under it, so every word is heard. Loudness in LUFS: the narration as a whole, the music bed as synthesised, and
  * the volume the renderer plays it at under speech (channel.audio.music.volume, core/renderer/sound.tsx).
  */
-export const VOICE_OVER_MUSIC_DB = 12;
+export const VOICE_OVER_MUSIC_DB = tolerance("sound").voiceOverMusicDb;
 export const checkVoiceOverMusic = ({ voice, music, volume }) => {
   if (voice == null || music == null || !(volume > 0)) return [];
   const under = music + 20 * Math.log10(volume);
@@ -350,7 +353,7 @@ export const checkVoiceOverMusic = ({ voice, music, volume }) => {
   return gap >= VOICE_OVER_MUSIC_DB
     ? []
     : [
-        `law L-012 (voice-over-music): under the voice the music is ${under.toFixed(1)} LUFS, only ${gap.toFixed(1)} dB below the voice (${voice.toFixed(1)} LUFS); it needs ${VOICE_OVER_MUSIC_DB} dB: lower audio.music.volume (now ${volume}) to at most ${(volume * 10 ** ((gap - VOICE_OVER_MUSIC_DB) / 20)).toFixed(2)}`,
+        `law L-007 (voice-over-music): under the voice the music is ${under.toFixed(1)} LUFS, only ${gap.toFixed(1)} dB below the voice (${voice.toFixed(1)} LUFS); it needs ${VOICE_OVER_MUSIC_DB} dB: lower audio.music.volume (now ${volume}) to at most ${(volume * 10 ** ((gap - VOICE_OVER_MUSIC_DB) / 20)).toFixed(2)}`,
       ];
 };
 
@@ -500,7 +503,7 @@ export async function storyboard({ workspace, dir, channel, validateProps, notes
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
   // every time; the art phase decides what is already drawn in the current style and what must be redrawn.
   const existingArt = { ...catalog.art };
-  // The facts the narration rests on, by id: figures shown on screen may come only from these (law L-010).
+  // The facts the narration rests on, by id: figures shown on screen may come only from these (law L-002).
   const claims = hasArtifact(dir, "research") ? usableClaimsOf(dir) : null;
   const glyphs = channelGlyphs(workspace, channel.id);
   const cited = new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds ?? [])));
@@ -513,7 +516,7 @@ ${previous ? `The director reviewed the finished video and returned these scenes
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
 
-${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-010):
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-002):
 ${JSON.stringify(facts, null, 2)}
 ` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes, and write no numbers in titles or labels."}
 
@@ -539,7 +542,7 @@ How to build it:
   at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
   or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
   lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
-  one (law L-010).
+  one (law L-002).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
@@ -552,7 +555,7 @@ How to build it:
   ${Math.round(CUE_GAP_SEC * channel.speech.wordsPerSec * 0.85)} words of its narration (pauses at punctuation slow the
   voice down). Prefer an element on its cue: a chip, a label, an item. Marks are few (${MARKS_PER_VIDEO} in the whole
   video) and effects rarer still, so they cannot carry the rhythm. A new element needs room of its own, clear of the
-  other texts and pictures (law L-015), and a figure on it is one the narration says (law L-010). A long beat with
+  other texts and pictures (law L-005), and a figure on it is one the narration says (law L-002). A long beat with
   nothing new to show is split into a second or third scene (check "cue-gap").
   A cue is a phrase copied word for word from the text of that same scene's beats.
 - Sound: routine effects are added automatically (a soft pop for each element that appears on a cue, a whoosh at
@@ -582,7 +585,7 @@ How to build it:
   textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
   available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
   picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene,
-  written exactly as the label, each a thing the picture can clearly show on its own (law L-003); something the
+  written exactly as the label, each a thing the picture can clearly show on its own (law L-009); something the
   picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
   the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
   or be in newArt.`;

@@ -36,7 +36,7 @@ Phụ thuộc một chiều: dự án → kênh → core.
 | **Approval gate** | cổng duyệt | Chỗ pipeline dừng chờ người duyệt. Có ba: `angle`, `script`, `video`. Người duyệt chỉ duyệt ba cổng này; việc AI tự làm do đạo diễn nghiệm thu. Mỗi cổng đặt `manual` hoặc `auto` trong `channel.json`. |
 | **Human-in-the-loop** | có người duyệt | Cách vận hành mà máy làm, người quyết ở các cổng. |
 | **Machine check** | kiểm tra máy | Các điều kiện tự động phải qua trước cổng hoặc trước khi render. Lệnh `vedee check`. |
-| **Art parts** | phần của hình | Những thứ một minh hoạ phải cho thấy rõ, mỗi thứ một phần riêng (`parts` trong `6-art-brief.json`). Mỗi nhãn của cảnh `callouts` phải là một phần của hình đó (kiểm tra `art-parts-named`, luật L-003). |
+| **Art parts** | phần của hình | Những thứ một minh hoạ phải cho thấy rõ, mỗi thứ một phần riêng (`parts` trong `6-art-brief.json`). Mỗi nhãn của cảnh `callouts` phải là một phần của hình đó (kiểm tra `art-parts-named`, luật L-009). |
 | **Warning** | cảnh báo | Điều một kiểm tra mới tìm thấy ở dự án tạo trước kiểm tra đó (`CHECK_SINCE`): `vedee check` in ra nhưng không chặn. |
 | **Backend** | — | Tên cũ trong code (`backend()` của `llm.mjs`, biến `VEDEE_LLM`) cho cách gọi Claude: `cli`, `api` hoặc `host`. Thuật ngữ chuẩn là access và interface của provider `anthropic` (mục 3a). |
 | **Submit** | nộp | Lệnh `vedee submit`: nộp một sản phẩm bằng async-submission (hiện là ảnh raster); Vedee kiểm tra máy, đóng băng và ghi provenance. Hỏng thì không ghi gì. |
@@ -100,7 +100,9 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 |---|---|---|
 | **Brand lock** | khoá thương hiệu | Những thứ mọi video của kênh phải giữ: giọng đọc, khổ hình, cấu trúc, phụ đề đọc được, khung chương, và các điều luật trong `laws.json`. |
 | **Law** | luật ghi nhớ | Quy tắc ghi lại sau một lỗi nghiêm trọng để nó không tái diễn. Mỗi luật có nội dung, lý do, pha áp dụng, sự cố gốc và tên kiểm tra máy nếu có. Có hai lớp: luật nền và luật kênh. Lệnh `vedee law list`, `vedee law add`. |
-| **Base law** | luật nền | Luật đi cùng Vedee, mọi kênh đều có và không bỏ hay thay được: chủ quyền (L-001) và những luật giữ cho video nào cũng đọc được, đúng sự thật. `core/laws.json`. |
+| **Base law** | luật nền | Luật đi cùng Vedee, mọi kênh đều có và không bỏ hay thay được: chín luật L-001…L-009 trong `core/laws.json`, ba tầng. Từ 29/11/2026 số hiệu đã đánh lại; `merged` ghi số cũ, bảng cũ → mới ở `docs/laws-v2.md`. |
+| **Tier (of a law)** | tầng (của luật) | 1 cứng (chủ quyền, sự thật, tôn trọng và pháp lý), 2 có ngưỡng đo (đọc được, bố cục, thời điểm, âm thanh), 3 hướng dẫn phong cách (nhịp chuyển động, hình). |
+| **Tolerance** | ngưỡng | Con số mà máy kiểm tra của một luật đọc, ghi ở trường `tolerance` của luật trong `core/laws.json`: nguồn duy nhất, kiểm tra không tự gõ số. `{}` là không dung sai. |
 | **Channel law** | luật kênh | Luật riêng của một kênh, thêm vào luật nền. `channels/<id>/laws.json`; `vedee law add` ghi vào đây. |
 | **Structural guarantee** | bảo đảm bằng cấu trúc | Cách chặn lỗi mạnh nhất: mã được viết sao cho không thể làm sai. Ví dụ L-001: hình Việt Nam chỉ được vẽ qua một component luôn có Hoàng Sa và Trường Sa. |
 | **Creative direction** | định hướng sáng tạo | Quyết định riêng cho một video: ý tưởng, bảng màu, nền, nét vẽ, chuyển động, đề bài nhạc và tiếng động. `5-direction.json`. |
@@ -167,13 +169,13 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Scene** | cảnh | Một khung hình giữ qua một hoặc vài beat liên tiếp của cùng chương. |
 | **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`, các cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh biến hình `morph`. |
 | **Journey** | cảnh hành trình | Một minh hoạ đi theo đường vẽ tay từ điểm đầu tới điểm cuối, vết đường hiện theo sau (GSAP MotionPath). Đường tượng trưng, không phải bản đồ (L-001). |
-| **Unit chart** | biểu đồ đơn vị | Cảnh `units`: mỗi đơn vị một dấu (chấm, ô, hình người), hiện từ tâm ra, rồi phần được đếm đổi màu nhấn, kèm số "13/40". Hai con số theo luật L-010. |
+| **Unit chart** | biểu đồ đơn vị | Cảnh `units`: mỗi đơn vị một dấu (chấm, ô, hình người), hiện từ tâm ra, rồi phần được đếm đổi màu nhấn, kèm số "13/40". Hai con số theo luật L-002. |
 | **Bounding box** | hộp bao | Hình chữ nhật quanh một thứ cảnh vẽ (chữ, hình, đồ trang trí), đo trong trình duyệt bằng composition `Layout`. Với chữ còn có vùng chữ thật (`ink`). |
-| **Checkpoint** | điểm kiểm tra | Khung của một cảnh nơi kiểm tra bố cục đo hộp bao: cuối mỗi chuyển động, dọc mỗi lần di chuyển, và khung đã dừng (ADR 0006, luật L-015). |
+| **Checkpoint** | điểm kiểm tra | Khung của một cảnh nơi kiểm tra bố cục đo hộp bao: cuối mỗi chuyển động, dọc mỗi lần di chuyển, và khung đã dừng (ADR 0006, luật L-005). |
 | **Span** | khoảng | Đoạn khung mà một chuyển động chạy, do `tween`, `pop`, `ease`, `drawIn` hay `span` báo; từ đó suy ra điểm kiểm tra. |
 | **Morph** | cảnh biến hình | Cảnh `morph`: một hình bóng biến thành hình bóng khác (GSAP MorphSVG). Hai minh hoạ phải là hình bóng một nét `<path>`; tối đa một cảnh mỗi video. |
 | **Focus** | máy quay tiến vào | Trường `focus` của cảnh: máy quay tiến vào một điểm (1,2–2 lần) khi lời đọc tới mốc. Tối đa hai lần mỗi video. |
-| **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-010). |
+| **Figure scene** | cảnh số liệu | Cảnh hiện con số: `stat` (một số lớn đếm lên), `compare` (2–4 thanh). Mỗi số phải trỏ tới một dữ kiện đã xác nhận mà lời đọc của cảnh dựa vào (luật L-002). |
 | **Props** | tham số | Dữ liệu điền vào một kiểu cảnh. |
 | **Scene catalog** | danh mục cảnh | Mô tả mọi kiểu cảnh, âm thanh, chuyển cảnh, hiệu ứng mà stage Storyboard được phép chọn. Phần mô tả cho prompt nằm ở `core/pipeline/scene-catalog.json`; renderer chỉ giữ `core/renderer/shared.json`; kênh thêm `channels/<id>/catalog.json`. |
 | **Cue** | mốc theo lời | Cụm từ trong `text`; chi tiết gắn cue sẽ xuất hiện đúng lúc cụm từ đó được đọc. Thuộc tính `at`. |
@@ -199,7 +201,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Compositing layer** | lớp hình | Một lớp trong chồng hình của video. |
 | **Karaoke captions** | phụ đề tô từng từ | Từ đang đọc được tô màu. Kiểu khác: `phrase` (hiện cả cụm), `off`. |
 | **Chip** | nhãn | Ô chữ nhỏ bật ra cạnh minh hoạ. |
-| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`; và hai kiểu nổi bật `iris` (mở tròn), `paper-tear` (xé giấy), chỉ một cảnh mỗi video (luật L-011). |
+| **Transition** | chuyển cảnh | Cách một cảnh đi vào: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe`; và hai kiểu nổi bật `iris` (mở tròn), `paper-tear` (xé giấy), chỉ một cảnh mỗi video (luật L-008). |
 | **Camera move** | chuyển động máy quay | Dịch chuyển chậm suốt một cảnh: `push-in`, `pull-out`, `drift-left`, `drift-right`, `none`. |
 | **Camera shake** | rung | Rung ngắn khi có va chạm, ví dụ con dấu đóng xuống. |
 | **Overlay effect** | hiệu ứng phủ | Hiệu ứng đặt lên trên cảnh theo cue: `steam`, `sparkle`, `burst`, `spotlight`, `shake`. |
@@ -215,7 +217,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | **Tableau** | cảnh biến hoá | Kế hoạch (`docs/animation.md`): một cảnh trải nhiều câu trong một chương, trong đó đồ vật của đề tài đổi bố cục theo lời đọc. Kiểu cảnh `tableau`. |
 | **Cast** | dàn vật | Các vật trong một `tableau`: hình do Họa sĩ vẽ (`art`) hoặc hình vẽ bằng code (`token`). Trường `cast`. |
 | **Step** | bước | Một lần đổi bố cục trong `tableau`, gắn với một cụm từ của lời đọc (`at`). Trường `steps`. |
-| **Count**, **tally** | số vật, số đếm | `count`: số vật để trang trí, không mang nghĩa số liệu. `tally`: một con số đếm có nghĩa, kèm `claim`, đi qua luật L-010. |
+| **Count**, **tally** | số vật, số đếm | `count`: số vật để trang trí, không mang nghĩa số liệu. `tally`: một con số đếm có nghĩa, kèm `claim`, đi qua luật L-002. |
 
 Lưu ý về chữ SFX: trong nghề phim, SFX có thể chỉ **practical effects** (hiệu ứng thật lúc quay) hoặc **sound effects**. Vedee không quay phim nên không có practical effects; trong dự án, `sfx` luôn nghĩa là sound effects.
 

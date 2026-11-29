@@ -1,7 +1,7 @@
 /* global console */
 /* eslint-disable @remotion/non-pure-animation -- text here mentions transitions; nothing in this file animates */
 // What the director looks at besides the video itself: `vedee frames` (one frame per scene, the transitions, a strip
-// of each scene that changes as it plays) and `vedee layout` (every scene measured at its checkpoints, law L-015).
+// of each scene that changes as it plays) and `vedee layout` (every scene measured at its checkpoints, law L-005).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -257,7 +257,7 @@ export const frameCommands = {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     write(out, { core: CORE_VERSION, scenes });
     console.log(`layout: ${path.relative(WORKSPACE, out)}`);
-    // Check "layout" (law L-015). A project made before the check came in is only warned (CHECK_SINCE).
+    // Check "layout" (law L-005). A project made before the check came in is only warned (CHECK_SINCE).
     const { problems, warnings } = splitBySince(checkLayout(scenes), load(id).project.created);
     for (const w of warnings) console.log(`${id}: warning (made before check layout, does not block): ${w}`);
     if (problems.length) fail(`${id}: the layout has ${problems.length} problem(s); fix the storyboard (vedee redo ${id} storyboard) or the art:\n  - ${problems.join("\n  - ")}`);

@@ -86,7 +86,7 @@ Questions the research set out to answer:
   }
 ]
 
-Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (khoảng, chừng, ước tính, có thể, có lẽ, dường như, hình như, nghe nói, được cho là, cho rằng, kể, bảo, theo lời, tương truyền, giai thoại, truyền thuyết, chưa rõ, chưa chắc, không rõ, nhiều nguồn, một số nguồn, có nguồn, có ý kiến, theo một số, theo nhiều), and the hook never cites one (law L-010):
+Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (khoảng, chừng, ước tính, có thể, có lẽ, dường như, hình như, nghe nói, được cho là, cho rằng, kể, bảo, theo lời, tương truyền, giai thoại, truyền thuyết, chưa rõ, chưa chắc, không rõ, nhiều nguồn, một số nguồn, có nguồn, có ý kiến, theo một số, theo nhiều), and the hook never cites one (law L-002):
 [
   {
     "id": "c1",
@@ -202,13 +202,9 @@ Known gaps (do not paper over these):
 ]
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
-- [L-004] Chữ đọc được: tương phản chữ/nền đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng video ra khác nhau trên hai máy.)
-  Measured: Tương phản ink/paper và ink/card ≥ 7; chữ trên nút màu và tiêu đề đỏ ≥ 3; chữ trên dấu highlight ≥ 4,5; texture giấy không kéo ink/paper xuống dưới 7; ký tự thiếu trong font = 0; vùng phụ đề do renderer làm thoáng (cấu trúc).
-  Allowed: Chữ ink đậm trên giấy kem, mọi ký tự có trong Lexend.
-  Not allowed: Chữ Hoa 粿條 không có trong font kênh; chữ xám nhạt trên giấy kem.
-- [L-010] Mọi con số và mọi điều khẳng định trên màn hình có nguồn Biên tập trưởng đã xác nhận và trùng lời đọc; điều chỉ xác nhận một phần hay chưa kiểm chứng thì nói rào đón, không đặt ở mở đầu, tiêu đề, nhãn hay cảnh số liệu. (Một con số tự suy hay một điều chưa chắc đặt ở chỗ người xem nhớ và tin nhất sẽ thành điều chắc chắn trong đầu họ, dù nguồn không nói vậy; cảnh số liệu do Dựng cảnh điền nên không ai đối chiếu nếu máy không đối chiếu.)
-  Allowed: Nhãn "khoảng 1.000 đồng" khi lời đọc nói đúng vậy và claim đã xác nhận.
-  Not allowed: "2 xu – 5 xu" lên nhãn khi lời đọc chỉ nói "vài xu"; mở đầu khẳng định điều claim chỉ xác nhận một phần; phụ đề kết bằng "chưa" rồi "được xác minh." hiện một mình.
+- [L-002] Không nói chắc điều chưa chắc; số trên màn hình đúng dữ kiện Biên tập trưởng đã xác nhận và trùng lời đọc; không đưa lời khuyên sức khoẻ hay an toàn thực phẩm chưa có nguồn; hướng dẫn tự làm có rủi ro thì nói rõ rủi ro. (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ và tin nhất: một số tự suy hay điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu họ; lời khuyên sức khoẻ sai hay thiếu cảnh báo có thể làm hại người xem.)
+- [L-003] Không chế giễu vùng miền hay nhóm người; không chân dung người thật; không dùng thứ có bản quyền của bên khác (logo, nhân vật, hình ảnh); không chê hay quảng cáo ngầm một thương hiệu hay cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết. (Một video bị coi là xúc phạm, vi phạm bản quyền hay quảng cáo trá hình thì mất cả kênh chứ không chỉ một video; đây là rủi ro pháp lý và uy tín không thuộc về lựa chọn sáng tạo.)
+- [L-004] Chữ luôn đọc được: tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng một video ra khác nhau trên hai máy.)
 
 
 How the script is used: a text-to-speech voice reads each chapter straight through as one take, and an illustrator

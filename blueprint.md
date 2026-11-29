@@ -49,7 +49,7 @@ từ khoá
 | 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
 | 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng 3 |
 | 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
-| 11 | `render` | `work/layout.json`, rồi `out/<id>.mp4`, `.publish.txt`, `.srt`; `media/paper-*.png` một lần nếu có giấy | mã (Remotion) | máy: bố cục trước khi render (`vedee layout`, L-015), âm lượng và đỉnh sau |
+| 11 | `render` | `work/layout.json`, rồi `out/<id>.mp4`, `.publish.txt`, `.srt`; `media/paper-*.png` một lần nếu có giấy | mã (Remotion) | máy: bố cục trước khi render (`vedee layout`, L-005), âm lượng và đỉnh sau |
 | 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn (kể cả chọn cảnh làm bìa) | bạn (cổng 3) |
 
 ## Tám vai tác nhân

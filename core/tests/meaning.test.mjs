@@ -41,7 +41,7 @@ test("every check of the pack blocks new work only, from the day it came in", ()
   for (const name of ["caption-split", "hook-short", "hook-not-spot", "title-in-narration", "spot-share", "spot-numbers", "art-reuse"]) assert.ok(CHECK_SINCE[name], name);
 });
 
-describe("caption-split (law L-010)", () => {
+describe("caption-split (law L-002)", () => {
   // The renderer never ends a phrase on a leaning word when another cut exists (core/renderer/phrases.mjs); this
   // check is the net under that, so what fails is a clause that leaves no other cut.
   const split = (text) => checkScript(story([text, "Bạn nghĩ sao?"]), null, channel).filter((p) => checkOf(p) === "caption-split");
@@ -54,7 +54,7 @@ describe("caption-split (law L-010)", () => {
   test("a clause with no cut but after a leaning word fails, naming the word and both phrases", () => {
     const p = split("Và của là những các một chưa xong.");
     assert.equal(p.length, 1);
-    assert.match(p[0], /beat b1: a caption ends on "những" \("Và của là những" \| "các một chưa xong\."\), so the next one reads alone \[law L-010\] \[check caption-split\]/);
+    assert.match(p[0], /beat b1: a caption ends on "những" \("Và của là những" \| "các một chưa xong\."\), so the next one reads alone \[law L-002\] \[check caption-split\]/);
   });
   test("a closing quote or bracket after the word does not hide it", () => {
     assert.match(split("Và của là “những” các một chưa xong.").join(), /ends on "“những" \("Và của là “những”"/);
@@ -110,7 +110,7 @@ describe("title-in-narration", () => {
   });
 });
 
-describe("spot-numbers (law L-010) and spot-share", () => {
+describe("spot-numbers (law L-002) and spot-share", () => {
   test("a number as a spot's word fails; a year belongs on a stamp", () => {
     assert.match(found("spot-numbers", [stamp(1), spot(2, "art2", "1859")], filler(2)).join(), /spot word "1859" is a number/);
     assert.deepEqual(found("spot-numbers", [stamp(1), spot(2)], filler(2)), []);
@@ -127,7 +127,7 @@ describe("spot-numbers (law L-010) and spot-share", () => {
   });
 });
 
-describe("art-reuse (law L-003)", () => {
+describe("art-reuse (law L-009)", () => {
   test("bánh mì c01-s1 and c01-s2: two scenes in a row on one picture fail", () => {
     const scenes = [spot(1, "art1", "Bánh mì"), scene("s2", "callouts", ["b2"], { art: "art1", callouts: [{ text: "Vỏ" }] })];
     assert.match(found("art-reuse", scenes, filler(2)).join(), /scenes s1 and s2, one after the other, both show "art1"/);
@@ -144,7 +144,7 @@ describe("art-reuse (law L-003)", () => {
   });
 });
 
-describe("art-parts-named (law L-003), on spot and lineup", () => {
+describe("art-parts-named (law L-009), on spot and lineup", () => {
   test("one picture under two labels fails: it shows two things as one", () => {
     const scenes = [spot(1, "art1", "Pa tê"), stamp(2), spot(3, "art1", "Chả lụa")];
     assert.match(found("art-parts-named", scenes, filler(3)).join(), /illustration "art1" is labelled as 2 different things \("Pa tê" in s1, "Chả lụa" in s3\)/);

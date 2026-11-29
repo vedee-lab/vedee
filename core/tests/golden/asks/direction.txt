@@ -66,23 +66,13 @@ What is fixed by the channel and not yours to change: the vertical format, the s
 (hook, chapters, a closing question), the caption style, the chapter label and question pill.
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
-- [L-001] Bản đồ Việt Nam đúng chủ quyền Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ, không bị che; chỉ vẽ qua bản đồ của Vedee. (Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
-  Allowed: Cảnh `map` hoặc hình `vietnam` của Vedee: cả nước có đủ hai quần đảo.
-  Not allowed: Hoạ sĩ tự vẽ hình chữ S; thư viện bản đồ ngoài; hình toàn quốc thiếu quần đảo hoặc có thành phần khác che lên quần đảo.
-- [L-004] Chữ đọc được: tương phản chữ/nền đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng video ra khác nhau trên hai máy.)
-  Measured: Tương phản ink/paper và ink/card ≥ 7; chữ trên nút màu và tiêu đề đỏ ≥ 3; chữ trên dấu highlight ≥ 4,5; texture giấy không kéo ink/paper xuống dưới 7; ký tự thiếu trong font = 0; vùng phụ đề do renderer làm thoáng (cấu trúc).
-  Allowed: Chữ ink đậm trên giấy kem, mọi ký tự có trong Lexend.
-  Not allowed: Chữ Hoa 粿條 không có trong font kênh; chữ xám nhạt trên giấy kem.
-- [L-005] Không vẽ chân dung người thật; người chỉ vẽ dạng hình đơn giản, không rõ mặt. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-006] Không dùng logo, nhân vật hay hình ảnh có bản quyền của bên khác. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-007] Không dùng hình ảnh hay âm thanh chế giễu một vùng miền hay nhóm người. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-008] Nhạc và tiếng động phải nhường giọng đọc: không có lời hát, không có tiếng chói gắt. (Quy tắc thương hiệu ban đầu của kênh.)
+- [L-001] Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại; không vẽ hay nói điều trái với quan điểm chính thức của nước đó. Nước sở tại của mọi kênh Vedee là Việt Nam, cố định trong core (kênh không đổi được; muốn mở cho nước khác phải có ADR riêng): có Hoàng Sa, Trường Sa nhìn rõ, không bị che; đủ đảo; không đường lưỡi bò; biển ghi "Biển Đông"; bản đồ chỉ vẽ qua bản đồ của Vedee. (Chủ quyền không phải lựa chọn của kênh. Thiếu hai quần đảo là lỗi không được phép lọt vào bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
+- [L-003] Không chế giễu vùng miền hay nhóm người; không chân dung người thật; không dùng thứ có bản quyền của bên khác (logo, nhân vật, hình ảnh); không chê hay quảng cáo ngầm một thương hiệu hay cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết. (Một video bị coi là xúc phạm, vi phạm bản quyền hay quảng cáo trá hình thì mất cả kênh chứ không chỉ một video; đây là rủi ro pháp lý và uy tín không thuộc về lựa chọn sáng tạo.)
+- [L-004] Chữ luôn đọc được: tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng một video ra khác nhau trên hai máy.)
+- [L-007] Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói. (Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ.)
 
-Style guidance, with the numbers to aim for. Stay inside them; the director notes what drifts. A machine check named in a rule still blocks:
-- [L-011] Chuyển cảnh và chuyển động nhẹ: máy quay đổi cỡ khung không quá ±5%, chữ và hình vượt đà (overshoot) không quá 3% so với vị trí cuối; không nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật (iris, paper-tear) tối đa một cảnh mỗi video, không bao giờ làm mặc định. (Video thử có lật trang mỗi chương và nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung, video khó xem.)
-  Measured: Máy quay ±5% cỡ khung, vượt đà ≤ 3% (mềm, không chặn); hiệu ứng nổi bật ≤ 1 cảnh, focus ≤ 2, morph ≤ 1 (máy chặn).
-  Allowed: Push-in 3%, tiêu đề chững lại đúng chỗ.
-  Not allowed: Lật trang mỗi chương, chữ lắc, nhảy từng chữ cái.
+Style guidance. Aim for it; the director notes what drifts. A machine check that exists for one of these still blocks:
+- [L-008] Chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý: máy quay đổi cỡ khung không quá ±5%, vượt đà không quá 3%, không nghiêng, cắt dải, nhoè hay lắc nội dung, tối đa một hiệu ứng nổi bật mỗi video. (Video thử có lật trang mỗi chương, nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung.)
 
 
 Everything else is yours, and it should come from this topic, not from a house style: its era, its place, its

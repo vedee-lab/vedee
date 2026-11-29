@@ -14,7 +14,7 @@ import { pop, tween, useScene } from "../timing";
 // is changed by GSAP's MorphSVG on a paused timeline that Remotion seeks to each frame (@remotion/gsap), and its
 // fill moves from the first silhouette's colour to the second's. Both illustrations must be silhouettes, one
 // <path> each (checks "morph-silhouette" in the art phase and vedee check). If one is not, the two cross-fade.
-// A morph is a striking effect: one per video at most (law L-011, check "calm-motion").
+// A morph is a striking effect: one per video at most (law L-008, check "calm-motion").
 
 gsap.registerPlugin(MorphSVGPlugin);
 

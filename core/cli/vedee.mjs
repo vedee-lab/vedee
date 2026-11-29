@@ -39,6 +39,7 @@ import {
   checkVoiceOverMusic,
   hasArtifact,
   loadCatalog,
+  checkText,
   loadBaseLaws,
   loadLaws,
   nextChannelLawId,
@@ -147,7 +148,7 @@ const paperOf = (id, dir) => {
 // ------------------------------------------------------------------ the workspace's own code
 //
 // Channels and projects plug scenes and art into the renderer as TypeScript. The rules on what that code may
-// import (core/workspace/restrictions.mjs: no map libraries, law L-001; no GSAP; only "@vedee/core",
+// import (core/workspace/restrictions.mjs: no map libraries, laws L-001; no GSAP; only "@vedee/core",
 // React and Remotion) are applied with Vedee's own ESLint and TypeScript, wherever the workspace is.
 
 /** Runs ESLint with the workspace rules on paths relative to the workspace. */
@@ -305,14 +306,14 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
   const total = speech + (script.chapters.length * (lead + gap)) / fps;
   if (total < durationSec[0] || total > durationSec[1])
     problems.push(`video would be ${total.toFixed(1)}s, channel allows ${durationSec[0]}–${durationSec[1]}s`);
-  // Check "voice-over-music" (law L-012). The music the renderer plays: the project's own bed, else the channel's.
+  // Check "voice-over-music" (law L-007). The music the renderer plays: the project's own bed, else the channel's.
   const voiceFiles = script.chapters.map((ch) => tl.clips?.[ch.id] && path.join(dir, "media", tl.clips[ch.id].file)).filter((f) => f && fs.existsSync(f));
   const channelMusic = channelPath(WORKSPACE, project.channel, "audio", "music");
   const bed = [path.join(dir, "media", "kit", "music", "bed.wav"), ...(fs.existsSync(channelMusic) ? fs.readdirSync(channelMusic).sort().filter((n) => /\.(wav|mp3)$/.test(n)).map((n) => path.join(channelMusic, n)) : [])].find((f) => fs.existsSync(f));
   if (bed && voiceFiles.length) {
     const voice = integratedLoudness(voiceFiles);
     const music = integratedLoudness([bed]);
-    if (voice == null || music == null) problems.push("law L-012 (voice-over-music): could not measure the voice and music loudness (is ffmpeg installed?)");
+    if (voice == null || music == null) problems.push("law L-007 (voice-over-music): could not measure the voice and music loudness (is ffmpeg installed?)");
     else problems.push(...checkVoiceOverMusic({ voice, music, volume: channel.audio.music.volume }));
   }
   return problems;
@@ -672,7 +673,7 @@ Object.assign(commands, {
     const baseIds = new Set(loadBaseLaws().map((l) => l.id));
     if (sub === "list") {
       for (const l of loadLaws(WORKSPACE, channel))
-        console.log(`${l.id}  ${l.rule}\n       vì: ${l.why}\n       áp dụng: ${l.applies.join(", ")}   kiểm tra máy: ${l.check ?? "chưa có (chỉ nhắc trong lời dặn)"}   ${baseIds.has(l.id) ? "luật nền (core)" : `luật kênh ${channel}`}\n`);
+        console.log(`${l.id}  ${l.rule}\n       vì: ${l.why}\n       áp dụng: ${l.applies.join(", ")}   kiểm tra máy: ${checkText(l) ?? "chưa có (chỉ nhắc trong lời dặn)"}   ${baseIds.has(l.id) ? "luật nền (core)" : `luật kênh ${channel}`}\n`);
       return;
     }
     if (sub === "add") {
@@ -844,7 +845,7 @@ Object.assign(commands, {
         output: rel(path.join(dir, outputOf(dir, id, phase))),
         schema: info.schema ? `core/schemas/${info.schema}.schema.json` : null,
         inputs: Object.keys(inputsOf(id, phase)).filter((k) => /\.json$/.test(k) && fs.existsSync(path.join(dir, k))).map((k) => rel(path.join(dir, k))),
-        laws: laws.filter((l) => l.applies.includes(phase)).map((l) => ({ id: l.id, rule: l.rule, check: l.check ?? null })),
+        laws: laws.filter((l) => l.applies.includes(phase)).map((l) => ({ id: l.id, rule: l.rule, check: checkText(l) })),
         criteria,
         who: ownerActs ? "owner" : satelliteActs ? "satellite" : hostActs ? "host" : "vedee",
         command: ownerActs
@@ -1158,7 +1159,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       setPhase(dir, "render", "failed", problems[0]);
       fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
     }
-    // Check "layout" (law L-015): every scene measured at its checkpoints in a browser, before the long render.
+    // Check "layout" (law L-005): every scene measured at its checkpoints in a browser, before the long render.
     if (!run(process.execPath, [corePath("cli", "vedee.mjs"), "layout", id])) {
       setPhase(dir, "render", "failed", "the layout check failed: vedee layout " + id);
       fail(`${id} is not ready to render: the layout check failed (see above)`);
@@ -1787,7 +1788,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
-  vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-015)
+  vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-005)
   vedee metrics <project>                   how much the picture changes: quiet stretches, events, scene types (reports only)
   vedee frames <project>                    the frames the director reviews: one per scene, transitions, step strips
   vedee issues [--write]                    open faults in Vedee's own code, per video, and those that repeat (Q4)
