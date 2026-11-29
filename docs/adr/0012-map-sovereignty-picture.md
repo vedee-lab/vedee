@@ -40,7 +40,12 @@ trong khung nhìn toàn quốc; không tệp nào của core gọi biển bằng
 - `core/VERSION` tăng và `vedee stamp --picture`: mọi video có cảnh `map` hay hình `vietnam` cũ đi (chấm mới, chữ "Biển
   Đông", icon/nhãn dời nếu chạm). Workspace quyết từng video đã xong: `vedee lock` hoặc dựng lại; vì là chủ quyền
   nên dựng lại video đang chờ đăng.
-- Khung nhìn `vietnam` không đổi (7,6–23,9°B; 100,6–116,2°Đ): các thực thể Trường Sa ngoài khung (nam 7,6°B, đông 116,2°Đ,
-  phần lớn là đá ngầm không có đất trong Natural Earth) không vẽ; phạm vi vẽ là 111,9–115,8°Đ, 7,9–11,4°B.
+- Khung nhìn `vietnam` mở rộng từ 100,6–116,2°Đ, 7,6–23,9°B thành 100,6–117,8°Đ, 5,9–23,9°B để chứa trọn Hoàng Sa
+  và Trường Sa đã vẽ (thực thể nam nhất là Đá Louisa, 6,3°B; Trường Sa tới ~117,5°Đ) kèm lề. Cái giá: tỉ lệ nhỏ đi
+  khoảng 9,5% (58,9 → 53,3 px mỗi độ vĩ trong hộp 900×960 của cảnh `map`), nên đất liền và mọi thứ vẽ theo toạ độ
+  đều nhỏ đi một chút và đổi chỗ; test giữ mọi đảo, thực thể, viền đất và hộp tên trong khung và vùng an toàn.
+  Tên "Trường Sa" nằm phía trên cụm chấm (phía dưới sẽ ra ngoài vùng an toàn). Phạm vi vẽ của Trường Sa là
+  111,9–115,8°Đ, 6,3–11,4°B (không có dữ liệu đất cho đá ngầm; Natural Earth không có thực thể nào ở đông 116°Đ thuộc
+  nhóm này, những điểm ở 116,8–117,5°Đ là Palawan nên không vẽ).
 - Thêm đảo hay thực thể là sửa `islets-geo.ts`; bớt một đảo trong danh sách ghim của test chỉ được khi chủ kênh yêu cầu.
 - Chưa làm: nhãn tên cho từng đảo xa (chỉ chấm).

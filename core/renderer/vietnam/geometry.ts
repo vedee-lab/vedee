@@ -9,9 +9,14 @@ type Box = { x: number; y: number; w: number; h: number };
 export type Projection = (lon: number, lat: number) => [number, number];
 
 const VIEWS: Record<MapView, { lon: [number, number]; lat: [number, number] }> = {
-  vietnam: { lon: [100.6, 116.2], lat: [7.6, 23.9] },
+  // The whole country, with Hoàng Sa and Trường Sa whole: east to 117.8°Đ and south to 5.9°B leave room round every
+  // entity drawn (the south-most is Louisa Reef, 6.3°B). It was 116.2°Đ and 7.6°B before the entities were drawn.
+  vietnam: { lon: [100.6, 117.8], lat: [5.9, 23.9] },
   north: { lon: [103.9, 108.1], lat: [19.4, 22.6] },
 };
+
+/** The longitude and latitude a view shows. */
+export const viewBounds = (view: MapView) => VIEWS[view];
 
 /** Equirectangular projection (with latitude correction) fitted inside `box`. */
 export const makeProjection = (view: MapView, box: Box): Projection => {
@@ -32,7 +37,8 @@ export const DOT_RADIUS = 5;
 
 // Each archipelago is the entities Natural Earth has for it (islets-geo.ts), one dot each at the real position, so that
 // the picture covers the real extent of both. Each name sits on the open-sea side of its own dots: Hoàng Sa's name
-// below its dots ran into the central coast, where it read as a name for the mainland (27/11/2026). `lon`/`lat` is
+// below its dots ran into the central coast, where it read as a name for the mainland (27/11/2026); Trường Sa's is above
+// its dots, because the south-most of them is at the bottom of the view. `lon`/`lat` is
 // where the name is centred; the dots are stored as offsets from it.
 const around = (name: string, lon: number, lat: number, label: "above" | "below", entities: [number, number][]): Archipelago => ({
   name,
@@ -43,7 +49,7 @@ const around = (name: string, lon: number, lat: number, label: "above" | "below"
 });
 export const ARCHIPELAGOS: Archipelago[] = [
   around("Hoàng Sa", 111.7, 16.5, "above", HOANG_SA_ENTITIES),
-  around("Trường Sa", 114.0, 9.9, "below", TRUONG_SA_ENTITIES),
+  around("Trường Sa", 114.0, 9.9, "above", TRUONG_SA_ENTITIES),
 ];
 
 export { FAR_ISLANDS };

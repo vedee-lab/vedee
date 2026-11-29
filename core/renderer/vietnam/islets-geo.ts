@@ -3,7 +3,7 @@
 // the bounding box of one Natural Earth land polygon; at the map's scale every one of them is a few pixels, so they are
 // drawn as dots (VietnamShape). Selection (a polygon less than 0.6° wide whose centre lies in the window):
 //   Hoàng Sa: lon 111.0–112.9, lat 15.5–17.2        Trường Sa: lon 111.4–116.1, lat 7.7–12.1
-// Cồn Cỏ and the Trường Sa islands marked "published" below are not in Natural Earth: each point is the published
+// Cồn Cỏ, the Trường Sa islands marked "published" below and Louisa Reef are not in Natural Earth: each point is the published
 // coordinate of the island (Cồn Cỏ 17.16°N 107.34°E). Phú Quốc,
 // Côn Đảo, Cát Bà and the other large islands are outlines in vietnam-geo.ts.
 // Names are Vietnamese (they are what a person reads); the rest is data.
@@ -72,4 +72,5 @@ export const TRUONG_SA_ENTITIES: [number, number][] = [
   [114.365, 10.18], // Nam Yết (published coordinate)
   [114.48, 10.38], // Sơn Ca (published coordinate)
   [114.33, 11.425], // Song Tử Tây (published coordinate)
+  [113.78, 6.31], // Louisa Reef, the south-most of the group (published coordinate)
 ];

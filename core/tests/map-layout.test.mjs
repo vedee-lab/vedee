@@ -19,7 +19,7 @@ for (const f of fs.readdirSync(dir).filter((f) => /^(geometry|labels|place|vietn
   fs.writeFileSync(path.join(tmp, f.replace(/\.ts$/, ".mjs")), outputText.replace(/from "\.\/([\w-]+)"/g, 'from "./$1.mjs"'));
 }
 const load = (n) => import(pathToFileURL(path.join(tmp, `${n}.mjs`)).href);
-const { makeProjection, ARCHIPELAGOS, FAR_ISLANDS, SEA_NAME, seaLabel, DOT_RADIUS } = await load("geometry");
+const { makeProjection, viewBounds, ARCHIPELAGOS, FAR_ISLANDS, SEA_NAME, seaLabel, DOT_RADIUS } = await load("geometry");
 const { chipBox } = await load("labels");
 const { layoutMap, makeTerrain, droppedIcons, coreBoxes, routeBow, segmentClear, ICON_HALF } = await load("place");
 const { VIETNAM_POLYGONS } = await load("vietnam-geo");
@@ -120,7 +120,7 @@ test("map layout: 3000 random maps (any pins, any icons) keep every guarantee", 
   const bad = [];
   for (let n = 0; n < 3000; n++) {
     const markers = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => ({ name: NAMES[Math.floor(rnd() * NAMES.length)], lon: pick(102.2, 109.6), lat: pick(8.6, 23.2) }));
-    const icons = Array.from({ length: Math.floor(rnd() * 4) }, () => ({ lon: pick(100.8, 116), lat: pick(7.7, 23.8) }));
+    const icons = Array.from({ length: Math.floor(rnd() * 4) }, () => ({ lon: pick(100.8, 117.5), lat: pick(6.2, 23.8) }));
     const f = faults(layoutMap(proj, markers, icons), markers);
     if (f.length) bad.push(`${JSON.stringify({ markers, icons })}: ${f[0]}`);
   }
@@ -133,7 +133,8 @@ test("map layout: there are islands among the outlines (a changed outline file w
 // Sovereignty (core-map, L-001): the islands and archipelagos that must be in the picture. Each has a place in the
 // outline or among the dots, inside the view of the whole country. Adding to the picture is free; removing one fails here.
 const REQUIRED_ISLANDS = ["Bạch Long Vĩ", "Cô Tô", "Cồn Cỏ", "Lý Sơn", "Phú Quý", "Thổ Chu", "Hòn Khoai"];
-const inView = ([lon, lat]) => lon >= 100.6 && lon <= 116.2 && lat >= 7.6 && lat <= 23.9;
+const VIEW = viewBounds("vietnam");
+const inView = ([lon, lat]) => lon >= VIEW.lon[0] && lon <= VIEW.lon[1] && lat >= VIEW.lat[0] && lat <= VIEW.lat[1];
 test("sovereignty: every far island is in the picture, inside the view of the whole country", () => {
   for (const n of REQUIRED_ISLANDS) {
     const f = FAR_ISLANDS.find((i) => i.name === n);
@@ -212,4 +213,19 @@ test("sovereignty: the picture draws no line but the outline (no dashed line, no
   assert.ok(!/dasharray|polyline|<line/.test(html), "a dashed or extra line is drawn");
   assert.ok(html.includes("Biển Đông") && html.includes("Hoàng Sa") && html.includes("Trường Sa"));
   assert.equal(tags.filter((t) => t === "circle").length, ARCHIPELAGOS.reduce((n, a) => n + a.dots.length, 0) + FAR_ISLANDS.length);
+});
+
+test("sovereignty: every entity of both archipelagos, every far island and the whole outline is inside the view, with room round it", () => {
+  const entities = ARCHIPELAGOS.flatMap((a) => a.dots.map(([dx, dy]) => [a.lon + dx, a.lat + dy]));
+  const all = [...entities, ...FAR_ISLANDS.map((f) => [f.lon, f.lat]), ...VIETNAM_POLYGONS.flat()];
+  for (const p of all) assert.ok(inView(p), `${p} is outside the view of the whole country`);
+  // The picture's box: no dot, no coast and no name may be closer than 12 px to its edge, nor leave the safe area.
+  for (const [lon, lat] of all) {
+    const [x, y] = proj(lon, lat);
+    assert.ok(x >= BOX.x + 12 && x <= BOX.x + BOX.w - 12 && y >= BOX.y + 12 && y <= BOX.y + BOX.h - 12, `${lon},${lat} is at the very edge of the picture`);
+  }
+  for (const b of coreBoxes(proj)) assert.ok(b.x0 >= 56 && b.x1 <= 1024 && b.y0 >= 200 && b.y1 <= 1190, "a name or archipelago box leaves the safe area");
+  // The south-most and east-most entities, and the margin left beyond them.
+  assert.ok(Math.min(...entities.map((e) => e[1])) < 6.5 && VIEW.lat[0] <= 6.0, "Louisa Reef (6.3N) must be drawn with room under it");
+  assert.ok(VIEW.lon[1] >= 117.5, "the view reaches 117.5E, the east of Trường Sa's claimed extent");
 });
