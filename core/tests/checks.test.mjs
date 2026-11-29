@@ -327,6 +327,10 @@ describe("callout-part", () => {
   test("parts tagged in the drawing pass, and a label with no part is left as it was", () => {
     assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }, { text: "Mây", part: "rattan" }, { text: "Gỗ" }]), drawn), []);
   });
+  test("a part tagged with single quotes is read the same as with double quotes (the renderer's XML parser takes both)", () => {
+    assert.deepEqual([...svgPartsOf("<svg><g data-part='pin'><rect/></g><rect  data-part = \"rattan\"/></svg>")], ["pin", "rattan"]);
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }]), new Map([["a", svgPartsOf("<svg><g data-part='pin'><rect/></g></svg>")]])), []);
+  });
   test("one naming: a label's part must be in the picture's parts (art-parts-named), not its text", () => {
     const run = (parts) => checkStoryboard({ scenes: callouts([{ text: "Chốt", part: "pin" }]) }, script, catalog, validateProps, { knownArt: new Set(["a"]), artParts: new Map([["a", parts]]) }).filter((p) => checkOf(p) === "art-parts-named");
     assert.deepEqual(run(["pin", "rattan"]), []);

@@ -39,6 +39,10 @@ const num = (el: Element, a: string) => Number(el.getAttribute(a) ?? 0);
 
 /** The corners of a shape's own box (no transform), or null when it has none or cannot be worked out. */
 const shapeBox = (el: Element): Box | null => {
+  const b = rawBox(el);
+  return b && [b.left, b.top, b.right, b.bottom].every(Number.isFinite) ? b : null; // "10px", a missing number: not guessed
+};
+const rawBox = (el: Element): Box | null => {
   const tag = el.tagName.toLowerCase();
   if (tag === "rect") return { left: num(el, "x"), top: num(el, "y"), right: num(el, "x") + num(el, "width"), bottom: num(el, "y") + num(el, "height") };
   if (tag === "circle") return { left: num(el, "cx") - num(el, "r"), top: num(el, "cy") - num(el, "r"), right: num(el, "cx") + num(el, "r"), bottom: num(el, "cy") + num(el, "r") };
@@ -89,8 +93,7 @@ export const partBoxesOf = (viewBox: string, inner: string): ArtParts | null => 
     let out: Box | null = null;
     for (const el of shapes) {
       const b = shapeBox(el), m = upTo(el, root);
-      if (!b) continue;
-      if (!m) return null;
+      if (!b || !m) return null; // one shape that cannot be worked out exactly leaves the whole box out
       for (const [px, py] of [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]]) {
         const x = (m[0] * px + m[2] * py + m[4] - vx - vw / 2) * k;
         const y = (m[1] * px + m[3] * py + m[5] - vy - vh / 2) * k;
@@ -99,8 +102,9 @@ export const partBoxesOf = (viewBox: string, inner: string): ArtParts | null => 
     }
     return out;
   };
-  const picture = boxOf([...root.querySelectorAll(SHAPES)]);
-  if (!picture) return null;
+  // The whole drawing's box: when a shape in it cannot be worked out, the whole 400×400 box stands for it (labels then
+  // go outside all of it), so one odd shape elsewhere does not take every part's label with it.
+  const picture = boxOf([...root.querySelectorAll(SHAPES)]) ?? { left: -200, top: -200, right: 200, bottom: 200 };
   const parts: Record<string, Box> = {};
   for (const el of root.querySelectorAll("[data-part]")) {
     const name = el.getAttribute("data-part") ?? "";

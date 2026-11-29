@@ -30,8 +30,8 @@ const checkCalloutParts = (sc, artParts) => {
     .map((c) => `scene ${sc.id}: label "${c.text}"${typeof c.part === "string" ? ` (part "${c.part}")` : ""} is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
 };
 
-/** The parts a drawing tags (data-part="…"), as its illustrator wrote them. */
-export const svgPartsOf = (svg) => new Set([...svg.matchAll(/\sdata-part\s*=\s*"([^"]*)"/g)].map((m) => m[1]));
+/** The parts a drawing tags (data-part="…" or data-part='…', as an XML parser reads it), as its illustrator wrote them. */
+export const svgPartsOf = (svg) => new Set([...svg.matchAll(/\sdata-part\s*=\s*(["'])(.*?)\1/g)].map((m) => m[2]));
 
 /**
  * Check "callout-part": a label's `part` is the element its illustration tags with data-part, so the renderer can put
