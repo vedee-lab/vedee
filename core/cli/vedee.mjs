@@ -589,7 +589,8 @@ Object.assign(commands, {
    * `vedee run` does not apply the notes again over the person's work.
    */
   resolve(id, phase) {
-    if (phase !== "storyboard") fail("usage: vedee resolve <project> storyboard");
+    if (phase === "direction") return commands.resolveDirection(id);
+    if (phase !== "storyboard") fail("usage: vedee resolve <project> storyboard | direction");
     const { dir } = load(id);
     if (!fs.existsSync(path.join(dir, "6-storyboard.json"))) fail(`${id}: there is no 6-storyboard.json to resolve; run: vedee storyboard ${id}`);
     // The checks on the storyboard as it stands; a project that has no voice yet is not a fault of the storyboard.
@@ -605,6 +606,45 @@ Object.assign(commands, {
     setPhase(dir, "storyboard", "done");
     record(id, "storyboard");
     console.log(`${id}: storyboard resolved${had ? ` (${had} saved note(s) of the director dropped)` : ""}; continue with: vedee run ${id}`);
+  },
+
+  /**
+   * `vedee resolve <project> direction`: the script's words changed after the direction was made (an approved script
+   * reworded), and the person keeps the direction, hand mends included. The direction's checks run against the script
+   * as it stands; when they pass the direction is recorded as current, so `vedee run` does not redo direction,
+   * storyboard and art from scratch. A storyboard that is out of date only because of the script is checked and
+   * recorded with it; anything else (art, sound, voice) is left as it is, to be judged on its own inputs.
+   */
+  resolveDirection(id) {
+    const { dir, project, channel } = load(id);
+    const direction = readDirection(dir);
+    if (!direction) fail(`${id}: there is no 5-direction.json to resolve; run: vedee direction ${id}`);
+    if (!fs.existsSync(path.join(dir, "4-script.json"))) fail(`${id}: there is no 4-script.json; run: vedee script ${id}`);
+    const script = read(path.join(dir, "4-script.json"));
+    const catalog = loadCatalog(WORKSPACE, project.channel, id);
+    const problems = [...schemaProblems("direction", direction, project.created), ...checkDirection(direction, catalog, [], script, channel)];
+    if (problems.length) {
+      console.error(`${id}: the direction does not fit the script as it stands (${problems.length} problem(s)); it is left as it is`);
+      for (const p of problems) console.error(`  - ${p}`);
+      console.error(`  mend 5-direction.json and resolve again, or write it again: vedee redo ${id} direction`);
+      process.exit(1);
+    }
+    setPhase(dir, "direction", "done");
+    record(id, "direction");
+    const kept = ["direction"];
+    // The storyboard reads the script too. When the script is all that moved it, hold it to its checks and keep it.
+    const sbDone = project.phases.storyboard?.status === "done" && fs.existsSync(path.join(dir, "6-storyboard.json"));
+    if (sbDone && staleInputs(id, "storyboard").join() === "4-script.json") {
+      const sbProblems = check(id, { strictArt: true }).filter((p) => !p.startsWith("no voice yet"));
+      if (sbProblems.length) {
+        console.log(`${id}: the storyboard no longer fits the script (${sbProblems.length} problem(s)); vedee run will redo it`);
+        for (const p of sbProblems) console.log(`  - ${p}`);
+      } else {
+        record(id, "storyboard");
+        kept.push("storyboard");
+      }
+    }
+    console.log(`${id}: ${kept.join(" and ")} kept for the script as it stands; continue with: vedee run ${id}`);
   },
 
   /**
@@ -1552,6 +1592,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       }
       if (changed.length) {
         console.log(`${id}: ${phase} is out of date (${changed.join(", ")} changed): redoing it`);
+        if (phase === "direction" && changed.join() === "4-script.json")
+          console.log(`  to keep the direction as it is (the script was only reworded), stop and run: vedee resolve ${id} direction`);
         setPhase(dir, phase, "pending");
         status = "pending";
       } else if (approval && approval.output !== outputHash(id, phase)) {
@@ -1695,6 +1737,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee approve <project> angle --pick <id> | script | video
   vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
   vedee redo <project> <phase>              reset a phase and everything after it
+  vedee resolve <project> direction         keep the direction after the script was reworded: check it against the script, mark done
   vedee resolve <project> storyboard        after mending by hand the scenes the director returned: check, drop the saved notes, mark done
   vedee check <project>                     run the pre-render machine checks
   vedee migrate <project>                   move a project made for an older core release to this one, once it passes every check
