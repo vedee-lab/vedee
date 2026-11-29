@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -15,7 +15,7 @@ globalThis.DOMParser = new JSDOM("").window.DOMParser;
 
 const out = path.join(ROOT, "node_modules", ".cache", "vedee-svg-parts", `svg-parts-${process.pid}.mjs`);
 await build({ entryPoints: [path.join(ROOT, "core/renderer/svg-parts.ts")], bundle: true, platform: "node", format: "esm", outfile: out, logLevel: "silent" });
-const { partBoxesOf } = await import(out);
+const { partBoxesOf } = await import(pathToFileURL(out).href);
 
 const VB = "0 0 400 400";
 const box = (inner, name = "p") => partBoxesOf(VB, inner)?.parts[name] ?? null;
