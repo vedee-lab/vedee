@@ -285,7 +285,10 @@ test("work-order: `call` is exactly the 15 frozen names, in the same order as CA
 });
 
 test("roles.json is the only place that says who makes a call: phases.mjs writes no agent, role, phase or item of its own", () => {
-  const source = fs.readFileSync(path.join(ROOT, "core/pipeline/phases.mjs"), "utf8");
+  // phases.mjs and every module it was split into (core/pipeline/phases/*.mjs)
+  const files = ["core/pipeline/phases.mjs", ...fs.readdirSync(path.join(ROOT, "core/pipeline/phases")).filter((f) => f.endsWith(".mjs")).map((f) => `core/pipeline/phases/${f}`)];
+  assert.ok(files.length > 5, "the phase modules were not found");
+  const source = files.map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
   assert.doesNotMatch(source, /\bagent: "/, "a call site names its agent");
   assert.doesNotMatch(source, /\bitem: "/, "a call site names its item");
   assert.doesNotMatch(source, /schemas", "(brief|angles|research|verification|script|review-script|storyboard-draft|direction|art|sound|review-art|review-video)\.schema/, "a schema of an answer is read by name");

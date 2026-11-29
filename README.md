@@ -148,7 +148,7 @@ Rules:
 ```
 core/
   cli/vedee.mjs         the command
-  pipeline/phases.mjs   phases 1–4 (prompts + machine checks); llm.mjs talks to Claude (CLI or API)
+  pipeline/phases.mjs   facade: laws' checks and CHECK_SINCE, re-exports phases/*.mjs (words, storyboard, direction, art, sound, review…); llm.mjs talks to Claude (CLI or API)
   pipeline/voice.py     VieNeu TTS + word timings
   renderer/             Remotion: Video shell, timing, chrome, registry, scenes/core.tsx
   schemas/              JSON Schemas for every data file
@@ -712,7 +712,7 @@ the `.ttf` or `.otf` of the same font.
 
 Law L-014 (check `certainty-from-verdict`): a claim the editor confirmed only in part (`partly`) or could not check
 (`unverified`) is never said firmly. The hook never cites one; a beat that cites one carries a hedge from `HEDGES`
-in `core/pipeline/phases.mjs` ("khoảng", "có lẽ", "được cho là", "người ta kể"…, matched as whole words); and its
+in `core/pipeline/phases/words.mjs` ("khoảng", "có lẽ", "được cho là", "người ta kể"…, matched as whole words); and its
 numbers stay off the screen: a figure on it fails, and a number in a title or label passes only when a fully
 confirmed claim the scene cites also states it.
 
