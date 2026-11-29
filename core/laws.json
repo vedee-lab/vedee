@@ -7,6 +7,7 @@
       "rule": "Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại; không vẽ hay nói điều trái với quan điểm chính thức của nước đó.",
       "tolerance": {},
       "applies": [
+        "script",
         "direction",
         "storyboard",
         "art"
@@ -66,7 +67,7 @@
       "id": "L-003",
       "tier": 1,
       "group": "respect-legal",
-      "rule": "Không chế giễu vùng miền hay nhóm người; không chân dung người thật; không dùng thứ có bản quyền của bên khác (logo, nhân vật, hình ảnh); không chê hay quảng cáo ngầm một thương hiệu hay cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết.",
+      "rule": "Không chế giễu vùng miền hay nhóm người; không chân dung người thật, người chỉ vẽ dạng hình đơn giản, không rõ mặt; không dùng thứ có bản quyền; không chê hay quảng cáo ngầm một thương hiệu, cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết.",
       "tolerance": {},
       "applies": [
         "direction",
@@ -88,6 +89,10 @@
         {
           "part": "toàn bộ luật",
           "heldBy": "Biên tập trưởng (lời) và đạo diễn (hình, tiếng)"
+        },
+        {
+          "part": "người chỉ vẽ dạng hình đơn giản, không rõ mặt",
+          "heldBy": "đạo diễn; renderer giữ phần cảnh `units` (hình người đơn giản, không mặt)"
         }
       ]
     },

@@ -138,7 +138,7 @@ test("a box of an unknown kind is not measured", () => {
 const tol = tolerance("layout");
 
 test("texts of different components may touch by 4 px, not more", () => {
-  const two = (gap) => [scene([at(40, [text("Hà Nội", 300, 300, 480, 140), text("Phố cổ", 300, 440 - gap, 480, 140, { role: "label" })])])];
+  const two = (gap) => [scene([at(40, [text("Hà Nội", 300, 300, 480, 140), text("Phố cổ", 300, 440 - gap, 480, 140, { role: "figure" })])])];
   assert.equal(checkLayout(two(tol.textTouch)).length, 0);
   assert.equal(checkLayout(two(10)).length, 1);
 });
@@ -153,7 +153,24 @@ test("a title and its subtitle may touch vertically by a quarter of a line (acce
   const pair = (gap, role) => [scene([at(40, [text("Bánh mì", 300, 300, 480, 100), text("Ngày xưa", 300, 400 - gap, 480, 100, { role })])])];
   assert.equal(checkLayout(pair(8, "title")).length, 0, "8 px of a 100 px line");
   assert.equal(checkLayout(pair(30, "title")).length, 1, "30 px is too much even in one block");
-  assert.equal(checkLayout(pair(8, "label")).length, 1, "different components: 4 px");
+  assert.equal(checkLayout(pair(8, "figure")).length, 1, "different components: 4 px");
+});
+
+const pill = (t, x, y, w, h, extra = {}) => ({ kind: "text", role: "label", text: t, x, y, w, h, ink: { x: x + 20, y: y + 20, w: 100, h: 30 }, lines: 1, opacity: 1, ...extra });
+
+test("two pills overlapping by 40 px fail even when their letters do not touch (a pill is measured by its box)", () => {
+  const p = checkLayout([scene([at(40, [pill("Giòn", 300, 300, 300, 90), pill("Nóng", 300, 350, 300, 90)])])]);
+  assert.equal(p.length, 1);
+  assert.match(p[0], /label "Giòn" and label "Nóng" overlap/);
+});
+
+test("two chips of one list overlapping by 25 px fail: a list is not one title block", () => {
+  const p = checkLayout([scene([at(40, [pill("Giòn", 300, 300, 300, 90, { path: "chips.0.text" }), pill("Nóng", 300, 365, 300, 90, { path: "chips.1.text" })])])]);
+  assert.equal(p.length, 1);
+});
+
+test("a pill touching by 8 px or less passes (an outline touching)", () => {
+  assert.deepEqual(checkLayout([scene([at(40, [pill("Giòn", 300, 300, 300, 90), pill("Nóng", 300, 382, 300, 90)])])]), []);
 });
 
 test("the numbers come from one place: a stricter tolerance makes the same scene fail", () => {

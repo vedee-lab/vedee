@@ -23,7 +23,7 @@ const own = (id) => ({ id, rule: "r", why: "w", applies: ["art"], check: null, o
 test("base laws are valid and include sovereignty", () => {
   assert.ok(new Ajv().validate(schema, { laws: loadBaseLaws() }));
   const ids = loadBaseLaws().map((l) => l.id);
-  for (const id of ["L-001", "L-001"]) assert.ok(ids.includes(id), id);
+  assert.deepEqual(ids.slice(0, 9), Array.from({ length: 9 }, (_, i) => `L-00${i + 1}`));
 });
 
 test("a channel without laws of its own still answers to every base law", () => {
@@ -55,4 +55,17 @@ test("a channel's new laws are numbered from L-101, after its own", () => {
   assert.equal(nextChannelLawId(workspaceWith([own("L-101"), own("L-103")]), "demo"), "L-104");
   assert.equal(nextChannelLawId(workspaceWith(null), "demo"), "L-101");
   assert.equal(nextChannelLawId(workspaceWith([own("L-101"), own("L-102")]), "demo"), "L-103");
+});
+
+test("the tolerances the checks read are pinned: changing one is the owner's decision", () => {
+  const t = Object.fromEntries(loadBaseLaws().map((l) => [l.group, l.tolerance]));
+  assert.deepEqual(t.sovereignty, {});
+  assert.deepEqual(t.truth, {});
+  assert.deepEqual(t["respect-legal"], {});
+  assert.deepEqual(t.readable, { contrastText: 7, contrastLarge: 3, contrastHighlight: 4.5, missingGlyphs: 0 });
+  assert.deepEqual(t.layout, { coverShare: 0.15, coverTouch: 8, textTouch: 4, blockTouch: 0.25, edge: 24, titleOneLine: 24, labelSizeSpread: 0.15, seenOpacity: 0.5 });
+  assert.deepEqual(t.timing, { lateFrames: 0 });
+  assert.deepEqual(t.sound, { voiceOverMusicDb: 12 });
+  assert.deepEqual(t["calm-motion"], { cameraScale: 0.05, overshoot: 0.03, specialTransitionsPerVideo: 1, focusPerVideo: 2, morphPerVideo: 1 });
+  assert.deepEqual(t.art, { artMaxScenes: 3 });
 });

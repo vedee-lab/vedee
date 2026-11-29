@@ -55,7 +55,7 @@ cũng đã gộp lên luật nền, kênh mẫu không còn luật kênh nào.)
 | L-003 | Mỗi đối tượng một hình riêng | **L-009 art** | Giữ; check `distinct-art-in-scene`, `art-parts-named`, `art-reuse` vẫn chặn. |
 | L-016 | Hình không chứa chữ | **L-009** | Gộp "hình" lại một luật; vốn không có máy kiểm cho hình raster. |
 
-Không luật cũ nào mất ý. Ý mới thêm ở L-001, L-002, L-003, L-007 chưa có máy kiểm (ghi trong `origin` của từng luật): chỉ nói cho agent, Biên tập trưởng và đạo diễn giữ.
+Không luật cũ nào mất ý (L-005 cũ: "người chỉ vẽ dạng hình đơn giản, không rõ mặt" nay nằm trong `rule` của L-003; phần máy giữ là cảnh `units`, còn lại đạo diễn giữ). L-001 áp dụng cả cho `script`: lời đọc cũng phải đúng chủ quyền. Ý mới thêm ở L-001, L-002, L-003, L-007 chưa có máy kiểm (ghi trong `origin` của từng luật): chỉ nói cho agent, Biên tập trưởng và đạo diễn giữ.
 
 ## Chín luật
 
@@ -73,7 +73,7 @@ Không luật cũ nào mất ý. Ý mới thêm ở L-001, L-002, L-003, L-007 c
 - Check: `numbers-from-claims`, `numbers-in-text`, `spot-numbers`, `certainty-from-verdict`, `caption-split`. Phần sức khoẻ, an toàn thực phẩm, rủi ro: chưa có máy kiểm.
 - Ngưỡng: không.
 
-**L-003 `respect-legal`**: Không chế giễu vùng miền hay nhóm người; không chân dung người thật; không dùng thứ có bản quyền; không chê hay quảng cáo ngầm một thương hiệu, cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết.
+**L-003 `respect-legal`**: Không chế giễu vùng miền hay nhóm người; không chân dung người thật, người chỉ vẽ dạng hình đơn giản, không rõ mặt; không dùng thứ có bản quyền; không chê hay quảng cáo ngầm một thương hiệu, cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết.
 - ĐƯỢC: người vẽ dạng hình đơn giản, không rõ mặt; nhắc tên một món có chỉ dẫn địa lý đúng nghĩa.
 - KHÔNG ĐƯỢC: giọng điệu giễu "dân vùng X"; logo hay nhân vật của hãng khác; "quán Y ngon nhất, đừng đến quán Z".
 - Check: không (`null`): Biên tập trưởng và đạo diễn giữ. Đã đặt ở **luật nền** (chủ kênh quyết); phương án thay thế là để làm luật kênh (mỗi kênh tự giữ), đã bị loại vì rủi ro này không thuộc lựa chọn của kênh.
@@ -87,8 +87,8 @@ Không luật cũ nào mất ý. Ý mới thêm ở L-001, L-002, L-003, L-007 c
 - Check: `contrast`, `caption-zone-mask`, `font-glyphs`.
 
 **L-005 `layout`**: Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng.
-- Ngưỡng (1080×1920): `coverShare` 0,15 (hình hay trang trí che ≤15% diện tích chữ), `coverTouch` 8 px (chạm mỏng hơn thế là nét viền), `textTouch` 4 px (chồng nét giữa hai thành phần khác nhau, đo nét chữ thật `ink`), `blockTouch` 0,25 (hai dòng cùng khối, như tiêu đề và phụ đề, chạm dọc tới ¼ chiều cao một dòng vì dấu và đuôi chữ), `edge` 24 px, `titleOneLine` 24 ký tự (tiêu đề ngắn hơn không ngắt dòng, không tiêu đề nào ba dòng), `labelSizeSpread` 0,15, `seenOpacity` 0,5.
-- ĐƯỢC: hơi nước che 10% chữ "Nội"; dấu của dòng trên chạm 8 px vào phụ đề cùng khối. KHÔNG ĐƯỢC: tờ giấy có ổ bánh che nửa dòng dưới tiêu đề "Chưa vào mâm"; hai nhãn chồng lên nhau.
+- Ngưỡng (1080×1920): `coverShare` 0,15 (hình hay trang trí che ≤15% diện tích chữ), `coverTouch` 8 px (chạm mỏng hơn thế là nét viền), `textTouch` 4 px (chữ không nền chồng chữ không nền, đo nét chữ thật `ink`); nhãn có nền (pill: label, stamp, chip) đo cả HỘP với `coverTouch` 8 px; `blockTouch` 0,25 (title, subtitle, tagline của cùng một khối tiêu đề chạm dọc tới ¼ chiều cao một dòng vì dấu và đuôi chữ; hai chip cùng một danh sách không phải một khối), `edge` 24 px, `titleOneLine` 24 ký tự (tiêu đề ngắn hơn không ngắt dòng, không tiêu đề nào ba dòng), `labelSizeSpread` 0,15, `seenOpacity` 0,5.
+- ĐƯỢC: hơi nước che 10% chữ "Nội"; dấu của dòng trên chạm 8 px vào phụ đề cùng khối. KHÔNG ĐƯỢC: tờ giấy có ổ bánh che nửa dòng dưới tiêu đề "Chưa vào mâm"; hai nhãn có nền chồng nhau 40 px dù nét chữ không chạm.
 - Check: `layout`, `text-halo` (cấu trúc). "Nhãn được nằm trên chính hình nó chỉ" hiện đúng vì máy chỉ báo hình vẽ đè lên chữ; chưa đo liên kết nhãn → hình, để sau video nước mắm.
 
 **L-006 `timing`**: Mọi thứ hiện xong trước khi cắt cảnh.

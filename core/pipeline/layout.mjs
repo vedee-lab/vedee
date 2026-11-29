@@ -66,9 +66,10 @@ export const checkpoints = ({ spans: all, duration, arrive }) => {
  * Every threshold of the layout check is the `tolerance` of the base law of group "layout" (core/laws.json, L-005),
  * the one source of these numbers (docs/laws-v2.md): coverShare, coverTouch, textTouch, blockTouch, edge (pixels in
  * 1080×1920 coordinates), titleOneLine, labelSizeSpread, seenOpacity. L-006 (group "timing") reads lateFrames.
- * - text over text: only real ink counts (the letters' box, not a label's whole pill), and up to `textTouch` px may touch;
- *   lines of one block (a title and its subtitle: both titles, or one path root) may touch vertically by `blockTouch` of a
- *   line's height, since accents and descenders reach the next line;
+ * - text over text: text without a background is measured by its ink and may touch by `textTouch` px; a pill (label, stamp,
+ *   chip) by its whole box, with `coverTouch`;
+ *   lines of one title block (title, subtitle, tagline) may touch vertically by `blockTouch` of a line's height, since
+ *   accents and descenders reach the next line; a pill (label, stamp, chip) is measured by its whole box with `coverTouch`;
  * - a text covered by an illustration or decoration: up to `coverShare` of the text's area may be covered, and an
  *   overlap thinner than `coverTouch` px is an outline touching, not a cover;
  * - an element below `seenOpacity` is not seen: it neither covers nor is covered.
@@ -81,12 +82,21 @@ export const TITLE_ONE_LINE = T.titleOneLine;
 /** Labels of one scene whose letter heights differ by more than this share look like a mistake (check "label-size-even"). */
 export const LABEL_SIZE_SPREAD = T.labelSizeSpread;
 
+/** A label, stamp or chip sits on a background of its own. */
+const PILL = new Set(["label", "stamp", "chip"]);
+const isPill = (b) => PILL.has(b.role);
+/** The roles of one title block. */
+const BLOCK = new Set(["title", "subtitle", "tagline"]);
+/** The height of one line of a text. */
+const line = (b) => (b.ink ?? b).h / Math.max(1, b.lines ?? 1);
 const area = (b) => (b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
 const overlap = (a, b, touch, touchH = touch) => {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > touch && h > touchH ? { w, h } : null;
 };
+/** Where a text is for the overlap test: a pill is its whole box, any other text its ink. */
+const shape = (b) => (isPill(b) ? area(b) : area(b.ink ?? b));
 const named = (b) =>
   b.kind === "text" ? `${b.role} "${b.text}"` : b.kind === "mark" ? `mark "${b.role}" on ${b.for ?? "?"}` : `${b.kind === "art" ? "illustration" : "decoration"} "${b.role}"`;
 /** What may cover a text: what is drawn over it. A mark is checked on its own terms; any other kind is not measured. */
@@ -119,15 +129,18 @@ export const checkLayout = (scenes, tol = T) => {
     for (const cp of sc.checkpoints) {
       const seen = cp.boxes.filter((b) => b.opacity >= tol.seenOpacity && b.w > 0 && b.h > 0);
       for (const t of seen.filter((b) => b.kind === "text")) {
-        const inkOf = (b) => (area(b.ink ?? b));
-        const own = inkOf(t);
+        const own = shape(t);
         for (const o of seen) {
           if (o === t || o.order < t.order) continue;
-          const root = (b) => b.path?.split(".")[0];
-          const sameBlock = o.kind === "text" && tol.blockTouch && ((t.role === "title" && o.role === "title") || (root(t) && root(t) === root(o)));
-          const line = (b) => (b.ink ?? b).h / Math.max(1, b.lines ?? 1);
-          const touchH = sameBlock ? Math.max(tol.textTouch, tol.blockTouch * Math.min(line(t), line(o))) : o.kind === "text" ? tol.textTouch : tol.coverTouch;
-          const hit = overlap(own, o.kind === "text" ? inkOf(o) : area(o), o.kind === "text" ? tol.textTouch : tol.coverTouch, touchH);
+          const isText = o.kind === "text";
+          // A pill (label, stamp, chip) has a background: it is measured by its whole box, with the cover threshold. Text
+          // without one is measured by its ink, and texts of one title block (title, subtitle, tagline) may touch
+          // vertically by `blockTouch` of a line's height (accents and descenders reach the next line).
+          const pill = isText && (isPill(t) || isPill(o));
+          const sameBlock = isText && !pill && tol.blockTouch && BLOCK.has(t.role) && BLOCK.has(o.role);
+          const touch = isText && !pill ? tol.textTouch : tol.coverTouch;
+          const touchH = sameBlock ? Math.max(tol.textTouch, tol.blockTouch * Math.min(line(t), line(o))) : touch;
+          const hit = overlap(own, isText ? shape(o) : area(o), touch, touchH);
           if (!hit) continue;
           if (o.kind !== "text" && hit.w * hit.h <= tol.coverShare * own.w * own.h) continue;
           if (o.kind === "text") add(`text:${t.text}:${o.text}`, cp.frame, `${named(t)} and ${named(o)} overlap (${hit.w}×${hit.h} px); move one or shorten it`);
