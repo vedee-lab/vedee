@@ -116,7 +116,7 @@
       "beats": [
         "outro-b1"
       ],
-      "propsJson": "{\"art\": \"test-box\", \"callouts\": [{\"text\": \"Bạn nghĩ sao?\", \"at\": \"bạn nghĩ sao\"}]}",
+      "propsJson": "{\"art\": \"test-box\", \"callouts\": [{\"text\": \"Bạn nghĩ sao?\", \"at\": \"còn bạn\"}]}",
       "sfx": [
         {
           "sound": "ding",

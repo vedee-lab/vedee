@@ -918,7 +918,7 @@ const checkMarks = (sc, texts, catalog) => {
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "music-motif": "2026-11-29", "loop-closure": "2026-11-29", register: "2026-11-29", "file-schema": "2026-11-29" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "cue-settles": "2026-11-29", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "music-motif": "2026-11-29", "loop-closure": "2026-11-29", register: "2026-11-29", "file-schema": "2026-11-29" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;
@@ -1095,6 +1095,46 @@ const checkCueGaps = (scenes, script, pace) => {
   return problems;
 };
 
+/**
+ * How many frames a pop takes in each feel of the direction (`motion.feel`), the same table as FeelDef.frames in
+ * core/renderer/gsap/feel.ts (a test keeps the two equal). A video with no feel pops in "smooth".
+ */
+export const POP_FRAMES = { smooth: 12, bouncy: 20, snappy: 8, soft: 18 };
+/**
+ * An element must have this many times its pop length between the word that cues it and the end of its scene (check
+ * "cue-settles"). Past the pop itself (1) it covers the estimate: the last words are said faster than the estimate
+ * says, so the scene ends sooner than wordTimes' `end` (nước mắm c06-s1: estimated 0.85 s left, 0.6 s real).
+ */
+export const CUE_SETTLE_FACTOR = 1.5;
+
+/**
+ * Check "cue-settles": an element that appears on a cue (a chip, a label, an item, the scene's own word) needs time to
+ * finish appearing before the cut, and a pop takes 8 to 20 frames depending on the video's feel. A cue on the last
+ * words of a scene leaves it half drawn at the cut and layout (law L-015) refuses the render, after the voice was
+ * already made (nước mắm c06-s1, feel "soft": the last chip cued on "trong một lít", still appearing at frame 148).
+ * Only the elements that appear count, as in layout: marks, effects and focus moves are not measured there.
+ */
+const checkCueSettles = (scenes, script, pace, feel) => {
+  const beats = new Map(script.chapters.flatMap((ch) => ch.beats.map((b, i) => [b.id, { ...b, first: i === 0 }])));
+  const need = ((POP_FRAMES[feel] ?? POP_FRAMES.smooth) / pace.format.fps) * CUE_SETTLE_FACTOR;
+  const problems = [];
+  for (const sc of scenes) {
+    const own = sc.beats.map((id) => beats.get(id)).filter(Boolean);
+    if (!own.length) continue;
+    const texts = own.map((b) => b.text);
+    const { times, end } = wordTimes(own, pace, own[0].first);
+    walk(sc.props, (k, v) => {
+      if (k !== "at" && !k.endsWith("At")) return;
+      const i = cueIndex(texts, v);
+      const left = end - times[i];
+      // check "cue-settles"
+      if (i >= 0 && left < need - 1e-9)
+        problems.push(`scene ${sc.id}: the element on cue "${v}" starts ${left.toFixed(2)}s before the end of the scene, too late to finish appearing before the cut (${feel ?? "smooth"} feel: ${need.toFixed(2)}s needed) [check cue-settles]; give it a cue at least ${need.toFixed(1)}s before the end (an earlier phrase), or a longer scene`);
+    });
+  }
+  return problems;
+};
+
 /** What the illustrator is asked to draw: the description, plus the parts a callouts scene labels, if any. */
 const PARTS_ASK = " It must clearly show, each as its own distinct and recognisable element: ";
 export const withParts = (a) => {
@@ -1148,7 +1188,7 @@ const checkContainerPairs = (sc, knownArt) => {
  * @param {object|null} o.pace  the channel's speech and pacing ({ speech, pacing, format }, as in channel.json); null
  *   skips check "cue-gap"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null, feel = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -1245,7 +1285,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   const morphs = sb.scenes.filter((sc) => sc.type === "morph");
   if (morphs.length > 1) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most one in a video [law L-011]`);
   problems.push(...checkMeaning(sb.scenes, beat, script, artParts));
-  if (pace) problems.push(...checkCueGaps(sb.scenes, script, pace));
+  if (pace) problems.push(...checkCueGaps(sb.scenes, script, pace), ...checkCueSettles(sb.scenes, script, pace, feel));
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
   if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
   const all = [...beat.keys()];
@@ -1540,7 +1580,7 @@ How to build it:
     // A redo after the director's review changes only the scenes that were returned; the rest stay as they were.
     const scoped = previous ? scopeToReturned({ previous, previousArt: previousArt(), sb, newArt: draft.newArt, notes, script: s }) : { sb, art: draft.newArt };
     const artParts = new Map(scoped.art.map((a) => [a.name, a.parts ?? null]));
-    return { sb: scoped.sb, art: scoped.art, problems: [...errors, ...checkStoryboard(scoped.sb, s, catalog, validateProps, { knownArt: new Set([...usedNames(draft), ...scoped.art.map((a) => a.name)]), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
+    return { sb: scoped.sb, art: scoped.art, problems: [...errors, ...checkStoryboard(scoped.sb, s, catalog, validateProps, { knownArt: new Set([...usedNames(draft), ...scoped.art.map((a) => a.name)]), strictTypes: true, claims, artParts, glyphs, pace: channel, feel: readDirection(dir)?.motion?.feel ?? null })] };
   };
 
   let sb;
