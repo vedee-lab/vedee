@@ -229,3 +229,56 @@ test("vedee lock on a machine without the video records the new reading, and the
     "a used scene that changed still needs the video",
   );
 });
+
+    'import { gap } from "./helper";\nexport default () => gap + "tableau";\n';
+  // An alias ("@channel/...") is not a relative path and not an installed package.
+  put("scenes/aliased.ts", "export const a = 1;\n");
+  put(
+    "scenes/tableau.tsx",
+    'import { a } from "@channel/scenes/aliased";\nexport default () => a;\n',
+  );
+  lockWith(inputsOf(id, "render"));
+  put("scenes/aliased.ts", "export const a = 2;\n");
+  assert.deepEqual(
+    staleInputs(id, "render"),
+    ["channel code (used)"],
+    "an alias is not taken for a package",
+  );
+  // import() and require() lead where the text does not say.
+  put("scenes/dynamic.ts", "export const d = 1;\n");
+  put(
+    "scenes/tableau.tsx",
+    'export default async () => (await import("./dynamic")).d;\n',
+  );
+  lockWith(inputsOf(id, "render"));
+  put("scenes/dynamic.ts", "export const d = 2;\n");
+  assert.deepEqual(
+    staleInputs(id, "render"),
+    ["channel code (used)"],
+    "a file loaded by import() counts",
+  );
+  put(
+    "scenes/tableau.tsx",
+    "const r = require;\nexport default () => r('./dynamic');\n",
+  );
+  assert.notDeepEqual(staleInputs(id, "render"), []);
+  lockWith(inputsOf(id, "render"));
+  put("scenes/dynamic.ts", "export const d = 3;\n");
+  assert.deepEqual(
+    staleInputs(id, "render"),
+    ["channel code (used)"],
+    "a file loaded by require() counts",
+  );
+  // A package still is one.
+  put(
+    "scenes/tableau.tsx",
+    'import React from "react";\nimport { gap } from "./helper";\nexport default () => React.createElement("i", null, gap);\n',
+  );
+  lockWith(inputsOf(id, "render"));
+  put("scenes/dynamic.ts", "export const d = 4;\n");
+  assert.deepEqual(
+    staleInputs(id, "render"),
+    [],
+    "a scene that only imports packages and what it names leaves unrelated files alone",
+  );
+});

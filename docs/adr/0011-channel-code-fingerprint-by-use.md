@@ -1,6 +1,6 @@
 # 0011. Vân tay mã kênh của một video chỉ tính phần kênh mà video đó dùng
 
-Trạng thái: đề xuất (28/11/2026, làn K; chờ rà độc lập)
+Trạng thái: đã chọn (28/11/2026, làn K; đã rà độc lập)
 Ngày: 28/11/2026
 
 ## Bối cảnh
@@ -24,7 +24,8 @@ B (`core/cli/channel-code.mjs`). Vân tay gồm: (1) phần chung: `index.ts` đ
 `import` chỉ phục vụ chúng (theme, font, bộ tiếng, `sceneSfx`...) cùng tệp phần còn lại import; (2) mỗi mục `scenes`/`art`
 mà một chuỗi trong `6-storyboard.json` hoặc `5-direction.json` trùng tên, hoặc mà mã của một mục đang dùng nhắc tên, gồm
 văn bản mục đó và mọi tệp nó import (gồm cả tệp không phải mã như hình, font). Chỗ không hiểu nổi (spread, khoá tính toán,
-`scenes` giữ trong biến, `export default` không phải literal) thì lùi về băm cả `index.ts` và mọi tệp nó chạm tới:
+`scenes` giữ trong biến, `export default` không phải literal; `import()` hoặc `require` trong tệp kênh; một specifier không
+bắt đầu bằng "." mà cũng không phải gói đã cài hay module có sẵn của Node, tức là bí danh như `@channel/lib/helper`) thì lùi về băm cả `index.ts` và mọi tệp nó chạm tới:
 chỉ sai theo hướng "cũ hơn thực tế", không bao giờ bỏ sót. Tên trùng ngẫu nhiên trong chuỗi cũng chỉ làm thừa.
 
 Chuyển đổi: khoá mới ghi khoá `"channel code (used)"`; khoá cũ ghi `"channel code"`. Khi đọc một lock còn
@@ -38,6 +39,6 @@ rồi mới thêm cảnh vào kênh. `vedee lock` không cần mp4 vẫn từ ch
 
 - Không đổi renderer, không dời `picture`, không đổi `core/VERSION`.
 - Thêm cảnh/hình mới vào kênh không còn đụng tới video đã xong; sửa cảnh đang dùng thì có.
-- Một mục dùng qua cách khác tên (tên ghép từ biểu thức, nạp động) có thể bị bỏ sót: quy ước là đăng ký bằng khoá
-  literal; nếu kênh vi phạm, hãy dùng spread để rơi vào lối lùi.
+- Bí danh và nạp động không bị bỏ sót: chúng đưa video về băm cả kênh. Còn lại, một mục dùng qua tên ghép từ biểu thức có
+  thể bị bỏ sót: quy ước là đăng ký bằng khoá literal; nếu kênh vi phạm, hãy dùng spread để rơi vào lối lùi.
 - Xem lại khi lock có chỗ lưu băm từng tệp (nếu cần giải thích chi tiết hơn "channel code (used) đổi").

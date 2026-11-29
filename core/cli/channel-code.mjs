@@ -12,14 +12,44 @@
 // the whole of index.ts and every file it reaches, i.e. to treating everything as used.
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { builtinModules, createRequire } from "node:module";
 import { shaFile, shaOf } from "./context.mjs";
 
 const ts = createRequire(import.meta.url)("typescript");
 
 const CODE = [".ts", ".tsx"];
-const resolveImport = (from, spec) => {
-  if (!spec.startsWith(".")) return null; // a package
+class Opaque extends Error {}
+
+/** A bare specifier that names a package or a Node built-in; anything else not starting with "." is an alias we cannot follow. */
+const isPackage = (from, spec) => {
+  if (spec.startsWith("node:") || builtinModules.includes(spec.split("/")[0]))
+    return true;
+  const name = spec.startsWith("@")
+    ? spec.split("/").slice(0, 2).join("/")
+    : spec.split("/")[0];
+  if (name === "@vedee/core") return true;
+  for (let d = path.dirname(from); ; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, "node_modules", name))) return true;
+    if (path.dirname(d) === d) break;
+  }
+  return fs.existsSync(
+    path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      "node_modules",
+      name,
+    ),
+  );
+};
+
+const resolveImport = (from, spec, strict = true) => {
+  if (!spec.startsWith(".")) {
+    if (strict && !isPackage(from, spec))
+      throw new Opaque(`${spec} in ${from}`);
+    return null; // a package
+  }
   const base = path.resolve(path.dirname(from), spec);
   for (const c of [
     base,
@@ -38,6 +68,22 @@ const parse = (file) =>
     true,
     file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+/** import() and require() calls: where they lead is not in the text, so the code that makes them cannot be followed. */
+const hasDynamicLoad = (sf) => {
+  let found = false;
+  const walk = (n) => {
+    // `require` by any use, not only a call: `const r = require` loads just as dynamically.
+    if (
+      (ts.isCallExpression(n) &&
+        n.expression.kind === ts.SyntaxKind.ImportKeyword) ||
+      (ts.isIdentifier(n) && n.text === "require")
+    )
+      found = true;
+    if (!found) ts.forEachChild(n, walk);
+  };
+  walk(sf);
+  return found;
+};
 const specsOf = (sf) =>
   sf.statements
     .filter(
@@ -48,7 +94,7 @@ const specsOf = (sf) =>
     .map((s) => s.moduleSpecifier.text);
 
 /** Files reachable from `roots` through relative imports: [relative path, fingerprint], sorted. */
-const closure = (root, roots) => {
+const closure = (root, roots, strict = true) => {
   const seen = new Map();
   const todo = [...roots];
   while (todo.length) {
@@ -59,8 +105,12 @@ const closure = (root, roots) => {
       continue;
     }
     seen.set(f, shaFile(f));
-    if (CODE.some((e) => f.endsWith(e)))
-      for (const s of specsOf(parse(f))) todo.push(resolveImport(f, s));
+    if (CODE.some((e) => f.endsWith(e))) {
+      const sf = parse(f);
+      if (strict && hasDynamicLoad(sf))
+        throw new Opaque(`import() or require() in ${f}`);
+      for (const s of specsOf(sf)) todo.push(resolveImport(f, s, strict));
+    }
   }
   return [...seen]
     .map(([f, h]) => [
@@ -92,15 +142,43 @@ export const stringsIn = (...files) => {
   return out;
 };
 
-const everything = (dir, index) => shaOf(["whole", closure(dir, [index])]);
+// The old reading (every code file of index.ts's folder, art/ and scenes/) plus what index.ts reaches, aliases and
+// dynamic loads left unfollowed.
+const everything = (dir, index) =>
+  shaOf([
+    "whole",
+    ["", "art", "scenes"].map((d) =>
+      fs.existsSync(path.join(dir, d))
+        ? fs
+            .readdirSync(path.join(dir, d))
+            .filter((f) => CODE.some((e) => f.endsWith(e)))
+            .sort()
+            .map((f) => [d, f, shaFile(path.join(dir, d, f))])
+        : [],
+    ),
+    closure(dir, [index], false),
+  ]);
 
 /** Fingerprint of the channel code a project draws with; `used` is the set of names its storyboard and direction mention. */
 export const channelCodeFingerprint = (dir, used) => {
+  try {
+    return byUse(dir, used);
+  } catch (e) {
+    if (!(e instanceof Opaque)) throw e;
+    const index = ["index.ts", "index.tsx"]
+      .map((n) => path.join(dir, n))
+      .find((f) => fs.existsSync(f));
+    return everything(dir, index);
+  }
+};
+
+const byUse = (dir, used) => {
   const index = ["index.ts", "index.tsx"]
     .map((n) => path.join(dir, n))
     .find((f) => fs.existsSync(f));
   if (!index) return "missing";
   const sf = parse(index);
+  if (hasDynamicLoad(sf)) throw new Opaque(`import() or require() in ${index}`);
   const source = sf.text;
 
   // The scene and art tables: object literals held by a `scenes` / `art` property.
