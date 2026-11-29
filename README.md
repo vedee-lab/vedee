@@ -754,4 +754,4 @@ keep theirs. Read THIRD_PARTY.md before you use Vedee for a company.
 
 ## Credits
 
-Map outline: Natural Earth (public domain). Font: Lexend (OFL).
+Map outline, far islands and the entities of Hoàng Sa and Trường Sa: Natural Earth (public domain), plus published island coordinates (`core/renderer/vietnam/islets-geo.ts`). Font: Lexend (OFL).

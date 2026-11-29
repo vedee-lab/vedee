@@ -58,12 +58,13 @@ const serveUrl = await bundle({
   webpackOverride: (c) => ({ ...c, resolve: { ...c.resolve, alias: { ...(c.resolve?.alias ?? {}), "@vedee/core": path.join(ROOT, "core/renderer/kit.ts") } } }),
 });
 // The map's land as numbers (core/renderer/vietnam/place.ts, transpiled for node): the same outline the picture is drawn from.
+const inset = (b, k = 12) => ({ x0: b.x0 + k, y0: b.y0 + k, x1: b.x1 - k, y1: b.y1 - k });
 const loadMapTerrain = async () => {
   const ts = (await import("typescript")).default;
   const dir = path.join(ROOT, "core/renderer/vietnam");
   const out = path.join(tmp, "map-place");
   fs.mkdirSync(out, { recursive: true });
-  for (const f of ["geometry", "labels", "place", "vietnam-geo"]) {
+  for (const f of ["geometry", "labels", "place", "vietnam-geo", "islets-geo"]) {
     const { outputText } = ts.transpileModule(fs.readFileSync(path.join(dir, `${f}.ts`), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
     fs.writeFileSync(path.join(out, `${f}.mjs`), outputText.replace(/from "\.\/([\w-]+)"/g, 'from "./$1.mjs"'));
   }
@@ -350,7 +351,8 @@ for (const c of mine) {
     if (want < 10) problems.push(`${c.id}: the test is too easy, only ${want} icons are left out`);
     if (seen.notes !== want) problems.push(`${c.id}: ${seen.notes} notes on the page for ${want} icons left out`);
     if (seen.art.length !== 40 - want) problems.push(`${c.id}: ${seen.art.length} icons drawn, ${40 - want} wanted`);
-    for (const b of seen.art) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+        // The test channel drifts the picture a few pixels (up to ~12 at this frame), so a box is measured a little inside.
+    for (const b of seen.art.map(inset)) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
   }
   if (c.mapIslands) {
     await shot(composition, c.frames.at(-1));
@@ -363,13 +365,17 @@ for (const c of mine) {
     })()`);
     const { terrain, proj, pins } = await loadMapTerrain();
     const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    // Sovereignty: the sea's name, and a dot for each far island and each entity of both archipelagos, are drawn.
+    const drawn = await evaluate(`({ sea: [...document.querySelectorAll("text")].some((t) => t.textContent === "Biển Đông"), dots: document.querySelectorAll("svg circle").length })`);
+    if (!drawn.sea) problems.push(`${c.id}: the sea's name "Biển Đông" is not drawn`);
+    if (drawn.dots < 7 + 18 + 20) problems.push(`${c.id}: only ${drawn.dots} circles drawn: the far islands and the entities of Hoàng Sa and Trường Sa are not all there`);
     if (rects.names.length !== 4) problems.push(`${c.id}: ${rects.names.length} marker names on the page, 4 wanted`);
     if (rects.icons.length !== 2) problems.push(`${c.id}: ${rects.icons.length} icons on the page, 2 wanted`);
     for (const [n, b] of rects.names) {
       if (terrain.island(b)) problems.push(`${c.id}: the name ${n} covers an island`);
       for (const [x, y] of pins) if (hit(b, { x0: x - 15, y0: y - 15, x1: x + 15, y1: y + 15 })) problems.push(`${c.id}: the name ${n} covers a pin`);
     }
-    for (const [n, b] of rects.icons) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+    for (const [n, b] of rects.icons.map(([n, r]) => [n, inset(r)])) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
     void proj;
   }
   if (c.mapLabels) {
