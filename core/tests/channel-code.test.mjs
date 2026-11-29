@@ -230,7 +230,7 @@ test("vedee lock on a machine without the video records the new reading, and the
   );
 });
 
-    'import { gap } from "./helper";\nexport default () => gap + "tableau";\n';
+test("what the analysis cannot follow, an alias or a dynamic load, falls back to the whole channel, so editing it shows", () => {
   // An alias ("@channel/...") is not a relative path and not an installed package.
   put("scenes/aliased.ts", "export const a = 1;\n");
   put(
