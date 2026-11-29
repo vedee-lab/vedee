@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { channelCodeFingerprint, stringsIn } from "./channel-code.mjs";
 import { WORKSPACE, channelPath } from "../pipeline/paths.mjs";
 import { loadCatalog, loadLaws, projectVoice } from "../pipeline/phases.mjs";
 import { readStamp, renderStillCurrent } from "../pipeline/stamp.mjs";
@@ -31,7 +32,7 @@ const outputOf = (dir, id, phase) =>
 // ("missing"). Locks written before that hashed an existing empty folder as the empty list and a missing one as
 // "missing", per folder: such a lock still holds. staleInputs tries every way of reading each folder that has nothing
 // in it (`mask`: bit i set reads the i-th such folder as the empty list), `ambiguous` counts them.
-const reading = { mask: 0, ambiguous: 0 };
+const reading = { mask: 0, ambiguous: 0, legacy: false };
 const dirHash = (dir, exts) => {
   const files = fs.existsSync(dir)
     ? fs
@@ -46,13 +47,15 @@ const dirHash = (dir, exts) => {
 };
 
 /** Fingerprints of everything a phase reads, as of now. */
-const inputsOf = (id, phase, mask = 0) => {
+const inputsOf = (id, phase, mask = 0, legacy = false) => {
   reading.mask = mask;
   reading.ambiguous = 0;
+  reading.legacy = legacy;
   try {
     return inputsNow(id, phase);
   } finally {
     reading.mask = 0;
+    reading.legacy = false;
   }
 };
 
@@ -105,9 +108,13 @@ const inputsNow = (id, phase) => {
         // render through timeline.json and media/audio.
         "channel.json": shaOf({ ...channel, voices: undefined }),
         "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, "audio", d), [".wav", ".mp3"]))),
-        // The channel's own scenes and shared art draw into every video of the channel. (The map of Vietnam is
-        // core's, covered by the core version.)
-        "channel code": shaOf(["", "art", "scenes"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, d), [".tsx", ".ts"]))),
+        // The channel's own scenes and shared art draw into the videos that use them (the map of Vietnam is core's,
+        // covered by the core version). Only the part of the channel this project uses counts, so a scene added to
+        // the channel does not make the other videos out of date (core/cli/channel-code.mjs). Locks written before
+        // recorded "channel code": the whole of the channel's code; staleInputs still reads those that way.
+        ...(reading.legacy
+          ? { "channel code": shaOf(["", "art", "scenes"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, d), [".tsx", ".ts"]))) }
+          : { "channel code (used)": channelCodeFingerprint(channelPath(WORKSPACE, project.channel), stringsIn(path.join(dir, "6-storyboard.json"), path.join(dir, "5-direction.json"))) }),
         core: CORE_VERSION,
       };
     case "review":
@@ -139,14 +146,16 @@ const inputHolds = (key, recorded, now) => recorded === now || (key === "core" &
 const staleInputs = (id, phase) => {
   const rec = readLock(projectDir(id)).phases[phase];
   if (!rec) return [];
-  const now = inputsOf(id, phase);
+  // A lock from before "channel code (used)" holds the channel code as a whole: read it that way.
+  const legacy = phase === "render" && rec.inputs["channel code"] !== undefined && rec.inputs["channel code (used)"] === undefined;
+  const now = inputsOf(id, phase, 0, legacy);
   const changed = Object.keys({ ...rec.inputs, ...now }).filter((k) => !inputHolds(k, rec.inputs[k], now[k]));
   if (!changed.length) return changed;
   // A lock written before an empty folder read as a missing one still holds, however each folder was read then.
   const folders = Math.min(reading.ambiguous, 12);
   let left = changed;
   for (let mask = 1; left.length && mask < 2 ** folders; mask++) {
-    const old = inputsOf(id, phase, mask);
+    const old = inputsOf(id, phase, mask, legacy);
     left = left.filter((k) => !inputHolds(k, rec.inputs[k], old[k]));
   }
   return left;
