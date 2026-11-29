@@ -1244,12 +1244,15 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   },
 
   /** Render the sheet of this project's illustrations on its real background: what the director reviews. */
-  sheet(id) {
+  sheet(id, { soft = false } = {}) {
     const { dir } = load(id);
     const out = path.join(dir, "out", "art-sheet.png");
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
-    if (!ok) fail("could not render the illustration sheet");
+    if (!ok) {
+      if (soft) return console.warn(`${id}: warning: could not render the illustration sheet (out/art-sheet.png); the art itself is done`);
+      fail("could not render the illustration sheet");
+    }
     return out;
   },
 
@@ -1475,7 +1478,12 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
   },
   direction: (id) => runPhase(id, "direction"),
   storyboard: (id) => runPhase(id, "storyboard"),
-  art: (id) => runPhase(id, "art"),
+  /** The art phase on its own. The sheet of illustrations is rebuilt from the art/ folder as it now is, so it never lags behind a picture drawn again (it was only built in the director's review rounds). */
+  async art(id) {
+    if (!(await runPhase(id, "art"))) return false;
+    commands.sheet(id, { soft: true });
+    return true;
+  },
   sound: (id) => runPhase(id, "sound"),
 
   /** Print what a gate is asking you to approve. */
