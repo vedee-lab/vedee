@@ -41,7 +41,7 @@ test("every check of the pack blocks new work only, from the day it came in", ()
   for (const name of ["caption-split", "hook-short", "hook-not-spot", "title-in-narration", "spot-share", "spot-numbers", "art-reuse"]) assert.ok(CHECK_SINCE[name], name);
 });
 
-describe("caption-split (law L-014)", () => {
+describe("caption-split (law L-010)", () => {
   // The renderer never ends a phrase on a leaning word when another cut exists (core/renderer/phrases.mjs); this
   // check is the net under that, so what fails is a clause that leaves no other cut.
   const split = (text) => checkScript(story([text, "Bạn nghĩ sao?"]), null, channel).filter((p) => checkOf(p) === "caption-split");
@@ -54,7 +54,7 @@ describe("caption-split (law L-014)", () => {
   test("a clause with no cut but after a leaning word fails, naming the word and both phrases", () => {
     const p = split("Và của là những các một chưa xong.");
     assert.equal(p.length, 1);
-    assert.match(p[0], /beat b1: a caption ends on "những" \("Và của là những" \| "các một chưa xong\."\), so the next one reads alone \[law L-014\] \[check caption-split\]/);
+    assert.match(p[0], /beat b1: a caption ends on "những" \("Và của là những" \| "các một chưa xong\."\), so the next one reads alone \[law L-010\] \[check caption-split\]/);
   });
   test("a closing quote or bracket after the word does not hide it", () => {
     assert.match(split("Và của là “những” các một chưa xong.").join(), /ends on "“những" \("Và của là “những”"/);

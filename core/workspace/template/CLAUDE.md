@@ -9,10 +9,12 @@ here. Run it with `npx vedee …` (or `VEDEE_WORKSPACE=<this folder> npm run ved
 Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
 creative freedom and any brief. Two layers, listed together by `vedee law list`:
 
-- **Base laws** come with Vedee and hold for every channel: L-001 and L-002 (any picture of the whole of Vietnam
+- **Base laws** come with Vedee and hold for every channel: L-001 (any picture of the whole of Vietnam
   includes the Hoàng Sa and Trường Sa archipelagos; the country is drawn only through Vedee's own `map` scene and
   `vietnam` art, never by an illustrator or a map library), and the rules that keep every video readable and true.
-  A channel cannot drop or replace them.
+  A channel cannot drop or replace them. A base law has a tier: 1 (hard: sovereignty, truth), 2 (readable, with the
+  number it is measured by: contrast, overlap, margins, music level) or 3 (style guidance with numbers; a machine
+  check named in it still blocks).
 - **Channel laws** in `channels/<id>/laws.json`: the channel's own. `vedee law add "<rule>" --why "<reason>"
   --applies <phases>` writes one, with the incident in `origin`.
 

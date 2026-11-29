@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkLayout, checkpoints, LAYOUT_REPORT, MAX_CHECKPOINTS } from "../pipeline/layout.mjs";
+import { checkLayout, checkpoints, LAYOUT_PROFILES, LAYOUT_REPORT, MAX_CHECKPOINTS } from "../pipeline/layout.mjs";
 import { splitBySince } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -67,11 +67,11 @@ test("bánh mì c02-s2: a picture drawn over a title, and a short title on two l
 
 test("a picture under a label (drawn before it) does not cover it; a decoration over a title does", () => {
   assert.deepEqual(checkLayout([scene([at(40, [art("bowl", 300, 500, 480, 400), { ...text("Nóng", 400, 480, 200, 80), role: "label" }])])]), []);
-  assert.match(checkLayout([scene([at(40, [text("Hà Nội", 300, 480, 480, 140), { kind: "decor", role: "steam", x: 500, y: 520, w: 60, h: 120, opacity: 1 }])])])[0], /covered by decoration "steam"/);
+  assert.match(checkLayout([scene([at(40, [text("Hà Nội", 300, 480, 480, 140), { kind: "decor", role: "steam", x: 500, y: 520, w: 160, h: 120, opacity: 1 }])])])[0], /covered by decoration "steam"/);
 });
 
 test("two texts overlapping, or letters at the frame's edge, fail; a long title may take two lines, never three", () => {
-  assert.match(checkLayout([scene([at(40, [text("Trứng + cà phê", 118, 230, 638, 148), text("một món uống lạ", 224, 360, 563, 102)])])])[0], /title "Trứng \+ cà phê" and title "một món uống lạ" overlap/);
+  assert.match(checkLayout([scene([at(40, [text("Trứng + cà phê", 118, 230, 638, 148), text("một món uống lạ", 224, 320, 563, 102)])])])[0], /title "Trứng \+ cà phê" and title "một món uống lạ" overlap/);
   assert.match(checkLayout([scene([at(40, [{ ...text("Phở Nam Định", 638, 974, 426, 109), role: "label" }])])])[0], /reaches the frame's edge/);
   assert.deepEqual(checkLayout([scene([at(40, [text("Câu chuyện bắt đầu ở một quán nhỏ Hà Nội", 80, 300, 920, 280, { lines: 2 })])])]), []);
   assert.match(checkLayout([scene([at(40, [text("Câu chuyện bắt đầu ở một quán nhỏ Hà Nội", 80, 300, 920, 420, { lines: 3 })])])])[0], /wraps onto 3 lines/);
@@ -125,4 +125,27 @@ test("a mark is never reported as a cover, and a text without a path is not chec
 test("a box of an unknown kind is not measured", () => {
   const box = { kind: "sticker", role: "star", x: 0, y: 0, w: 1080, h: 1920, opacity: 1, order: 5 };
   assert.deepEqual(checkLayout([scene([at(40, [text("Bánh mì", 300, 330, 480, 140, { path: "title", order: 1 }), box])])]), []);
+});
+
+// Thresholds of law L-015 (docs/laws-v2.md): v2 is the default, v1 the earlier behaviour.
+test("v2: texts may touch by 4 px, not 6; v1 flags both", () => {
+  const two = (gap) => [scene([at(40, [text("Hà Nội", 300, 300, 480, 140), text("Phố cổ", 300, 440 - gap, 480, 140, { role: "label" })])])];
+  assert.equal(checkLayout(two(6), LAYOUT_PROFILES.v1).length, 0, "6 px is still under v1's 8 px touch");
+  assert.equal(checkLayout(two(10), LAYOUT_PROFILES.v1).length, 1);
+  assert.equal(checkLayout(two(4), LAYOUT_PROFILES.v2).length, 0);
+  assert.equal(checkLayout(two(10), LAYOUT_PROFILES.v2).length, 1);
+});
+
+test("v2: a decoration may cover up to 15% of a text, not more; v1 flags any cover", () => {
+  const steam = (w) => [scene([at(40, [text("Hà Nội", 300, 480, 480, 140), { kind: "decor", role: "steam", x: 300, y: 480, w, h: 140, opacity: 1 }])])];
+  assert.equal(checkLayout(steam(60), LAYOUT_PROFILES.v2).length, 0, "60/480 = 12.5%");
+  assert.equal(checkLayout(steam(100), LAYOUT_PROFILES.v2).length, 1, "100/480 = 21%");
+  assert.equal(checkLayout(steam(60), LAYOUT_PROFILES.v1).length, 1);
+});
+
+test("v2: a title and its subtitle may touch vertically by a quarter of a line (accents), two other texts only by 4 px", () => {
+  const pair = (gap, role) => [scene([at(40, [text("Bánh mì", 300, 300, 480, 100), text("Ngày xưa", 300, 400 - gap, 480, 100, { role })])])];
+  assert.equal(checkLayout(pair(8, "title"), LAYOUT_PROFILES.v2).length, 0, "8 px of a 100 px line");
+  assert.equal(checkLayout(pair(30, "title"), LAYOUT_PROFILES.v2).length, 1, "30 px is too much even in one block");
+  assert.equal(checkLayout(pair(8, "label"), LAYOUT_PROFILES.v2).length, 1, "different components: 4 px");
 });

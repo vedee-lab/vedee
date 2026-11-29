@@ -30,7 +30,7 @@ Video mẫu cũng làm hai điều Vedee không làm: đọc số đã làm trò
 | Mọi con số trên màn có claim và được đọc, khớp nhau | L-010 `numbers-from-claims`, `numbers-in-text` | Số đếm có nghĩa (`tally`, `accent.count`, `tag.value`) khai báo trong `figures` của catalog; vật trang trí (`count`) không được trùng một số được đọc |
 | Chuyển động nhẹ: không nghiêng, cắt dải, nhoè, lắc | L-011 `calm-motion` | Không `swing`, không xoay. Chủ kênh chốt thêm (27/11/2026): thí điểm không nảy. Từ giai đoạn D cho đà theo nhẹ (`follow-through`, mục "Sau G") |
 | Mỗi thứ được gọi tên có hình riêng | L-003 `distinct-art-in-scene` | Hai vật trong `cast` không dùng chung một hình |
-| Chữ trên màn chỉ dùng ký tự font kênh có | L-013 `font-glyphs` | Mọi chuỗi chữ trong `props` của `tableau` đều được đọc, như cảnh khác |
+| Chữ trên màn chỉ dùng ký tự font kênh có | L-004 `font-glyphs` | Mọi chuỗi chữ trong `props` của `tableau` đều được đọc, như cảnh khác |
 | Khung hình là hàm thuần của số khung; không biến đổi 3D; không `<g opacity>` lồng nhau | `CLAUDE.md` | Tư thế tính từ `props`, mốc lời và số khung; mờ bằng opacity CSS của từng vật |
 | Dải phụ đề ở y 1250–1420; ô câu hỏi ở y 1470; nhãn chương ở góc trên trái | `core/renderer/chrome.tsx` | Mọi vật nằm trong vùng an toàn x 60–1020, y 200–1180 |
 | Phóng (`focus`) tới 2 lần; máy quay trôi suốt cảnh | `core/renderer/vfx.tsx`, `focus.ts` | `tableau` không dùng `focus`, đặt `motion: none` |
@@ -255,7 +255,7 @@ một ca vào `test:render` (ra cùng khung, không tách lớp vẽ) và đi qu
 | Mã | Tên | Cách làm | Ràng buộc chạm tới | Kiểm bằng | Độ khó |
 |---|---|---|---|---|---|
 | `parallax` | Thị sai | 2–3 lớp (phông cảnh, cảnh, tiền cảnh), mỗi lớp dịch 2D theo hệ số riêng của máy quay trôi (`vfx.tsx`). Chỉ ở cảnh có máy quay; `tableau` vẫn `motion: none` | L-011 (biên độ nhỏ), vùng an toàn, đổi hình mọi video có máy quay | `test:render`; kiểm tra bố cục ở đầu và cuối cảnh | 3 |
-| `depth-tint` | Phối cảnh bằng tỉ lệ và màu | Vật xa nhỏ hơn và pha về màu nền; mức pha tính từ `C`, không viết mã màu cứng | L-013 không chạm; tương phản chữ vẫn đạt | Kiểm tra tương phản có sẵn; ca thử màu pha nằm trong bảng màu | 2 |
+| `depth-tint` | Phối cảnh bằng tỉ lệ và màu | Vật xa nhỏ hơn và pha về màu nền; mức pha tính từ `C`, không viết mã màu cứng | L-004 không chạm; tương phản chữ vẫn đạt | Kiểm tra tương phản có sẵn; ca thử màu pha nằm trong bảng màu | 2 |
 | `cast-shadow` | Bóng và ánh sáng | Bóng và vùng sáng là hình SVG phẳng (elip, đa giác, gradient), không `box-shadow` CSS, không blur. Cách vẽ theo kết quả Q+4 khi gộp | Tất định (Q+4), không `<g opacity>` lồng | `test:render` trên Ubuntu và Windows | 3 |
 | `follow-through` | Đà theo | Khi vật dừng, easing vượt tối đa 3% quãng đường một lần rồi về, không lặp. Chủ kênh chốt không tính là nảy (28/11/2026) | L-011 `calm-motion`: kiểm tra mới chặn vượt quá 3% hay vượt hơn một lần | Ca phải qua và phải hỏng trong `checks.test.mjs` | 2 |
 | `ambient` | Chuyển động phụ | Hơi nước, khói, ánh lấp lánh: đổi hình dạng, vị trí hay độ mờ CSS theo chu kỳ, tính từ `seedOf`. Không xoay, không lăn | L-011 (nhỏ, chậm); L-015 (đồ trang trí không chạm chữ) | Kiểm tra bố cục; `vedee metrics` đếm | 3 |

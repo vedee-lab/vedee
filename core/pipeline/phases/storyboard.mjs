@@ -51,7 +51,7 @@ const labelsOn = (sc) => {
  */
 const checkMeaning = (scenes, beat, script, artParts) => {
   const problems = [];
-  // check "caption-split" (law L-014), as the video cuts it: the beats of a scene run together, so a beat that ends
+  // check "caption-split" (law L-010), as the video cuts it: the beats of a scene run together, so a beat that ends
   // without punctuation shares a phrase with the next. Faults the script check already reports beat by beat are not
   // reported twice; what is left comes from how beats are grouped into scenes.
   const byId = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, b])));
@@ -79,7 +79,7 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   // check "hook-not-spot": the opening scene shows the story's tension, not one picture and one word.
   const firstBeat = script.chapters[0]?.beats[0]?.id;
   const opening = scenes.find((sc) => sc.beats.includes(firstBeat));
-  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…), with no figure from a partly or unverified claim (law L-014)`);
+  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…), with no figure from a partly or unverified claim (law L-010)`);
   // check "spot-share": one picture and one word is a pause, not the way a video tells its story.
   const spots = scenes.filter((sc) => sc.type === "spot");
   const allowed = Math.max(1, Math.floor(scenes.length * SPOT_SHARE));
@@ -355,7 +355,7 @@ export const checkVoiceOverMusic = ({ voice, music, volume }) => {
 };
 
 /**
- * Check "core-map" (laws L-001, L-002): the scene and the art that draw the country are core's
+ * Check "core-map" (law L-001): the scene and the art that draw the country are core's
  * (core/renderer/vietnam/owned.json). A channel, a project or an illustration registered under one of these names
  * would replace the map that always includes the Hoàng Sa and Trường Sa archipelagos; the renderer refuses it too.
  */
@@ -365,11 +365,11 @@ export const checkMapNames = ({ scenes = [], art = [] }, who) => [
   ...art.filter((n) => CORE_MAP.art.includes(n)).map((n) => `${who} art "${n}" would replace core's map of Vietnam [law L-001]; rename it`),
 ];
 
-/** Law L-002: maps and outlines of the country are never left to an illustrator, nor named as core's map. */
+/** Law L-001: maps and outlines of the country are never left to an illustrator, nor named as core's map. */
 export const checkArtBrief = (items) => [
   ...items
     .filter((a) => asksForMap(`${a.name} ${a.description}`))
-    .map((a) => `illustration "${a.name}" asks for a map or outline of the country [law L-002]; use the map scene or the shared "vietnam" art instead`),
+    .map((a) => `illustration "${a.name}" asks for a map or outline of the country [law L-001]; use the map scene or the shared "vietnam" art instead`),
   ...checkMapNames({ art: items.map((a) => a.name) }, "illustration"),
 ];
 
@@ -513,7 +513,7 @@ ${previous ? `The director reviewed the finished video and returned these scenes
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
 
-${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-014):
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-010):
 ${JSON.stringify(facts, null, 2)}
 ` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes, and write no numbers in titles or labels."}
 
@@ -539,7 +539,7 @@ How to build it:
   at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
   or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
   lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
-  one (law L-014).
+  one (law L-010).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a

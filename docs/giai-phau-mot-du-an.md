@@ -89,7 +89,7 @@ Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `vo
   kênh), các beat nó phủ, `props` theo schema của kiểu đó, và các mốc `at` theo lời. Mỗi beat được phủ đúng một lần.
   Cà phê trứng: 14 cảnh (`spot`, `callouts`, `lineup`, `versus`, `journey`, `balance`, `poll`).
 - **`6-art-brief.json`**: danh sách minh hoạ cần vẽ (`name`, `description`, `medium`: vector hoặc raster). Không
-  ai được đặt vẽ bản đồ (luật L-002).
+  ai được đặt vẽ bản đồ (luật L-001).
 - **`art/`**: mỗi minh hoạ một file `<tên>.svg` (khung 400×400), cộng `background-tile.svg` và
   `backdrop-<tên>.svg` theo định hướng. Hoạ sĩ vẽ theo lô bốn hình, các lô chạy song song; hình không qua kiểm
   tra SVG nằm lại ở `work/rejected-art/`. `art/manifest.json` ghi dấu nét vẽ (`style`) và dấu vân tay đề bài của

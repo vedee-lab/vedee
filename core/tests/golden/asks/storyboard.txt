@@ -238,7 +238,7 @@ Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its 
   }
 ]
 
-The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-014):
+The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-010):
 [
   {
     "id": "c1",
@@ -1099,19 +1099,38 @@ Illustrations that already exist: {"field":"small rice-paddy icon, for maps","vi
 
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
-- [L-001] Mọi hình thể hiện toàn bộ lãnh thổ Việt Nam phải có quần đảo Hoàng Sa và Trường Sa, nhìn thấy rõ và không bị thành phần nào khác che lên. (Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào.)
-- [L-002] Hoạ sĩ không tự vẽ bản đồ hay hình dáng lãnh thổ Việt Nam. Cần bản đồ thì dùng cảnh `map` hoặc hình dùng chung `vietnam` của Vedee. (Hình tự vẽ dễ sai đường biên và thiếu đảo; hình của Vedee được dựng từ dữ liệu bản đồ và luôn có đủ hai quần đảo.)
-- [L-003] Trong một cảnh, không dùng cùng một minh hoạ cho hai đối tượng khác nhau. Mỗi thứ được gọi tên phải có hình riêng. (Ba món khác nhau mà cùng một hình thì người xem không phân biệt được và video trông như lỗi.)
-- [L-004] Chữ phải luôn đọc được: màu chữ (ink) và nền (paper, card) tương phản mạnh. (Chữ khó đọc thì người xem không theo kịp video: phụ đề, nhãn và tiêu đề là thứ được đọc suốt video, trên mọi kênh.)
+- [L-001] Bản đồ Việt Nam đúng chủ quyền Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ, không bị che; chỉ vẽ qua bản đồ của Vedee. (Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
+  Allowed: Cảnh `map` hoặc hình `vietnam` của Vedee: cả nước có đủ hai quần đảo.
+  Not allowed: Hoạ sĩ tự vẽ hình chữ S; thư viện bản đồ ngoài; hình toàn quốc thiếu quần đảo hoặc có thành phần khác che lên quần đảo.
+- [L-004] Chữ đọc được: tương phản chữ/nền đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng video ra khác nhau trên hai máy.)
+  Measured: Tương phản ink/paper và ink/card ≥ 7; chữ trên nút màu và tiêu đề đỏ ≥ 3; chữ trên dấu highlight ≥ 4,5; texture giấy không kéo ink/paper xuống dưới 7; ký tự thiếu trong font = 0; vùng phụ đề do renderer làm thoáng (cấu trúc).
+  Allowed: Chữ ink đậm trên giấy kem, mọi ký tự có trong Lexend.
+  Not allowed: Chữ Hoa 粿條 không có trong font kênh; chữ xám nhạt trên giấy kem.
 - [L-005] Không vẽ chân dung người thật; người chỉ vẽ dạng hình đơn giản, không rõ mặt. (Quy tắc thương hiệu ban đầu của kênh.)
 - [L-006] Không dùng logo, nhân vật hay hình ảnh có bản quyền của bên khác. (Quy tắc thương hiệu ban đầu của kênh.)
 - [L-007] Không dùng hình ảnh hay âm thanh chế giễu một vùng miền hay nhóm người. (Quy tắc thương hiệu ban đầu của kênh.)
 - [L-008] Nhạc và tiếng động phải nhường giọng đọc: không có lời hát, không có tiếng chói gắt. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-010] Mọi con số hiện trên màn hình phải lấy từ một dữ kiện đã được Biên tập trưởng xác nhận, là dữ kiện mà lời đọc của cảnh đó dựa vào, và trùng với con số trong lời đọc. (Cảnh số liệu do Dựng cảnh điền; một con số tự suy, làm tròn hay lấy nhầm sẽ lên hình mà không ai đối chiếu với nguồn.)
-- [L-011] Chuyển cảnh và chuyển động phải nhẹ, gần như người xem không để ý: không dùng hiệu ứng làm nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật (iris, paper-tear) chỉ dùng cho tối đa một cảnh mỗi video, không bao giờ làm mặc định. (Video thử có lật trang mỗi chương và nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung, video khó xem.)
-- [L-013] Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh. (Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.)
-- [L-014] Điều Biên tập trưởng chỉ xác nhận một phần (partly) hay chưa kiểm chứng được (unverified) thì không nói chắc: không dùng ở mở đầu, không đưa số của nó lên tiêu đề, nhãn hay cảnh số liệu, và câu dựa vào nó phải có từ rào đón (khoảng, có lẽ, được cho là, người ta kể…). (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ nhất và tin nhất; một điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu người xem, dù nguồn không nói vậy.)
-- [L-015] Chữ trên màn hình không bị hình hay đồ trang trí đè, không chồng lên chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng; mọi thành phần hiện xong trước khi cảnh chuyển. (Chữ bị che hay bị cắt thì người xem không đọc được, và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
+- [L-010] Mọi con số và mọi điều khẳng định trên màn hình có nguồn Biên tập trưởng đã xác nhận và trùng lời đọc; điều chỉ xác nhận một phần hay chưa kiểm chứng thì nói rào đón, không đặt ở mở đầu, tiêu đề, nhãn hay cảnh số liệu. (Một con số tự suy hay một điều chưa chắc đặt ở chỗ người xem nhớ và tin nhất sẽ thành điều chắc chắn trong đầu họ, dù nguồn không nói vậy; cảnh số liệu do Dựng cảnh điền nên không ai đối chiếu nếu máy không đối chiếu.)
+  Allowed: Nhãn "khoảng 1.000 đồng" khi lời đọc nói đúng vậy và claim đã xác nhận.
+  Not allowed: "2 xu – 5 xu" lên nhãn khi lời đọc chỉ nói "vài xu"; mở đầu khẳng định điều claim chỉ xác nhận một phần; phụ đề kết bằng "chưa" rồi "được xác minh." hiện một mình.
+- [L-015] Chữ không chồng chữ, không bị hình hay đồ trang trí che đáng kể, cách mép khung 24 px, tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng. (Chữ bị che hay bị cắt thì người xem không đọc được và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
+  Measured: Đo nét chữ thật ở các điểm kiểm tra: chữ chồng chữ ≤ 4 px mỗi chiều (hai dòng cùng một khối, như tiêu đề và phụ đề, được chạm dọc tới ¼ chiều cao một dòng vì dấu và đuôi chữ); hình hay trang trí che chữ ≤ 15% diện tích chữ; cách mép ≥ 24 px; tiêu đề ≤ 24 ký tự một dòng, không tiêu đề nào ba dòng.
+  Allowed: Hơi nước từ phin che 10% chữ "Nội"; dấu của dòng trên chạm 8 px vào phụ đề.
+  Not allowed: Tờ giấy có ổ bánh che nửa dòng dưới tiêu đề "Chưa vào mâm"; hai nhãn chồng lên nhau.
+- [L-017] Mọi thành phần hiện xong trước khi cảnh chuyển. (Thành phần còn đang hiện lúc cắt cảnh làm video trông hỏng, và đạo diễn chỉ xem một khung mỗi cảnh nên không thấy.)
+  Measured: 0 khung trễ: mọi thành phần xuất hiện kết thúc không muộn hơn khung cuối của cảnh.
+  Allowed: Nhãn xong ở khung 70 của cảnh 80 khung.
+  Not allowed: Nhãn còn đang hiện ở khung cắt.
+
+Style guidance, with the numbers to aim for. Stay inside them; the director notes what drifts. A machine check named in a rule still blocks:
+- [L-003] Trong một cảnh, không dùng cùng một minh hoạ cho hai đối tượng khác nhau. Mỗi thứ được gọi tên phải có hình riêng. (Ba món khác nhau mà cùng một hình thì người xem không phân biệt được và video trông như lỗi.)
+  Measured: Một thứ một hình trong cảnh; một hình tối đa 3 cảnh, hai cảnh liền nhau không cùng hình chính (các kiểm tra này vẫn chặn).
+  Allowed: Ba món khác nhau, ba hình khác nhau.
+  Not allowed: Một ổ bánh mì dùng cho sáu thứ khác nhau.
+- [L-011] Chuyển cảnh và chuyển động nhẹ: máy quay đổi cỡ khung không quá ±5%, chữ và hình vượt đà (overshoot) không quá 3% so với vị trí cuối; không nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật (iris, paper-tear) tối đa một cảnh mỗi video, không bao giờ làm mặc định. (Video thử có lật trang mỗi chương và nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung, video khó xem.)
+  Measured: Máy quay ±5% cỡ khung, vượt đà ≤ 3% (mềm, không chặn); hiệu ứng nổi bật ≤ 1 cảnh, focus ≤ 2, morph ≤ 1 (máy chặn).
+  Allowed: Push-in 3%, tiêu đề chững lại đúng chỗ.
+  Not allowed: Lật trang mỗi chương, chữ lắc, nhảy từng chữ cái.
 
 How to build it:
 - Return a flat list of scenes. A scene covers one or more consecutive beats of one chapter, listed by id in
@@ -1124,7 +1143,7 @@ How to build it:
   at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
   or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
   lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
-  one (law L-014).
+  one (law L-010).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a

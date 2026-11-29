@@ -100,7 +100,7 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 |---|---|---|
 | **Brand lock** | khoá thương hiệu | Những thứ mọi video của kênh phải giữ: giọng đọc, khổ hình, cấu trúc, phụ đề đọc được, khung chương, và các điều luật trong `laws.json`. |
 | **Law** | luật ghi nhớ | Quy tắc ghi lại sau một lỗi nghiêm trọng để nó không tái diễn. Mỗi luật có nội dung, lý do, pha áp dụng, sự cố gốc và tên kiểm tra máy nếu có. Có hai lớp: luật nền và luật kênh. Lệnh `vedee law list`, `vedee law add`. |
-| **Base law** | luật nền | Luật đi cùng Vedee, mọi kênh đều có và không bỏ hay thay được: chủ quyền (L-001, L-002) và những luật giữ cho video nào cũng đọc được, đúng sự thật. `core/laws.json`. |
+| **Base law** | luật nền | Luật đi cùng Vedee, mọi kênh đều có và không bỏ hay thay được: chủ quyền (L-001) và những luật giữ cho video nào cũng đọc được, đúng sự thật. `core/laws.json`. |
 | **Channel law** | luật kênh | Luật riêng của một kênh, thêm vào luật nền. `channels/<id>/laws.json`; `vedee law add` ghi vào đây. |
 | **Structural guarantee** | bảo đảm bằng cấu trúc | Cách chặn lỗi mạnh nhất: mã được viết sao cho không thể làm sai. Ví dụ L-001: hình Việt Nam chỉ được vẽ qua một component luôn có Hoàng Sa và Trường Sa. |
 | **Creative direction** | định hướng sáng tạo | Quyết định riêng cho một video: ý tưởng, bảng màu, nền, nét vẽ, chuyển động, đề bài nhạc và tiếng động. `5-direction.json`. |
@@ -125,7 +125,7 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 | **Parallax** | trôi lệch lớp | Phông cảnh di chuyển chậm hơn chủ thể, tạo cảm giác xa gần. |
 | **Caption file** | file phụ đề | `out/<id>.srt`: các cụm phụ đề đúng như trên hình, kèm thời gian, để tải lên cùng video. |
 | **Cover** | ảnh bìa | `out/<id>.cover.png`: một cảnh do Đạo diễn chọn, chụp lúc mọi thứ đã hiện, bỏ phụ đề, nhãn chương và ô câu hỏi. |
-| **Caption zone** | vùng phụ đề | Dải ngang chứa phụ đề và ô câu hỏi; phông cảnh và không khí tự mờ đi ở đây (luật L-009). |
+| **Caption zone** | vùng phụ đề | Dải ngang chứa phụ đề và ô câu hỏi; phông cảnh và không khí tự mờ đi ở đây (luật L-004). |
 | **Emblem** | hình biểu trưng | Hình nhỏ đặt ở dải riêng dưới tiêu đề của cảnh bình chọn, ví dụ bản đồ Việt Nam. Khác với phông cảnh. |
 | **Score** | bản nhạc | Nốt nhạc do tác nhân nhạc sĩ viết (nhịp, thang âm, hợp âm, giai điệu). `music.json`. |
 | **Vector / raster** | hình vector / hình điểm ảnh | Vector do Claude vẽ bằng SVG; raster do công cụ tạo hình bên ngoài vẽ, nếu máy có. |
@@ -166,7 +166,7 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 | **Breath** | quãng nghỉ | Khoảng nghỉ sau beat: `none`, `short`, `long`. |
 | **Scene** | cảnh | Một khung hình giữ qua một hoặc vài beat liên tiếp của cùng chương. |
 | **Scene type** | kiểu cảnh | Mẫu cảnh có sẵn: `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, `map`, các cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh biến hình `morph`. |
-| **Journey** | cảnh hành trình | Một minh hoạ đi theo đường vẽ tay từ điểm đầu tới điểm cuối, vết đường hiện theo sau (GSAP MotionPath). Đường tượng trưng, không phải bản đồ (L-002). |
+| **Journey** | cảnh hành trình | Một minh hoạ đi theo đường vẽ tay từ điểm đầu tới điểm cuối, vết đường hiện theo sau (GSAP MotionPath). Đường tượng trưng, không phải bản đồ (L-001). |
 | **Unit chart** | biểu đồ đơn vị | Cảnh `units`: mỗi đơn vị một dấu (chấm, ô, hình người), hiện từ tâm ra, rồi phần được đếm đổi màu nhấn, kèm số "13/40". Hai con số theo luật L-010. |
 | **Bounding box** | hộp bao | Hình chữ nhật quanh một thứ cảnh vẽ (chữ, hình, đồ trang trí), đo trong trình duyệt bằng composition `Layout`. Với chữ còn có vùng chữ thật (`ink`). |
 | **Checkpoint** | điểm kiểm tra | Khung của một cảnh nơi kiểm tra bố cục đo hộp bao: cuối mỗi chuyển động, dọc mỗi lần di chuyển, và khung đã dừng (ADR 0006, luật L-015). |

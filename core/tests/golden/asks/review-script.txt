@@ -286,8 +286,13 @@ Judge it against these criteria:
 - Uncertain things are said as uncertain; nothing is stated more firmly than the editor's verdict allows.
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
-- [L-013] Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh. (Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.)
-- [L-014] Điều Biên tập trưởng chỉ xác nhận một phần (partly) hay chưa kiểm chứng được (unverified) thì không nói chắc: không dùng ở mở đầu, không đưa số của nó lên tiêu đề, nhãn hay cảnh số liệu, và câu dựa vào nó phải có từ rào đón (khoảng, có lẽ, được cho là, người ta kể…). (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ nhất và tin nhất; một điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu người xem, dù nguồn không nói vậy.)
+- [L-004] Chữ đọc được: tương phản chữ/nền đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng video ra khác nhau trên hai máy.)
+  Measured: Tương phản ink/paper và ink/card ≥ 7; chữ trên nút màu và tiêu đề đỏ ≥ 3; chữ trên dấu highlight ≥ 4,5; texture giấy không kéo ink/paper xuống dưới 7; ký tự thiếu trong font = 0; vùng phụ đề do renderer làm thoáng (cấu trúc).
+  Allowed: Chữ ink đậm trên giấy kem, mọi ký tự có trong Lexend.
+  Not allowed: Chữ Hoa 粿條 không có trong font kênh; chữ xám nhạt trên giấy kem.
+- [L-010] Mọi con số và mọi điều khẳng định trên màn hình có nguồn Biên tập trưởng đã xác nhận và trùng lời đọc; điều chỉ xác nhận một phần hay chưa kiểm chứng thì nói rào đón, không đặt ở mở đầu, tiêu đề, nhãn hay cảnh số liệu. (Một con số tự suy hay một điều chưa chắc đặt ở chỗ người xem nhớ và tin nhất sẽ thành điều chắc chắn trong đầu họ, dù nguồn không nói vậy; cảnh số liệu do Dựng cảnh điền nên không ai đối chiếu nếu máy không đối chiếu.)
+  Allowed: Nhãn "khoảng 1.000 đồng" khi lời đọc nói đúng vậy và claim đã xác nhận.
+  Not allowed: "2 xu – 5 xu" lên nhãn khi lời đọc chỉ nói "vài xu"; mở đầu khẳng định điều claim chỉ xác nhận một phần; phụ đề kết bằng "chưa" rồi "được xác minh." hiện một mình.
 
 Read every beat against the claims it cites. Return one entry per beat that is not right, and none for beats that are fine.
 - severity "blocker": it states something its claims do not support, states it more firmly than your verdict allows, states a fact with no claim behind it, or would mislead a viewer. "minor": the telling stumbles there (a sentence that does not follow, a list where a story was asked for) but nothing is wrong.

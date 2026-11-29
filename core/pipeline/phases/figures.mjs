@@ -59,7 +59,7 @@ export const checkFigures = (sc, entry, sceneBeats, claims) => {
       else if (!claim) problems.push(`${where}: claim "${id ?? ""}" is not one the editor confirmed [law L-010]`);
       else if (!cited.has(id)) problems.push(`${where}: claim ${id} is not cited by the beats of this scene (${[...cited].join(", ") || "none"}) [law L-010]`);
       else if (!found(claim.text)) problems.push(`${where}: that figure is not in claim ${id} ("${claim.text}") [law L-010]`);
-      else if (isWeak(claim.editor?.verdict)) problems.push(`${where}: claim ${id} is "${claim.editor.verdict}", so its figure is not shown on screen [law L-014] [check certainty-from-verdict]`);
+      else if (isWeak(claim.editor?.verdict)) problems.push(`${where}: claim ${id} is "${claim.editor.verdict}", so its figure is not shown on screen [law L-010] [check certainty-from-verdict]`);
       else if (!found(said)) problems.push(`${where}: that figure is not said in this scene's narration [law L-010]`);
     }
   }
@@ -103,18 +103,18 @@ export const checkTextFigures = (sc, sceneBeats, claims) => {
       if (!claims) problems.push(`${where}, but this project has no confirmed research ${tag}; write it in words or drop it`);
       else if (!sources.some((c) => found(c.text))) problems.push(`${where}, which is in no confirmed claim the scene's beats cite (${cited.join(", ") || "none"}) ${tag}; show only numbers a claim states`);
       else if (sources.every((c) => !found(c.text) || isWeak(c.editor?.verdict)))
-        problems.push(`${where}, which only ${sources.filter((c) => found(c.text)).map((c) => `claim ${c.id} ("${c.editor.verdict}")`).join(", ")} states, and the editor did not confirm it in full [law L-014] [check certainty-from-verdict]; leave the number off the screen`);
+        problems.push(`${where}, which only ${sources.filter((c) => found(c.text)).map((c) => `claim ${c.id} ("${c.editor.verdict}")`).join(", ")} states, and the editor did not confirm it in full [law L-010] [check certainty-from-verdict]; leave the number off the screen`);
       else if (!found(said)) problems.push(`${where}, which this scene's narration does not say ${tag}; show the number the narration says, or drop it`);
     }
   }
   return problems;
 };
 
-/** Check "font-glyphs" (law L-013): `text` at `where` uses only characters the channel font draws. */
+/** Check "font-glyphs" (law L-004): `text` at `where` uses only characters the channel font draws. */
 export const checkTextGlyphs = (where, text, draws) => {
   const missing = missingGlyphs(text, draws);
   return missing.length
-    ? [`${where} "${text}" has ${missing.map((c) => `"${c}" (U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")})`).join(", ")}, which the channel font cannot draw [law L-013] [check font-glyphs]; write it in characters the font has`]
+    ? [`${where} "${text}" has ${missing.map((c) => `"${c}" (U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")})`).join(", ")}, which the channel font cannot draw [law L-004] [check font-glyphs]; write it in characters the font has`]
     : [];
 };
 

@@ -114,7 +114,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   if (d.motion.feel !== undefined && !(d.motion.feel in catalog.feels)) problems.push(`motion.feel "${d.motion.feel}" is not one of ${Object.keys(catalog.feels).join(", ")}`);
   if (d.motion.titleStyle !== undefined && !(d.motion.titleStyle in catalog.titleStyles)) problems.push(`motion.titleStyle "${d.motion.titleStyle}" is not one of ${Object.keys(catalog.titleStyles).join(", ")}`);
   // The paper texture is multiplied over everything, text included, and is darkest where it shows its shade.
-  // Captions must stay readable there too (laws L-004, L-009).
+  // Captions must stay readable there too (law L-004).
   if (d.motion.paper && d.motion.paper.kind !== "none") {
     const { kind, amount } = d.motion.paper;
     if (!(kind in catalog.papers)) problems.push(`motion.paper.kind "${kind}" is not one of ${Object.keys(catalog.papers).join(", ")}`);

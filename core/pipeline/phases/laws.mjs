@@ -9,8 +9,7 @@ import { read } from "./shared.mjs";
  * enforces it; the wording is for the agent, the check is the guarantee.
  */
 /**
- * Two layers of laws. Base laws (core/laws.json) come with Vedee and hold for every channel: sovereignty (L-001,
- * L-002) and the rules any video must keep to be readable and true. A channel's own laws
+ * Two layers of laws. Base laws (core/laws.json) come with Vedee and hold for every channel: sovereignty (L-001) and the rules any video must keep to be readable and true. A channel's own laws
  * (channels/<id>/laws.json) add to them; a channel can neither drop nor reword a base law, and a law id is never
  * used twice. Listed in id order.
  */
@@ -41,13 +40,27 @@ export const loadLaws = (workspace, channelId) => {
   return [...base, ...own].sort((a, b) => a.id.localeCompare(b.id));
 };
 
+/** How one law is told to an agent: the rule and its reason, then the number it is measured by and the two examples, where it has them. */
+const told = (l) =>
+  `- [${l.id}] ${l.rule} (${l.why})${l.threshold ? `\n  Measured: ${l.threshold}` : ""}${l.ok ? `\n  Allowed: ${l.ok}` : ""}${l.notOk ? `\n  Not allowed: ${l.notOk}` : ""}`;
+
+/**
+ * The laws an agent of `phase` is told. Tier 1 and 2 laws (a missing tier counts as 2: every channel law) are
+ * breakable by nothing; tier 3 laws are style guidance with numbers, told under a heading of their own. Where a tier 3
+ * law has a machine check, the check still blocks; the guidance only tells the agent what to aim for.
+ */
 export const lawsFor = (workspace, channel, phase) => {
   const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes(phase));
   if (!laws.length) return "";
-  return `\nLaws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:\n${laws.map((l) => `- [${l.id}] ${l.rule} (${l.why})`).join("\n")}\n`;
+  const hard = laws.filter((l) => (l.tier ?? 2) < 3);
+  const style = laws.filter((l) => l.tier === 3);
+  return [
+    hard.length ? `\nLaws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:\n${hard.map(told).join("\n")}\n` : "",
+    style.length ? `\nStyle guidance, with the numbers to aim for. Stay inside them; the director notes what drifts. A machine check named in a rule still blocks:\n${style.map(told).join("\n")}\n` : "",
+  ].join("");
 };
 
-// An illustrator being asked to draw the country's map or outline (law L-002, check "no-illustrated-maps"). An object that is merely
+// An illustrator being asked to draw the country's map or outline (law L-001, check "no-illustrated-maps"). An object that is merely
 // *used on* a map ("an icon for the map") is not that, so that phrase is set aside before looking.
 export const asksForMap = (text) =>
   /(vẽ|hình|dáng|đường viền|outline|silhouette|shape)[^.]{0,30}(bản đồ|lãnh thổ|đất nước|nước việt|việt nam|vietnam)|hình chữ s|bản đồ (việt nam|miền|cả nước|đông dương)|\bmap of\b/i.test(

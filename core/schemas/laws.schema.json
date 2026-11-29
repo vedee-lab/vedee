@@ -53,6 +53,22 @@
           },
           "origin": {
             "type": "string"
+          },
+          "tier": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "threshold": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "string"
+          },
+          "notOk": {
+            "type": "string"
           }
         }
       }

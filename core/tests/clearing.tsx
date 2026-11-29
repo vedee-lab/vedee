@@ -68,7 +68,7 @@ export const ArtKeepOutTest: React.FC = () => {
   return <VedeeVideo script={script} storyboard={spillBoard} timeline={timeline} channel={channel} />;
 };
 
-// Core's own picture of the country in a scene that has captions and texts (laws L-001 and L-002): the illustration
+// Core's own picture of the country in a scene that has captions and texts (law L-001): the illustration
 // clip must never touch it. Trường Sa lies near y 1200 on these scenes, inside the caption band.
 const vietnamBoard = (type: string, props: object) =>
   ({ scenes: [{ id: "s1", type, beats: ["a-b1"], props }] }) as unknown as Storyboard;

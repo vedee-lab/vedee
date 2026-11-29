@@ -1,5 +1,5 @@
 // How captions are cut into phrases (core/renderer/phrases.mjs): one rule for the video and its .srt. The cut never
-// falls after a word that leans on the next one when another cut exists (law L-014; bánh mì c05-s2, 27/11/2026),
+// falls after a word that leans on the next one when another cut exists (law L-010; bánh mì c05-s2, 27/11/2026),
 // which the caption-split check then only has to catch where no other cut exists.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";

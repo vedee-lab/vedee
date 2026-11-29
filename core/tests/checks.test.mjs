@@ -175,7 +175,7 @@ describe("numbers-in-text (law L-010)", () => {
   });
 });
 
-describe("font-glyphs (law L-013)", () => {
+describe("font-glyphs (law L-004)", () => {
   // Hủ tiếu, 27/11/2026: 粿條 on screen, outside Lexend, drawn by the machine's fallback font.
   const font = channelFontFile(TEMPLATE, "example");
   const draws = channelGlyphs(TEMPLATE, "example");
@@ -193,7 +193,7 @@ describe("font-glyphs (law L-013)", () => {
   test("hủ tiếu: 粿條 in a scene's title fails, naming each character", () => {
     const p = glyphProblems([scene("s1", "stamp", ["b4"], { word: "Hủ tiếu 粿條", chips: [] })]);
     assert.equal(p.length, 1);
-    assert.match(p[0], /scene s1: word "Hủ tiếu 粿條" has "粿" \(U\+7CBF\), "條" \(U\+689D\), which the channel font cannot draw \[law L-013\]/);
+    assert.match(p[0], /scene s1: word "Hủ tiếu 粿條" has "粿" \(U\+7CBF\), "條" \(U\+689D\), which the channel font cannot draw \[law L-004\]/);
   });
   test("the script's words on screen are checked too: chapter questions and captions", () => {
     const s = { chapters: [{ ...script.chapters[0], question: "粿條 là gì?", beats: [...script.chapters[0].beats, { id: "b9", text: "Ngon 😋", claimIds: [] }] }] };
@@ -208,7 +208,7 @@ describe("font-glyphs (law L-013)", () => {
   });
 });
 
-describe("certainty-from-verdict (law L-014)", () => {
+describe("certainty-from-verdict (law L-010)", () => {
   // Bánh mì, 27/11/2026: the hook "Hơn 150 năm trước, bánh mì là đồ ăn của lính" on a "partly" claim.
   // Phở c06: the stamp "8/2024" on a claim the editor allowed only as "năm 2024".
   const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
@@ -226,7 +226,7 @@ describe("certainty-from-verdict (law L-014)", () => {
   test("the hook never cites a claim the editor confirmed only in part", () => {
     const p = certainty(scriptOf(beatOf("hook-b1", "Hơn 150 năm trước, bánh mì là đồ ăn của lính.", ["c1", "c2"]), beatOf("c01-b1", "Khoảng năm 1859, bánh mì đến.", ["c1"])));
     assert.equal(p.length, 1);
-    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-014\]/);
+    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-010\]/);
   });
   test("a beat on a partly or unverified claim must carry a hedge", () => {
     const firm = certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Đến tháng 8 năm 2024, phở thành di sản.", ["c3"])));
@@ -251,12 +251,12 @@ describe("certainty-from-verdict (law L-014)", () => {
     const b8 = { chapters: [{ id: "c1", beats: [{ id: "b8", text: "Đến tháng 8 năm 2024, phở thành di sản.", claimIds: ["c4"] }] }] };
     const p = checkStoryboard({ scenes: [scene("s1", "stamp", ["b8"], { word: "8/2024", chips: [] })] }, b8, catalog, validateProps, { claims: weakClaims }).filter((x) => checkOf(x) === "certainty-from-verdict");
     assert.equal(p.length, 2);
-    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-014\]/);
+    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-010\]/);
   });
   test("a figure on a partly claim fails; one a supported claim also states passes", () => {
     const weakC1 = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
     const stat = [scene("s1", "stat", ["b1"], { value: 2, unit: "xu", label: "giá một bát", claim: "c1" })];
-    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-014\]/);
+    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-010\]/);
     assert.deepEqual(onScreen([scene("s1", "stamp", ["b1"], { word: "Năm 1913", chips: [] })]), []);
   });
 });
@@ -444,10 +444,10 @@ describe("every law's check is real (Q7)", () => {
   });
 });
 
-describe("no-illustrated-maps (law L-002)", () => {
+describe("no-illustrated-maps (law L-001)", () => {
   test("an illustration that asks for the country's map or outline fails", () => {
     for (const description of ["Bản đồ Việt Nam với các tỉnh", "a map of the coast", "hình chữ S của đất nước", "outline of Vietnam in red"])
-      assert.match(checkArtBrief([{ name: "x", description }]).join(), /asks for a map or outline of the country \[law L-002\]/, description);
+      assert.match(checkArtBrief([{ name: "x", description }]).join(), /asks for a map or outline of the country \[law L-001\]/, description);
   });
   test("an object that is only used on a map, or nothing to do with one, passes", () => {
     assert.deepEqual(checkArtBrief([{ name: "pin", description: "một chiếc ghim đỏ để cắm trên bản đồ" }, { name: "bowl", description: "a bowl of phở" }]), []);
@@ -574,7 +574,7 @@ describe("the narrator", () => {
   });
 });
 
-describe("core-map (laws L-001, L-002)", () => {
+describe("core-map (law L-001)", () => {
   const owned = JSON.parse(fs.readFileSync(path.join(ROOT, "core/renderer/vietnam/owned.json"), "utf8"));
   const coreCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/scene-catalog.json"), "utf8"));
 

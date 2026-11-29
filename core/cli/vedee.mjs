@@ -147,7 +147,7 @@ const paperOf = (id, dir) => {
 // ------------------------------------------------------------------ the workspace's own code
 //
 // Channels and projects plug scenes and art into the renderer as TypeScript. The rules on what that code may
-// import (core/workspace/restrictions.mjs: no map libraries, laws L-001/L-002; no GSAP; only "@vedee/core",
+// import (core/workspace/restrictions.mjs: no map libraries, law L-001; no GSAP; only "@vedee/core",
 // React and Remotion) are applied with Vedee's own ESLint and TypeScript, wherever the workspace is.
 
 /** Runs ESLint with the workspace rules on paths relative to the workspace. */

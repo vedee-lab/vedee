@@ -19,7 +19,9 @@ keep the two consistent when a rule they share changes. The owner's own channel 
 Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
 creative freedom and any brief. Two layers: **base laws** in `core/laws.json` hold for every channel (sovereignty
 and what keeps any video readable and true) and a channel cannot drop or replace them; a channel's own laws are in
-`channels/<id>/laws.json`. `vedee law add` writes a channel law (numbered from L-101); a base law is added by
+`channels/<id>/laws.json`. Each base law has a `tier` (1 hard and structural, 2 readable with a measured threshold in
+`threshold`, 3 style guidance with numbers; a tier 3 law's machine checks still block), plus an `ok` and a `notOk` example
+(`docs/laws-v2.md`). A new base law states what it measures and the threshold, not an absolute ("never covered"). `vedee law add` writes a channel law (numbered from L-101); a base law is added by
 editing `core/laws.json`, with a new id below L-100 that no template channel law uses (`laws.test.mjs` checks it).
 
 - Before changing prompts, scenes, shared art or checks, read the laws (`npm run vedee -- law list`).
@@ -40,7 +42,7 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
 
 Any picture of the whole of Vietnam includes the Hoàng Sa and Trường Sa archipelagos. The country's shape is
 drawn only through `VietnamShape` in `core/renderer/vietnam/VietnamMap.tsx`; do not export or draw the bare land
-outline, and do not let an illustrator agent draw a map (L-002). The map belongs to core so that every channel has
+outline, and do not let an illustrator agent draw a map (L-001). The map belongs to core so that every channel has
 it and none can draw the country another way: the names `map` (scene) and `vietnam` (art) are reserved for it
 (`core/renderer/vietnam/owned.json`, check `core-map`).
 
@@ -133,7 +135,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
 ## Conventions
 
 - Dependencies point one way: project → channel → core. Core never names a topic. One exception, by the owner's
-  decision: the map of Vietnam and laws L-001/L-002 are in core (`core/renderer/vietnam/`, `core/laws.json`),
+  decision: the map of Vietnam and law L-001 is in core (`core/renderer/vietnam/`, `core/laws.json`),
   because sovereignty is not a channel's choice.
 - The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
   A channel's `channel.json` holds only what differs from `core/channel-defaults.json`, plus `id`, `name` and

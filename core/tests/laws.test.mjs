@@ -23,7 +23,7 @@ const own = (id) => ({ id, rule: "r", why: "w", applies: ["art"], check: null, o
 test("base laws are valid and include sovereignty", () => {
   assert.ok(new Ajv().validate(schema, { laws: loadBaseLaws() }));
   const ids = loadBaseLaws().map((l) => l.id);
-  for (const id of ["L-001", "L-002"]) assert.ok(ids.includes(id), id);
+  for (const id of ["L-001", "L-010"]) assert.ok(ids.includes(id), id);
 });
 
 test("a channel without laws of its own still answers to every base law", () => {

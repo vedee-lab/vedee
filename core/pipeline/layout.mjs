@@ -57,7 +57,7 @@ export const checkpoints = ({ spans: all, duration, arrive }) => {
   return { frames, settled, late };
 };
 
-// ---------------------------------------------------------------- check "layout" (law L-015)
+// ---------------------------------------------------------------- check "layout" (laws L-015, L-017)
 
 /** How far from the frame's edges text keeps (1080×1920 coordinates). */
 export const EDGE = 24;
@@ -71,13 +71,26 @@ export const TITLE_ONE_LINE = 24;
 /** Labels of one scene whose letter heights differ by more than this share look like a mistake (check "label-size-even"). */
 export const LABEL_SIZE_SPREAD = 0.15;
 
+/**
+ * Thresholds of the layout check (law L-015). `v2` is the rule (docs/laws-v2.md, owner's decision 29/11/2026); `v1` is
+ * the earlier, stricter behaviour, kept only so tests can show what changed:
+ * - text over text: only real ink counts (the letters' box, not a label's whole pill), and up to `textTouch` px may touch;
+ *   lines of one block (a title and its subtitle: both titles, or one path root) may touch vertically by `blockTouch` of a
+ *   line's height, since accents and descenders reach the next line;
+ * - a text covered by an illustration or decoration: up to COVER_SHARE_V2 of the text's area may be covered.
+ */
+export const LAYOUT_PROFILES = {
+  v1: { name: "v1", textTouch: TOUCH, coverShare: 0, ink: false },
+  v2: { name: "v2", textTouch: 4, coverShare: 0.15, ink: true, blockTouch: 0.25 },
+};
+
 const area = (b) => (b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null);
 /** Where a text's letters are: a title spans the frame, a pill (label, stamp) is its whole box. */
 const letters = (b) => (b.role === "title" || b.role === "figure" ? (b.ink ?? b) : b);
-const overlap = (a, b) => {
+const overlap = (a, b, touch = TOUCH, touchH = touch) => {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-  return w > TOUCH && h > TOUCH ? { w, h } : null;
+  return w > touch && h > touchH ? { w, h } : null;
 };
 const named = (b) =>
   b.kind === "text" ? `${b.role} "${b.text}"` : b.kind === "mark" ? `mark "${b.role}" on ${b.for ?? "?"}` : `${b.kind === "art" ? "illustration" : "decoration"} "${b.role}"`;
@@ -85,7 +98,7 @@ const named = (b) =>
 const COVERS = new Set(["art", "decor"]);
 
 /**
- * Check "layout" (law L-015) on what `vedee layout` measured. At the checkpoints of every scene:
+ * Check "layout" (laws L-015, L-017) on what `vedee layout` measured. At the checkpoints of every scene:
  * - no text is covered by an illustration or decoration drawn over it, and no two texts overlap;
  * - every text's letters keep EDGE pixels from the frame's edges;
  * - a title of TITLE_ONE_LINE characters or fewer stays on one line, and no title takes three;
@@ -96,11 +109,11 @@ const COVERS = new Set(["art", "decor"]);
  * arriving (a title rising word by word, a stamp slamming in), so a fault counts when the settled frame shows it
  * or when it lasts over two checkpoints or more. Each problem names the scene, the frames and the elements.
  */
-export const checkLayout = (scenes) => {
+export const checkLayout = (scenes, profile = LAYOUT_PROFILES.v2) => {
   const tag = "[law L-015] [check layout]";
   const problems = [];
   for (const sc of scenes) {
-    for (const s of sc.late ?? []) problems.push(`scene ${sc.id}: something that starts appearing at frame ${s.start} is still appearing at the cut (frame ${sc.duration - 1}, ends at ${s.end}); give it an earlier cue or a longer scene ${tag}`);
+    for (const s of sc.late ?? []) problems.push(`scene ${sc.id}: something that starts appearing at frame ${s.start} is still appearing at the cut (frame ${sc.duration - 1}, ends at ${s.end}); give it an earlier cue or a longer scene [law L-017] [check layout]`);
     /** fault key → { text, frames } */
     const found = new Map();
     const add = (key, frame, text) => {
@@ -111,11 +124,17 @@ export const checkLayout = (scenes) => {
     for (const cp of sc.checkpoints) {
       const seen = cp.boxes.filter((b) => b.opacity >= SEEN && b.w > 0 && b.h > 0);
       for (const t of seen.filter((b) => b.kind === "text")) {
-        const own = area(letters(t));
+        const inkOf = (b) => (profile.ink ? area(b.ink ?? b) : area(letters(b)));
+        const own = inkOf(t);
         for (const o of seen) {
           if (o === t || o.order < t.order) continue;
-          const hit = overlap(own, o.kind === "text" ? area(letters(o)) : area(o));
+          const root = (b) => b.path?.split(".")[0];
+          const sameBlock = o.kind === "text" && profile.blockTouch && ((t.role === "title" && o.role === "title") || (root(t) && root(t) === root(o)));
+          const line = (b) => (b.ink ?? b).h / Math.max(1, b.lines ?? 1);
+          const touchH = sameBlock ? Math.max(profile.textTouch, profile.blockTouch * Math.min(line(t), line(o))) : o.kind === "text" ? profile.textTouch : TOUCH;
+          const hit = overlap(own, o.kind === "text" ? inkOf(o) : area(o), o.kind === "text" ? profile.textTouch : TOUCH, touchH);
           if (!hit) continue;
+          if (o.kind !== "text" && hit.w * hit.h <= profile.coverShare * own.w * own.h) continue;
           if (o.kind === "text") add(`text:${t.text}:${o.text}`, cp.frame, `${named(t)} and ${named(o)} overlap (${hit.w}×${hit.h} px); move one or shorten it`);
           else if (COVERS.has(o.kind)) add(`cover:${t.text}:${o.role}`, cp.frame, `${named(t)} is covered by ${named(o)} (${hit.w}×${hit.h} px); text stays clear of what is drawn over it`);
         }
