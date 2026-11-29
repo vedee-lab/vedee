@@ -38,7 +38,7 @@ const ICONS = [
   { lon: 107.35, lat: 20.45 },
 ];
 const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-const iconBox = (p) => ({ x0: p.x - ICON_HALF, y0: p.y - ICON_HALF, x1: p.x + ICON_HALF, y1: p.y + ICON_HALF });
+const iconBox = (p) => ({ x0: p.x - ICON_HALF * p.shrink, y0: p.y - ICON_HALF * p.shrink, x1: p.x + ICON_HALF * p.shrink, y1: p.y + ICON_HALF * p.shrink });
 const pinBox = ([x, y]) => ({ x0: x - 15, y0: y - 15, x1: x + 15, y1: y + 15 });
 
 // Everything that must hold of a layout; returns the list of faults.
@@ -49,13 +49,14 @@ const faults = (L, markers) => {
     if (terrain.island(b)) out.push(`the name ${markers[i].name} covers an island`);
     L.pins.forEach((p, j) => overlap(b, pinBox(p)) && out.push(`the name ${markers[i].name} covers the pin of ${markers[j].name}`));
     names.forEach((c, j) => j > i && overlap(b, c) && out.push(`${markers[i].name} and ${markers[j].name} cover one another`));
-    L.icons.forEach((ic, j) => overlap(b, iconBox(ic)) && out.push(`the name ${markers[i].name} covers icon ${j}`));
+    L.icons.forEach((ic, j) => ic.shrink && overlap(b, iconBox(ic)) && out.push(`the name ${markers[i].name} covers icon ${j}`));
   });
   L.icons.forEach((ic, i) => {
+    if (!ic.shrink) return; // not drawn: nothing to cover
     const b = iconBox(ic);
     if (terrain.land(b)) out.push(`icon ${i} stands on land`);
     L.pins.forEach((p, j) => overlap(b, pinBox(p)) && out.push(`icon ${i} covers the pin of ${markers[j].name}`));
-    L.icons.forEach((o, j) => j > i && overlap(b, iconBox(o)) && out.push(`icons ${i} and ${j} cover one another`));
+    L.icons.forEach((o, j) => j > i && o.shrink && overlap(b, iconBox(o)) && out.push(`icons ${i} and ${j} cover one another`));
   });
   return out;
 };
@@ -85,6 +86,12 @@ test("map layout: an icon with room stays exactly on its coordinates", () => {
   const L = layoutMap(proj, [], [{ lon: 111, lat: 13 }]);
   assert.deepEqual([L.icons[0].moved, L.icons[0].tether], [false, false]);
   assert.deepEqual([L.icons[0].x, L.icons[0].y], proj(111, 13));
+});
+test("map layout: an icon the sea has no room for is shrunk, or left out, never left on land", () => {
+  const crowded = Array.from({ length: 12 }, (_, i) => ({ lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5 }));
+  const L = layoutMap(proj, [], crowded);
+  assert.deepEqual(faults(L, []), []);
+  assert.ok(L.icons.some((ic) => ic.shrink > 0 && ic.shrink < 1) || L.icons.some((ic) => !ic.shrink), "twelve icons in one corner of the sea should not all fit at full size");
 });
 test("map layout: the layout is the same every time (a frame is a function of its number)", () => {
   assert.deepEqual(layoutMap(proj, MARKERS, ICONS), layoutMap(proj, MARKERS, ICONS));

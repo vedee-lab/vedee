@@ -136,10 +136,10 @@ export const MapLabelsTest: React.FC = () => (
 
 // Nước mắm c07-s1 as the director saw it (29/11/2026): four pins and two icons on the map of the whole country. A name
 // stood over Phú Quốc, names over the coast, the barrel's icon was pushed onto Cà Mau's cape and the jar floated far
-// from its dot. Core's layout keeps names off islands and pins, and icons on the sea.
+// from its dot (the sample art fills its whole 400-unit box, the most an icon can take). Core's layout keeps names off islands and pins, and icons on the sea.
 const mapArt = {
-  "wooden-barrel": { viewBox: "0 0 400 400", inner: '<rect x="60" y="60" width="280" height="280" fill="#7A4A21"/>' },
-  "sun-jar": { viewBox: "0 0 400 400", inner: '<rect x="60" y="60" width="280" height="280" fill="#E0A100"/>' },
+  "wooden-barrel": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#7A4A21"/>' },
+  "sun-jar": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#E0A100"/>' },
 };
 export const MapIslandsTest: React.FC = () => {
   registerSvgArt(mapArt);

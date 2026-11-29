@@ -7,7 +7,7 @@ import { C, fontFamily } from "../theme";
 import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
 import { chipBox } from "./labels";
-import { layoutMap } from "./place";
+import { ICON_SCALE, layoutMap } from "./place";
 
 
 type Marker = { name: string; lon: number; lat: number; at?: string };
@@ -85,10 +85,10 @@ export const MapScene: React.FC<{
             />
           ) : null}
           {icons.map((ic, i) => {
-            const { x, y, at: from, tether } = layout.icons[i];
+            const { x, y, at: from, tether, shrink } = layout.icons[i];
             const s = pop(frame, cue(ic.at) + (i % 3) * 3);
-            if (s <= 0) return null;
-            // Art fills a 400×400 box at scale 1; a map icon is about 110px. An icon moved far off its coordinates
+            if (s <= 0 || !shrink) return null;
+            // Art fills a 400×400 box at scale 1, drawn at ICON_SCALE (place.ts, which keeps that box off land). An icon moved far off its coordinates
             // keeps a thin line to them.
             return (
               <g key={i}>
@@ -98,7 +98,7 @@ export const MapScene: React.FC<{
                     <circle cx={from[0]} cy={from[1]} r={6} fill={C.ink} fillOpacity={s} />
                   </g>
                 ) : null}
-                <Art name={ic.art} x={x} y={y} scale={s * 0.42} />
+                <Art name={ic.art} x={x} y={y} scale={s * ICON_SCALE * shrink} />
               </g>
             );
           })}

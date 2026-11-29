@@ -68,15 +68,19 @@ export const archipelagoBoxes = (proj: Projection): Box[] =>
     ];
   });
 
-/** A map icon is about 110 px across. */
-export const ICON_HALF = 55;
+/** An icon is drawn at this scale of its 400-unit art box (MapScene.tsx uses it too): up to 168 px across. */
+export const ICON_SCALE = 0.42;
+/** Half the room an icon at full size is given: all of its art box, so a drawing that fills it still stays off land. */
+export const ICON_HALF = (400 * ICON_SCALE) / 2;
+/** An icon that finds no free sea at full size is shrunk through these fractions; at none it is left out. */
+const SHRINK = [1, 0.75, 0.55, 0.4];
 /** An icon farther than this from its coordinates is joined to it by a thin line. */
 export const ICON_TETHER = 70;
 const PIN = 24;
 const SAFE = { x0: 60, y0: 200, x1: 1020, y1: 1180 };
 const overlap = (a: Box, b: Box, gap = 0) => a.x0 < b.x1 + gap && a.x1 + gap > b.x0 && a.y0 < b.y1 + gap && a.y1 + gap > b.y0;
 
-export type PlacedIcon = { x: number; y: number; at: Pt; moved: boolean; tether: boolean };
+export type PlacedIcon = { x: number; y: number; at: Pt; moved: boolean; tether: boolean; /** fraction of full size, 0 when no sea has room (the icon is not drawn) */ shrink: number };
 
 /**
  * A place for each icon: its own coordinates when its box is clear, else the nearest spot on the open sea (the first
@@ -86,8 +90,8 @@ export type PlacedIcon = { x: number; y: number; at: Pt; moved: boolean; tether:
 export const placeIcons = (icons: Pt[], pins: Pt[], terrain: Terrain, obstacles: Box[]): PlacedIcon[] => {
   const taken: Box[] = [];
   const pinBoxes = pins.map(([x, y]) => grow({ x0: x, y0: y, x1: x, y1: y }, PIN));
-  const clear = (x: number, y: number) => {
-    const b: Box = { x0: x - ICON_HALF, y0: y - ICON_HALF, x1: x + ICON_HALF, y1: y + ICON_HALF };
+  const clear = (x: number, y: number, h: number) => {
+    const b: Box = { x0: x - h, y0: y - h, x1: x + h, y1: y + h };
     return (
       b.x0 >= SAFE.x0 && b.x1 <= SAFE.x1 && b.y0 >= SAFE.y0 && b.y1 <= SAFE.y1 &&
       !terrain.land(grow(b, 4)) &&
@@ -97,19 +101,30 @@ export const placeIcons = (icons: Pt[], pins: Pt[], terrain: Terrain, obstacles:
     );
   };
   return icons.map(([x, y]) => {
-    let pick: Pt | undefined = clear(x, y) ? [x, y] : undefined;
-    for (let r = 12; !pick && r <= 900; r += 12) {
-      const n = Math.max(8, Math.round((2 * Math.PI * r) / 24));
-      for (let k = 0; k < n && !pick; k++) {
-        const a = (2 * Math.PI * k) / n;
-        const c: Pt = [x + r * Math.cos(a), y + r * Math.sin(a)];
-        if (clear(...c)) pick = c;
+    let pick: Pt | undefined;
+    let shrink = 0;
+    for (const f of SHRINK) {
+      const h = ICON_HALF * f;
+      if (clear(x, y, h)) pick = [x, y];
+      for (let r = 12; !pick && r <= 900; r += 12) {
+        const n = Math.max(8, Math.round((2 * Math.PI * r) / 24));
+        for (let k = 0; k < n && !pick; k++) {
+          const a = (2 * Math.PI * k) / n;
+          const c: Pt = [x + r * Math.cos(a), y + r * Math.sin(a)];
+          if (clear(c[0], c[1], h)) pick = c;
+        }
+      }
+      if (pick) {
+        shrink = f;
+        break;
       }
     }
-    const [px, py] = pick ?? [x, y];
-    taken.push({ x0: px - ICON_HALF, y0: py - ICON_HALF, x1: px + ICON_HALF, y1: py + ICON_HALF });
-    const d = Math.hypot(px - x, py - y);
-    return { x: px, y: py, at: [x, y], moved: d > 0, tether: d > ICON_TETHER };
+    // No sea has room even for the smallest: the icon is not drawn rather than left on land.
+    if (!pick) return { x, y, at: [x, y], moved: false, tether: false, shrink: 0 };
+    const h = ICON_HALF * shrink;
+    taken.push({ x0: pick[0] - h, y0: pick[1] - h, x1: pick[0] + h, y1: pick[1] + h });
+    const d = Math.hypot(pick[0] - x, pick[1] - y);
+    return { x: pick[0], y: pick[1], at: [x, y], moved: d > 0, tether: d > ICON_TETHER, shrink };
   });
 };
 
@@ -127,7 +142,7 @@ export const layoutMap = (
   const fixed = [...archipelagoBoxes(proj), ...extra];
   const pins = markers.map((m) => proj(m.lon, m.lat));
   const placed = placeIcons(icons.map((ic) => proj(ic.lon, ic.lat)), pins, terrain, fixed);
-  const iconBoxes = placed.map((p): Box => ({ x0: p.x - ICON_HALF, y0: p.y - ICON_HALF, x1: p.x + ICON_HALF, y1: p.y + ICON_HALF }));
+  const iconBoxes = placed.filter((p) => p.shrink).map((p): Box => ({ x0: p.x - ICON_HALF * p.shrink, y0: p.y - ICON_HALF * p.shrink, x1: p.x + ICON_HALF * p.shrink, y1: p.y + ICON_HALF * p.shrink }));
   const labels = placeMarkerLabels(pins.map(([x, y], i) => ({ x, y, text: markers[i].name })), size, [...fixed, ...iconBoxes], undefined, terrain);
   return { labels, icons: placed, pins };
 };
