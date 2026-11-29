@@ -210,7 +210,7 @@ const resetFrom = (id, phase) => {
     // Q7: a redrawn art phase starts the count of returns again; so does the count of unusable painted edits and the director's note kept with them (P10), or a redo would hold the item for a person at once.
     if (p === "art") for (const f of ["art-returns.json", "art-open.json", "art-accepted.json", "image-requests.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
     // An explicit redo of the storyboard starts it again: the director's saved notes (work/storyboard-notes.json) are dropped.
-    if (p === "storyboard") for (const f of ["storyboard-notes.json", "storyboard-rejected.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
+    if (p === "storyboard") for (const f of ["storyboard-notes.json", "storyboard-notes.sha", "storyboard-rejected.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
     if (GATE_AFTER[p]) delete lock.approvals[GATE_AFTER[p]];
   }
   saveLock(dir, lock);

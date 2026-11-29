@@ -104,7 +104,31 @@ export async function reviewArtRounds({ dir, review, redraw, rounds = MAX_RETURN
  * to the same scenes (and not a fresh storyboard) instead of starting again from scratch.
  */
 const STORYBOARD_NOTES = path.join("work", "storyboard-notes.json");
-export const saveStoryboardNotes = (dir, notes) => writeJson(path.join(dir, STORYBOARD_NOTES), notes);
+const STORYBOARD_FILE = "6-storyboard.json";
+const NOTES_SHA = path.join("work", "storyboard-notes.sha");
+const fileSha = (file) => (fs.existsSync(file) ? crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex") : null);
+/**
+ * Saves the notes together with a fingerprint of the storyboard they were written about (work/storyboard-notes.sha), so
+ * a later run can tell that a person mended 6-storyboard.json by hand since: the notes are then about a storyboard that
+ * no longer exists and must not be applied over the person's work.
+ */
+export const saveStoryboardNotes = (dir, notes) => {
+  writeJson(path.join(dir, STORYBOARD_NOTES), notes);
+  const sha = fileSha(path.join(dir, STORYBOARD_FILE));
+  if (sha) fs.writeFileSync(path.join(dir, NOTES_SHA), sha);
+  else fs.rmSync(path.join(dir, NOTES_SHA), { force: true });
+};
+/** Whether 6-storyboard.json differs from the one the saved notes were written about. False for notes saved before the fingerprint existed: nothing is known, so they are applied as they always were. */
+export const storyboardHandMended = (dir) => {
+  const saved = path.join(dir, NOTES_SHA);
+  return fs.existsSync(saved) && fs.readFileSync(saved, "utf8").trim() !== fileSha(path.join(dir, STORYBOARD_FILE));
+};
+/** The notes are about a storyboard that was mended by hand: keep them for reading in work/storyboard-notes-stale.json, and drop the rejected attempt (it was made on the old storyboard). */
+export const setAsideStoryboardNotes = (dir) => {
+  const work = path.join(dir, "work");
+  if (fs.existsSync(path.join(work, "storyboard-notes.json"))) fs.renameSync(path.join(work, "storyboard-notes.json"), path.join(work, "storyboard-notes-stale.json"));
+  for (const f of ["storyboard-notes.sha", "storyboard-rejected.json"]) fs.rmSync(path.join(work, f), { force: true });
+};
 export const savedStoryboardNotes = (dir) => {
   const notes = readJson(path.join(dir, STORYBOARD_NOTES), []);
   return Array.isArray(notes) ? notes.filter((n) => typeof n === "string") : [];
@@ -122,5 +146,5 @@ export async function returnStoryboardScenes(dir, notes, redo) {
 
 /** What `vedee resolve <project> storyboard` drops once the person has mended the scenes by hand. */
 export const dropStoryboardNotes = (dir) => {
-  for (const f of ["storyboard-notes.json", "storyboard-rejected.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
+  for (const f of ["storyboard-notes.json", "storyboard-notes.sha", "storyboard-rejected.json"]) fs.rmSync(path.join(dir, "work", f), { force: true });
 };
