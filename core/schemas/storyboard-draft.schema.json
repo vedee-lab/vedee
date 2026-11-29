@@ -175,7 +175,7 @@
               "type": "string",
               "maxLength": 16
             },
-            "description": "For art used in a callouts scene: the things the picture must clearly show, each written exactly as its callout label."
+            "description": "For art used in a callouts scene: the things the picture must clearly show, each written exactly as its callout label, or, for a label that has a `part`, that part name (the name the illustrator tags data-part)."
           }
         }
       }

@@ -104,6 +104,7 @@ import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pip
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
 import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, setAsideStoryboardNotes, storyboardHandMended, takeReturns } from "./returns.mjs";
+import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -220,7 +221,9 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
   // The art that exists, for check "container-pair" only (not knownArt, which would add "art does not exist" faults).
   const artDir = path.join(dir, "art");
   const pairArt = new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name), ...(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)) : [])]);
-  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
+  // Check "callout-part": the data-part tags of each drawn illustration, for the labels that point at a part.
+  const svgParts = new Map(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => [f.slice(0, -4), svgPartsOf(fs.readFileSync(path.join(artDir, f), "utf8"))]) : []);
+  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, svgParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {

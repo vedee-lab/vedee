@@ -2,7 +2,7 @@ call: storyboard
 search: 0
 effort: high
 images: 0
-schema-sha256: ed7ea92fd6a35573472abce2feecfb34764c6169b0e5be96d6004b3f9a0a430a
+schema-sha256: 49e8d8f9eff6658cd1acc9cb0fffdb0db29f050c60e5062ec68cd238cdbb7344
 --- system ---
 You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
 You are writing for this channel:
@@ -465,6 +465,11 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               },
               "at": {
                 "type": "string"
+              },
+              "part": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "The part of the picture this label points at, as its illustrator tagged it (data-part). The label is placed next to that part with a line to it. English kebab-case, one per label."
               }
             }
           }
@@ -1164,8 +1169,11 @@ How to build it:
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
   textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
   available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
-  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene,
-  written exactly as the label, each a thing the picture can clearly show on its own (law L-009); something the
+  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene, each a thing
+  the picture can clearly show on its own (law L-009). Give each label a "part" in its props: an English kebab-case
+  name of the element it points at ("pin", "rattan-hoop"), different for every label, and list those names as the
+  picture's "parts" (instead of the label texts); the illustrator tags that element with its name and Vedee places the
+  label beside it with a line to it, so name the part, never the position. Something the
   picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
   the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
   or be in newArt.

@@ -6,7 +6,7 @@ import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { useFontReady } from "../renderer/theme";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
-import { ArtKeepOutTest, BalanceRingTest, ClearingSoftTest, CUE_FRAMES, CueSettlesTest, ClearingTest, FocusLabelsTest, MapCrowdedTest, MapIslandsTest, MapLabelsTest, RingEdgeTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
+import { ArtKeepOutTest, BalanceRingTest, CalloutPartsTest, ClearingSoftTest, CUE_FRAMES, CueSettlesTest, ClearingTest, FocusLabelsTest, MapCrowdedTest, MapIslandsTest, MapLabelsTest, RingEdgeTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
 import { FeelsTest } from "./feels";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
@@ -62,6 +62,7 @@ registerRoot(() => (
     <Composition id="VietnamCallouts" component={gate(VietnamCalloutsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="ClearingSoft" component={gate(ClearingSoftTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="RingEdge" component={gate(RingEdgeTest)} durationInFrames={120} fps={30} width={1080} height={1920} />
+    <Composition id="CalloutParts" component={gate(CalloutPartsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="MapLabels" component={gate(MapLabelsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="MapCrowded" component={gate(MapCrowdedTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="MapIslands" component={gate(MapIslandsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
