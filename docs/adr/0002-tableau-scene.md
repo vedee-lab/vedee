@@ -1,5 +1,7 @@
 # 0002. Cảnh `tableau` thay cho track vật xuyên cả video
 
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
+
 Trạng thái: đã duyệt (28/11/2026, chủ kênh). `carry` đã bỏ (28/11/2026): vật chỉ sống trong một cảnh
 Ngày: 27/11/2026
 

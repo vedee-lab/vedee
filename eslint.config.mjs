@@ -2,7 +2,7 @@ import { config } from "@remotion/eslint-config-flat";
 import { noBareInterpolate, restrictions } from "./core/workspace/restrictions.mjs";
 
 // The import rules live in core/workspace/restrictions.mjs, shared with what `vedee lint` applies to a workspace:
-// no map libraries anywhere (laws L-001, L-002: "no-map-libraries"), GSAP only in core/renderer/gsap/, and
+// no map libraries anywhere (law L-001: "no-map-libraries"), GSAP only in core/renderer/gsap/, and
 // channels and projects import nothing but "@vedee/core", React and Remotion.
 export default [
   ...config,

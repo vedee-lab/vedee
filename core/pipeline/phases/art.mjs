@@ -12,7 +12,7 @@ import { buildOrder } from "../orders.mjs";
 import { KINDS, ROLES, addUsage, callOf, fillKind, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { MORPH_SILHOUETTE, checkSilhouette, checkSvg, cleanSvg, containerParts, containersOf, rasterArt, svgArtNames } from "./storyboard.mjs";
 import { isArtKey } from "./cues.mjs";
-import { lawsFor, loadLaws } from "./laws.mjs";
+import { checkText, lawsFor, loadLaws } from "./laws.mjs";
 import { ORDER_INPUTS, askOrder, criteriaFor, makeChecked, system, workOrder } from "./work.mjs";
 
 // ------------------------------------------------------------------ illustrator (art)
@@ -170,7 +170,7 @@ export const rasterOrder = ({ workspace, dir, project, channel, item, asked = {}
   const operation = was?.note && file ? "edit" : "generate";
   const bytes = file ? fs.readFileSync(path.join(dir, "art", file)) : null;
   const images = operation === "edit" ? [{ role: "source", item: `art/${item.name}`, sha256: crypto.createHash("sha256").update(bytes).digest("hex"), instruction: was.note }] : [];
-  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule, why: l.why, check: l.check ?? null }));
+  const laws = loadLaws(workspace, channel.id).filter((l) => l.applies.includes("art")).map((l) => ({ id: l.id, rule: l.rule, why: l.why, check: checkText(l) }));
   const prompt = rasterOrderPrompt(item, asked);
   const base = buildOrder({
     project: project.id ?? path.basename(dir),

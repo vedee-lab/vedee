@@ -106,7 +106,7 @@
       "file": "music.json",
       "check": [
         "checkMusic",
-        "L-012",
+        "L-007",
         "music-motif",
         "loop-closure",
         "register"

@@ -33,5 +33,5 @@ test("the template gives a new workspace its working rules", () => {
 
 test("the template channel answers to the base laws without replacing one", () => {
   const ids = loadLaws(TEMPLATE, "example").map((l) => l.id);
-  for (const id of ["L-001", "L-002"]) assert.ok(ids.includes(id), id);
+  for (const id of ["L-001", "L-003"]) assert.ok(ids.includes(id), id);
 });

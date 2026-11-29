@@ -18,7 +18,7 @@ Sửa `kit.ts` là đổi renderer, nên phần thiếu là việc của làn R,
 | `useScene` | `timing.ts` | `cue(at, fallback)` ra khung của một cụm lời đọc; `slot` (`spec`, `from`, `duration`, `words`) |
 | `Chip` | `chrome.tsx` | Chip chương; không cần cho `tableau` |
 | `Art` | `registry.tsx` | Đặt một hình SVG đã đăng ký theo tên: `x`, `y`, `scale`, `draw` |
-| `Stamp`, `Svg`, `Title` | `scenes/parts.tsx` | `Svg` là khung `<svg>` phủ cả khung hình, mờ bằng CSS opacity (đúng quy tắc một lớp vẽ); `Title` là tiêu đề có viền màu giấy (L-015) |
+| `Stamp`, `Svg`, `Title` | `scenes/parts.tsx` | `Svg` là khung `<svg>` phủ cả khung hình, mờ bằng CSS opacity (đúng quy tắc một lớp vẽ); `Title` là tiêu đề có viền màu giấy (L-005) |
 | `ArtComponent`, `Extension` (kiểu) | `types.ts` | Đăng ký hình bằng code và cảnh trong `projects/<id>/index.tsx` |
 
 Hình `.svg` trong `projects/<id>/art/` được đăng ký tự động theo tên file, nên vật của `tableau` không cần export gì
@@ -40,7 +40,7 @@ thêm để tới được `Art`.
 | **Đọc cỡ khung và vùng an toàn** | **Thiếu** | Thiết kế dặn "kẹp trong vùng an toàn". Cảnh chỉ biết khung 1080×1920 qua hằng số tự viết; vùng an toàn của kênh (`channel.format`) không có đường vào. Cần export vùng an toàn, hoặc ít nhất khung và lề |
 | **Đo chữ cho vừa khung (`fitOneLine`, `fitLines`)** | **Thiếu** | `fit.ts` không export. Nhãn của `tableau` ("Hạt nguyên", "Hạt vỡ") cần vừa chỗ; không có nó thì cảnh phải tự đo, và đo trước khi font tải sẽ sai (xem `theme.ts`, `useFontReady`) |
 | **Chờ font tải (`useFontReady`)** | **Thiếu** | Cần nếu cảnh tự đo chữ |
-| **Viền chữ `textHalo`** | **Thiếu** | Nhãn và tiêu đề chồng lên phông cảnh phải qua L-015; `Title` đã có viền, nhưng nhãn của `tableau` không đi qua `Title` |
+| **Viền chữ `textHalo`** | **Thiếu** | Nhãn và tiêu đề chồng lên phông cảnh phải qua L-005; `Title` đã có viền, nhưng nhãn của `tableau` không đi qua `Title` |
 | Tiếng động theo bước | Có, ngoài `kit.ts` | `sceneSfxEvents` (`sound.tsx`) tự đọc mọi chuỗi `at` trong `props` của cảnh, nên `steps[].at` đã có tiếng cue; đổi tiếng riêng cho `tableau` qua `Extension.sceneSfx` (`steps.at` → tên tiếng). Cần nhớ: giới hạn 8 tiếng mỗi cảnh, cách nhau 5 khung |
 | Hình có thêm lớp `-back` / `-front` | Có | Đều là tên hình; `Art` đặt từng cái |
 | Kiểu `SWord`, `SceneSlot` | **Thiếu** | `useScene` trả về chúng nhưng kiểu không export; cảnh dự án phải suy kiểu. Không chặn |
@@ -58,7 +58,7 @@ Theo thứ tự cần trước P1. Mọi việc đổi `kit.ts` nên gộp một
 3. Export phép đo chữ (`fitOneLine`, `fitLines`) và `useFontReady`; hoặc quyết định `tableau` không tự đo chữ và
    nhãn chỉ nhận chuỗi ngắn do `checkTableau` cắt.
 4. Export vùng an toàn và khung hình, hoặc nói rõ trong `animation.md` rằng dự án dùng số cố định đã chốt ở S1.
-5. Export `textHalo` (hoặc cho `Title` một kiểu nhãn nhỏ) để nhãn qua được L-015.
+5. Export `textHalo` (hoặc cho `Title` một kiểu nhãn nhỏ) để nhãn qua được L-005.
 6. Export kiểu `SceneSlot`, `SWord`.
 7. Ghi hợp đồng `data-box` (giá trị `text`, `art`, `decor`; thuộc tính `data-role`, `data-name`) vào
    `docs/animation.md`; làn N làm phần tài liệu này khi làn R chốt tên.

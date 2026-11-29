@@ -191,7 +191,7 @@ export function estimateSeconds(s, channel) {
 }
 
 /**
- * Law L-014 (check "certainty-from-verdict"): what the editor confirmed only in part ("partly") or could not check
+ * Law L-002 (check "certainty-from-verdict"): what the editor confirmed only in part ("partly") or could not check
  * ("unverified") is never said firmly. Such a claim is not cited in the hook, its numbers are not shown in a title,
  * label or figure, and a beat that cites it says so with one of these hedges. Bánh mì, 27/11/2026: the hook
  * "Hơn 150 năm trước, bánh mì là đồ ăn của lính" rested on a "partly" claim; phở c06: the stamp "8/2024" on a
@@ -227,7 +227,7 @@ const checkHook = (s) => {
 };
 
 /**
- * Check "caption-split" (law L-014; bánh mì c05-s2, 27/11/2026: "…vẫn chưa" | "được xác minh."). The renderer cuts
+ * Check "caption-split" (law L-002; bánh mì c05-s2, 27/11/2026: "…vẫn chưa" | "được xác minh."). The renderer cuts
  * captions so that no phrase ends on a word that leans on the next one (a negation, an auxiliary, a preposition, a
  * conjunction, a classifier) whenever another cut exists (core/renderer/phrases.mjs). This is the net under that
  * guarantee: the beat is cut exactly as the captions are (captionPhrases) and judged by the same rule (canEndPhrase),
@@ -248,7 +248,7 @@ export const captionSplits = (beats) => {
     // Closing quotes and brackets after a word are not where the phrase ends: "chưa”" ends on "chưa", "rõ.”" on a stop.
     const last = p[p.length - 1].w.replace(/["'”’»)\]]+$/u, "");
     if (canEndPhrase(last)) return [];
-    return [`beat ${p[p.length - 1].beat}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-014] [check caption-split]; reword the beat or put a comma where the phrase should end`];
+    return [`beat ${p[p.length - 1].beat}: a caption ends on "${last}" ("${show(p)}" | "${show(phrases[i + 1])}"), so the next one reads alone [law L-002] [check caption-split]; reword the beat or put a comma where the phrase should end`];
   });
 };
 /** Before there is a storyboard, each beat is cut on its own; a beat that ends a sentence is cut the same in its scene. */
@@ -283,9 +283,9 @@ export function checkScript(s, r, channel, verification = null) {
         else if (verdict.get(cid)?.verdict === "unsupported") problems.push(`beat ${b.id} relies on claim ${cid}, which the editor found its source does not support: ${verdict.get(cid).note}`);
         else if (c.sourceIds.length === 0) problems.push(`beat ${b.id} relies on unsourced claim ${cid}`);
       }
-      // Check "certainty-from-verdict" (law L-014): a claim the editor confirmed only in part is said as uncertain.
+      // Check "certainty-from-verdict" (law L-002): a claim the editor confirmed only in part is said as uncertain.
       const weak = b.claimIds.filter((cid) => claims.has(cid) && isWeak(verdict.get(cid)?.verdict));
-      const tag = "[law L-014] [check certainty-from-verdict]";
+      const tag = "[law L-002] [check certainty-from-verdict]";
       for (const cid of weak) {
         const why = `claim ${cid} is "${verdict.get(cid).verdict}" (${verdict.get(cid).note})`;
         if (ci === 0) problems.push(`beat ${b.id} is in the hook, which states the video's tension firmly, but ${why} ${tag}; open on a confirmed claim`);
@@ -329,7 +329,7 @@ Brief:\n${JSON.stringify(b, null, 2)}\n\nAngle:\n${JSON.stringify(chosen, null, 
 
 Questions the research set out to answer:\n${JSON.stringify(r.questions, null, 2)}
 
-Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (${HEDGES.join(", ")}), and the hook never cites one (law L-014):\n${JSON.stringify(usableClaims, null, 2)}
+Claims you may use. Low-confidence claims and claims the editor found unsupported have been removed. Mind each "note" and each "editor" verdict: "partly" means say only the part the editor confirms; "unverified" means the editor could not open the source, so say it cautiously or leave it out. A beat that cites a "partly" or "unverified" claim must carry a hedge (${HEDGES.join(", ")}), and the hook never cites one (law L-002):\n${JSON.stringify(usableClaims, null, 2)}
 
 Insights:\n${JSON.stringify(r.insights, null, 2)}\n\nKnown gaps (do not paper over these):\n${JSON.stringify(r.gaps, null, 2)}
 ${lawsFor(workspace, channel, "script")}

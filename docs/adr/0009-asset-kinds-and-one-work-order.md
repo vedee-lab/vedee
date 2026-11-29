@@ -1,5 +1,7 @@
 # 0009. Mọi hình và tiếng của video đi qua một danh mục loại tài sản và một phiếu giao việc chung
 
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
+
 Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [kế hoạch chuẩn hoá hợp đồng](../contracts-plan.md))
 Ngày: 28/11/2026
 

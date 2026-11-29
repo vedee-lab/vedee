@@ -9,10 +9,13 @@ here. Run it with `npx vedee …` (or `VEDEE_WORKSPACE=<this folder> npm run ved
 Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
 creative freedom and any brief. Two layers, listed together by `vedee law list`:
 
-- **Base laws** come with Vedee and hold for every channel: L-001 and L-002 (any picture of the whole of Vietnam
-  includes the Hoàng Sa and Trường Sa archipelagos; the country is drawn only through Vedee's own `map` scene and
-  `vietnam` art, never by an illustrator or a map library), and the rules that keep every video readable and true.
-  A channel cannot drop or replace them.
+- **Base laws** (L-001 to L-009) come with Vedee and hold for every channel; a channel cannot drop or replace them. In
+  three tiers: hard (`sovereignty`: any picture of the whole of Vietnam includes the Hoàng Sa and Trường Sa
+  archipelagos, the country drawn only through Vedee's own `map` scene and `vietnam` art, never by an illustrator or a
+  map library; `truth`; `respect-legal`: nobody mocked, no real portraits, nothing copyrighted, no covert
+  advertising), readable with a number (`readable`, `layout`, `timing`, `sound`: only going over the number blocks),
+  and style guidance (`calm-motion`, `art`: a check that already exists still blocks). The numbers are each law's
+  `tolerance`; `vedee law list` shows the laws in this order.
 - **Channel laws** in `channels/<id>/laws.json`: the channel's own. `vedee law add "<rule>" --why "<reason>"
   --applies <phases>` writes one, with the incident in `origin`.
 
@@ -20,9 +23,11 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
 - A channel's `channel.json` holds only what differs from Vedee's base (`core/channel-defaults.json` in Vedee), plus
   `id`, `name` and `editorial`. `vedee channel show` prints the settings it works with; change a setting by adding
   just that key, and leave the rest to the base so later defaults reach the channel.
-- When the owner reports a serious problem (sovereignty, a factual or legal risk, something offensive, a defect that
-  makes a video look broken), fixing that one video is not enough: add a channel law in the same change, and say
-  that it has no machine check (`"check": null`) unless Vedee gains one.
+- When the owner reports a serious problem about a fact, a legal risk or something offensive, fixing that one video is
+  not enough: add a channel law in the same change, and say that it has no machine check (`"check": null`) unless
+  Vedee gains one. A defect in how a video looks (picture, layout, timing) is not a law: it is a fault in Vedee, fixed
+  there with a structural guarantee and a test on the real scene; tell the Vedee owner.
+- Sovereignty is fixed to Vietnam in Vedee; a channel has no setting for it.
 - Never weaken or delete a law without the owner asking for exactly that.
 
 ## Who checks what

@@ -51,6 +51,7 @@ const EXPORTS = [
   "checkSilhouette",
   "checkStoryboard",
   "checkSvg",
+  "checkText",
   "checkVoiceOverMusic",
   "classifyReview",
   "cleanSvg",

@@ -17,15 +17,24 @@ keep the two consistent when a rule they share changes. The owner's own channel 
 ## Laws come first
 
 Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
-creative freedom and any brief. Two layers: **base laws** in `core/laws.json` hold for every channel (sovereignty
-and what keeps any video readable and true) and a channel cannot drop or replace them; a channel's own laws are in
-`channels/<id>/laws.json`. `vedee law add` writes a channel law (numbered from L-101); a base law is added by
-editing `core/laws.json`, with a new id below L-100 that no template channel law uses (`laws.test.mjs` checks it).
+creative freedom and any brief. Two layers: **base laws** in `core/laws.json` hold for every channel and a channel
+cannot drop or replace them; a channel's own laws are in `channels/<id>/laws.json`. `vedee law add` writes a channel
+law (numbered from L-101); a base law is added by editing `core/laws.json`, with a new id below L-100.
+
+Nine base laws, L-001 to L-009 (the laws v2 of 29/11/2026; `docs/laws-v2.md` maps the old sixteen to them, and each
+law's `merged` field lists its old ids), in three tiers. Tier 1, hard, nothing may break them: `sovereignty`, `truth`,
+`respect-legal`. Tier 2, readable, each with its numbers in `tolerance`: `readable`, `layout`, `timing`, `sound`; only
+going over the number blocks, a small fault does not. Tier 3, style guidance: `calm-motion`, `art`; a machine check that
+already exists for one of them still blocks (`blocks`). A law is one short sentence (`rule`); the numbers a check uses
+are its `tolerance`, read through `core/pipeline/tolerance.mjs`, so a check never types its own threshold. Sovereignty is
+written for "the host country" but its value is fixed to Vietnam in core: a channel cannot change it, and opening it to
+another country needs an ADR of its own.
 
 - Before changing prompts, scenes, shared art or checks, read the laws (`npm run vedee -- law list`).
-- **When the owner reports a serious problem** (sovereignty, a factual or legal risk, something offensive, a
-  defect that makes a video look broken), fixing that one video is not enough. In the same change:
-  1. add a law (`vedee law add "<rule>" --why "<reason>" --applies <phases>`), with the incident in `origin`;
+- **When the owner reports a serious problem about sovereignty, a fact, or legal respect** (a factual or legal risk,
+  something offensive, a map that is wrong), fixing that one video is not enough. In the same change:
+  1. add or sharpen a law (`vedee law add "<rule>" --why "<reason>" --applies <phases>` for a channel; edit
+     `core/laws.json` for a base law), with the incident in `origin`;
   2. make it impossible or machine-checked where you can: a structural guarantee in code, or a check in
      `core/pipeline/phases.mjs` (`checkStoryboard`, `checkArtBrief`, `checkDirection`, `checkScript`), and
      record the check's name in the law's `check` field. Mark the code that holds it with `check "<name>"` (a
@@ -33,6 +42,10 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
      `npm test` fails for a name no code holds;
   3. release it at once (raise the version, tag it; see Shipping), then in each workspace that uses Vedee run `vedee check` on every
      project, because the new check often finds the same fault elsewhere.
+- **When the problem is how a video looks** (a defect in picture, layout or timing that makes it look broken), do
+  not add a law. Add a structural guarantee in the renderer so the fault cannot happen, plus a test that rebuilds the
+  real scene it appeared in (`npm run test:render` or a case in `layout.test.mjs`); change a threshold in the law's
+  `tolerance` only when the measurement itself was wrong.
 - A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.
 - Never weaken or delete a law without the owner asking for exactly that.
 
@@ -40,7 +53,7 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
 
 Any picture of the whole of Vietnam includes the Hoàng Sa and Trường Sa archipelagos. The country's shape is
 drawn only through `VietnamShape` in `core/renderer/vietnam/VietnamMap.tsx`; do not export or draw the bare land
-outline, and do not let an illustrator agent draw a map (L-002). The map belongs to core so that every channel has
+outline, and do not let an illustrator agent draw a map (L-001). The map belongs to core so that every channel has
 it and none can draw the country another way: the names `map` (scene) and `vietnam` (art) are reserved for it
 (`core/renderer/vietnam/owned.json`, check `core-map`).
 
@@ -133,7 +146,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
 ## Conventions
 
 - Dependencies point one way: project → channel → core. Core never names a topic. One exception, by the owner's
-  decision: the map of Vietnam and laws L-001/L-002 are in core (`core/renderer/vietnam/`, `core/laws.json`),
+  decision: the map of Vietnam and laws L-001 are in core (`core/renderer/vietnam/`, `core/laws.json`),
   because sovereignty is not a channel's choice.
 - The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
   A channel's `channel.json` holds only what differs from `core/channel-defaults.json`, plus `id`, `name` and

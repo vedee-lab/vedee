@@ -5,7 +5,7 @@ import path from "node:path";
 import { ask } from "../llm.mjs";
 import { buildOrder, renderOrder } from "../orders.mjs";
 import { ROLES, addUsage, read, readDirection, write } from "./shared.mjs";
-import { loadLaws } from "./laws.mjs";
+import { checkText, loadLaws } from "./laws.mjs";
 
 // ------------------------------------------------------------------ the director's work orders
 //
@@ -62,7 +62,7 @@ export const askOrder = ({ workspace, dir, channel }, request) => {
     request,
     deliverable: WHAT_IS_MADE[def.phase],
     criteria: def.criteria ? criteriaFor(dir, def.criteria) : [],
-    laws: workspace ? loadLaws(workspace, channel.id).filter((l) => l.applies.includes(def.phase)).map((l) => ({ id: l.id, rule: l.rule, why: l.why, check: l.check ?? null })) : [],
+    laws: workspace ? loadLaws(workspace, channel.id).filter((l) => l.applies.includes(def.phase)).map((l) => ({ id: l.id, rule: l.rule, why: l.why, check: checkText(l) })) : [],
     inputs: ORDER_INPUTS.filter((f) => fs.existsSync(path.join(dir, f))).map((f) => ({ path: f, sha256: sha(f) })),
   });
   const { system, user } = renderOrder(order);
