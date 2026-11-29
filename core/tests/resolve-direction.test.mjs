@@ -17,10 +17,11 @@ const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const write = (p, v) => fs.writeFileSync(p, JSON.stringify(v, null, 2));
 
 /** A project whose script, direction and storyboard are done and recorded in the lock. */
-const doneProject = () => {
+const doneProject = ({ llm = "host" } = {}) => {
   const ws = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "vedee-resolve-dir-")), "ws");
-  const env = { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM: "host" };
-  delete env.VEDEE_LLM_FIXTURES;
+  const env = { ...process.env, VEDEE_WORKSPACE: ws, VEDEE_LLM: llm === "fixtures" ? "fixtures" : "host" };
+  if (llm === "fixtures") env.VEDEE_LLM_FIXTURES = FIX;
+  else delete env.VEDEE_LLM_FIXTURES;
   delete env.VEDEE_LOCK_TOKEN;
   const vedee = (...args) => {
     const r = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, encoding: "utf8", env });
@@ -38,8 +39,11 @@ const doneProject = () => {
   for (const p of ["brief", "angle", "research", "verify", "script", "direction", "storyboard"]) pj.phases[p] = { status: "done" };
   pj.decisions = { ...(pj.decisions ?? {}), angle: "a1" };
   write(path.join(dir, "project.json"), pj);
+  // A hand-mended direction: a provider that wrote it again would give the fixture's words back.
+  const direction = read(path.join(dir, "5-direction.json"));
+  write(path.join(dir, "5-direction.json"), { ...direction, concept: `${direction.concept} (sửa tay)` });
   assert.ok(vedee("lock", id).ok);
-  return { vedee, id, dir };
+  return { vedee, id, dir, ws };
 };
 const reword = (dir) => {
   const script = read(path.join(dir, "4-script.json"));
@@ -48,12 +52,18 @@ const reword = (dir) => {
 };
 const phaseStatus = (dir, p) => read(path.join(dir, "project.json")).phases[p].status;
 
-test("a reworded beat makes `vedee run` redo the direction, and the message names `vedee resolve <id> direction`", () => {
-  const { vedee, id, dir } = doneProject();
+test("a reworded beat stops `vedee run` at the direction: it is not written again, and both ways are named", () => {
+  const { vedee, id, dir } = doneProject({ llm: "fixtures" });
   reword(dir);
+  const before = fs.readFileSync(path.join(dir, "5-direction.json"));
   const r = vedee("run", id);
-  assert.match(r.out, /direction is out of date \(4-script\.json changed\)/);
   assert.match(r.out, new RegExp(`vedee resolve ${id} direction`));
+  assert.match(r.out, new RegExp(`vedee redo ${id} direction`));
+  assert.ok(fs.readFileSync(path.join(dir, "5-direction.json")).equals(before), "5-direction.json is byte for byte as it was");
+  assert.notEqual(phaseStatus(dir, "direction"), "pending");
+  // Writing it again is the person's choice: redo makes it pending, and only then would run write it.
+  assert.ok(vedee("redo", id, "direction").ok);
+  assert.equal(phaseStatus(dir, "direction"), "pending");
 });
 
 test("`vedee resolve <id> direction` keeps the direction and the storyboard: run redoes neither", () => {
@@ -79,5 +89,33 @@ test("a direction that no longer fits is refused and left as it was", () => {
   const before = fs.readFileSync(path.join(dir, "project.lock.json"), "utf8");
   const r = vedee("resolve", id, "direction");
   assert.ok(!r.ok);
+  assert.equal(fs.readFileSync(path.join(dir, "project.lock.json"), "utf8"), before, "the lock is untouched");
+});
+
+test("a storyboard that is out of date for another reason than the script is not marked done by resolve", () => {
+  const { vedee, id, dir } = doneProject();
+  reword(dir);
+  // The direction's words change too (still a valid direction): the storyboard reads it, so it is stale for 5-direction.json as well.
+  const direction = read(path.join(dir, "5-direction.json"));
+  write(path.join(dir, "5-direction.json"), { ...direction, concept: `${direction.concept} (sửa nữa)` });
+  const stored = (p) => read(path.join(dir, "project.lock.json")).phases[p];
+  const storyboardBefore = stored("storyboard");
+  const r = vedee("resolve", id, "direction");
+  assert.ok(r.ok, r.out);
+  assert.deepEqual(stored("storyboard"), storyboardBefore, "the storyboard's record is untouched");
+  assert.notDeepEqual(stored("direction").inputs, undefined);
+  assert.doesNotMatch(r.out, /storyboard kept/);
+});
+
+test("when the channel's editorial changed too, the direction is not made current by resolve", () => {
+  const { vedee, id, dir, ws } = doneProject();
+  reword(dir);
+  const channelFile = path.join(ws, "channels", "test-channel", "channel.json");
+  const channel = read(channelFile);
+  write(channelFile, { ...channel, editorial: { ...channel.editorial, audience: `${channel.editorial.audience} (đổi)` } });
+  const before = fs.readFileSync(path.join(dir, "project.lock.json"), "utf8");
+  const r = vedee("resolve", id, "direction");
+  assert.ok(!r.ok);
+  assert.match(r.out, /channel\.laws/);
   assert.equal(fs.readFileSync(path.join(dir, "project.lock.json"), "utf8"), before, "the lock is untouched");
 });

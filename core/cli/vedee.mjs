@@ -620,6 +620,10 @@ Object.assign(commands, {
     const direction = readDirection(dir);
     if (!direction) fail(`${id}: there is no 5-direction.json to resolve; run: vedee direction ${id}`);
     if (!fs.existsSync(path.join(dir, "4-script.json"))) fail(`${id}: there is no 4-script.json; run: vedee script ${id}`);
+    // Only the script's words may have moved: when the channel's laws or editorial changed too, the direction was made
+    // for other rules, and passing checkDirection is not enough to call it current.
+    const others = staleInputs(id, "direction").filter((k) => k !== "4-script.json");
+    if (others.length) fail(`${id}: the direction is also out of date because ${others.join(", ")} changed, so it cannot be kept as it is; write it again: vedee redo ${id} direction`);
     const script = read(path.join(dir, "4-script.json"));
     const catalog = loadCatalog(WORKSPACE, project.channel, id);
     const problems = [...schemaProblems("direction", direction, project.created), ...checkDirection(direction, catalog, [], script, channel)];
@@ -1590,10 +1594,14 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
         else console.log(`  regenerate it:  vedee redo ${id} ${phase} && vedee run ${id}\n  or keep it:     vedee approve ${id} ${gate}${gate === "angle" ? ` --pick ${approval.pick}` : ""}`);
         return false;
       }
+      if (phase === "direction" && changed.join() === "4-script.json" && fs.existsSync(path.join(dir, "5-direction.json"))) {
+        // The script moved and nothing else did. Redoing would write 5-direction.json again, hand mends included, so a
+        // person chooses: keep it (checked against the new words) or write it again.
+        console.log(`${id}: direction predates a change in 4-script.json; 5-direction.json is left as it is. Choose:\n  keep it:        vedee resolve ${id} direction\n  write it again: vedee redo ${id} direction`);
+        return false;
+      }
       if (changed.length) {
         console.log(`${id}: ${phase} is out of date (${changed.join(", ")} changed): redoing it`);
-        if (phase === "direction" && changed.join() === "4-script.json")
-          console.log(`  to keep the direction as it is (the script was only reworded), stop and run: vedee resolve ${id} direction`);
         setPhase(dir, phase, "pending");
         status = "pending";
       } else if (approval && approval.output !== outputHash(id, phase)) {
