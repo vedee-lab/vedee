@@ -7,7 +7,8 @@ import { C, fontFamily } from "../theme";
 import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
 import { chipBox } from "./labels";
-import { droppedIcons, ICON_SCALE, layoutMap } from "./place";
+import { DOT_RADIUS } from "./geometry";
+import { droppedIcons, ICON_SCALE, layoutMap, routeBow } from "./place";
 
 
 type Marker = { name: string; lon: number; lat: number; at?: string };
@@ -50,9 +51,11 @@ export const MapScene: React.FC<{
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     });
-    const d = `M${ax},${ay} Q${(ax + bx) / 2 + 300},${(ay + by) / 2} ${bx},${by}`;
+    // The curve bows east by 300 px unless that would run over an island or the archipelagos (place.ts).
+    const bow = routeBow([ax, ay], [bx, by], layout.terrain, layout.bans);
+    const d = `M${ax},${ay} Q${(ax + bx) / 2 + bow},${(ay + by) / 2} ${bx},${by}`;
     // Point on the quadratic curve at t, for the travelling bowl.
-    const cx = (ax + bx) / 2 + 300;
+    const cx = (ax + bx) / 2 + bow;
     const cy = (ay + by) / 2;
     const px = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx;
     const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by;
@@ -75,7 +78,7 @@ export const MapScene: React.FC<{
         {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill={`${C.blue}2E`} /> : null}
         <g clipPath={framed ? "url(#map-frame)" : undefined}>
           {/* Law L-001: the country is always drawn through VietnamShape, which includes Hoàng Sa and Trường Sa. */}
-          <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} labels={{ fontFamily, fontSize: 30, fill: C.ink }} />
+          <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} labels={{ fontFamily, fontSize: 30, fill: C.ink }} dotRadius={DOT_RADIUS} />
           {river ? (
             <path
               d={riverPath(proj)}

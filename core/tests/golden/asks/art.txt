@@ -72,7 +72,7 @@ no XML declaration, comment or anything else before or after it.
 - An object is centred and about 300 to 360 units across, with nothing outside the viewBox and no background
   rectangle; the page shows through.
 - Build shapes from path, ellipse, circle, rect, line, polygon and g with plain fill and stroke attributes. No
-  text, ids, gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
+  text, ids (except the data-part tags an item asks for), gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
   side by side into one page.
 - Aim for a clear silhouette first, then a few details that make the thing unmistakable. Draw back-to-front so
   nearer shapes cover farther ones.

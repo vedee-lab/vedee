@@ -209,6 +209,11 @@
                 },
                 "claim": {
                   "type": "string"
+                },
+                "part": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "description": "The part of the picture this label points at, as its illustrator tagged it (data-part). The label is placed next to that part with a line to it. English kebab-case, one per label."
                 }
               }
             }

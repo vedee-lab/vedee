@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
+import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
 import { hedgeStoryboard, hedgeText, kindOf } from "../renderer/hedges.mjs";
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
@@ -313,6 +314,41 @@ describe("art-parts-named (law L-009)", () => {
     assert.deepEqual(splitBySince([newer, older], "2026-11-27"), { problems: [older], warnings: [newer] });
     assert.deepEqual(splitBySince([newer, older], "2026-11-28"), { problems: [newer, older], warnings: [] });
     assert.deepEqual(splitBySince([newer], undefined), { problems: [newer], warnings: [] });
+  });
+});
+
+describe("callout-part", () => {
+  // Nước mắm c03-s1: labels on a vat's cross-section with no way to tell which part each named.
+  const callouts = (items) => [scene("s1", "callouts", ["b4"], { art: "a", callouts: items })];
+  const partProblems = (scenes, svgParts) =>
+    checkStoryboard({ scenes }, script, catalog, validateProps, { knownArt: new Set(["a", "b", "vietnam"]), svgParts })
+      .filter((p) => !p.includes("cover the script"))
+      .filter((p) => checkOf(p) === "callout-part");
+  const drawn = new Map([["a", svgPartsOf('<svg><g data-part="pin"><rect/></g><rect data-part="rattan"/></svg>')]]);
+  test("parts tagged in the drawing pass, and a label with no part is left as it was", () => {
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }, { text: "Mây", part: "rattan" }, { text: "Gỗ" }]), drawn), []);
+  });
+  test("a part tagged with single quotes is read the same as with double quotes (the renderer's XML parser takes both)", () => {
+    assert.deepEqual([...svgPartsOf("<svg><g data-part='pin'><rect/></g><rect  data-part = \"rattan\"/></svg>")], ["pin", "rattan"]);
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }]), new Map([["a", svgPartsOf("<svg><g data-part='pin'><rect/></g></svg>")]])), []);
+  });
+  test("one naming: a label's part must be in the picture's parts (art-parts-named), not its text", () => {
+    const run = (parts) => checkStoryboard({ scenes: callouts([{ text: "Chốt", part: "pin" }]) }, script, catalog, validateProps, { knownArt: new Set(["a"]), artParts: new Map([["a", parts]]) }).filter((p) => checkOf(p) === "art-parts-named");
+    assert.deepEqual(run(["pin", "rattan"]), []);
+    assert.match(run(["Chốt"])[0], /part "pin"\) is not one of the parts "a" shows/);
+  });
+  test("a part the drawing does not tag fails", () => {
+    const p = partProblems(callouts([{ text: "Chốt", part: "peg" }]), drawn);
+    assert.equal(p.length, 1);
+    assert.match(p[0], /part "peg", which is not in the drawing "a" \(it tags: pin, rattan\)/);
+  });
+  test("a drawing not yet made is not guessed at; two labels on one part fail", () => {
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "peg" }]), null), []);
+    assert.match(partProblems(callouts([{ text: "Chốt", part: "pin" }, { text: "Đinh", part: "pin" }]), null)[0], /two labels point at part "pin"/);
+  });
+  test("a part is English kebab-case (the catalog's schema)", () => {
+    const bad = checkStoryboard({ scenes: callouts([{ text: "Chốt", part: "Thanh chốt" }]) }, script, catalog, validateProps, { knownArt: new Set(["a"]) });
+    assert.ok(bad.some((p) => /callouts\[0\]\.part|part/.test(p)));
   });
 });
 

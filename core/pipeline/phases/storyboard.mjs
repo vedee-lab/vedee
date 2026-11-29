@@ -23,9 +23,33 @@ const checkCalloutParts = (sc, artParts) => {
     return [`scene ${sc.id}: callouts on "${art}", which is not this video's own illustration ${tag}; ask for one in newArt and list in its "parts" what each label points at`];
   const parts = artParts.get(art) ?? [];
   if (!parts.length) return [`scene ${sc.id}: illustration "${art}" lists no parts, so its labels point at nothing ${tag}; list in its "parts" each thing the picture must show, written as its label`];
+  // One naming of parts: a label with a `part` names it, and that name is one of the picture's parts (which the
+  // illustrator tags data-part, check "callout-part"); a label without one is matched by its text, as before.
   return (sc.props.callouts ?? [])
-    .filter((c) => !parts.some((p) => sameLabel(p, c.text)))
-    .map((c) => `scene ${sc.id}: label "${c.text}" is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
+    .filter((c) => (typeof c.part === "string" ? !parts.includes(c.part) : !parts.some((p) => sameLabel(p, c.text))))
+    .map((c) => `scene ${sc.id}: label "${c.text}"${typeof c.part === "string" ? ` (part "${c.part}")` : ""} is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
+};
+
+/** The parts a drawing tags (data-part="…" or data-part='…', as an XML parser reads it), as its illustrator wrote them. */
+export const svgPartsOf = (svg) => new Set([...svg.matchAll(/\sdata-part\s*=\s*(["'])(.*?)\1/g)].map((m) => m[2]));
+
+/**
+ * Check "callout-part": a label's `part` is the element its illustration tags with data-part, so the renderer can put
+ * the label next to it and draw a line to it. Each part once per scene; and, when the illustration is already drawn
+ * (`svgParts`: its tags, read from its file), a part that is not in the drawing is a fault, not an estimate.
+ */
+const checkCalloutPartTags = (sc, svgParts) => {
+  const tag = "[check callout-part]";
+  const problems = [];
+  const seen = new Set();
+  for (const c of sc.props?.callouts ?? []) {
+    if (typeof c.part !== "string") continue;
+    if (seen.has(c.part)) problems.push(`scene ${sc.id}: two labels point at part "${c.part}" ${tag}; each label has its own part`);
+    seen.add(c.part);
+    const tags = svgParts?.get(sc.props.art);
+    if (tags && !tags.has(c.part)) problems.push(`scene ${sc.id}: label "${c.text}" points at part "${c.part}", which is not in the drawing "${sc.props.art}" (it tags: ${[...tags].join(", ") || "nothing"}) ${tag}; use one of those, or have the picture redrawn with that part tagged`);
+  }
+  return problems;
 };
 
 /** At most this share of a video's scenes are spot scenes (check "spot-share"). */
@@ -223,12 +247,14 @@ const checkContainerPairs = (sc, knownArt) => {
  * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
  * @param {Map<string, string[]|null>|null} o.artParts  this video's own illustrations and the parts each must show
  *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
+ * @param {Map<string, Set<string>>|null} o.svgParts  the data-part tags of each drawn illustration (svgPartsOf, from its
+ *   file); null, or an illustration not in it, skips the existence half of check "callout-part"
  * @param {((codePoint: number) => boolean)|null} o.glyphs  what the channel font draws (channelGlyphs); null skips
  *   check "font-glyphs"
  * @param {object|null} o.pace  the channel's speech and pacing ({ speech, pacing, format }, as in channel.json); null
  *   skips check "cue-gap"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, svgParts = null, glyphs = null, pace = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -304,6 +330,8 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     // Check "art-parts-named" (law L-009): a callouts scene names several things on one picture, so each label must
     // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
     if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
+    // Check "callout-part": the part a label points at is tagged in the drawing.
+    if (sc.type === "callouts") problems.push(...checkCalloutPartTags(sc, svgParts));
     // Check "container-pair": a container's own art name is the base of its two pictures, so only the pair must exist.
     problems.push(...checkContainerPairs(sc, pairArt));
     const containerArt = new Set(containersOf(sc).map((c) => c.art));
@@ -586,8 +614,11 @@ How to build it:
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
   textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
   available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
-  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene,
-  written exactly as the label, each a thing the picture can clearly show on its own (law L-009); something the
+  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene, each a thing
+  the picture can clearly show on its own (law L-009). Give each label a "part" in its props: an English kebab-case
+  name of the element it points at ("pin", "rattan-hoop"), different for every label, and list those names as the
+  picture's "parts" (instead of the label texts); the illustrator tags that element with its name and Vedee places the
+  label beside it with a line to it, so name the part, never the position. Something the
   picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
   the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
   or be in newArt.`;
