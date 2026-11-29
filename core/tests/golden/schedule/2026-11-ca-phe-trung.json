@@ -1,0 +1,2208 @@
+{
+ "durationInFrames": 3078,
+ "chapters": [
+  {
+   "id": "c01",
+   "from": 0,
+   "duration": 324,
+   "audio": {
+    "file": "voice/c01.wav",
+    "from": 12,
+    "duration": 294
+   },
+   "scenes": [
+    {
+     "id": "c01-s1",
+     "from": 0,
+     "duration": 117,
+     "words": [
+      {
+       "w": "Trứng",
+       "norm": "trứng",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "gà",
+       "norm": "gà",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "mà",
+       "norm": "mà",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "bỏ",
+       "norm": "bỏ",
+       "start": 39,
+       "end": 47,
+       "highlight": false
+      },
+      {
+       "w": "vào",
+       "norm": "vào",
+       "start": 48,
+       "end": 56,
+       "highlight": false
+      },
+      {
+       "w": "cà",
+       "norm": "cà",
+       "start": 57,
+       "end": 65,
+       "highlight": false
+      },
+      {
+       "w": "phê,",
+       "norm": "phê",
+       "start": 66,
+       "end": 74,
+       "highlight": false
+      },
+      {
+       "w": "sao",
+       "norm": "sao",
+       "start": 75,
+       "end": 83,
+       "highlight": false
+      },
+      {
+       "w": "lại",
+       "norm": "lại",
+       "start": 84,
+       "end": 92,
+       "highlight": false
+      },
+      {
+       "w": "không",
+       "norm": "không",
+       "start": 93,
+       "end": 101,
+       "highlight": true
+      },
+      {
+       "w": "tanh?",
+       "norm": "tanh",
+       "start": 102,
+       "end": 110,
+       "highlight": true
+      }
+     ]
+    },
+    {
+     "id": "c01-s2",
+     "from": 117,
+     "duration": 207,
+     "words": [
+      {
+       "w": "Muốn",
+       "norm": "muốn",
+       "start": 6,
+       "end": 14,
+       "highlight": false
+      },
+      {
+       "w": "hiểu,",
+       "norm": "hiểu",
+       "start": 15,
+       "end": 23,
+       "highlight": false
+      },
+      {
+       "w": "phải",
+       "norm": "phải",
+       "start": 24,
+       "end": 32,
+       "highlight": false
+      },
+      {
+       "w": "kể",
+       "norm": "kể",
+       "start": 33,
+       "end": 41,
+       "highlight": false
+      },
+      {
+       "w": "từ",
+       "norm": "từ",
+       "start": 42,
+       "end": 50,
+       "highlight": false
+      },
+      {
+       "w": "Hà",
+       "norm": "hà",
+       "start": 51,
+       "end": 59,
+       "highlight": true
+      },
+      {
+       "w": "Nội,",
+       "norm": "nội",
+       "start": 60,
+       "end": 68,
+       "highlight": true
+      },
+      {
+       "w": "nơi",
+       "norm": "nơi",
+       "start": 69,
+       "end": 77,
+       "highlight": false
+      },
+      {
+       "w": "báo",
+       "norm": "báo",
+       "start": 78,
+       "end": 86,
+       "highlight": false
+      },
+      {
+       "w": "chí",
+       "norm": "chí",
+       "start": 87,
+       "end": 95,
+       "highlight": false
+      },
+      {
+       "w": "ghi",
+       "norm": "ghi",
+       "start": 96,
+       "end": 104,
+       "highlight": false
+      },
+      {
+       "w": "món",
+       "norm": "món",
+       "start": 105,
+       "end": 113,
+       "highlight": false
+      },
+      {
+       "w": "này",
+       "norm": "này",
+       "start": 114,
+       "end": 122,
+       "highlight": false
+      },
+      {
+       "w": "ra",
+       "norm": "ra",
+       "start": 123,
+       "end": 131,
+       "highlight": false
+      },
+      {
+       "w": "đời",
+       "norm": "đời",
+       "start": 132,
+       "end": 140,
+       "highlight": false
+      },
+      {
+       "w": "khoảng",
+       "norm": "khoảng",
+       "start": 141,
+       "end": 149,
+       "highlight": false
+      },
+      {
+       "w": "những",
+       "norm": "những",
+       "start": 150,
+       "end": 158,
+       "highlight": true
+      },
+      {
+       "w": "năm",
+       "norm": "năm",
+       "start": 159,
+       "end": 167,
+       "highlight": true
+      },
+      {
+       "w": "1940.",
+       "norm": "1940",
+       "start": 168,
+       "end": 176,
+       "highlight": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c02",
+   "from": 324,
+   "duration": 387,
+   "audio": {
+    "file": "voice/c02.wav",
+    "from": 12,
+    "duration": 357
+   },
+   "scenes": [
+    {
+     "id": "c02-s1",
+     "from": 324,
+     "duration": 216,
+     "words": [
+      {
+       "w": "Con",
+       "norm": "con",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "trai",
+       "norm": "trai",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "cụ",
+       "norm": "cụ",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "Nguyễn",
+       "norm": "nguyễn",
+       "start": 39,
+       "end": 47,
+       "highlight": true
+      },
+      {
+       "w": "Văn",
+       "norm": "văn",
+       "start": 48,
+       "end": 56,
+       "highlight": true
+      },
+      {
+       "w": "Giảng",
+       "norm": "giảng",
+       "start": 57,
+       "end": 65,
+       "highlight": true
+      },
+      {
+       "w": "kể,",
+       "norm": "kể",
+       "start": 66,
+       "end": 74,
+       "highlight": false
+      },
+      {
+       "w": "cụ",
+       "norm": "cụ",
+       "start": 75,
+       "end": 83,
+       "highlight": false
+      },
+      {
+       "w": "từng",
+       "norm": "từng",
+       "start": 84,
+       "end": 92,
+       "highlight": false
+      },
+      {
+       "w": "làm",
+       "norm": "làm",
+       "start": 93,
+       "end": 101,
+       "highlight": false
+      },
+      {
+       "w": "ở",
+       "norm": "ở",
+       "start": 102,
+       "end": 110,
+       "highlight": false
+      },
+      {
+       "w": "khách",
+       "norm": "khách",
+       "start": 111,
+       "end": 119,
+       "highlight": false
+      },
+      {
+       "w": "sạn",
+       "norm": "sạn",
+       "start": 120,
+       "end": 128,
+       "highlight": false
+      },
+      {
+       "w": "Metropole,",
+       "norm": "metropole",
+       "start": 129,
+       "end": 137,
+       "highlight": true
+      },
+      {
+       "w": "được",
+       "norm": "được",
+       "start": 138,
+       "end": 146,
+       "highlight": false
+      },
+      {
+       "w": "nhờ",
+       "norm": "nhờ",
+       "start": 147,
+       "end": 155,
+       "highlight": false
+      },
+      {
+       "w": "nghĩ",
+       "norm": "nghĩ",
+       "start": 156,
+       "end": 164,
+       "highlight": false
+      },
+      {
+       "w": "một",
+       "norm": "một",
+       "start": 165,
+       "end": 173,
+       "highlight": false
+      },
+      {
+       "w": "món",
+       "norm": "món",
+       "start": 174,
+       "end": 182,
+       "highlight": false
+      },
+      {
+       "w": "uống",
+       "norm": "uống",
+       "start": 183,
+       "end": 191,
+       "highlight": false
+      },
+      {
+       "w": "độc",
+       "norm": "độc",
+       "start": 192,
+       "end": 200,
+       "highlight": false
+      },
+      {
+       "w": "đáo.",
+       "norm": "đáo",
+       "start": 201,
+       "end": 209,
+       "highlight": false
+      }
+     ]
+    },
+    {
+     "id": "c02-s2",
+     "from": 540,
+     "duration": 171,
+     "words": [
+      {
+       "w": "Người",
+       "norm": "người",
+       "start": 6,
+       "end": 14,
+       "highlight": false
+      },
+      {
+       "w": "ta",
+       "norm": "ta",
+       "start": 15,
+       "end": 23,
+       "highlight": false
+      },
+      {
+       "w": "hay",
+       "norm": "hay",
+       "start": 24,
+       "end": 32,
+       "highlight": false
+      },
+      {
+       "w": "kể",
+       "norm": "kể",
+       "start": 33,
+       "end": 41,
+       "highlight": false
+      },
+      {
+       "w": "thêm:",
+       "norm": "thêm",
+       "start": 42,
+       "end": 50,
+       "highlight": false
+      },
+      {
+       "w": "thời",
+       "norm": "thời",
+       "start": 51,
+       "end": 59,
+       "highlight": false
+      },
+      {
+       "w": "đó",
+       "norm": "đó",
+       "start": 60,
+       "end": 68,
+       "highlight": false
+      },
+      {
+       "w": "sữa",
+       "norm": "sữa",
+       "start": 69,
+       "end": 77,
+       "highlight": true
+      },
+      {
+       "w": "khan",
+       "norm": "khan",
+       "start": 78,
+       "end": 86,
+       "highlight": true
+      },
+      {
+       "w": "hiếm,",
+       "norm": "hiếm",
+       "start": 87,
+       "end": 95,
+       "highlight": true
+      },
+      {
+       "w": "thế",
+       "norm": "thế",
+       "start": 96,
+       "end": 104,
+       "highlight": false
+      },
+      {
+       "w": "là",
+       "norm": "là",
+       "start": 105,
+       "end": 113,
+       "highlight": false
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 114,
+       "end": 122,
+       "highlight": false
+      },
+      {
+       "w": "thay",
+       "norm": "thay",
+       "start": 123,
+       "end": 131,
+       "highlight": false
+      },
+      {
+       "w": "sữa.",
+       "norm": "sữa",
+       "start": 132,
+       "end": 140,
+       "highlight": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c03",
+   "from": 711,
+   "duration": 360,
+   "audio": {
+    "file": "voice/c03.wav",
+    "from": 12,
+    "duration": 330
+   },
+   "scenes": [
+    {
+     "id": "c03-s1",
+     "from": 711,
+     "duration": 360,
+     "words": [
+      {
+       "w": "Nhưng",
+       "norm": "nhưng",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "chuyện",
+       "norm": "chuyện",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "ai",
+       "norm": "ai",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "nghĩ",
+       "norm": "nghĩ",
+       "start": 39,
+       "end": 47,
+       "highlight": false
+      },
+      {
+       "w": "ra",
+       "norm": "ra",
+       "start": 48,
+       "end": 56,
+       "highlight": false
+      },
+      {
+       "w": "là",
+       "norm": "là",
+       "start": 57,
+       "end": 65,
+       "highlight": false
+      },
+      {
+       "w": "lời",
+       "norm": "lời",
+       "start": 66,
+       "end": 74,
+       "highlight": true
+      },
+      {
+       "w": "gia",
+       "norm": "gia",
+       "start": 75,
+       "end": 83,
+       "highlight": true
+      },
+      {
+       "w": "đình",
+       "norm": "đình",
+       "start": 84,
+       "end": 92,
+       "highlight": true
+      },
+      {
+       "w": "và",
+       "norm": "và",
+       "start": 93,
+       "end": 101,
+       "highlight": false
+      },
+      {
+       "w": "quán",
+       "norm": "quán",
+       "start": 102,
+       "end": 110,
+       "highlight": false
+      },
+      {
+       "w": "Giảng",
+       "norm": "giảng",
+       "start": 111,
+       "end": 119,
+       "highlight": false
+      },
+      {
+       "w": "kể",
+       "norm": "kể",
+       "start": 120,
+       "end": 128,
+       "highlight": false
+      },
+      {
+       "w": "lại.",
+       "norm": "lại",
+       "start": 129,
+       "end": 137,
+       "highlight": false
+      },
+      {
+       "w": "Một",
+       "norm": "một",
+       "start": 150,
+       "end": 158,
+       "highlight": false
+      },
+      {
+       "w": "bài",
+       "norm": "bài",
+       "start": 159,
+       "end": 167,
+       "highlight": false
+      },
+      {
+       "w": "viết",
+       "norm": "viết",
+       "start": 168,
+       "end": 176,
+       "highlight": false
+      },
+      {
+       "w": "năm",
+       "norm": "năm",
+       "start": 177,
+       "end": 185,
+       "highlight": false
+      },
+      {
+       "w": "2026",
+       "norm": "2026",
+       "start": 186,
+       "end": 194,
+       "highlight": false
+      },
+      {
+       "w": "cho",
+       "norm": "cho",
+       "start": 195,
+       "end": 203,
+       "highlight": false
+      },
+      {
+       "w": "biết",
+       "norm": "biết",
+       "start": 204,
+       "end": 212,
+       "highlight": false
+      },
+      {
+       "w": "chưa",
+       "norm": "chưa",
+       "start": 213,
+       "end": 221,
+       "highlight": true
+      },
+      {
+       "w": "có",
+       "norm": "có",
+       "start": 222,
+       "end": 230,
+       "highlight": true
+      },
+      {
+       "w": "tài",
+       "norm": "tài",
+       "start": 231,
+       "end": 239,
+       "highlight": true
+      },
+      {
+       "w": "liệu",
+       "norm": "liệu",
+       "start": 240,
+       "end": 248,
+       "highlight": true
+      },
+      {
+       "w": "nào",
+       "norm": "nào",
+       "start": 249,
+       "end": 257,
+       "highlight": false
+      },
+      {
+       "w": "từ",
+       "norm": "từ",
+       "start": 258,
+       "end": 266,
+       "highlight": false
+      },
+      {
+       "w": "năm",
+       "norm": "năm",
+       "start": 267,
+       "end": 275,
+       "highlight": false
+      },
+      {
+       "w": "1946",
+       "norm": "1946",
+       "start": 276,
+       "end": 284,
+       "highlight": false
+      },
+      {
+       "w": "xác",
+       "norm": "xác",
+       "start": 285,
+       "end": 293,
+       "highlight": false
+      },
+      {
+       "w": "nhận",
+       "norm": "nhận",
+       "start": 294,
+       "end": 302,
+       "highlight": false
+      },
+      {
+       "w": "câu",
+       "norm": "câu",
+       "start": 303,
+       "end": 311,
+       "highlight": false
+      },
+      {
+       "w": "chuyện",
+       "norm": "chuyện",
+       "start": 312,
+       "end": 320,
+       "highlight": false
+      },
+      {
+       "w": "này.",
+       "norm": "này",
+       "start": 321,
+       "end": 329,
+       "highlight": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c04",
+   "from": 1071,
+   "duration": 252,
+   "audio": {
+    "file": "voice/c04.wav",
+    "from": 12,
+    "duration": 222
+   },
+   "scenes": [
+    {
+     "id": "c04-s1",
+     "from": 1071,
+     "duration": 252,
+     "words": [
+      {
+       "w": "Gia",
+       "norm": "gia",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "đình",
+       "norm": "đình",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "còn",
+       "norm": "còn",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "nhớ",
+       "norm": "nhớ",
+       "start": 39,
+       "end": 47,
+       "highlight": false
+      },
+      {
+       "w": "chiếc",
+       "norm": "chiếc",
+       "start": 48,
+       "end": 56,
+       "highlight": true
+      },
+      {
+       "w": "que",
+       "norm": "que",
+       "start": 57,
+       "end": 65,
+       "highlight": true
+      },
+      {
+       "w": "cụ",
+       "norm": "cụ",
+       "start": 66,
+       "end": 74,
+       "highlight": false
+      },
+      {
+       "w": "dùng.",
+       "norm": "dùng",
+       "start": 75,
+       "end": 83,
+       "highlight": false
+      },
+      {
+       "w": "Như",
+       "norm": "như",
+       "start": 96,
+       "end": 104,
+       "highlight": false
+      },
+      {
+       "w": "chiếc",
+       "norm": "chiếc",
+       "start": 105,
+       "end": 113,
+       "highlight": false
+      },
+      {
+       "w": "đũa,",
+       "norm": "đũa",
+       "start": 114,
+       "end": 122,
+       "highlight": false
+      },
+      {
+       "w": "đầu",
+       "norm": "đầu",
+       "start": 123,
+       "end": 131,
+       "highlight": false
+      },
+      {
+       "w": "tách",
+       "norm": "tách",
+       "start": 132,
+       "end": 140,
+       "highlight": false
+      },
+      {
+       "w": "ra",
+       "norm": "ra",
+       "start": 141,
+       "end": 149,
+       "highlight": false
+      },
+      {
+       "w": "như",
+       "norm": "như",
+       "start": 150,
+       "end": 158,
+       "highlight": false
+      },
+      {
+       "w": "bông",
+       "norm": "bông",
+       "start": 159,
+       "end": 167,
+       "highlight": true
+      },
+      {
+       "w": "hoa,",
+       "norm": "hoa",
+       "start": 168,
+       "end": 176,
+       "highlight": true
+      },
+      {
+       "w": "cụ",
+       "norm": "cụ",
+       "start": 177,
+       "end": 185,
+       "highlight": false
+      },
+      {
+       "w": "đánh",
+       "norm": "đánh",
+       "start": 186,
+       "end": 194,
+       "highlight": false
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 195,
+       "end": 203,
+       "highlight": false
+      },
+      {
+       "w": "bằng",
+       "norm": "bằng",
+       "start": 204,
+       "end": 212,
+       "highlight": true
+      },
+      {
+       "w": "tay.",
+       "norm": "tay",
+       "start": 213,
+       "end": 221,
+       "highlight": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c05",
+   "from": 1323,
+   "duration": 444,
+   "audio": {
+    "file": "voice/c05.wav",
+    "from": 12,
+    "duration": 414
+   },
+   "scenes": [
+    {
+     "id": "c05-s1",
+     "from": 1323,
+     "duration": 327,
+     "words": [
+      {
+       "w": "Lớp",
+       "norm": "lớp",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "kem",
+       "norm": "kem",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "là",
+       "norm": "là",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "lòng",
+       "norm": "lòng",
+       "start": 39,
+       "end": 47,
+       "highlight": true
+      },
+      {
+       "w": "đỏ",
+       "norm": "đỏ",
+       "start": 48,
+       "end": 56,
+       "highlight": true
+      },
+      {
+       "w": "đánh",
+       "norm": "đánh",
+       "start": 57,
+       "end": 65,
+       "highlight": false
+      },
+      {
+       "w": "với",
+       "norm": "với",
+       "start": 66,
+       "end": 74,
+       "highlight": false
+      },
+      {
+       "w": "đường,",
+       "norm": "đường",
+       "start": 75,
+       "end": 83,
+       "highlight": true
+      },
+      {
+       "w": "có",
+       "norm": "có",
+       "start": 84,
+       "end": 92,
+       "highlight": false
+      },
+      {
+       "w": "nơi",
+       "norm": "nơi",
+       "start": 93,
+       "end": 101,
+       "highlight": false
+      },
+      {
+       "w": "thêm",
+       "norm": "thêm",
+       "start": 102,
+       "end": 110,
+       "highlight": false
+      },
+      {
+       "w": "sữa",
+       "norm": "sữa",
+       "start": 111,
+       "end": 119,
+       "highlight": false
+      },
+      {
+       "w": "đặc.",
+       "norm": "đặc",
+       "start": 120,
+       "end": 128,
+       "highlight": false
+      },
+      {
+       "w": "Người",
+       "norm": "người",
+       "start": 141,
+       "end": 149,
+       "highlight": false
+      },
+      {
+       "w": "pha",
+       "norm": "pha",
+       "start": 150,
+       "end": 158,
+       "highlight": false
+      },
+      {
+       "w": "bảo",
+       "norm": "bảo",
+       "start": 159,
+       "end": 167,
+       "highlight": false
+      },
+      {
+       "w": "đánh",
+       "norm": "đánh",
+       "start": 168,
+       "end": 176,
+       "highlight": false
+      },
+      {
+       "w": "đủ",
+       "norm": "đủ",
+       "start": 177,
+       "end": 185,
+       "highlight": false
+      },
+      {
+       "w": "kỹ,",
+       "norm": "kỹ",
+       "start": 186,
+       "end": 194,
+       "highlight": false
+      },
+      {
+       "w": "nó",
+       "norm": "nó",
+       "start": 195,
+       "end": 203,
+       "highlight": false
+      },
+      {
+       "w": "chuyển",
+       "norm": "chuyển",
+       "start": 204,
+       "end": 212,
+       "highlight": false
+      },
+      {
+       "w": "từ",
+       "norm": "từ",
+       "start": 213,
+       "end": 221,
+       "highlight": false
+      },
+      {
+       "w": "vàng",
+       "norm": "vàng",
+       "start": 222,
+       "end": 230,
+       "highlight": false
+      },
+      {
+       "w": "sậm",
+       "norm": "sậm",
+       "start": 231,
+       "end": 239,
+       "highlight": false
+      },
+      {
+       "w": "sang",
+       "norm": "sang",
+       "start": 240,
+       "end": 248,
+       "highlight": false
+      },
+      {
+       "w": "vàng",
+       "norm": "vàng",
+       "start": 249,
+       "end": 257,
+       "highlight": false
+      },
+      {
+       "w": "tươi,",
+       "norm": "tươi",
+       "start": 258,
+       "end": 266,
+       "highlight": false
+      },
+      {
+       "w": "xốp",
+       "norm": "xốp",
+       "start": 267,
+       "end": 275,
+       "highlight": true
+      },
+      {
+       "w": "như",
+       "norm": "như",
+       "start": 276,
+       "end": 284,
+       "highlight": true
+      },
+      {
+       "w": "bông,",
+       "norm": "bông",
+       "start": 285,
+       "end": 293,
+       "highlight": true
+      },
+      {
+       "w": "hết",
+       "norm": "hết",
+       "start": 294,
+       "end": 302,
+       "highlight": false
+      },
+      {
+       "w": "mùi",
+       "norm": "mùi",
+       "start": 303,
+       "end": 311,
+       "highlight": false
+      },
+      {
+       "w": "tanh.",
+       "norm": "tanh",
+       "start": 312,
+       "end": 320,
+       "highlight": false
+      }
+     ]
+    },
+    {
+     "id": "c05-s2",
+     "from": 1650,
+     "duration": 117,
+     "words": [
+      {
+       "w": "Rồi",
+       "norm": "rồi",
+       "start": 6,
+       "end": 14,
+       "highlight": false
+      },
+      {
+       "w": "mới",
+       "norm": "mới",
+       "start": 15,
+       "end": 23,
+       "highlight": false
+      },
+      {
+       "w": "gặp",
+       "norm": "gặp",
+       "start": 24,
+       "end": 32,
+       "highlight": false
+      },
+      {
+       "w": "tách",
+       "norm": "tách",
+       "start": 33,
+       "end": 41,
+       "highlight": false
+      },
+      {
+       "w": "cà",
+       "norm": "cà",
+       "start": 42,
+       "end": 50,
+       "highlight": true
+      },
+      {
+       "w": "phê",
+       "norm": "phê",
+       "start": 51,
+       "end": 59,
+       "highlight": true
+      },
+      {
+       "w": "phin",
+       "norm": "phin",
+       "start": 60,
+       "end": 68,
+       "highlight": true
+      },
+      {
+       "w": "pha",
+       "norm": "pha",
+       "start": 69,
+       "end": 77,
+       "highlight": false
+      },
+      {
+       "w": "riêng.",
+       "norm": "riêng",
+       "start": 78,
+       "end": 86,
+       "highlight": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c06",
+   "from": 1767,
+   "duration": 408,
+   "audio": {
+    "file": "voice/c06.wav",
+    "from": 12,
+    "duration": 378
+   },
+   "scenes": [
+    {
+     "id": "c06-s1",
+     "from": 1767,
+     "duration": 255,
+     "words": [
+      {
+       "w": "Nhưng",
+       "norm": "nhưng",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "kem",
+       "norm": "kem",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "không",
+       "norm": "không",
+       "start": 39,
+       "end": 47,
+       "highlight": true
+      },
+      {
+       "w": "chờ",
+       "norm": "chờ",
+       "start": 48,
+       "end": 56,
+       "highlight": true
+      },
+      {
+       "w": "được",
+       "norm": "được",
+       "start": 57,
+       "end": 65,
+       "highlight": false
+      },
+      {
+       "w": "lâu.",
+       "norm": "lâu",
+       "start": 66,
+       "end": 74,
+       "highlight": false
+      },
+      {
+       "w": "Cháu",
+       "norm": "cháu",
+       "start": 87,
+       "end": 95,
+       "highlight": false
+      },
+      {
+       "w": "nội",
+       "norm": "nội",
+       "start": 96,
+       "end": 104,
+       "highlight": false
+      },
+      {
+       "w": "cụ",
+       "norm": "cụ",
+       "start": 105,
+       "end": 113,
+       "highlight": false
+      },
+      {
+       "w": "Giảng",
+       "norm": "giảng",
+       "start": 114,
+       "end": 122,
+       "highlight": false
+      },
+      {
+       "w": "nói",
+       "norm": "nói",
+       "start": 123,
+       "end": 131,
+       "highlight": false
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 132,
+       "end": 140,
+       "highlight": false
+      },
+      {
+       "w": "đánh",
+       "norm": "đánh",
+       "start": 141,
+       "end": 149,
+       "highlight": false
+      },
+      {
+       "w": "xong",
+       "norm": "xong",
+       "start": 150,
+       "end": 158,
+       "highlight": false
+      },
+      {
+       "w": "phải",
+       "norm": "phải",
+       "start": 159,
+       "end": 167,
+       "highlight": false
+      },
+      {
+       "w": "mang",
+       "norm": "mang",
+       "start": 168,
+       "end": 176,
+       "highlight": true
+      },
+      {
+       "w": "ra",
+       "norm": "ra",
+       "start": 177,
+       "end": 185,
+       "highlight": true
+      },
+      {
+       "w": "ngay,",
+       "norm": "ngay",
+       "start": 186,
+       "end": 194,
+       "highlight": true
+      },
+      {
+       "w": "để",
+       "norm": "để",
+       "start": 195,
+       "end": 203,
+       "highlight": false
+      },
+      {
+       "w": "lâu",
+       "norm": "lâu",
+       "start": 204,
+       "end": 212,
+       "highlight": false
+      },
+      {
+       "w": "là",
+       "norm": "là",
+       "start": 213,
+       "end": 221,
+       "highlight": false
+      },
+      {
+       "w": "tanh,",
+       "norm": "tanh",
+       "start": 222,
+       "end": 230,
+       "highlight": false
+      },
+      {
+       "w": "là",
+       "norm": "là",
+       "start": 231,
+       "end": 239,
+       "highlight": false
+      },
+      {
+       "w": "vữa.",
+       "norm": "vữa",
+       "start": 240,
+       "end": 248,
+       "highlight": false
+      }
+     ]
+    },
+    {
+     "id": "c06-s2",
+     "from": 2022,
+     "duration": 153,
+     "words": [
+      {
+       "w": "Gia",
+       "norm": "gia",
+       "start": 6,
+       "end": 14,
+       "highlight": false
+      },
+      {
+       "w": "đình",
+       "norm": "đình",
+       "start": 15,
+       "end": 23,
+       "highlight": false
+      },
+      {
+       "w": "còn",
+       "norm": "còn",
+       "start": 24,
+       "end": 32,
+       "highlight": false
+      },
+      {
+       "w": "dặn",
+       "norm": "dặn",
+       "start": 33,
+       "end": 41,
+       "highlight": false
+      },
+      {
+       "w": "phải",
+       "norm": "phải",
+       "start": 42,
+       "end": 50,
+       "highlight": false
+      },
+      {
+       "w": "dùng",
+       "norm": "dùng",
+       "start": 51,
+       "end": 59,
+       "highlight": false
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 60,
+       "end": 68,
+       "highlight": false
+      },
+      {
+       "w": "gà",
+       "norm": "gà",
+       "start": 69,
+       "end": 77,
+       "highlight": true
+      },
+      {
+       "w": "chạy",
+       "norm": "chạy",
+       "start": 78,
+       "end": 86,
+       "highlight": true
+      },
+      {
+       "w": "bộ,",
+       "norm": "bộ",
+       "start": 87,
+       "end": 95,
+       "highlight": true
+      },
+      {
+       "w": "tức",
+       "norm": "tức",
+       "start": 96,
+       "end": 104,
+       "highlight": false
+      },
+      {
+       "w": "gà",
+       "norm": "gà",
+       "start": 105,
+       "end": 113,
+       "highlight": false
+      },
+      {
+       "w": "thả.",
+       "norm": "thả",
+       "start": 114,
+       "end": 122,
+       "highlight": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c07",
+   "from": 2175,
+   "duration": 315,
+   "audio": {
+    "file": "voice/c07.wav",
+    "from": 12,
+    "duration": 285
+   },
+   "scenes": [
+    {
+     "id": "c07-s1",
+     "from": 2175,
+     "duration": 153,
+     "words": [
+      {
+       "w": "Người",
+       "norm": "người",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "uống",
+       "norm": "uống",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "thì",
+       "norm": "thì",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "được",
+       "norm": "được",
+       "start": 39,
+       "end": 47,
+       "highlight": false
+      },
+      {
+       "w": "dặn:",
+       "norm": "dặn",
+       "start": 48,
+       "end": 56,
+       "highlight": false
+      },
+      {
+       "w": "uống",
+       "norm": "uống",
+       "start": 57,
+       "end": 65,
+       "highlight": false
+      },
+      {
+       "w": "lúc",
+       "norm": "lúc",
+       "start": 66,
+       "end": 74,
+       "highlight": false
+      },
+      {
+       "w": "còn",
+       "norm": "còn",
+       "start": 75,
+       "end": 83,
+       "highlight": true
+      },
+      {
+       "w": "nóng,",
+       "norm": "nóng",
+       "start": 84,
+       "end": 92,
+       "highlight": true
+      },
+      {
+       "w": "đừng",
+       "norm": "đừng",
+       "start": 93,
+       "end": 101,
+       "highlight": true
+      },
+      {
+       "w": "khuấy",
+       "norm": "khuấy",
+       "start": 102,
+       "end": 110,
+       "highlight": true
+      },
+      {
+       "w": "nhiều",
+       "norm": "nhiều",
+       "start": 111,
+       "end": 119,
+       "highlight": true
+      },
+      {
+       "w": "kẻo",
+       "norm": "kẻo",
+       "start": 120,
+       "end": 128,
+       "highlight": false
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 129,
+       "end": 137,
+       "highlight": false
+      },
+      {
+       "w": "tanh.",
+       "norm": "tanh",
+       "start": 138,
+       "end": 146,
+       "highlight": false
+      }
+     ]
+    },
+    {
+     "id": "c07-s2",
+     "from": 2328,
+     "duration": 162,
+     "words": [
+      {
+       "w": "Có",
+       "norm": "có",
+       "start": 6,
+       "end": 14,
+       "highlight": false
+      },
+      {
+       "w": "quán",
+       "norm": "quán",
+       "start": 15,
+       "end": 23,
+       "highlight": false
+      },
+      {
+       "w": "còn",
+       "norm": "còn",
+       "start": 24,
+       "end": 32,
+       "highlight": false
+      },
+      {
+       "w": "đặt",
+       "norm": "đặt",
+       "start": 33,
+       "end": 41,
+       "highlight": false
+      },
+      {
+       "w": "tách",
+       "norm": "tách",
+       "start": 42,
+       "end": 50,
+       "highlight": false
+      },
+      {
+       "w": "vào",
+       "norm": "vào",
+       "start": 51,
+       "end": 59,
+       "highlight": false
+      },
+      {
+       "w": "bát",
+       "norm": "bát",
+       "start": 60,
+       "end": 68,
+       "highlight": true
+      },
+      {
+       "w": "nước",
+       "norm": "nước",
+       "start": 69,
+       "end": 77,
+       "highlight": true
+      },
+      {
+       "w": "nóng,",
+       "norm": "nóng",
+       "start": 78,
+       "end": 86,
+       "highlight": true
+      },
+      {
+       "w": "để",
+       "norm": "để",
+       "start": 87,
+       "end": 95,
+       "highlight": false
+      },
+      {
+       "w": "cà",
+       "norm": "cà",
+       "start": 96,
+       "end": 104,
+       "highlight": false
+      },
+      {
+       "w": "phê",
+       "norm": "phê",
+       "start": 105,
+       "end": 113,
+       "highlight": false
+      },
+      {
+       "w": "ấm",
+       "norm": "ấm",
+       "start": 114,
+       "end": 122,
+       "highlight": false
+      },
+      {
+       "w": "lâu.",
+       "norm": "lâu",
+       "start": 123,
+       "end": 131,
+       "highlight": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "from": 2490,
+   "duration": 588,
+   "audio": {
+    "file": "voice/outro.wav",
+    "from": 12,
+    "duration": 531
+   },
+   "scenes": [
+    {
+     "id": "outro-s1",
+     "from": 2490,
+     "duration": 435,
+     "words": [
+      {
+       "w": "Món",
+       "norm": "món",
+       "start": 12,
+       "end": 20,
+       "highlight": false
+      },
+      {
+       "w": "mà",
+       "norm": "mà",
+       "start": 21,
+       "end": 29,
+       "highlight": false
+      },
+      {
+       "w": "người",
+       "norm": "người",
+       "start": 30,
+       "end": 38,
+       "highlight": false
+      },
+      {
+       "w": "ta",
+       "norm": "ta",
+       "start": 39,
+       "end": 47,
+       "highlight": false
+      },
+      {
+       "w": "kể",
+       "norm": "kể",
+       "start": 48,
+       "end": 56,
+       "highlight": false
+      },
+      {
+       "w": "là",
+       "norm": "là",
+       "start": 57,
+       "end": 65,
+       "highlight": false
+      },
+      {
+       "w": "sinh",
+       "norm": "sinh",
+       "start": 66,
+       "end": 74,
+       "highlight": false
+      },
+      {
+       "w": "ra",
+       "norm": "ra",
+       "start": 75,
+       "end": 83,
+       "highlight": false
+      },
+      {
+       "w": "lúc",
+       "norm": "lúc",
+       "start": 84,
+       "end": 92,
+       "highlight": false
+      },
+      {
+       "w": "thiếu",
+       "norm": "thiếu",
+       "start": 93,
+       "end": 101,
+       "highlight": false
+      },
+      {
+       "w": "sữa",
+       "norm": "sữa",
+       "start": 102,
+       "end": 110,
+       "highlight": false
+      },
+      {
+       "w": "ấy,",
+       "norm": "ấy",
+       "start": 111,
+       "end": 119,
+       "highlight": false
+      },
+      {
+       "w": "giờ",
+       "norm": "giờ",
+       "start": 120,
+       "end": 128,
+       "highlight": false
+      },
+      {
+       "w": "có",
+       "norm": "có",
+       "start": 129,
+       "end": 137,
+       "highlight": false
+      },
+      {
+       "w": "trang",
+       "norm": "trang",
+       "start": 138,
+       "end": 146,
+       "highlight": false
+      },
+      {
+       "w": "ẩm",
+       "norm": "ẩm",
+       "start": 147,
+       "end": 155,
+       "highlight": false
+      },
+      {
+       "w": "thực",
+       "norm": "thực",
+       "start": 156,
+       "end": 164,
+       "highlight": false
+      },
+      {
+       "w": "nước",
+       "norm": "nước",
+       "start": 165,
+       "end": 173,
+       "highlight": false
+      },
+      {
+       "w": "ngoài",
+       "norm": "ngoài",
+       "start": 174,
+       "end": 182,
+       "highlight": false
+      },
+      {
+       "w": "gọi",
+       "norm": "gọi",
+       "start": 183,
+       "end": 191,
+       "highlight": false
+      },
+      {
+       "w": "là",
+       "norm": "là",
+       "start": 192,
+       "end": 200,
+       "highlight": false
+      },
+      {
+       "w": "tiramisu",
+       "norm": "tiramisu",
+       "start": 201,
+       "end": 209,
+       "highlight": true
+      },
+      {
+       "w": "dạng",
+       "norm": "dạng",
+       "start": 210,
+       "end": 218,
+       "highlight": true
+      },
+      {
+       "w": "lỏng.",
+       "norm": "lỏng",
+       "start": 219,
+       "end": 227,
+       "highlight": true
+      },
+      {
+       "w": "Kem",
+       "norm": "kem",
+       "start": 240,
+       "end": 248,
+       "highlight": false
+      },
+      {
+       "w": "tiramisu",
+       "norm": "tiramisu",
+       "start": 249,
+       "end": 257,
+       "highlight": false
+      },
+      {
+       "w": "cũng",
+       "norm": "cũng",
+       "start": 258,
+       "end": 266,
+       "highlight": false
+      },
+      {
+       "w": "có",
+       "norm": "có",
+       "start": 267,
+       "end": 275,
+       "highlight": false
+      },
+      {
+       "w": "lòng",
+       "norm": "lòng",
+       "start": 276,
+       "end": 284,
+       "highlight": true
+      },
+      {
+       "w": "đỏ",
+       "norm": "đỏ",
+       "start": 285,
+       "end": 293,
+       "highlight": true
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 294,
+       "end": 302,
+       "highlight": true
+      },
+      {
+       "w": "đánh",
+       "norm": "đánh",
+       "start": 303,
+       "end": 311,
+       "highlight": false
+      },
+      {
+       "w": "với",
+       "norm": "với",
+       "start": 312,
+       "end": 320,
+       "highlight": false
+      },
+      {
+       "w": "đường,",
+       "norm": "đường",
+       "start": 321,
+       "end": 329,
+       "highlight": false
+      },
+      {
+       "w": "nhưng",
+       "norm": "nhưng",
+       "start": 330,
+       "end": 338,
+       "highlight": false
+      },
+      {
+       "w": "thêm",
+       "norm": "thêm",
+       "start": 339,
+       "end": 347,
+       "highlight": false
+      },
+      {
+       "w": "phô",
+       "norm": "phô",
+       "start": 348,
+       "end": 356,
+       "highlight": false
+      },
+      {
+       "w": "mai",
+       "norm": "mai",
+       "start": 357,
+       "end": 365,
+       "highlight": false
+      },
+      {
+       "w": "mascarpone,",
+       "norm": "mascarpone",
+       "start": 366,
+       "end": 374,
+       "highlight": true
+      },
+      {
+       "w": "phủ",
+       "norm": "phủ",
+       "start": 375,
+       "end": 383,
+       "highlight": false
+      },
+      {
+       "w": "lên",
+       "norm": "lên",
+       "start": 384,
+       "end": 392,
+       "highlight": false
+      },
+      {
+       "w": "bánh",
+       "norm": "bánh",
+       "start": 393,
+       "end": 401,
+       "highlight": false
+      },
+      {
+       "w": "nhúng",
+       "norm": "nhúng",
+       "start": 402,
+       "end": 410,
+       "highlight": false
+      },
+      {
+       "w": "cà",
+       "norm": "cà",
+       "start": 411,
+       "end": 419,
+       "highlight": false
+      },
+      {
+       "w": "phê.",
+       "norm": "phê",
+       "start": 420,
+       "end": 428,
+       "highlight": false
+      }
+     ]
+    },
+    {
+     "id": "outro-s2",
+     "from": 2925,
+     "duration": 153,
+     "words": [
+      {
+       "w": "Bạn",
+       "norm": "bạn",
+       "start": 6,
+       "end": 14,
+       "highlight": false
+      },
+      {
+       "w": "uống",
+       "norm": "uống",
+       "start": 15,
+       "end": 23,
+       "highlight": false
+      },
+      {
+       "w": "cà",
+       "norm": "cà",
+       "start": 24,
+       "end": 32,
+       "highlight": false
+      },
+      {
+       "w": "phê",
+       "norm": "phê",
+       "start": 33,
+       "end": 41,
+       "highlight": false
+      },
+      {
+       "w": "trứng",
+       "norm": "trứng",
+       "start": 42,
+       "end": 50,
+       "highlight": false
+      },
+      {
+       "w": "chưa,",
+       "norm": "chưa",
+       "start": 51,
+       "end": 59,
+       "highlight": false
+      },
+      {
+       "w": "thấy",
+       "norm": "thấy",
+       "start": 60,
+       "end": 68,
+       "highlight": false
+      },
+      {
+       "w": "giống",
+       "norm": "giống",
+       "start": 69,
+       "end": 77,
+       "highlight": true
+      },
+      {
+       "w": "tiramisu",
+       "norm": "tiramisu",
+       "start": 78,
+       "end": 86,
+       "highlight": true
+      },
+      {
+       "w": "không?",
+       "norm": "không",
+       "start": 87,
+       "end": 95,
+       "highlight": false
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
