@@ -225,6 +225,8 @@ test("submit refuses a picture that fails the checks, and writes nothing", () =>
 
 test("submit takes a good picture, fingerprints it and keeps who painted it; the same item twice is refused", () => {
   const { vedee, id, dir, name, picture } = atArt();
+  const orderId = JSON.parse(vedee("next", id, "--json").out).orders.find((x) => x.handIn.via === "submit").order.id;
+  assert.match(orderId, /^art-[0-9a-f]{12}$/);
   const r = vedee("submit", id, `art/${name}`, picture("good.png"), "--provider", "muse", "--model", "muse-image", "--snapshot", "snap-1");
   assert.ok(r.ok, r.err);
   assert.ok(fs.existsSync(path.join(dir, "art", `${name}.png`)));
@@ -237,6 +239,9 @@ test("submit takes a good picture, fingerprints it and keeps who painted it; the
   assert.deepEqual(submissionProblems(sub), []);
   assert.deepEqual([sub.via, sub.item, sub.by.provider, sub.by.model, sub.files.map((f) => f.path)], ["submit", `art/${name}`, "muse", "muse-image", [`art/${name}.png`]]);
   assert.match(sub.files[0].sha256, /^[0-9a-f]{64}$/);
+  // N3: the hand-in names the work order it answers (the id `vedee next` gave), and its check is the real one.
+  assert.equal(sub.order, orderId);
+  assert.deepEqual(sub.check, { ok: true, problems: [] });
   // Nothing left to paint, and a second picture for the same description is refused.
   assert.equal(JSON.parse(vedee("next", id, "--json").out).orders.filter((o) => o.handIn.via === "submit").length, 0);
   assert.match(vedee("submit", id, `art/${name}`, picture("again.png"), "--provider", "muse", "--model", "muse-image").err, /already painted/);

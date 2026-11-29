@@ -105,7 +105,7 @@ export async function askRouted(request, o) {
           files: [],
           promptHash: askFingerprint({ system: request.system, user: request.user, schema: request.schema ?? null, search: request.search ?? 0, effort: request.effort ?? "medium", images: request.images ?? [] }),
           usage: { input: res.usage?.input ?? 0, output: res.usage?.output ?? 0, searches: res.usage?.searches ?? 0 },
-          check: { ok: true, problems: [] },
+          // No `check`: the phase's machine check runs after the ask and is not known here, and a made-up ok would be false.
           at: (o.now ?? new Date()).toISOString(),
           call: request.call,
           ...(request.phase !== undefined ? { phase: request.phase } : {}),

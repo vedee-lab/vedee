@@ -962,7 +962,7 @@ Object.assign(commands, {
     // The ledger (work/asks.json): this hand-in, as a submission v1, with the file and what it was checked as.
     const submission = {
       version: SUBMISSION_VERSION,
-      order: null,
+      order: `art-${a.fingerprint.slice(0, 12)}`, // the id of the work order this hand-in answers (rasterOrders, phases.mjs)
       project: id,
       item,
       agent: "illustrator",
@@ -1038,6 +1038,8 @@ Object.assign(commands, {
   /** Record that core/VERSION names the renderer as it is now. Refuses when the renderer changed and the version did not. */
   stamp(...flags) {
     const picture = flags.includes("--picture");
+    const keep = flags.includes("--keep-picture");
+    if (picture && keep) fail("--picture and --keep-picture contradict each other");
     const stamp = readStamp();
     const version = coreVersion();
     const fingerprint = rendererFingerprint();
@@ -1045,7 +1047,9 @@ Object.assign(commands, {
       return console.log(`core ${version}: the stamp is up to date (videos change at ${stamp.picture})`);
     if (stamp?.version === version && stamp.fingerprint !== fingerprint) fail(`the renderer changed since core ${version} was stamped: raise core/VERSION first, so frozen videos notice`);
     if (stamp?.version === version && picture && stamp.picture !== version) fail(`core ${version} is already stamped: raise core/VERSION first, then \`vedee stamp --picture\``);
-    const next = nextStamp(stamp, version, fingerprint, picture);
+    if (keep && !stamp?.picture) fail("there is no earlier picture version to keep: stamp without --keep-picture");
+    if (keep) console.log(`WARNING: --keep-picture says this renderer change draws the same pixels as before (run \`npm run test:render\` first: it must be green). If that is wrong, finished videos will not notice they are out of date.`);
+    const next = nextStamp(stamp, version, fingerprint, picture, keep);
     write(STAMP_FILE, next);
     console.log(`core ${version}: stamped (${fingerprint}); videos ${next.picture === version ? "change with this version" : `change at ${next.picture}, as before`}`);
   },
@@ -1768,7 +1772,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee frames <project>                    the frames the director reviews: one per scene, transitions, step strips
   vedee issues [--write]                    open faults in Vedee's own code, per video, and those that repeat (Q4)
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects
-  vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);
+  vedee stamp [--picture|--keep-picture]    record that core/VERSION names the current renderer (after raising it);
                                             --picture: this version changes videos without a renderer change
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee doctor [--json] [--probe [<name>]]  what this machine has, what each missing thing stops, the way around it,

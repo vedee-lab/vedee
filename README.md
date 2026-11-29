@@ -659,7 +659,9 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   changed and the version did not, and `vedee stamp` records a raised version. The stamp's `picture` is the last
   version that changed videos: a render recorded at that version or later stays current, so a version raised for
   a check or a phase does not touch finished videos. A change that alters videos from outside `core/renderer/` is
-  stamped with `vedee stamp --picture`. The channel's own scenes and art (`channels/<id>/*.ts(x)`) and its
+  stamped with `vedee stamp --picture`. A renderer change that draws the same pixels (a new export; `npm run test:render` green) is stamped with
+  `vedee stamp --keep-picture`: `picture` stays and the stamp says `keptPicture`; if that claim is wrong, finished
+  videos will not notice they are out of date. The channel's own scenes and art (`channels/<id>/*.ts(x)`) and its
   settings are part of the fingerprint too.
 - Rendered videos are not kept in git. `vedee lock` on a machine without `out/<id>.mp4` keeps the approved video's
   fingerprint when only the core changed since the render, and refuses otherwise. `vedee status` shows `○` for a

@@ -80,7 +80,7 @@ export const answerCommands = {
       files: [],
       promptHash: ticket.fingerprint,
       usage: { input: 0, output: 0, searches: 0 },
-      check: { ok: true, problems: [] },
+      // No `check`: the phase's machine check runs after the answer is taken, so nothing is claimed here.
       at: new Date().toISOString(),
       call: ticket.call,
       ...(ticket.phase ? { phase: ticket.phase } : {}),
