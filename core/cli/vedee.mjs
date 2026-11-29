@@ -1114,6 +1114,8 @@ Object.assign(commands, {
         }
       : null;
     write(path.join(dir, `${id}.stage.json`), stage);
+    // The editor's verdict on each claim: the renderer hedges a text that names a claim confirmed only in part.
+    write(path.join(dir, `${id}.claims.json`), Object.fromEntries((hasArtifact(projDir, "research") ? usableClaimsOf(projDir) : []).filter((c) => c.editor).map((c) => [c.id, c.editor.verdict])));
     // Illustrations stored as SVG files are inlined, so rendering never waits on a network or file load.
     const svgArt = {};
     for (const name of svgArtNames(projectsPath(WORKSPACE, id))) {
@@ -1143,10 +1145,11 @@ import storyboard from ${JSON.stringify(`../projects/${id}/6-storyboard.json`)};
 import timeline from ${JSON.stringify(hasTimeline ? `../projects/${id}/timeline.json` : `./${id}.timeline.json`)};
 import svgArt from ${JSON.stringify(`./${id}.art.json`)};
 import stage from ${JSON.stringify(`./${id}.stage.json`)};
+import claims from ${JSON.stringify(`./${id}.claims.json`)};
 ${raster.map(([, f], i) => `import raster${i} from ${JSON.stringify(`../projects/${id}/art/${f}`)};`).join("\n")}
 
 const rasterArt = { ${raster.map(([name], i) => `${JSON.stringify(name)}: raster${i}`).join(", ")} };
-registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, timeline, svgArt, rasterArt, kit, stage: stage ?? undefined }));
+registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, timeline, svgArt, rasterArt, kit, stage: stage ?? undefined, claims }));
 `,
     );
     return file;

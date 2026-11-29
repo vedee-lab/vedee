@@ -8,7 +8,7 @@ import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
-import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
+import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextClaims, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
 import { KINDS, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { asksForMap, lawsFor } from "./laws.mjs";
 import { askOrder, makeChecked, system, workOrder } from "./work.mjs";
@@ -234,6 +234,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
   const ids = new Set();
   const used = [];
+  const firstBeatId = script.chapters[0]?.beats[0]?.id;
   for (const sc of sb.scenes) {
     if (ids.has(sc.id)) problems.push(`scene id "${sc.id}" is used twice`);
     ids.add(sc.id);
@@ -290,6 +291,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     }
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextFigures(sc, known.map((id) => beat.get(id)), claims));
+    problems.push(...checkTextClaims(sc, known.map((id) => beat.get(id)), claims, { opening: sc.beats.includes(firstBeatId) }));
     if (glyphs) for (const t of screenTexts(sc.props)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
@@ -516,7 +518,7 @@ ${previous ? `The director reviewed the finished video and returned these scenes
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
 
-${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-002):
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. Every number written in a title, label, stamp word or chip carries "claim": the id of the fact it comes from, on the object that holds the text (a chip, a label) or on the scene's props; the number must be one that fact states. Never type a hedge yourself (khoảng, chừng, được cho là): when the editor confirmed a fact only in part ("partly"), Vedee puts the right hedge in front of that text on screen, so write the text as the plain fact. A fact the editor could not check ("unverified") is never shown as a number, and nothing from a "partly" fact is shown in the video's opening scene; a figure of a stat, compare or units scene still comes only from a fact confirmed in full (law L-002):
 ${JSON.stringify(facts, null, 2)}
 ` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes, and write no numbers in titles or labels."}
 

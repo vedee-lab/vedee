@@ -14,6 +14,7 @@ import { resolveChannel } from "../pipeline/channel.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
+import { hedgeStoryboard, hedgeText, kindOf } from "../renderer/hedges.mjs";
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -316,7 +317,7 @@ describe("art-parts-named (law L-009)", () => {
 });
 
 describe("marks", () => {
-  const stamp = (marks) => [scene("s1", "stamp", ["b1"], { word: "1913", at: "Năm 1913", chips: [{ text: "2 xu", at: "2 xu" }] }, { marks })];
+  const stamp = (marks) => [scene("s1", "stamp", ["b1"], { word: "1913", at: "Năm 1913", claim: "c1", chips: [{ text: "2 xu", at: "2 xu" }] }, { marks })];
   test("a mark on a markable text, in a style its kind allows, on a later cue, passes", () => {
     assert.deepEqual(problemsOf(stamp([{ target: "word", style: "circle", at: "Năm 1913" }])), []);
   });
@@ -719,5 +720,59 @@ describe("raster-image (a painted illustration, from an image tool or a satellit
     assert.deepEqual([width, height], [7, 10]);
     for (let y = 0; y < 10; y++)
       for (let x = 0; x < 7; x++) assert.equal(`#${[...pixels.subarray((y * 7 + x) * 3, (y * 7 + x) * 3 + 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`, colour(x, y), `${x},${y}`);
+  });
+});
+
+describe("text-claims and claim-hedge (law L-002)", () => {
+  const stamp = (beats, word, chips = [], claim) => [scene("s1", "stamp", beats, { word, chips, ...(claim ? { claim } : {}) })];
+  const textClaims = (scenes, opts) => problemsOf(scenes, opts).filter((p) => checkOf(p) === "text-claims");
+  test("a number on screen with its claim, said and stated, passes", () => {
+    assert.deepEqual(textClaims(stamp(["b1"], "Năm 1913", [{ text: "2 xu một bát", claim: "c1" }], "c1")), []);
+  });
+  test("a number with no claim, a claim that does not exist, or one no beat of the scene cites fails", () => {
+    assert.match(textClaims(stamp(["b1"], "Năm 1913")).join(), /word "Năm 1913" shows a number but names no claim/);
+    assert.match(textClaims(stamp(["b1"], "Năm 1913", [], "c99")).join(), /names claim "c99", which is not one the editor confirmed/);
+    assert.match(textClaims(stamp(["b1"], "Năm 1913", [], "c2")).join(), /names claim c2, which no beat of this scene cites \(c1\)/);
+  });
+  test("a number the claim does not state fails", () => {
+    assert.match(textClaims(stamp(["b1"], "Năm 1914", [], "c1")).join(), /shows 1914, which claim c1 .* does not state/);
+  });
+  test("a text that names a claim confirmed only in part may show its number: the renderer hedges it", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    const s = stamp(["b2"], "70% người trẻ", [], "c2");
+    assert.deepEqual(problemsOf(s, { claimList: weak }).filter((p) => ["text-claims", "numbers-in-text", "certainty-from-verdict"].includes(checkOf(p))), []);
+  });
+  test("a claim the editor could not check (unverified) stays off the screen, a partly one is not shown in the opening", () => {
+    const unver = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "unverified", note: "" } } : c));
+    const weak = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    assert.match(problemsOf(stamp(["b1"], "Năm 1913", [], "c1"), { claimList: weak }).join(), /"partly"\) in the video's opening scene/);
+    assert.match(problemsOf(stamp(["b1"], "Năm 1913", [], "c1"), { claimList: unver }).join(), /could not check \("unverified"\), so its number is not shown/);
+  });
+  test("a project from before the check keeps it as a warning only", () => {
+    const { problems, warnings } = splitBySince(textClaims(stamp(["b1"], "Năm 1913")), "2026-11-20");
+    assert.deepEqual(problems, []);
+    assert.equal(warnings.length, 1);
+  });
+  test("kinds: a measure, a year, a statement", () => {
+    assert.equal(kindOf("Một năm"), "measure");
+    assert.equal(kindOf("2 xu"), "measure");
+    assert.equal(kindOf("Năm 1913"), "year");
+    assert.equal(kindOf("Nước mắm Phú Quốc"), "statement");
+  });
+  test("nước mắm c03-s2: the stamp \"Một năm\" over a claim confirmed in part is drawn \"Khoảng một năm\"", () => {
+    const sb = { scenes: [scene("c03-s2", "stamp", ["c03-b2"], { word: "Một năm", claim: "c9", chips: [{ text: "ủ trong thùng gỗ", claim: "c10" }, { text: "không claim" }] })] };
+    const out = hedgeStoryboard(sb, { c9: "partly", c10: "supported" }).scenes[0].props;
+    assert.equal(out.word, "Khoảng một năm");
+    assert.equal(out.chips[0].text, "ủ trong thùng gỗ", "a claim confirmed in full is shown as written");
+    assert.equal(out.chips[1].text, "không claim");
+    assert.equal(hedgeStoryboard(sb, { c9: "unverified" }).scenes[0].props.word, "Khoảng một năm");
+    assert.equal(hedgeText("2024", "partly"), "Khoảng năm 2024");
+    assert.equal(hedgeText("Khoảng một năm", "partly"), "Khoảng một năm", "never hedged twice");
+    assert.equal(hedgeStoryboard(sb, {}).scenes[0].props.word, "Một năm", "an old video with no verdicts is drawn as it was");
+    assert.equal(sb.scenes[0].props.word, "Một năm", "the storyboard itself is not changed");
+  });
+  test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
+    const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };
+    assert.deepEqual(unknownChecks([{ check: ["claim-hedge"] }], sources), []);
   });
 });

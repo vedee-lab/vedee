@@ -85,6 +85,55 @@ export const screenTexts = (props) => {
   return out;
 };
 
+/** `screenTexts` with the claim each text answers to: the `claim` of the nearest object around it (or the scene's own). */
+export const screenTextsWithClaim = (props) => {
+  const out = [];
+  const visit = (node, at, claim) => {
+    if (Array.isArray(node)) return node.forEach((n, i) => visit(n, [...at, i], claim));
+    if (!node || typeof node !== "object") return;
+    const own = typeof node.claim === "string" ? node.claim : claim;
+    for (const [k, v] of Object.entries(node)) {
+      if (typeof v === "string") {
+        if (!isCueKey(k) && !isArtKey(k) && k !== "claim" && v.trim()) out.push({ path: [...at, k].join("."), text: v, claim: typeof node.claim === "string" ? node.claim : claim });
+      } else visit(v, [...at, k], own);
+    }
+  };
+  visit(props, [], undefined);
+  return out;
+};
+
+/**
+ * Law L-002 (check "text-claims"): a number written on screen names the fact it comes from (`claim`, on the text's
+ * own object or the scene's), which the editor confirmed at least in part, which one of the scene's beats cites,
+ * and which states that number; the scene's narration says it too. A fact confirmed only in part ("partly") may be
+ * shown, except in the video's opening, because the renderer puts its hedge in front (hedges.mjs, one table); the
+ * agent never types the hedge. An "unverified" fact is never shown (owner's decision, 29/11/2026). Nước mắm c03-s2: the stamp "Một năm" over a "partly" claim that said "khoảng một năm".
+ */
+export const checkTextClaims = (sc, sceneBeats, claims, { opening = false } = {}) => {
+  const problems = [];
+  const said = sceneBeats.map((b) => b.text).join(" ");
+  const cited = new Set(sceneBeats.flatMap((b) => b.claimIds ?? []));
+  const tag = "[law L-002] [check text-claims]";
+  for (const { path: at, text, claim: id } of screenTextsWithClaim(sc.props)) {
+    const numbers = figuresIn(text);
+    if (!numbers.length) continue;
+    const where = `scene ${sc.id}: ${at} "${text}"`;
+    const claim = id === undefined ? undefined : claims?.find((c) => c.id === id);
+    if (id === undefined) problems.push(`${where} shows a number but names no claim ${tag}; add "claim" with the id of the fact it comes from`);
+    else if (!claim) problems.push(`${where} names claim "${id}", which is not one the editor confirmed ${tag}`);
+    else if (!cited.has(id)) problems.push(`${where} names claim ${id}, which no beat of this scene cites (${[...cited].join(", ") || "none"}) ${tag}`);
+    else if (claim.editor?.verdict === "unverified") problems.push(`${where} rests on claim ${id}, which the editor could not check ("unverified"), so its number is not shown on screen [law L-002] [check certainty-from-verdict]; leave the number off`);
+    else if (opening && isWeak(claim.editor?.verdict)) problems.push(`${where} rests on claim ${id} ("${claim.editor.verdict}") in the video's opening scene [law L-002] [check certainty-from-verdict]; the hook shows only what the editor confirmed in full`);
+    else
+      for (const f of numbers) {
+        const found = (t) => figuresIn(t).some((g) => sameFigure(g.value, f.value) && (!f.percent || g.percent));
+        if (!found(claim.text)) problems.push(`${where} shows ${f.value}${f.percent ? "%" : ""}, which claim ${id} ("${claim.text}") does not state ${tag}`);
+        else if (!found(said)) problems.push(`${where} shows ${f.value}${f.percent ? "%" : ""}, which this scene's narration does not say ${tag}`);
+      }
+  }
+  return problems;
+};
+
 /**
  * Law L-002 (check "numbers-in-text"): a number written in a scene's titles and labels obeys the same rule as a
  * figure: it is in a claim the editor confirmed and the scene's beats cite, and the scene's narration says it.
@@ -96,7 +145,9 @@ export const checkTextFigures = (sc, sceneBeats, claims) => {
   const cited = [...new Set(sceneBeats.flatMap((b) => b.claimIds ?? []))];
   const sources = cited.map((id) => claims?.find((c) => c.id === id)).filter(Boolean);
   const tag = "[law L-002] [check numbers-in-text]";
-  for (const { path: at, text } of screenTexts(sc.props)) {
+  for (const { path: at, text, claim: own } of screenTextsWithClaim(sc.props)) {
+    // A text that names its claim is judged by "text-claims", and its hedge is the renderer's.
+    if (own !== undefined) continue;
     for (const f of figuresIn(text)) {
       const found = (t) => figuresIn(t).some((g) => sameFigure(g.value, f.value) && (!f.percent || g.percent));
       const where = `scene ${sc.id}: ${at} "${text}" shows ${f.value}${f.percent ? "%" : ""}`;
