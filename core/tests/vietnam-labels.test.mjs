@@ -116,3 +116,18 @@ test("map: the test places really clash with the old fixed place (150 px left of
   const clashes = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => overlap(a, b)));
   assert.ok(clashes.length > 0, "no clash: the test would pass on the old layout too");
 });
+
+test("map: a long name with room stays where it always was and is not given a line to its pin", () => {
+  // 8 to 10 characters used to be moved every time: the chip's edge reaches the pin's own ring.
+  for (const text of ["Phan Thiết", "Hải Phòng", "Cam Ranh", "Quy Nhơn", "Nha Trang"]) {
+    const out = placeMarkerLabels([{ x: 800, y: 600, text }], 40, []);
+    assert.deepEqual([out[0].x, out[0].y, out[0].moved], [650, 594, false], text);
+  }
+});
+test("map: a name that has to move keeps clear of its own pin", () => {
+  const pin = { x: 700, y: 600 };
+  const out = placeMarkerLabels([{ ...pin, text: "Phan Thiết" }], 40, [{ x0: 500, y0: 560, x1: 700, y1: 640 }]);
+  assert.equal(out[0].moved, true);
+  const box = chipBox(out[0].x, out[0].y, "Phan Thiết", 40);
+  assert.ok(!overlap(box, { x0: pin.x - 18, y0: pin.y - 18, x1: pin.x + 18, y1: pin.y + 18 }), "covers its own pin");
+});

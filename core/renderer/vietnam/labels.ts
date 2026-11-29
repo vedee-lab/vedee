@@ -46,15 +46,21 @@ export const placeMarkerLabels = (
       cands.push([p.x - dx, p.y - 6], [p.x + dx, p.y - 6], [p.x, p.y - dy], [p.x, p.y + dy], [p.x - dx * 0.7, p.y - dy], [p.x + dx * 0.7, p.y - dy], [p.x - dx * 0.7, p.y + dy], [p.x + dx * 0.7, p.y + dy]);
     }
     const inside = ([cx, cy]: [number, number]) => cx - hw >= frame.x0 && cx + hw <= frame.x1 && cy - hh >= frame.y0 && cy + hh <= frame.y1;
-    const free = ([cx, cy]: [number, number]) => {
+    // The old place is judged without regard to the name's own pin: a long name ("Phan Thiết") always reached it, and the
+    // pin has always been drawn on top of the chip's edge, so a name with room kept its place; any other candidate must
+    // also stay clear of its own pin.
+    const free = ([cx, cy]: [number, number], own: boolean) => {
       const box = chipBox(cx, cy, p.text, size);
-      return !placed.some((b) => overlaps(box, b, gap)) && !obstacles.some((b) => overlaps(box, b, 6)) && !pinBoxes.some((b, j) => j !== i && overlaps(box, b, 4)) && !overlaps(box, pinBoxes[i], 4);
+      return !placed.some((b) => overlaps(box, b, gap)) && !obstacles.some((b) => overlaps(box, b, 6)) && !pinBoxes.some((b, j) => j !== i && overlaps(box, b, 4)) && (!own || !overlaps(box, pinBoxes[i], 4));
     };
     // The chip clamps itself into the frame; a candidate is tried where it will really be drawn.
     const clamp = ([cx, cy]: [number, number]): [number, number] => [Math.min(frame.x1 - hw, Math.max(frame.x0 + hw, cx)), cy];
     const options = cands.map(clamp).filter(inside);
-    const pick = options.find(free) ?? options[0] ?? clamp(cands[0]);
+    const oldPlace = clamp(cands[0]);
+    // When no candidate is free the first one stays (it may still cover something: a map with too many names close
+    // together is caught by the layout check, L-015).
+    const pick = (inside(oldPlace) && free(oldPlace, false) ? oldPlace : options.find((c) => free(c, true))) ?? options[0] ?? oldPlace;
     placed.push(chipBox(pick[0], pick[1], p.text, size));
-    return { x: pick[0], y: pick[1], moved: pick[0] !== p.x - 150 || pick[1] !== p.y - 6 };
+    return { x: pick[0], y: pick[1], moved: pick[0] !== oldPlace[0] || pick[1] !== oldPlace[1] };
   });
 };
