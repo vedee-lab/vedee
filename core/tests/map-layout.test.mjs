@@ -193,8 +193,14 @@ test("sovereignty: a route keeps off the islands and the no-cover layer, and bow
     const pt = (t) => [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
     for (let k = 0; k < 32; k++) assert.ok(segmentClear(pt(k / 32), pt((k + 1) / 32), terrain, bans, [a, b]), `route ${MARKERS[i].name} → ${MARKERS[j].name} runs over an island or an archipelago (bow ${w})`);
   }
-  const open = [proj(105.5, 12), proj(108.5, 14)];
-  assert.equal(bow(...open), 300 * 0 + bow(...open)); // determinism
+  // Open sea: the old bow, 300 px east.
+  assert.equal(bow(proj(105.5, 12), proj(108.5, 14)), 300);
+  // Real pairs of cities, with the bow each takes (measured, then checked above to be clear): the 300 px bow runs over the
+  // Hoàng Sa box or an island, so the next one in the list is taken.
+  const city = { "Hà Nội": [105.85, 21.03], "Đà Nẵng": [108.22, 16.05], "TP HCM": [106.7, 10.78], Huế: [107.59, 16.46], "Hải Phòng": [106.68, 20.86] };
+  for (const [a, b, want] of [["Hà Nội", "Đà Nẵng", 120], ["Hà Nội", "TP HCM", 200], ["Huế", "TP HCM", 200], ["Đà Nẵng", "Hải Phòng", -200]]) {
+    assert.equal(bow(proj(...city[a]), proj(...city[b])), want, `${a} → ${b}`);
+  }
 });
 test("sovereignty: the picture draws no line but the outline (no dashed line, no border of the sea)", async () => {
   const React = createRequire(path.join(ROOT, "package.json"))("react");

@@ -18,7 +18,7 @@ export const FAR_ISLANDS: FarIsland[] = [
   { name: "Phú Quý", lon: 108.946, lat: 10.527, source: "Natural Earth 10m land" },
   { name: "Thổ Chu", lon: 103.471, lat: 9.294, source: "Natural Earth 10m land" },
   { name: "Hòn Khoai", lon: 104.836, lat: 8.433, source: "Natural Earth 10m land" },
-];;
+];
 
 /** Hoàng Sa: one [lon, lat] per Natural Earth land polygon in its window. */
 export const HOANG_SA_ENTITIES: [number, number][] = [
