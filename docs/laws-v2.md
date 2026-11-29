@@ -17,17 +17,18 @@ Nay: ít luật hơn, mỗi luật một câu ngắn, con số máy đọc nằm
 
 ## Cấu trúc một luật trong `core/laws.json`
 
-`id`, `tier` (1, 2, 3), `group` (tên tiếng Anh kebab-case), `rule` (một câu ngắn, tiếng Việt), `tolerance` (các ngưỡng
-máy đọc, `{}` là không dung sai), `applies`, `check` (mảng tên check, hoặc `null`: chưa có máy kiểm), `blocks`
-(`true` khi các check của luật chặn), `why`, `origin`, `merged` (số hiệu **cũ** mà luật này thay).
+`id`, `tier` (1, 2, 3), `group` (tên tiếng Anh kebab-case), `rule` (một câu ngắn, tiếng Việt), `tolerance` (chỉ các
+ngưỡng chấp nhận mà check đọc, `{}` là không dung sai; hằng số vẽ của renderer không nằm ở đây), `applies`, `check`
+(mảng tên check, hoặc `null`: chưa có máy kiểm), `blocks` (`true`, hoặc một bảng `{ tên-check: true }` khi mỗi check chặn riêng
+như ở tầng 3), `unchecked` (phần của luật chưa có máy kiểm và ai giữ: Biên tập trưởng hay đạo diễn), `why`, `origin`,
+`merged` (số hiệu **cũ** mà luật này thay).
 
 - **Một nguồn số.** Ngưỡng của check đọc từ `tolerance` qua `core/pipeline/tolerance.mjs`; `layout.mjs`, `checkDirection`
-  (tương phản), `checkStoryboard` (calm-motion, art-reuse), `checkVoiceOverMusic` không gõ lại số. Một con số trong
-  `tolerance` chưa có máy đọc (`cameraScale`, `overshoot` của L-008) chỉ là hướng dẫn cho đạo diễn.
+  (tương phản), `checkStoryboard` (calm-motion, art-reuse), `checkVoiceOverMusic` không gõ lại số. Con số của một hướng dẫn chưa có máy (máy quay ±5%, vượt đà ≤3% của L-008) nằm trong câu `rule` cho đạo diễn, không nằm trong `tolerance`. Riêng `edge` (24 px) cũng là hằng số `TEXT_EDGE` của renderer: `kit.test.mjs` ghim hai số bằng nhau.
 - **Thứ tự** trong file và khi in (`vedee law list`, prompt vai): tầng 1 → 3, trong tầng theo độ nghiêm trọng; luật kênh sau (từ L-101).
 - **Prompt vai** chỉ nhận câu `rule` và `why`, không nhận bảng ngưỡng; agent biết con số qua thông báo lỗi của check. Tầng 3 in dưới tiêu đề riêng ("Style guidance").
-- **`blocks` ở tầng 3.** Chủ kênh quyết (29/11): check đã là số (`calm-motion`, `distinct-art-in-scene`, `art-parts-named`, `art-reuse`) **vẫn chặn**. `blocks: true` của L-008 và L-009 nói về các check đó; phần mơ hồ ("nhẹ", "máy quay ±5%", "vượt đà ≤3%") là hướng dẫn, chưa có máy nên không chặn.
-- **Chủ quyền cố định là Việt Nam** (chủ kênh quyết): `rule` viết chung ("nước sở tại") nhưng giá trị nằm trong core; kênh KHÔNG có khoá `sovereignty` trong `channel.json` hay `channel-defaults.json`; mở cho nước khác cần ADR riêng.
+- **`blocks` ở tầng 3.** Chủ kênh quyết (29/11): check đã là số (`calm-motion`, `distinct-art-in-scene`, `art-parts-named`, `art-reuse`) **vẫn chặn**. `blocks` của L-008 và L-009 là bảng theo từng check; phần mơ hồ ("nhẹ", "máy quay ±5%", "vượt đà ≤3%") là hướng dẫn, chưa có máy nên không chặn.
+- **Chủ quyền cố định là Việt Nam** (chủ kênh quyết): `rule` là câu chung về nước sở tại, chi tiết Việt Nam (Hoàng Sa, Trường Sa nhìn rõ không bị che, đủ đảo, không đường lưỡi bò, "Biển Đông") nằm trong `why` và trong core, và giá trị nằm trong core; kênh KHÔNG có khoá `sovereignty` trong `channel.json` hay `channel-defaults.json`; mở cho nước khác cần ADR riêng.
 
 ## Bảng ánh xạ 16 luật cũ → 9 luật mới
 
@@ -103,7 +104,7 @@ Không luật cũ nào mất ý. Ý mới thêm ở L-001, L-002, L-003, L-007 c
 ### Tầng 3
 
 **L-008 `calm-motion`**: Chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý: máy quay đổi cỡ khung không quá ±5%, vượt đà không quá 3%, không nghiêng, cắt dải, nhoè hay lắc, tối đa một hiệu ứng nổi bật mỗi video.
-- Ngưỡng: `cameraScale` 0,05 và `overshoot` 0,03 (hướng dẫn, chưa có máy đo); `specialTransitionsPerVideo` 1, `focusPerVideo` 2, `morphPerVideo` 1 (máy chặn).
+- Ngưỡng (`tolerance`, máy chặn): `specialTransitionsPerVideo` 1, `focusPerVideo` 2, `morphPerVideo` 1. Máy quay ±5% và vượt đà ≤3% là hướng dẫn trong `rule`, chưa có máy đo (đạo diễn giữ).
 - ĐƯỢC: push-in 3%, tiêu đề chững lại đúng chỗ. KHÔNG ĐƯỢC: lật trang mỗi chương, chữ lắc, nhảy từng chữ cái.
 - Check: `calm-motion` (vẫn chặn).
 
@@ -119,5 +120,5 @@ Không luật cũ nào mất ý. Ý mới thêm ở L-001, L-002, L-003, L-007 c
 - **`guard.test.mjs`**: ghim theo luật cũ → mới: mọi số hiệu cũ phải nằm trong `merged` của một luật, và luật đó phải giữ các check cũ; chín luật đứng đầu theo thứ tự. File này và `core/laws.json` đều gắn nhãn "cần chủ kênh".
 - **`CHECK_SINCE`**: không đổi (tên check không đổi). Ngưỡng nới (layout) chỉ làm video cũ ít bị báo hơn.
 - **Số hiệu trong mã, prompt, docs**: đổi theo nghĩa (không đổi máy móc) trong mã, test, README, `CLAUDE.md`, `core/workspace/template/CLAUDE.md`, glossary, blueprint, docs đang dùng. ADR, roadmap, kế hoạch hợp đồng và host-mode là tài liệu lịch sử: giữ số cũ, đầu mỗi file có ghi chú "số hiệu luật là số cũ" trỏ về bảng trên.
-- **Chú thích trong `core/renderer/`** đổi số hiệu nên `core/VERSION` tăng và `vedee stamp --keep-picture`: không đổi pixel, cần rà độc lập.
+- **Chú thích trong `core/renderer/`** còn số hiệu cũ và được để nguyên (đổi chú thích cũng đổi vân tay renderer, buộc tăng version và stamp, mà không có gì mới để vẽ); danh sách ở mô tả PR, dọn ở lần tăng version sau.
 - **Sau khi gộp và tag**: mỗi workspace chạy `vedee check` mọi dự án.

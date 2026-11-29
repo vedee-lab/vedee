@@ -54,6 +54,7 @@ test("the three hard laws stay tier 1 and the tier 3 laws keep blocking through 
   for (const g of ["sovereignty", "truth", "respect-legal"]) assert.equal(byGroup.get(g).tier, 1, g);
   for (const g of ["calm-motion", "art"]) {
     assert.equal(byGroup.get(g).tier, 3, g);
-    assert.equal(byGroup.get(g).blocks, true, `${g} keeps its machine checks blocking`);
+    const blocks = byGroup.get(g).blocks;
+    for (const name of checkNames(byGroup.get(g))) assert.equal(blocks[name], true, `${g}: check ${name} keeps blocking`);
   }
 });

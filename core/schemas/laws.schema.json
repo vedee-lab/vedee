@@ -82,13 +82,42 @@
             }
           },
           "blocks": {
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "boolean"
+                }
+              }
+            ]
           },
           "merged": {
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^L-\\d{3}$"
+            }
+          },
+          "unchecked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "part",
+                "heldBy"
+              ],
+              "properties": {
+                "part": {
+                  "type": "string"
+                },
+                "heldBy": {
+                  "type": "string"
+                }
+              }
             }
           }
         }

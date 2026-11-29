@@ -37,7 +37,7 @@ export const SplitTitle: React.FC<{ text: string; at: number }> = ({ text, at })
   span(Math.max(0, at), Math.max(0, at) + Math.ceil((WORD_RISE + WORD_STAGGER * (text.trim().split(/\s+/).length - 1)) * fps));
   const scope = useGsapTimeline<HTMLSpanElement>(
     ({ timeline, scope: el }) => {
-      // One style for now (rise-words); letter-by-letter styles were dropped as too busy to read (law L-008).
+      // One style for now (rise-words); letter-by-letter styles were dropped as too busy to read (law L-011).
       const split = SplitText.create(el, { type: "words", aria: "none" });
       timeline.from(split.words, { yPercent: 60, opacity: 0, duration: WORD_RISE, ease: "power3.out", stagger: WORD_STAGGER }, Math.max(0, at) / fps);
     },

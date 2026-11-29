@@ -15,7 +15,7 @@ import { drawIn, ease, pop, tween, useScene } from "../timing";
 // just behind it. The travel is a GSAP MotionPath tween on a paused timeline that Remotion seeks to each frame
 // (@remotion/gsap); the trail is drawn with evolvePath on the same progress and easing, so the traveller always
 // sits at the tip of its trail. This is a symbolic path, not geography: places on the map of Vietnam belong to the
-// channel's map scene (law L-001).
+// channel's map scene (law L-002).
 
 gsap.registerPlugin(MotionPathPlugin);
 

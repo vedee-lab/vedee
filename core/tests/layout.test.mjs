@@ -71,6 +71,11 @@ test("a picture under a label (drawn before it) does not cover it; a decoration 
   assert.match(checkLayout([scene([at(40, [text("Hà Nội", 300, 480, 480, 140), { kind: "decor", role: "steam", x: 500, y: 520, w: 160, h: 120, opacity: 1 }])])])[0], /covered by decoration "steam"/);
 });
 
+test("a title and its subtitle of one block touching by 18 px pass (new case, laws v2: accents reach the next line)", () => {
+  // The same pair that fails at 58 px below: 18 px of a 148 px line is under a quarter of a line (blockTouch).
+  assert.deepEqual(checkLayout([scene([at(40, [text("Trứng + cà phê", 118, 230, 638, 148), text("một món uống lạ", 224, 360, 563, 102)])])]), []);
+});
+
 test("two texts overlapping, or letters at the frame's edge, fail; a long title may take two lines, never three", () => {
   assert.match(checkLayout([scene([at(40, [text("Trứng + cà phê", 118, 230, 638, 148), text("một món uống lạ", 224, 320, 563, 102)])])])[0], /title "Trứng \+ cà phê" and title "một món uống lạ" overlap/);
   assert.match(checkLayout([scene([at(40, [{ ...text("Phở Nam Định", 638, 974, 426, 109), role: "label" }])])])[0], /reaches the frame's edge/);
