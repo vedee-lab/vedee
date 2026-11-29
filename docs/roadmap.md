@@ -141,6 +141,7 @@ S1–S3 xong (28/11/2026), kết quả ở [animation.md](animation.md#chạy-th
 | `vedee metrics` trước mỗi lần đạo diễn xem, vân tay đầu vào trong `metrics.json` (nhánh `claude/review-metrics`) | Phiên kế; làn K |
 | Provider ảnh (PR 7), tên trong code (PR 8) | Sau #77; làn M |
 | `dirHash` (`core/cli/lock.mjs`) phân biệt thư mục rỗng với thư mục không có, mà git không giữ thư mục rỗng: `vedee lock` cơm tấm bị từ chối ở máy khác vì `scenes/` rỗng lúc render (28/11, studio thêm `.gitkeep`). Sửa sao cho vân tay đã ghi vẫn đúng | Trước khi workspace dựng video ở hai máy; làn K |
+| Vân tay mã kênh theo phần dự án dùng ([ADR 0011](adr/0011-channel-code-fingerprint-by-use.md)): thêm cảnh kênh mới không làm video cũ thành cũ | Làn K; PR `claude/k-channel-fingerprint` (đang rà độc lập) |
 
 Những việc quyết định không làm được ghi ở [vision.md](vision.md#không-làm). Các kỹ thuật hình động đã bỏ ghi ở
 [animation.md](animation.md#danh-mục-kỹ-thuật).
