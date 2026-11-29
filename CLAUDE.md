@@ -102,7 +102,10 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   what the renderer draws, and `vedee stamp` records it: that is what a frozen video compares, not the tag.
   Several versions may pass between two tags. The stamp's `picture` is the last version that changed videos; a
   version raised for anything else leaves finished videos current. A change that alters videos from outside
-  `core/renderer/` (how the CLI builds a video's settings, the mix) is stamped with `vedee stamp --picture`.
+  `core/renderer/` (how the CLI builds a video's settings, the mix) is stamped with `vedee stamp --picture`. A renderer change that draws the same pixels (a new export; `npm run test:render` green) is stamped with
+  `vedee stamp --keep-picture`: `picture` stays and the stamp says `keptPicture`; if that claim is wrong, finished
+  videos will not notice they are out of date.
+  The pull request says so and shows `test:render` green.
 - A tag (`v` + the current version, on a commit of `main` with green CI) is a release that workspaces install.
   Tag only:
   - at once, for a new or changed law or check after a serious incident (then `vedee check` every project in
