@@ -72,7 +72,7 @@ Laws of this channel. Each exists because breaking it once caused real harm; non
 - [L-007] Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói. (Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ.)
 
 Style guidance. Aim for it; the director notes what drifts. A machine check that exists for one of these still blocks:
-- [L-008] Hướng dẫn: chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý (máy quay đổi cỡ khung không quá ±5%, vượt đà không quá 3%, không nghiêng, cắt dải, nhoè hay lắc), tối đa một hiệu ứng nổi bật mỗi video; check đã là số vẫn chặn. (Video thử có lật trang mỗi chương, nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung.)
+- [L-008] Hướng dẫn: chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý; không nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật chỉ dành cho một chỗ ngoặt của câu chuyện; check đã là số vẫn chặn. (Video thử có lật trang mỗi chương, nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung.)
 
 
 Everything else is yours, and it should come from this topic, not from a house style: its era, its place, its

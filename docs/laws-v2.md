@@ -24,7 +24,7 @@ như ở tầng 3), `unchecked` (phần của luật chưa có máy kiểm và a
 `merged` (số hiệu **cũ** mà luật này thay).
 
 - **Một nguồn số.** Ngưỡng của check đọc từ `tolerance` qua `core/pipeline/tolerance.mjs`; `layout.mjs`, `checkDirection`
-  (tương phản), `checkStoryboard` (calm-motion, art-reuse), `checkVoiceOverMusic` không gõ lại số. Con số của một hướng dẫn chưa có máy (máy quay ±5%, vượt đà ≤3% của L-008) nằm trong câu `rule` cho đạo diễn, không nằm trong `tolerance`. Riêng `edge` (24 px) cũng là hằng số `TEXT_EDGE` của renderer: `kit.test.mjs` ghim hai số bằng nhau.
+  (tương phản), `checkStoryboard` (calm-motion, art-reuse), `checkVoiceOverMusic` không gõ lại số. Con số của L-008 (máy quay ±5%, vượt đà ≤3%) nằm trong `tolerance` dù chưa có máy đọc (đạo diễn xem); `rule` không chứa số. Riêng `edge` (24 px) cũng là hằng số `TEXT_EDGE` của renderer: `kit.test.mjs` ghim hai số bằng nhau.
 - **Thứ tự** trong file và khi in (`vedee law list`, prompt vai): tầng 1 → 3, trong tầng theo độ nghiêm trọng; luật kênh sau (từ L-101).
 - **Prompt vai** chỉ nhận câu `rule` và `why`, không nhận bảng ngưỡng; agent biết con số qua thông báo lỗi của check. Tầng 3 in dưới tiêu đề riêng ("Style guidance").
 - **`blocks` ở tầng 3.** Chủ kênh quyết (29/11): check đã là số (`calm-motion`, `distinct-art-in-scene`, `art-parts-named`, `art-reuse`) **vẫn chặn**. `blocks` của L-008 và L-009 là bảng theo từng check; phần mơ hồ ("nhẹ", "máy quay ±5%", "vượt đà ≤3%") là hướng dẫn, chưa có máy nên không chặn.
@@ -103,8 +103,8 @@ Không luật cũ nào mất ý. Ý mới thêm ở L-001, L-002, L-003, L-007 c
 
 ### Tầng 3
 
-**L-008 `calm-motion`**: Chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý: máy quay đổi cỡ khung không quá ±5%, vượt đà không quá 3%, không nghiêng, cắt dải, nhoè hay lắc, tối đa một hiệu ứng nổi bật mỗi video.
-- Ngưỡng (`tolerance`, máy chặn): `specialTransitionsPerVideo` 1, `focusPerVideo` 2, `morphPerVideo` 1. Máy quay ±5% và vượt đà ≤3% là hướng dẫn trong `rule`, chưa có máy đo (đạo diễn giữ).
+**L-008 `calm-motion`**: Hướng dẫn: chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý; không nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật chỉ dành cho một chỗ ngoặt của câu chuyện; check đã là số vẫn chặn.
+- Ngưỡng (`tolerance`): `specialTransitionsPerVideo` 1, `focusPerVideo` 2, `morphPerVideo` 1 (máy chặn); `cameraScale` 0,05 (máy quay ±5% cỡ khung) và `overshoot` 0,03 (vượt đà ≤3%) chưa có máy đo, đạo diễn giữ.
 - ĐƯỢC: push-in 3%, tiêu đề chững lại đúng chỗ. KHÔNG ĐƯỢC: lật trang mỗi chương, chữ lắc, nhảy từng chữ cái.
 - Check: `calm-motion` (vẫn chặn).
 

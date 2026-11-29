@@ -216,8 +216,10 @@
       "id": "L-008",
       "tier": 3,
       "group": "calm-motion",
-      "rule": "Hướng dẫn: chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý (máy quay đổi cỡ khung không quá ±5%, vượt đà không quá 3%, không nghiêng, cắt dải, nhoè hay lắc), tối đa một hiệu ứng nổi bật mỗi video; check đã là số vẫn chặn.",
+      "rule": "Hướng dẫn: chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý; không nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật chỉ dành cho một chỗ ngoặt của câu chuyện; check đã là số vẫn chặn.",
       "tolerance": {
+        "cameraScale": 0.05,
+        "overshoot": 0.03,
         "specialTransitionsPerVideo": 1,
         "focusPerVideo": 2,
         "morphPerVideo": 1

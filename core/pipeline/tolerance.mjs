@@ -1,6 +1,6 @@
 // The numbers the machine checks read: one source, the `tolerance` of a base law in core/laws.json (docs/laws-v2.md).
 // A check never types its own threshold; it asks for the group's tolerance. `{}` is zero tolerance: nothing may be
-// off. Only acceptance thresholds live here; the renderer's drawing constants do not (no number in two places).
+// off. The renderer's drawing constants do not live here; a number no check reads yet (L-008's cameraScale, overshoot) is kept for the director.
 import fs from "node:fs";
 import { corePath } from "./paths.mjs";
 
