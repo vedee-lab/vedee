@@ -39,16 +39,17 @@ export const placeMarkerLabels = (
     const gap = 14;
     // Candidates, nearest to the old place first: left of the pin (the old place), right, above, below, the corners,
     // then the same a little farther out.
-    const cands: [number, number][] = [[p.x - 150, p.y - 6]];
+    // The old place (150 px left of the pin), a little farther out for a long name so that its pin shows whole (the
+    // pin's ring is 18 px, and 12 more).
+    const cands: [number, number][] = [[p.x - Math.max(150, hw + 30), p.y - 6]];
     for (const far of [0, 1, 2]) {
       const dx = hw + 26 + far * 46;
       const dy = hh + 22 + far * 40;
       cands.push([p.x - dx, p.y - 6], [p.x + dx, p.y - 6], [p.x, p.y - dy], [p.x, p.y + dy], [p.x - dx * 0.7, p.y - dy], [p.x + dx * 0.7, p.y - dy], [p.x - dx * 0.7, p.y + dy], [p.x + dx * 0.7, p.y + dy]);
     }
     const inside = ([cx, cy]: [number, number]) => cx - hw >= frame.x0 && cx + hw <= frame.x1 && cy - hh >= frame.y0 && cy + hh <= frame.y1;
-    // The old place is judged without regard to the name's own pin: a long name ("Phan Thiết") always reached it, and the
-    // pin has always been drawn on top of the chip's edge, so a name with room kept its place; any other candidate must
-    // also stay clear of its own pin.
+    // The old place is judged without regard to the name's own pin: the chip is drawn over the pin, as it always was, so
+    // a name with room keeps its place; any other candidate must also stay clear of its own pin.
     const free = ([cx, cy]: [number, number], own: boolean) => {
       const box = chipBox(cx, cy, p.text, size);
       return !placed.some((b) => overlaps(box, b, gap)) && !obstacles.some((b) => overlaps(box, b, 6)) && !pinBoxes.some((b, j) => j !== i && overlaps(box, b, 4)) && (!own || !overlaps(box, pinBoxes[i], 4));

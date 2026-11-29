@@ -80,6 +80,8 @@ const CASES = [
   { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
   // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
   { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels under a focus move", balanceRing: true, labels: true },
+  // Nước mắm c06-s1: everything cued near the end of a scene has finished appearing at its last frame.
+  { id: "CueSettles", frames: [20, 40], moving: [20, 40], what: "a chip cued on the last words of a scene", cueSettles: true, last: true },
   // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
   { id: "RingEdge", frames: [20, 100], moving: [20, 100], what: "the ring around a callout label", ring: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
@@ -290,6 +292,13 @@ for (const c of mine) {
         break;
       }
     }
+  }
+  if (c.cueSettles) {
+    const last = composition.durationInFrames - 1;
+    await shot(composition, last);
+    const chips = await evaluate(`[...document.querySelectorAll('[data-role="label"]')].map((e) => { const st = getComputedStyle(e); return [e.getAttribute("data-path"), Number(st.opacity), Number(st.scale === "none" || st.scale === "" ? 1 : st.scale.split(" ")[0])]; })`);
+    if (chips.length < 3) problems.push(`${c.id}: only ${chips.length} chips on the page at the scene's last frame`);
+    for (const [name, opacity, scale] of chips) if (opacity < 0.999 || scale < 0.999) problems.push(`${c.id}: the chip ${name} is still appearing at the scene's last frame ${last} (opacity ${opacity.toFixed(2)}, scale ${scale.toFixed(3)})`);
   }
   if (c.balanceRing) {
     await shot(composition, c.frames.at(-1));

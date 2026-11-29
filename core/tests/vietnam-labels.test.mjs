@@ -105,7 +105,7 @@ test("map: names of pins close together do not cover one another, the pins or th
 });
 test("map: a name with room stays where it always was", () => {
   const out = placeMarkerLabels([{ x: 600, y: 500, text: "Hà Nội" }], 40, []);
-  assert.deepEqual([out[0].x, out[0].y, out[0].moved], [450, 494, false]);
+  assert.deepEqual([out[0].x, out[0].y, out[0].moved], [450, 494, false]); // a short name: 150 px left of its pin
 });
 test("map: the test places really clash with the old fixed place (150 px left of the pin)", () => {
   const proj = makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
@@ -121,7 +121,10 @@ test("map: a long name with room stays where it always was and is not given a li
   // 8 to 10 characters used to be moved every time: the chip's edge reaches the pin's own ring.
   for (const text of ["Phan Thiết", "Hải Phòng", "Cam Ranh", "Quy Nhơn", "Nha Trang"]) {
     const out = placeMarkerLabels([{ x: 800, y: 600, text }], 40, []);
-    assert.deepEqual([out[0].x, out[0].y, out[0].moved], [650, 594, false], text);
+    // A long name stands a little farther out (half its width and 30 px) so that its pin shows whole.
+    const half = (chipBox(0, 0, text, 40).x1 - chipBox(0, 0, text, 40).x0) / 2;
+    assert.deepEqual([out[0].x, out[0].y, out[0].moved], [800 - Math.max(150, half + 30), 594, false], text);
+    assert.ok(chipBox(out[0].x, out[0].y, text, 40).x1 <= 800 - 28, `${text}: its chip reaches its pin`);
   }
 });
 test("map: a name that has to move keeps clear of its own pin", () => {
