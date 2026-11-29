@@ -12,6 +12,7 @@ import { applyTheme } from "../renderer/theme";
 import fontUrl from "../workspace/template/channels/example/fonts/Lexend.ttf";
 import { coreScenes } from "../renderer/scenes/core";
 import { Field, VietnamBackdrop } from "../renderer/vietnam/art";
+import { MapScene } from "../renderer/vietnam/MapScene";
 import type { ChannelConfig, Script, Storyboard, Timeline } from "../renderer/types";
 import { VedeeVideo } from "../renderer/Video";
 
@@ -32,7 +33,7 @@ const Spill: React.FC = () => (
     </Chip>
   </>
 );
-registerExtension({ scenes: { ...coreScenes, spill: Spill }, art: { field: Field, vietnam: VietnamBackdrop }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
+registerExtension({ scenes: { ...coreScenes, spill: Spill, map: MapScene }, art: { field: Field, vietnam: VietnamBackdrop }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
 // Stripes 20 wide, in full ink: a background out of line by a few pixels differs on a large part of the frame.
 // Registered again when drawn: another test module's registerSvgArt (which replaces the tile) may come after this one.
 const art = {
@@ -112,6 +113,78 @@ const ringTimeline = {
   beats: { "a-b1": { chapter: "a", start: 0, end: 2.4, words: ringWords } },
 } as unknown as Timeline;
 export const RingEdgeTest: React.FC = () => <VedeeVideo script={ringScript} storyboard={ringBoard} timeline={ringTimeline} channel={channel} />;
+
+// The map of the whole country with three pins close together on the south coast (nước mắm c07-s1, outro-s3): their
+// names must not cover one another.
+export const MapLabelsTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={vietnamBoard("map", {
+      view: "vietnam",
+      markers: [
+        { name: "Phú Quốc", lon: 103.96, lat: 10.23, at: "một" },
+        { name: "Cát Hải", lon: 106.93, lat: 20.79, at: "một" },
+        { name: "Cà Ná", lon: 108.88, lat: 11.34, at: "bát" },
+        { name: "Phan Thiết", lon: 108.1, lat: 10.93, at: "phở" },
+      ],
+    })}
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
+// A balance with long notes, the right one circled, under a title long enough for two lines (nước mắm: the ring of the
+// right note covered the left note, and a note touched the frame's edge): all of it stays in the frame, apart.
+export const BalanceRingTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={
+      {
+        scenes: [
+          {
+            id: "s1",
+            type: "balance",
+            beats: ["a-b1"],
+            props: { title: "Nước mắm nguyên chất hay pha", left: { art: "field", note: "ủ chượp đủ mười hai tháng" }, right: { art: "field", note: "pha loãng cho rẻ hơn nhiều" } },
+            marks: [{ target: "right.note", style: "circle", at: "phở" }],
+          },
+        ],
+      } as unknown as Storyboard
+    }
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
+// Nước mắm hook-s1: a versus scene with a focus move on the right at zoom 1.4 carried the labels of the left picture
+// out past the left edge, and the ring of the right note covered the left note.
+export const FocusLabelsTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={
+      {
+        scenes: [
+          {
+            id: "s1",
+            type: "versus",
+            beats: ["a-b1"],
+            props: {
+              title: "Nước mắm",
+              subtitle: "truyền thống",
+              tagline: "Một năm trong thùng",
+              left: { art: "field", at: "một", tag: "Chén chấm", note: "mỗi ngày" },
+              right: { art: "field", at: "bát", tag: "Thùng ủ", note: "khoảng một năm" },
+            },
+            marks: [{ target: "right.note", style: "circle", at: "bát" }],
+            focus: { target: "right", zoom: 1.4, at: "phở" },
+          },
+        ],
+      } as unknown as Storyboard
+    }
+    timeline={timeline}
+    channel={channel}
+  />
+);
 
 export const ClearingTest: React.FC = () => {
   registerSvgArt(art);
