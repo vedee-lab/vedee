@@ -1052,7 +1052,7 @@ Object.assign(commands, {
     if (stamp?.version === version && stamp.fingerprint !== fingerprint) fail(`the renderer changed since core ${version} was stamped: raise core/VERSION first, so frozen videos notice`);
     if (stamp?.version === version && picture && stamp.picture !== version) fail(`core ${version} is already stamped: raise core/VERSION first, then \`vedee stamp --picture\``);
     if (keep && !stamp?.picture) fail("there is no earlier picture version to keep: stamp without --keep-picture");
-    if (keep) console.log(`WARNING: --keep-picture says this renderer change draws the same pixels as before (run \`npm run test:render\` first: it must be green). If that is wrong, finished videos will not notice they are out of date.`);
+    if (keep) console.log(`WARNING: --keep-picture says this renderer change draws the same pixels as before (\`npm run test:render\` green is necessary, not proof: it compares renders of the same commit, and the claim needs an independent review). If that is wrong, finished videos will not notice they are out of date.`);
     const next = nextStamp(stamp, version, fingerprint, picture, keep);
     write(STAMP_FILE, next);
     console.log(`core ${version}: stamped (${fingerprint}); videos ${next.picture === version ? "change with this version" : `change at ${next.picture}, as before`}`);
@@ -1794,6 +1794,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects
   vedee stamp [--picture|--keep-picture]    record that core/VERSION names the current renderer (after raising it);
                                             --picture: this version changes videos without a renderer change
+                                            --keep-picture: the renderer changed but draws the same pixels; picture stays
+                                            (your claim: a reviewer must confirm it; test:render green is necessary, not proof)
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee doctor [--json] [--probe [<name>]]  what this machine has, what each missing thing stops, the way around it,
                                             and each model provider with its verified capabilities (--probe: verify now)
