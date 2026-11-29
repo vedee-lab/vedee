@@ -469,7 +469,7 @@ Do `core/cli/returns.mjs` giữ để một việc không lặp mãi:
 
 `vedee redo` xoá các file này khi làm lại pha tương ứng (`resetFrom`, `core/cli/lock.mjs:195`); phạm vi
 của một lần `redo` là `phasesToReset` (`:187`): một dòng song song (storyboard và art; sound; voice)
-không kéo dòng khác. `vedee resolve <dự án> storyboard` (`vedee.mjs:591`) xác nhận một lần sửa tay.
+không kéo dòng khác. `vedee resolve <dự án> storyboard` (`vedee.mjs:591`) xác nhận một lần sửa tay; `vedee resolve <dự án> direction` giữ direction khi kịch bản chỉ đổi chữ (kiểm checkDirection rồi ghi lock).
 
 ## 6. Chỗ trùng
 
