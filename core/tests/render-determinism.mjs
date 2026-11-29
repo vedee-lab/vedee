@@ -71,7 +71,7 @@ const loadMapTerrain = async () => {
   const place = await import(pathToFileURL(path.join(out, "place.mjs")).href);
   const proj = geo.makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
   const pins = [[103.96, 10.22], [106.93, 20.8], [108.88, 11.34], [108.1, 10.93]].map(([lon, lat]) => proj(lon, lat));
-  return { terrain: place.makeTerrain(proj), proj, pins };
+  return { terrain: place.makeTerrain(proj), layoutMap: place.layoutMap, proj, pins };
 };
 // Each composition: the frames compared, and three of them that must all differ because things move.
 const CASES = [
@@ -94,6 +94,8 @@ const CASES = [
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
   // Nước mắm c07-s1 (29/11/2026): no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
   { id: "MapIslands", frames: [20, 60], moving: [20, 60], what: "the map's names and icons against the islands", mapIslands: true },
+  // Icons the sea has no room for are left out and reported, never drawn on land.
+  { id: "MapCrowded", frames: [20, 60], moving: [20, 60], what: "forty crowded map icons: left out and noted", mapCrowded: true },
   // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
   { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
   // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
@@ -338,6 +340,17 @@ for (const c of mine) {
     for (const k of ["left", "right", "ring"]) if (!items[k]) problems.push(`${c.id}: no ${k} on the page`);
     else if (!inside(items[k])) problems.push(`${c.id}: the ${k} box ${items[k].map(Math.round)} is not inside the frame with a 20 px margin`);
     if (items.left && items.ring && items.left[0] < items.ring[2] && items.left[2] > items.ring[0] && items.left[1] < items.ring[3] && items.left[3] > items.ring[1]) problems.push(`${c.id}: the ring of the right note covers the left note (${items.ring.map(Math.round)} over ${items.left.map(Math.round)})`);
+  }
+  if (c.mapCrowded) {
+    await shot(composition, c.frames.at(-1));
+    const { terrain, layoutMap, proj } = await loadMapTerrain();
+    const icons = Array.from({ length: 40 }, (_, i) => ({ lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5 }));
+    const want = layoutMap(proj, [], icons).icons.filter((ic) => !ic.shrink).length;
+    const seen = await evaluate(`({ notes: document.querySelectorAll("[data-note]").length, art: [...document.querySelectorAll('[data-box="art"][data-name="sun-jar"]')].map((e) => { const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; }) })`);
+    if (want < 10) problems.push(`${c.id}: the test is too easy, only ${want} icons are left out`);
+    if (seen.notes !== want) problems.push(`${c.id}: ${seen.notes} notes on the page for ${want} icons left out`);
+    if (seen.art.length !== 40 - want) problems.push(`${c.id}: ${seen.art.length} icons drawn, ${40 - want} wanted`);
+    for (const b of seen.art) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
   }
   if (c.mapIslands) {
     await shot(composition, c.frames.at(-1));

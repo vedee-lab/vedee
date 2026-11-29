@@ -7,7 +7,7 @@ import { C, fontFamily } from "../theme";
 import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
 import { chipBox } from "./labels";
-import { ICON_SCALE, layoutMap } from "./place";
+import { droppedIcons, ICON_SCALE, layoutMap } from "./place";
 
 
 type Marker = { name: string; lon: number; lat: number; at?: string };
@@ -34,6 +34,8 @@ export const MapScene: React.FC<{
     river ? [chipBox(...proj(104.75, 21.75), river.label, 38)] : [],
   );
   const labelAt = layout.labels;
+  // An icon the sea has no room for is not drawn; the layout probe reads these notes and `vedee layout` warns of each.
+  const dropped = droppedIcons(icons, layout.icons);
   let routeEl: React.ReactNode = null;
   if (route) {
     const [ax, ay] = proj(markers[route.from].lon, markers[route.from].lat);
@@ -63,6 +65,9 @@ export const MapScene: React.FC<{
   }
   return (
     <AbsoluteFill>
+      {dropped.map((note) => (
+        <span key={note} data-note={note} />
+      ))}
       <Svg opacity={land}>
         <clipPath id="map-frame">
           <rect x={80} y={230} width={920} height={960} rx={28} />

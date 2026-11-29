@@ -21,7 +21,7 @@ for (const f of fs.readdirSync(dir).filter((f) => /^(geometry|labels|place|vietn
 const load = (n) => import(pathToFileURL(path.join(tmp, `${n}.mjs`)).href);
 const { makeProjection } = await load("geometry");
 const { chipBox } = await load("labels");
-const { layoutMap, makeTerrain, ICON_HALF } = await load("place");
+const { layoutMap, makeTerrain, droppedIcons, ICON_HALF } = await load("place");
 const { VIETNAM_POLYGONS } = await load("vietnam-geo");
 
 const BOX = { x: 90, y: 230, w: 900, h: 960 };
@@ -92,6 +92,15 @@ test("map layout: an icon the sea has no room for is shrunk, or left out, never 
   const L = layoutMap(proj, [], crowded);
   assert.deepEqual(faults(L, []), []);
   assert.ok(L.icons.some((ic) => ic.shrink > 0 && ic.shrink < 1) || L.icons.some((ic) => !ic.shrink), "twelve icons in one corner of the sea should not all fit at full size");
+});
+test("map layout: every icon left out is reported, and only those", () => {
+  const crowded = Array.from({ length: 40 }, (_, i) => ({ art: `icon-${i}`, lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5 }));
+  const L = layoutMap(proj, [], crowded);
+  const notes = droppedIcons(crowded, L.icons);
+  assert.ok(notes.length >= 10, "forty icons in one corner of the sea leave some out");
+  assert.equal(notes.length, L.icons.filter((ic) => !ic.shrink).length);
+  L.icons.forEach((ic, i) => assert.equal(notes.some((n) => n.includes(`icon-${i} `)), !ic.shrink));
+  assert.deepEqual(droppedIcons(ICONS.map((ic) => ({ art: "x", ...ic })), layoutMap(proj, MARKERS, ICONS).icons), []);
 });
 test("map layout: the layout is the same every time (a frame is a function of its number)", () => {
   assert.deepEqual(layoutMap(proj, MARKERS, ICONS), layoutMap(proj, MARKERS, ICONS));

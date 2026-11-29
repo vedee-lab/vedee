@@ -85,7 +85,7 @@ export type PlacedIcon = { x: number; y: number; at: Pt; moved: boolean; tether:
 /**
  * A place for each icon: its own coordinates when its box is clear, else the nearest spot on the open sea (the first
  * on rings of growing radius, so the answer is the same every frame) where it touches no land, no pin, no archipelago,
- * no other icon and stays in the safe area. If the sea has no room at all the icon stays at its coordinates.
+ * no other icon and stays in the safe area. If the sea has no room at full size the icon is shrunk (SHRINK); if there is none even for the smallest, `shrink` is 0 and the icon is not drawn (never left on land); the scene reports that (droppedIcons).
  */
 export const placeIcons = (icons: Pt[], pins: Pt[], terrain: Terrain, obstacles: Box[]): PlacedIcon[] => {
   const taken: Box[] = [];
@@ -127,6 +127,10 @@ export const placeIcons = (icons: Pt[], pins: Pt[], terrain: Terrain, obstacles:
     return { x: pick[0], y: pick[1], at: [x, y], moved: d > 0, tether: d > ICON_TETHER, shrink };
   });
 };
+
+/** The note for each icon left out, in the order the icons are given; the probe reports them and `vedee layout` warns. */
+export const droppedIcons = (icons: { art: string }[], placed: PlacedIcon[]): string[] =>
+  icons.flatMap((ic, i) => (placed[i].shrink ? [] : [`icon ${ic.art} has no room on the sea and is left out`]));
 
 export type MapLayout = { labels: Placed[]; icons: PlacedIcon[]; pins: Pt[] };
 

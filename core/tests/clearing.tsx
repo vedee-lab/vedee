@@ -165,6 +165,24 @@ export const MapIslandsTest: React.FC = () => {
   );
 };
 
+// Forty icons crowded into one corner of the sea: the ones the sea has no room for are left out, and the scene says so
+// (a `data-note` each, which `vedee layout` turns into a warning); none is ever left on land.
+export const MapCrowdedTest: React.FC = () => {
+  registerSvgArt(mapArt);
+  return (
+    <VedeeVideo
+      script={script}
+      storyboard={vietnamBoard("map", {
+        view: "vietnam",
+        markers: [],
+        icons: Array.from({ length: 40 }, (_, i) => ({ art: "sun-jar", lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5, at: "một" })),
+      })}
+      timeline={timeline}
+      channel={channel}
+    />
+  );
+};
+
 // A balance with long notes, the right one circled, under a title long enough for two lines (nước mắm: the ring of the
 // right note covered the left note, and a note touched the frame's edge): all of it stays in the frame, apart.
 export const BalanceRingTest: React.FC = () => (
