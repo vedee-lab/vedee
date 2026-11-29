@@ -10,7 +10,7 @@ import { paintRaster } from "../providers/paint-raster.mjs";
 import { wantsRouter } from "../providers/route-ask.mjs";
 import { buildOrder } from "../orders.mjs";
 import { KINDS, ROLES, addUsage, callOf, fillKind, read, readDirection, schemaOf, write } from "./shared.mjs";
-import { MORPH_SILHOUETTE, checkSilhouette, checkSvg, cleanSvg, containerParts, containersOf, rasterArt, svgArtNames } from "./storyboard.mjs";
+import { MORPH_SILHOUETTE, svgPartsOf, checkSilhouette, checkSvg, cleanSvg, containerParts, containersOf, rasterArt, svgArtNames } from "./storyboard.mjs";
 import { isArtKey } from "./cues.mjs";
 import { lawsFor, loadLaws } from "./laws.mjs";
 import { ORDER_INPUTS, askOrder, criteriaFor, makeChecked, system, workOrder } from "./work.mjs";
@@ -32,6 +32,9 @@ const ART_BATCH = 4;
  */
 // Roughly how large an illustration appears in each place it can be used, in screen pixels of 1080.
 const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640, tableau: 260 };
+
+/** What the illustrator is told about a part a callouts label points at; the same words are read back to check the drawing. */
+const CALLOUT_PART_TAG = "tag with data-part=";
 
 // What the illustrator is told about the two halves of a tableau container (check "container-pair").
 const CONTAINER_BACK = "container back: the inside and the rear rim only, drawn empty so things can be seen in it; nothing that belongs to the front";
@@ -62,6 +65,9 @@ export const artUsage = (dir) => {
           (usage[v] ??= []).push(`${sc.type} scene, about ${USED_SIZE[sc.type] ?? 400}px wide${said ? `, labelled "${said}"` : ""}`);
           if (sc.type === "morph") usage[v].push(MORPH_SILHOUETTE);
           if (sc.type === "tableau") usage[v].push(TABLEAU_OBJECT);
+          // Check "callout-part": the elements the labels point at carry their names, so the label can be placed beside them.
+          if (sc.type === "callouts")
+            for (const c of node.callouts ?? []) if (c.part) usage[v].push(`${CALLOUT_PART_TAG}"${c.part}" on the element(s) that show "${c.text}" (a g or a shape; the attribute only, nothing else changes)`);
         } else visit(v);
       }
     };
@@ -441,7 +447,7 @@ no XML declaration, comment or anything else before or after it.
 - An object is centred and about 300 to 360 units across, with nothing outside the viewBox and no background
   rectangle; the page shows through.
 - Build shapes from path, ellipse, circle, rect, line, polygon and g with plain fill and stroke attributes. No
-  text, ids, gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
+  text, ids (except the data-part tags an item asks for), gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
   side by side into one page.
 - Aim for a clear silhouette first, then a few details that make the thing unmistakable. Draw back-to-front so
   nearer shapes cover farther ones.${todo.some((a) => a.current) ? RETURNED_RULE : ""}${lastProblems.length ? `\n\nA previous attempt had these problems; avoid them:\n- ${lastProblems.join("\n- ")}` : ""}`,
@@ -452,7 +458,10 @@ no XML declaration, comment or anything else before or after it.
         for (const a of res.data.art) {
           const want = todo.find((t) => t.name === a.name);
           if (!want) continue;
-          const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
+          // Check "callout-part": every part the labels point at is tagged in the drawing (it is what places the label).
+          const tagged = svgPartsOf(a.svg);
+          const missing = (want.usedIn ?? []).flatMap((u) => (u.startsWith(CALLOUT_PART_TAG) ? [u.slice(CALLOUT_PART_TAG.length).match(/^"([^"]+)"/)?.[1]] : [])).filter((n) => n && !tagged.has(n));
+          const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...missing.map((n) => `art "${a.name}": the part "${n}" is not tagged data-part="${n}" [check callout-part]`), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
           if (bad.length) {
             problems.push(...bad);
             fs.mkdirSync(path.join(dir, "work", "rejected-art"), { recursive: true });

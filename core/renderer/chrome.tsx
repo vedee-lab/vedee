@@ -35,6 +35,9 @@ const ringHalf = (chars: number, size: number) => ((chars * size * 0.58 + 2 * RI
 export const siblingSize = (texts: (string | undefined)[], wanted: number, maxWidth = 968, marks: (Mark | undefined)[] = []) =>
   Math.min(wanted, ...texts.map((t, i) => (t ? chipFit(t, wanted, maxWidth, marks[i]?.style === "circle") : wanted)));
 
+/** A chip's box (width and height, border included) from its text and size: an estimate on the generous side, as a chip cannot be measured before it is drawn. */
+export const chipExtent = (text: string, size: number) => ({ w: Math.min(920, text.length * size * 0.58 + size * 1.2) + 8, h: size * 1.44 + 24 });
+
 /** Small label chip. Positioned by its centre. `p` is the pop-in progress. */
 export const Chip: React.FC<{
   x: number;
@@ -59,7 +62,7 @@ export const Chip: React.FC<{
   // inside the frame (cà phê trứng c03-s1, outro-s1: a ring cut off at the right edge). The widths are estimates
   // from the text (a chip cannot be measured before it is drawn), on the generous side.
   const chars = String(children).length;
-  const half = Math.min(460, (chars * size * 0.58 + size * 1.2) / 2);
+  const half = (chipExtent(String(children), size).w - 8) / 2;
   // A focus move (the camera closing in on one point) carries the scene's pictures out past the frame's edges; a label
   // follows its picture to where the camera puts it but keeps its size and stays inside the margins, like a title does
   // (nước mắm hook-s1: at zoom 1.4 on the right the left labels stood at x < 0). Inside the counter-scaled wrapper below,

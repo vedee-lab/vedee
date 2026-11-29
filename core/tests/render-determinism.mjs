@@ -74,6 +74,8 @@ const CASES = [
   // lies inside the caption band on these scenes.
   { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
   { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
+  // Nước mắm c03-s1, c05-s1: a callouts label stands next to the named part of the picture, with a line to it.
+  { id: "CalloutParts", frames: [40, 85], moving: [40, 85], what: "labels beside the parts they name", calloutParts: true },
   // Nước mắm: the names of pins close together on the map of the country stay clear of one another and of the frame's edge.
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
   // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
@@ -320,6 +322,27 @@ for (const c of mine) {
     for (const k of ["left", "right", "ring"]) if (!items[k]) problems.push(`${c.id}: no ${k} on the page`);
     else if (!inside(items[k])) problems.push(`${c.id}: the ${k} box ${items[k].map(Math.round)} is not inside the frame with a 20 px margin`);
     if (items.left && items.ring && items.left[0] < items.ring[2] && items.left[2] > items.ring[0] && items.left[1] < items.ring[3] && items.left[3] > items.ring[1]) problems.push(`${c.id}: the ring of the right note covers the left note (${items.ring.map(Math.round)} over ${items.left.map(Math.round)})`);
+  }
+  if (c.calloutParts) {
+    await shot(composition, c.frames.at(-1));
+    const found = await evaluate(`(() => {
+      const box = (r) => [r.left, r.top, r.right, r.bottom];
+      const labels = [...document.querySelectorAll('[data-role="label"]')].map((e) => [e.getAttribute("data-path"), box(e.getBoundingClientRect())]);
+      const parts = Object.fromEntries(["staves", "rattan", "fish", "pin"].map((n) => { const r = document.querySelector('[data-part="' + n + '"]').getBoundingClientRect(); return [n, box(r)]; }));
+      const lines = document.querySelectorAll("svg line").length;
+      return { labels, parts, lines };
+    })()`);
+    const near = ["staves", "rattan", "fish", "pin"];
+    const gap = (a, b) => Math.hypot(Math.max(a[0] - b[2], 0, b[0] - a[2]), Math.max(a[1] - b[3], 0, b[1] - a[3]));
+    const MAX_GAP = 200;
+    if (found.labels.length !== 4) problems.push(`${c.id}: ${found.labels.length} labels on the page, expected 4`);
+    for (const [i, [name, b]] of found.labels.entries()) {
+      const g = gap(b, found.parts[near[i]]);
+      if (g > MAX_GAP) problems.push(`${c.id}: the label ${name} stands ${Math.round(g)} px from its part "${near[i]}" (at most ${MAX_GAP})`);
+      if (b[0] < 20 || b[2] > 1060 || b[3] > 1190) problems.push(`${c.id}: the label ${name} is outside the safe area (${b.map(Math.round)})`);
+      for (const [other, o] of found.labels.slice(i + 1)) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) problems.push(`${c.id}: ${name} and ${other} cover one another`);
+    }
+    if (found.lines < 4) problems.push(`${c.id}: ${found.lines} lines drawn to the parts, expected 4`);
   }
   if (c.mapLabels) {
     await shot(composition, c.frames.at(-1));

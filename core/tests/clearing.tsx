@@ -115,6 +115,34 @@ const ringTimeline = {
 } as unknown as Timeline;
 export const RingEdgeTest: React.FC = () => <VedeeVideo script={ringScript} storyboard={ringBoard} timeline={ringTimeline} channel={channel} />;
 
+// Nước mắm c03-s1: a cross-section of a fermenting vat with four named parts; each label must stand beside the part it
+// names, with a line to it (the "pin" sits high inside the vat, where the old fixed slots put its label at a corner).
+const vat = {
+  "test-vat": {
+    viewBox: "0 0 400 400",
+    inner:
+      '<rect data-part="staves" x="110" y="120" width="180" height="200" rx="10" fill="#C98F4A" stroke="#3B2A1D" stroke-width="4"/>' +
+      '<rect data-part="rattan" x="104" y="270" width="192" height="22" fill="#8A5A2B" stroke="#3B2A1D" stroke-width="3"/>' +
+      '<rect data-part="fish" x="130" y="200" width="140" height="50" rx="8" fill="#B9C4CC" stroke="#3B2A1D" stroke-width="3"/>' +
+      '<rect data-part="pin" x="180" y="140" width="40" height="22" fill="#6B3E1B" stroke="#3B2A1D" stroke-width="3"/>',
+  },
+};
+const partWords = "Một bát phở nóng".split(" ");
+const partsBoard = {
+  scenes: [
+    {
+      id: "s1",
+      type: "callouts",
+      beats: ["a-b1"],
+      props: { art: "test-vat", callouts: [{ text: "gỗ bời lời", at: partWords[0], part: "staves" }, { text: "song mây", at: partWords[1], part: "rattan" }, { text: "lớp cá", at: partWords[2], part: "fish" }, { text: "thanh chốt", at: partWords[3], part: "pin" }] },
+    },
+  ],
+} as unknown as Storyboard;
+export const CalloutPartsTest: React.FC = () => {
+  registerSvgArt(vat);
+  return <VedeeVideo script={script} storyboard={partsBoard} timeline={timeline} channel={channel} />;
+};
+
 // The map of the whole country with three pins close together on the south coast (nước mắm c07-s1, outro-s3): their
 // names must not cover one another.
 export const MapLabelsTest: React.FC = () => (
