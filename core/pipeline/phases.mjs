@@ -1574,7 +1574,7 @@ How to build it:
   write(path.join(dir, "6-storyboard.json"), sb);
   write(path.join(dir, "6-art-brief.json"), { art: art.map(withParts) });
   // The notes are answered, and a rejected attempt is no longer the story.
-  for (const f of [notesFile, path.join(dir, "work", "storyboard-rejected.json")]) fs.rmSync(f, { force: true });
+  for (const f of [notesFile, path.join(dir, "work", "storyboard-notes.sha"), path.join(dir, "work", "storyboard-rejected.json")]) fs.rmSync(f, { force: true });
   const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${art.length} new illustrations`;
   return { problems, usage, summary };
 }
