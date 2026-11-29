@@ -102,7 +102,7 @@ import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
 import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
-import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, takeReturns } from "./returns.mjs";
+import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, setAsideStoryboardNotes, storyboardHandMended, takeReturns } from "./returns.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -584,6 +584,12 @@ Object.assign(commands, {
   },
 
   /**
+   * The checks on the storyboard as it stands; a project that has no voice yet is not a fault of the storyboard.
+   * As the storyboard phase holds it: every picture it names is shared art or in 6-art-brief.json (strictArt).
+   */
+  storyboardProblems: (id) => check(id, { strictArt: true }).filter((p) => !p.startsWith("no voice yet")),
+
+  /**
    * `vedee resolve <project> storyboard`: the person mended the scenes the director returned by hand. The checks must pass
    * on the storyboard as it stands; then the saved notes and the rejected attempt are dropped and the phase is done, so
    * `vedee run` does not apply the notes again over the person's work.
@@ -593,9 +599,7 @@ Object.assign(commands, {
     if (phase !== "storyboard") fail("usage: vedee resolve <project> storyboard | direction");
     const { dir } = load(id);
     if (!fs.existsSync(path.join(dir, "6-storyboard.json"))) fail(`${id}: there is no 6-storyboard.json to resolve; run: vedee storyboard ${id}`);
-    // The checks on the storyboard as it stands; a project that has no voice yet is not a fault of the storyboard.
-    // As the storyboard phase holds it: every picture it names is shared art or in 6-art-brief.json (strictArt).
-    const problems = check(id, { strictArt: true }).filter((p) => !p.startsWith("no voice yet"));
+    const problems = commands.storyboardProblems(id);
     if (problems.length) {
       console.error(`${id}: the storyboard still has ${problems.length} problem(s); mend them, then vedee resolve ${id} storyboard again`);
       for (const p of problems) console.error(`  - ${p}`);
@@ -1635,6 +1639,22 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       // A storyboard that failed to apply the director's notes is tried again with those notes (only the scenes they
       // return are redone), never rewritten from scratch behind the person's back.
       const saved = savedStoryboardNotes(dir);
+      if (saved.length && fs.existsSync(path.join(dir, "6-storyboard.json")) && storyboardHandMended(dir)) {
+        // The person mended 6-storyboard.json after the notes were saved: those notes are about a storyboard that is gone,
+        // and applying them would rewrite the mended scenes. The mend is held to the checks, and kept when they pass.
+        const problems = commands.storyboardProblems(id);
+        if (problems.length) {
+          console.log(`${id}: 6-storyboard.json was mended by hand after the director's notes were saved, and it still has ${problems.length} problem(s); the notes are not applied:`);
+          for (const p of problems) console.log(`  - ${p}`);
+          console.log(`  mend them, then: vedee resolve ${id} storyboard\n  or write the storyboard again from scratch: vedee redo ${id} storyboard`);
+          return false;
+        }
+        setAsideStoryboardNotes(dir);
+        setPhase(dir, "storyboard", "done");
+        record(id, "storyboard");
+        console.log(`${id}: 6-storyboard.json was mended by hand after the director's notes were saved: kept as it is, the notes are not applied (kept in work/storyboard-notes-stale.json)`);
+        return true;
+      }
       if (saved.length && fs.existsSync(path.join(dir, "6-storyboard.json"))) {
         console.log(`${id}: storyboard: applying the ${saved.length} note(s) of the director that were saved; scenes they do not return stay as they are`);
         const ok = await runPhase(id, "storyboard", { notes: saved });
