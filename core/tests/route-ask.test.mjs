@@ -113,7 +113,7 @@ test("every routed ask leaves a valid submission v1 in the ledger, and an older 
   await askRouted({ call: "brief", system: "S", user: "U", agent: "strategist" }, o);
   const [a] = readAsks(work).asks;
   assert.deepEqual(submissionProblems(a), []);
-  assert.deepEqual([a.version, a.via, a.agent, a.order, a.files, a.check], [1, "ask", "strategist", null, [], { ok: true, problems: [] }]);
+  assert.deepEqual([a.version, a.via, a.agent, a.order, a.files, a.check], [1, "ask", "strategist", null, [], undefined]);
   assert.match(a.promptHash, /^[0-9a-f]{64}$/);
   // An entry from before submissions had a shape still counts for the router.
   fs.writeFileSync(path.join(work, "asks.json"), JSON.stringify({ version: 1, asks: [{ role: "maker", item: "brief", provider: "openai", access: "api", usage: { input: 5, output: 5 } }, a] }));
@@ -153,7 +153,9 @@ test("a submission that breaks its schema is not recorded", () => {
   const work = tmp();
   const good = { version: 1, order: null, project: "p", item: "art/cup", agent: null, role: "maker", by: { provider: "muse", access: null, model: "m", declared: true }, via: "submit", files: [], promptHash: null, usage: { input: 0, output: 0, searches: 0 }, check: { ok: true, problems: [] }, at: "2026-11-28T00:00:00.000Z" };
   assert.deepEqual(submissionProblems(good), []);
-  for (const bad of [{ ...good, version: 2 }, { ...good, via: "email" }, { ...good, by: { ...good.by, provider: "" } }, { ...good, files: [{ path: "a" }] }, { ...good, extra: 1 }, Object.fromEntries(Object.entries(good).filter(([k]) => k !== "check"))]) {
+  // A submission that was not checked yet leaves `check` out (N3); an older one that carries it is still read.
+  assert.deepEqual(submissionProblems(Object.fromEntries(Object.entries(good).filter(([k]) => k !== "check"))), []);
+  for (const bad of [{ ...good, version: 2 }, { ...good, via: "email" }, { ...good, by: { ...good.by, provider: "" } }, { ...good, files: [{ path: "a" }] }, { ...good, extra: 1 }, { ...good, check: { ok: true } }, Object.fromEntries(Object.entries(good).filter(([k]) => k !== "at"))]) {
     assert.notDeepEqual(submissionProblems(bad), [], JSON.stringify(bad).slice(0, 60));
     assert.throws(() => appendSubmission(work, bad), /breaks its schema/);
   }

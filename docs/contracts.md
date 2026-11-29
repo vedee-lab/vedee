@@ -285,16 +285,16 @@ Không có `orders.json` hay `submissions.json` riêng. Schema: `core/schemas/su
 | `promptHash` | tuỳ đường (xem dưới) |
 | `images` | `{sources[], references[]}` của ảnh đã dùng, khi vẽ ảnh |
 | `usage` | `{input, output, searches, images?}` |
-| `check` | `{ok, problems[]}` |
+| `check?` | `{ok, problems[]}`, chỉ khi đã có máy kiểm thật; không có thì bỏ trường (sổ cũ có `ok: true` giả vẫn đọc được) |
 | `at`, `call?`, `phase?`, `route?` | thời điểm; tên call; pha; cách router chọn (`interface`, `d11`, `reason`) |
 
 Bốn nơi ghi:
 
 | Nơi ghi | `via` | `promptHash` | `check` |
 |---|---|---|---|
-| `askRouted` (`route-ask.mjs:96`) | `ask` | `askFingerprint` của lần hỏi | luôn `ok: true`: máy kiểm của pha chạy sau, không vào sổ |
-| `vedee answer` (`answer.mjs:71`) | `answer` | `fingerprint` của phiếu | luôn `ok: true` |
-| `vedee submit` (`vedee.mjs:955`) | `submit` | `sha(prompt)` (sha1, 12 hex) | `ok: true`; `order` là `null` |
+| `askRouted` (`route-ask.mjs:96`) | `ask` | `askFingerprint` của lần hỏi | bỏ trường: máy kiểm của pha chạy sau, không vào sổ |
+| `vedee answer` (`answer.mjs:71`) | `answer` | `fingerprint` của phiếu | bỏ trường |
+| `vedee submit` (`vedee.mjs:955`) | `submit` | `sha(prompt)` (sha1, 12 hex) | kết quả `checkRasterImage` (qua thì mới ghi); `order` là id phiếu `art-<vân tay>` |
 | `paintRaster` (`paint-raster.mjs:84`) | `ask` | sha256 của `[prompt, operation, preserve, composition, output]` | kết quả `checkRasterImage` thật |
 
 Quy tắc ghi (`ledger.mjs`): `appendSubmission` (`:42`) từ chối bản ghi phạm schema (`submissionProblems`,
@@ -501,9 +501,8 @@ Cái hợp đồng cần mà hiện không có:
 | Ba schema chưa nối vào `vedee check` | `art-manifest`, `image-requests`, `review-file` có schema và test, nhưng `allProblems` không validate chúng (5.9) |
 | Phần lớn schema vẫn không có `title` | 8 trong 26 schema có `title`; 18 schema (các schema của pha, của câu trả lời, `channel`, `project`, `laws`, `music`, `sfx`, `sound`, `storyboard`…) chưa có |
 | `review-video` cho phép blocker đi kèm `fix: none` | Schema cho phép (không đặt `if/then` vì schema đi vào prompt); `classifyReview` bắt và hỏi lại một lần (5.10). Lần trả lời thứ hai vẫn có thể còn blocker như vậy; nó nằm trong `inCode` và vẫn chặn cổng |
-| Sổ không ghi kết quả máy kiểm của pha | `check` của một bài `ask` hoặc `answer` luôn `{ok: true, problems: []}` (5.5); chỉ `paintRaster` ghi kết quả kiểm thật |
+| Sổ không ghi kết quả máy kiểm của pha | Đã bớt giả: `ask` và `answer` bỏ trường `check` (máy kiểm của pha chạy sau, chưa vào sổ); chỉ `paintRaster` và `submit` ghi kết quả kiểm thật |
 | Câu trả lời chữ không có `files` trong sổ | `files` rỗng với `ask` và `answer`; file dự án do pha ghi sau đó |
-| `submit` ghi `order: null` | `vedee submit` không biết phiếu nào nó đang trả lời, dù phiếu có `id` (`art-<vân tay>`) |
 | Không ai nghe tiếng | `PHASE_INFO.sound.acceptor` là `machine`; không call review nào xem hay nghe nó, `review-video` chỉ nhận ảnh |
 | Phiếu raster chưa dùng hết khối `asset` | `references` luôn rỗng, `composition` luôn `null`, `kind` luôn `subject`; năng lực `image-reference` có ở router nhưng không phiếu nào đòi |
 | `kind` của `asset` chưa gắn với `kinds.json` | Schema chỉ kiểm dạng kebab-case (5.8) |

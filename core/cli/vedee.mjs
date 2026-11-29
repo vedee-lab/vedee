@@ -962,7 +962,7 @@ Object.assign(commands, {
     // The ledger (work/asks.json): this hand-in, as a submission v1, with the file and what it was checked as.
     const submission = {
       version: SUBMISSION_VERSION,
-      order: null,
+      order: `art-${a.fingerprint.slice(0, 12)}`, // the id of the work order this hand-in answers (rasterOrders, phases.mjs)
       project: id,
       item,
       agent: "illustrator",
