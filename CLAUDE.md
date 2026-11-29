@@ -60,21 +60,20 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   Windows, and `npm run test:render` and `npm run test:e2e` on Ubuntu when they run) is green. Do not wait for the
   owner. Never merge on red or pending CI, never skip or disable a test to get green, never push to `main` directly
   or rewrite its history.
-- Several sessions work at once in lanes that own files (`docs/roadmap.md`, "Làn"; owner's decision 28/11/2026):
-  one coordinator, lane R (`core/renderer/`, the only lane that moves `picture`), lane P (`phases.mjs`), lane K
-  (`core/cli/`), lane H (`core/pipeline/host/`), lane M (`core/pipeline/providers/`), lane N (documentation), lane X
-  (agent contracts: their tests and schemas, `docs/contracts-plan.md`), lane C (old videos), lane S (vedee-studio);
-  at most 5 open pull requests, one per lane. A worker touches only what its brief lists and asks the coordinator
-  before anything else. Briefs for the contracts work are in `docs/contracts-plan.md` §9.
+- Sessions are split by task, not by file (owner's decision 29/11/2026, replacing the lanes of 28/11): one
+  coordinator, at most 3 worker sessions at once plus 1 reviewer, each closed as soon as its task is done. Two tasks
+  that touch the same file run one after the other. Workers run Sonnet at medium effort in their own worktree and
+  install a missing library themselves. A worker touches only what its brief lists and asks the coordinator before
+  anything else. Every task names the real video that needs it.
 - Merge turn, through GitHub's merge queue (on since 28/11/2026): the worker raises `core/VERSION` if needed
-  (`npm run bump` once it exists, so two lanes never take the same number), writes its own row of the roadmap status
+  (`npm run bump` once it exists, so two sessions never take the same number), writes its own row of the roadmap status
   table, and puts the pull request in the queue: `enable_pr_auto_merge`, which works only while "Allow auto-merge" is
   on in the repository's settings (it refuses otherwise; then ask the coordinator or the owner to press "Merge when
   ready" on the page). It does not rebase or press "Update branch" first: the queue builds `main` plus the pull
   requests ahead of it, runs Check there (the `merge_group` event), merges only when Check passes, and sends a pull
   request that fails back to its worker. Never merge into `main` any other way (`merge_pull_request`, the merge button
   with bypass): every session acts as an admin, so such a merge skips the queue and leaves the pull requests in it
-  behind a `main` they were not tested on. Two lanes that both raise `core/VERSION` conflict in the queue, so the
+  behind a `main` they were not tested on. Two pull requests that both raise `core/VERSION` conflict in the queue, so the
   coordinator still gives those their turn one at a time. A pull request labelled "cần chủ kênh" never goes in the
   queue on a session's own decision. Once it has merged, wait for Check on `main` before reporting back. If `main` goes
   red after a merge, revert within 30 minutes instead of fixing on top. Re-run a red job at most once; red twice is a
@@ -90,11 +89,19 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   one that touches `core/laws.json`, a channel's `laws.json`, `core/channel-defaults.json`, `CHECK_SINCE`,
   `.github/workflows/`, `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case.
   Until that workflow exists, only the coordinator merges.
-- A pull request that changes `core/renderer/`, a law or `CHECK_SINCE`, or a role's prompt needs an independent
-  review before it merges: another session reads only the diff and the work order, not the maker's conclusions,
-  and answers "mergeable" or names concrete faults. A maker never accepts its own work. Such a pull request also
-  runs `vedee check` and `vedee metrics` on the four videos of vedee-studio and states in its description that no
-  new blocking fault appeared.
+- An independent review is required for a pull request that touches the map (`core/renderer/vietnam/`), a law,
+  `CHECK_SINCE`, lock or stamp, an agent contract's schema, or a role's prompt: another session reads only the diff
+  and the brief, tries the failing and passing cases itself, and answers "mergeable" or names concrete faults; at most
+  two rounds, then the coordinator decides or asks the owner. It is not required for a small renderer change whose
+  `npm run test:render` is green and on which the coordinator ran the studio regression, nor for the CLI, docs or
+  tests. A maker never accepts its own work. Every pull request that changes the picture states in its description
+  the result of `vedee check` and `vedee layout` on the studio projects it affects (the coordinator runs them).
+- Fix a fault with a structural guarantee in the renderer (the fault cannot happen) rather than an estimating check.
+  A new machine check is first run on the real studio videos before its direction is approved; one that flags an
+  approved video falsely does not merge (29/11/2026, #142). A Vedee fault that blocks a video in progress is fixed
+  here and the studio pins that commit at once, without waiting for a tag.
+- Frozen at their present size (29/11/2026): agent contracts and the asks/orders/kinds ledgers, the multi-provider
+  router, budgets; keep only what H1 needs. No new CLI command when an existing one can take the option.
 - Each session works in its own git worktree (`git worktree add ../vedee-<topic> -b <branch> origin/main`), never
   in a checkout another session may be using: switching branches or committing there mixes two people's work
   (27/11/2026, a renderer change in progress sat uncommitted in the checkout another session merged from).
@@ -115,6 +122,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
     three pinned commits on 27/11/2026 before this rule);
   - at a milestone: when the owner asks, or when a finished set of renderer or pipeline changes is something a
     channel needs, and say why in the tag message.
+  - Picture changes are gathered and tagged about once a week; a workspace locks each video once per tag.
   - Never for documentation, tests or CI alone.
 - A cloud session cannot push a tag: it runs the Release workflow (`.github/workflows/release.yml`, by hand, with
   the commit and the message), which tags `v<core/VERSION>` only on a commit of `main` whose Check run passed
