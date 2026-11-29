@@ -151,10 +151,10 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/ro
 
 - Bố cục cảnh vẫn chọn từ 13 mẫu (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh
   biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất. Kế hoạch: cảnh `tableau`, trong đó đồ vật của đề
-  tài biến đổi theo lời đọc ([docs/animation.md](docs/animation.md)), thí điểm ở một dự án trước (P1) rồi mới vào core (G).
+  tài biến đổi theo lời đọc ([docs/animation.md](docs/animation.md)), thí điểm ở một dự án trước (P1 xong với cơm tấm; P2 nước mắm đang làm) rồi mới vào core (G).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
-  (kế hoạch P0b: thêm khung dọc mỗi lần di chuyển).
+  (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).
 - Chưa hỗ trợ khổ hình khác 9:16.
 - Router chưa được nối vào các pha: các lần hỏi chữ vẫn đi tới Anthropic (hoặc host-provider), và ảnh raster vẫn đi
   qua công cụ tự khai trong `vedee.tools.json` (Antigravity CLI `agy`, mới thử với lệnh giả lập). Provider chữ và
