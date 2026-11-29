@@ -2,132 +2,289 @@
   "laws": [
     {
       "id": "L-001",
-      "rule": "Mọi hình thể hiện toàn bộ lãnh thổ Việt Nam phải có quần đảo Hoàng Sa và Trường Sa, nhìn thấy rõ và không bị thành phần nào khác che lên.",
-      "why": "Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào.",
+      "tier": 1,
+      "group": "sovereignty",
+      "rule": "Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại; không vẽ hay nói điều trái với quan điểm chính thức của nước đó.",
+      "tolerance": {},
       "applies": [
+        "script",
         "direction",
         "storyboard",
         "art"
       ],
-      "check": "vietnam-shape, core-map",
-      "origin": "2026-11-26, video phở: hình nền Việt Nam ở cảnh kết thiếu hai quần đảo. Bổ sung cùng ngày: có mặt nhưng bị hình khác che cũng là vi phạm. Ngày 2026-11-27, theo duyệt của chủ kênh: thành luật nền của core, mọi kênh đều có và không bỏ được. Cùng ngày, khi duyệt PR #21: kênh, dự án hay hình minh hoạ đăng ký trùng tên cảnh `map` hoặc hình `vietnam` sẽ thay mất bản đồ của core, nên renderer từ chối và vedee check báo lỗi (core-map)."
+      "check": [
+        "vietnam-shape",
+        "core-map",
+        "no-illustrated-maps",
+        "no-map-libraries"
+      ],
+      "blocks": true,
+      "why": "Chủ quyền không phải lựa chọn của kênh: nước sở tại là Việt Nam, cố định trong core (kênh không đổi được; mở cho nước khác phải có ADR riêng). Với Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ, không bị che; đủ đảo; không đường lưỡi bò; biển ghi \"Biển Đông\"; bản đồ chỉ vẽ qua bản đồ của Vedee. Thiếu hai quần đảo là lỗi không được lọt vào bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-001 cũ] 2026-11-26, video phở: hình nền Việt Nam ở cảnh kết thiếu hai quần đảo. Bổ sung cùng ngày: có mặt nhưng bị hình khác che cũng là vi phạm. Ngày 2026-11-27, theo duyệt của chủ kênh: thành luật nền của core, mọi kênh đều có và không bỏ được. Cùng ngày, khi duyệt PR #21: kênh, dự án hay hình minh hoạ đăng ký trùng tên cảnh `map` hoặc hình `vietnam` sẽ thay mất bản đồ của core, nên renderer từ chối và vedee check báo lỗi (core-map). [L-002 cũ] 2026-11-26, hệ quả của L-001. Bổ sung cùng ngày, theo duyệt của chủ kênh: eslint chặn mọi thư viện và dữ liệu bản đồ bên ngoài (no-map-libraries trong eslint.config.mjs), trước khi đưa các thư viện element của Remotion vào. Ngày 2026-11-27, theo duyệt của chủ kênh: bản đồ (core/renderer/vietnam/) và luật này chuyển vào core thành luật nền, mọi kênh đều có và không bỏ được. Phần mới: tổng quát hoá thành \"nước sở tại\", thêm đường lưỡi bò và tên Biển Đông; các ý mới này chưa có máy kiểm, chỉ nói cho agent và đạo diễn.",
+      "merged": [
+        "L-001",
+        "L-002"
+      ],
+      "unchecked": [
+        {
+          "part": "đường lưỡi bò, tên \"Biển Đông\"",
+          "heldBy": "đạo diễn"
+        }
+      ]
     },
     {
       "id": "L-002",
-      "rule": "Hoạ sĩ không tự vẽ bản đồ hay hình dáng lãnh thổ Việt Nam. Cần bản đồ thì dùng cảnh `map` hoặc hình dùng chung `vietnam` của Vedee.",
-      "why": "Hình tự vẽ dễ sai đường biên và thiếu đảo; hình của Vedee được dựng từ dữ liệu bản đồ và luôn có đủ hai quần đảo.",
+      "tier": 1,
+      "group": "truth",
+      "rule": "Không nói chắc điều chưa chắc; số trên màn hình đúng dữ kiện Biên tập trưởng đã xác nhận và trùng lời đọc; không đưa lời khuyên sức khoẻ hay an toàn thực phẩm chưa có nguồn; hướng dẫn tự làm có rủi ro thì nói rõ rủi ro.",
+      "tolerance": {},
+      "applies": [
+        "script",
+        "storyboard"
+      ],
+      "check": [
+        "numbers-from-claims",
+        "numbers-in-text",
+        "spot-numbers",
+        "certainty-from-verdict",
+        "caption-split"
+      ],
+      "blocks": true,
+      "why": "Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ và tin nhất: một số tự suy hay điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu họ; lời khuyên sức khoẻ sai hay thiếu cảnh báo có thể làm hại người xem.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-010 cũ] 2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng. 2026-11-28 (Q3): luật nói \"mọi con số\" nhưng máy chỉ kiểm cảnh số liệu; ở phở, nhãn \"2 xu – 5 xu\" lên hình khi lời đọc chỉ nói \"vài xu\", và \"8/2024\" không qua kiểm tra nào. Kiểm tra numbers-in-text đưa mọi con số trong tiêu đề và nhãn vào cùng luật. 2026-11-28 (gói Nghĩa): bánh mì đặt năm lên cảnh spot (\"1859\", \"1901\", \"2011\"), một cảnh không làm cho con số; kiểm tra spot-numbers buộc năm dùng stamp, con số dùng stat. [L-014 cũ] 2026-11-27, bánh mì: mở đầu \"Hơn 150 năm trước, bánh mì là đồ ăn của lính\" dựa vào claim c2 mà Biên tập trưởng chỉ xác nhận một phần. Phở: dấu \"8/2024\" (c06) dựa vào claim c32, Biên tập trưởng chỉ cho nói \"năm 2024\". Q6 (28/11/2026) thêm kiểm tra certainty-from-verdict. 2026-11-28 (gói Nghĩa): bánh mì c05-s2, phụ đề cắt \"đến giờ vẫn chưa\" | \"được xác minh.\", nên cụm sau hiện một mình thành điều chắc chắn ngược với kết quả kiểm chứng; kiểm tra caption-split cấm phụ đề kết thúc bằng chữ phủ định hay hư từ. Phần mới: lời khuyên sức khoẻ, an toàn thực phẩm và hướng dẫn tự làm có rủi ro chưa có máy kiểm; Biên tập trưởng và đạo diễn giữ.",
+      "merged": [
+        "L-010",
+        "L-014"
+      ],
+      "unchecked": [
+        {
+          "part": "lời khuyên sức khoẻ, an toàn thực phẩm, rủi ro của hướng dẫn tự làm",
+          "heldBy": "Biên tập trưởng"
+        }
+      ]
+    },
+    {
+      "id": "L-003",
+      "tier": 1,
+      "group": "respect-legal",
+      "rule": "Không chế giễu vùng miền hay nhóm người; không chân dung người thật, người chỉ vẽ dạng hình đơn giản, không rõ mặt; không dùng thứ có bản quyền; không chê hay quảng cáo ngầm một thương hiệu, cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết.",
+      "tolerance": {},
+      "applies": [
+        "direction",
+        "storyboard",
+        "art",
+        "sound",
+        "script"
+      ],
+      "check": null,
+      "blocks": true,
+      "why": "Một video bị coi là xúc phạm, vi phạm bản quyền hay quảng cáo trá hình thì mất cả kênh chứ không chỉ một video; đây là rủi ro pháp lý và uy tín không thuộc về lựa chọn sáng tạo.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-005 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. [L-006 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. [L-007 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Chuyển từ luật kênh mẫu lên luật nền (chủ kênh quyết 29/11). Phần mới: thương hiệu cụ thể, chỉ dẫn địa lý, chính trị và tôn giáo. Không có máy kiểm: Biên tập trưởng và đạo diễn giữ.",
+      "merged": [
+        "L-005",
+        "L-006",
+        "L-007"
+      ],
+      "unchecked": [
+        {
+          "part": "toàn bộ luật",
+          "heldBy": "Biên tập trưởng (lời) và đạo diễn (hình, tiếng)"
+        },
+        {
+          "part": "người chỉ vẽ dạng hình đơn giản, không rõ mặt",
+          "heldBy": "đạo diễn; renderer giữ phần cảnh `units` (hình người đơn giản, không mặt)"
+        }
+      ]
+    },
+    {
+      "id": "L-004",
+      "tier": 2,
+      "group": "readable",
+      "rule": "Chữ luôn đọc được: tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh.",
+      "tolerance": {
+        "contrastText": 7,
+        "contrastLarge": 3,
+        "contrastHighlight": 4.5,
+        "missingGlyphs": 0
+      },
+      "applies": [
+        "script",
+        "direction",
+        "storyboard",
+        "art",
+        "sound"
+      ],
+      "check": [
+        "contrast",
+        "caption-zone-mask",
+        "font-glyphs"
+      ],
+      "blocks": true,
+      "why": "Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng một video ra khác nhau trên hai máy.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-004 cũ] 2026-11-26, khởi tạo. [L-009 cũ] 2026-11-26, khi thêm phông cảnh và hiệu ứng không khí. Bảo đảm bằng cấu trúc: hai tầng này tự mờ đi ở vùng phụ đề. [L-013 cũ] 2026-11-27, hủ tiếu: chữ Hoa 粿條 trên màn hình không có trong Lexend, hiện ra nhờ font dự phòng của máy. Q3 (28/11/2026) thêm kiểm tra font-glyphs, đọc bảng ký tự (cmap) của font kênh.",
+      "merged": [
+        "L-004",
+        "L-009",
+        "L-013"
+      ]
+    },
+    {
+      "id": "L-005",
+      "tier": 2,
+      "group": "layout",
+      "rule": "Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng.",
+      "tolerance": {
+        "coverShare": 0.15,
+        "coverTouch": 8,
+        "textTouch": 4,
+        "blockTouch": 0.25,
+        "edge": 24,
+        "titleOneLine": 24,
+        "labelSizeSpread": 0.15,
+        "seenOpacity": 0.5
+      },
       "applies": [
         "storyboard",
         "art"
       ],
-      "check": "no-illustrated-maps, no-map-libraries",
-      "origin": "2026-11-26, hệ quả của L-001. Bổ sung cùng ngày, theo duyệt của chủ kênh: eslint chặn mọi thư viện và dữ liệu bản đồ bên ngoài (no-map-libraries trong eslint.config.mjs), trước khi đưa các thư viện element của Remotion vào. Ngày 2026-11-27, theo duyệt của chủ kênh: bản đồ (core/renderer/vietnam/) và luật này chuyển vào core thành luật nền, mọi kênh đều có và không bỏ được."
-    },
-    {
-      "id": "L-003",
-      "rule": "Trong một cảnh, không dùng cùng một minh hoạ cho hai đối tượng khác nhau. Mỗi thứ được gọi tên phải có hình riêng.",
-      "why": "Ba món khác nhau mà cùng một hình thì người xem không phân biệt được và video trông như lỗi.",
-      "applies": [
-        "storyboard"
+      "check": [
+        "layout",
+        "text-halo"
       ],
-      "check": "distinct-art-in-scene, art-parts-named, art-reuse",
-      "origin": "2026-11-26, video phở: ba giả thuyết nguồn gốc dùng chung một hình bát đậy nắp. 2026-11-28 (gói Nghĩa): bánh mì dùng một ổ bánh cho sáu thứ, hình long-baguette-on-paper ở 6 cảnh và mang 3 nhãn, c01-s1 và c01-s2 liền nhau cùng một hình. Kiểm tra art-reuse (một hình tối đa 3 cảnh, hai cảnh liền nhau không cùng hình chính); art-parts-named nay xét cả chữ của spot và nhãn lineup (một hình một nhãn)."
+      "blocks": true,
+      "why": "Chữ bị che hay bị cắt thì người xem không đọc được và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-015 cũ] 2026-11-27, bánh mì c02-s2: tiêu đề \"Chưa vào mâm\" ngắt hai dòng, dòng dưới bị tờ giấy có ổ bánh che; cà phê trứng c01-s1: hơi nước bốc từ phin đè lên chữ \"Nội\"; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render. 2026-11-28 (Q4b, O16): nền trang trí của chương chạm hay chạy sau chữ ở 7 chỗ (bánh mì, hủ tiếu); renderer làm quầng màu giấy quanh mọi chữ lớn (textHalo, kiểm tra cấu trúc text-halo). Vế \"hiện xong trước khi cảnh chuyển\" tách sang L-006.",
+      "merged": [
+        "L-015"
+      ],
+      "unchecked": [
+        {
+          "part": "nhãn nằm trên chính hình nó chỉ; viền tương phản (chưa đo được, để sau video nước mắm)",
+          "heldBy": "đạo diễn"
+        }
+      ]
     },
     {
-      "id": "L-004",
-      "rule": "Chữ phải luôn đọc được: màu chữ (ink) và nền (paper, card) tương phản mạnh.",
-      "why": "Chữ khó đọc thì người xem không theo kịp video: phụ đề, nhãn và tiêu đề là thứ được đọc suốt video, trên mọi kênh.",
+      "id": "L-006",
+      "tier": 2,
+      "group": "timing",
+      "rule": "Mọi thứ hiện xong trước khi cắt cảnh.",
+      "tolerance": {
+        "lateFrames": 0
+      },
+      "applies": [
+        "storyboard",
+        "art"
+      ],
+      "check": [
+        "layout"
+      ],
+      "blocks": true,
+      "why": "Một thành phần còn đang hiện lúc cắt cảnh làm video trông hỏng, và đạo diễn chỉ xem một khung mỗi cảnh nên không thấy.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. Tách từ L-015 cũ; renderer đã bảo đảm phần lớn (#143), kiểm tra layout bắt phần còn lại.",
+      "merged": [
+        "L-015"
+      ]
+    },
+    {
+      "id": "L-007",
+      "tier": 2,
+      "group": "sound",
+      "rule": "Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói.",
+      "tolerance": {
+        "voiceOverMusicDb": 12
+      },
       "applies": [
         "direction",
         "storyboard",
         "art",
         "sound"
       ],
-      "check": "contrast",
-      "origin": "2026-11-26, khởi tạo."
+      "check": [
+        "voice-over-music"
+      ],
+      "blocks": true,
+      "why": "Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-012 cũ] 2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt (phở, hủ tiếu, cà phê trứng): nhạc dưới giọng khoảng 17 dB, đạt. [L-008 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Phần không lời hát, không tiếng chói chưa có máy kiểm.",
+      "merged": [
+        "L-012",
+        "L-008"
+      ],
+      "unchecked": [
+        {
+          "part": "không lời hát, không tiếng chói",
+          "heldBy": "đạo diễn (âm thanh)"
+        }
+      ]
+    },
+    {
+      "id": "L-008",
+      "tier": 3,
+      "group": "calm-motion",
+      "rule": "Hướng dẫn: chuyển cảnh và chuyển động nhẹ, người xem gần như không để ý; không nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật chỉ dành cho một chỗ ngoặt của câu chuyện; check đã là số vẫn chặn.",
+      "tolerance": {
+        "cameraScale": 0.05,
+        "overshoot": 0.03,
+        "specialTransitionsPerVideo": 1,
+        "focusPerVideo": 2,
+        "morphPerVideo": 1
+      },
+      "applies": [
+        "direction",
+        "storyboard"
+      ],
+      "check": [
+        "calm-motion"
+      ],
+      "blocks": {
+        "calm-motion": true
+      },
+      "why": "Video thử có lật trang mỗi chương, nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-011 cũ] 2026-11-26, chủ kênh xem video thử tính năng (phở): lật trang (page-turn) mỗi chương, nan (blinds) mỗi cảnh, chất chuyển động wobbly. Đã bỏ page-turn, blinds, whip, clock, wobbly, wave, type-chars khỏi danh mục. Hạng 3 là hướng dẫn phong cách; check calm-motion vốn đã là số nên vẫn chặn (`blocks` nói về check). `cameraScale` và `overshoot` chưa có máy đo, chỉ là hướng dẫn cho đạo diễn.",
+      "merged": [
+        "L-011"
+      ],
+      "unchecked": [
+        {
+          "part": "máy quay ±5%, vượt đà ≤3%, không nghiêng, cắt dải, nhoè, lắc",
+          "heldBy": "đạo diễn"
+        }
+      ]
     },
     {
       "id": "L-009",
-      "rule": "Nền, phông cảnh và hiệu ứng không khí không được làm chữ khó đọc: vùng phụ đề và ô câu hỏi luôn phải thoáng.",
-      "why": "Nền càng giàu thì chữ càng dễ chìm; phụ đề là thứ người xem đọc suốt video.",
-      "applies": [
-        "direction",
-        "art"
-      ],
-      "check": "caption-zone-mask",
-      "origin": "2026-11-26, khi thêm phông cảnh và hiệu ứng không khí. Bảo đảm bằng cấu trúc: hai tầng này tự mờ đi ở vùng phụ đề."
-    },
-    {
-      "id": "L-010",
-      "rule": "Mọi con số hiện trên màn hình phải lấy từ một dữ kiện đã được Biên tập trưởng xác nhận, là dữ kiện mà lời đọc của cảnh đó dựa vào, và trùng với con số trong lời đọc.",
-      "why": "Cảnh số liệu do Dựng cảnh điền; một con số tự suy, làm tròn hay lấy nhầm sẽ lên hình mà không ai đối chiếu với nguồn.",
-      "applies": [
-        "storyboard"
-      ],
-      "check": "numbers-from-claims, numbers-in-text, spot-numbers",
-      "origin": "2026-11-26, luật phòng ngừa do chủ kênh duyệt khi thêm cảnh số liệu (stat, compare): chưa có sự cố, nhưng đây là đường duy nhất để một con số lên hình mà không qua Biên tập trưởng. 2026-11-28 (Q3): luật nói \"mọi con số\" nhưng máy chỉ kiểm cảnh số liệu; ở phở, nhãn \"2 xu – 5 xu\" lên hình khi lời đọc chỉ nói \"vài xu\", và \"8/2024\" không qua kiểm tra nào. Kiểm tra numbers-in-text đưa mọi con số trong tiêu đề và nhãn vào cùng luật. 2026-11-28 (gói Nghĩa): bánh mì đặt năm lên cảnh spot (\"1859\", \"1901\", \"2011\"), một cảnh không làm cho con số; kiểm tra spot-numbers buộc năm dùng stamp, con số dùng stat."
-    },
-    {
-      "id": "L-011",
-      "rule": "Chuyển cảnh và chuyển động phải nhẹ, gần như người xem không để ý: không dùng hiệu ứng làm nghiêng, cắt dải, nhoè hay lắc nội dung; hiệu ứng nổi bật (iris, paper-tear) chỉ dùng cho tối đa một cảnh mỗi video, không bao giờ làm mặc định.",
-      "why": "Video thử có lật trang mỗi chương và nan mỗi cảnh, chữ lắc và nhảy từng chữ cái: người xem bị kéo vào hiệu ứng thay vì nội dung, video khó xem.",
-      "applies": [
-        "direction",
-        "storyboard"
-      ],
-      "check": "calm-motion",
-      "origin": "2026-11-26, chủ kênh xem video thử tính năng (phở): lật trang (page-turn) mỗi chương, nan (blinds) mỗi cảnh, chất chuyển động wobbly. Đã bỏ page-turn, blinds, whip, clock, wobbly, wave, type-chars khỏi danh mục."
-    },
-    {
-      "id": "L-012",
-      "rule": "Khi có lời đọc, nhạc nền phải nhỏ hơn giọng đọc ít nhất 12 dB (đo độ to LUFS), để người xem nghe rõ từng chữ.",
-      "why": "Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ. Kênh Vedee đã có luật L-008 \"nhạc nhường giọng đọc\" nhưng không có máy kiểm tra; phần đo được của luật đó nay áp dụng cho mọi kênh.",
-      "applies": [
-        "sound"
-      ],
-      "check": "voice-over-music",
-      "origin": "2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt (phở, hủ tiếu, cà phê trứng): nhạc dưới giọng khoảng 17 dB, đạt."
-    },
-    {
-      "id": "L-013",
-      "rule": "Mọi chữ trên màn hình (tiêu đề, nhãn, câu hỏi, phụ đề) chỉ dùng ký tự có trong font của kênh.",
-      "why": "Ký tự font kênh không có thì trình duyệt lấy font khác của máy đang render, hoặc vẽ ô trống: chữ lệch kiểu với cả video, và cùng một video ra khác nhau trên hai máy.",
-      "applies": [
-        "script",
-        "storyboard"
-      ],
-      "check": "font-glyphs",
-      "origin": "2026-11-27, hủ tiếu: chữ Hoa 粿條 trên màn hình không có trong Lexend, hiện ra nhờ font dự phòng của máy. Q3 (28/11/2026) thêm kiểm tra font-glyphs, đọc bảng ký tự (cmap) của font kênh."
-    },
-    {
-      "id": "L-014",
-      "rule": "Điều Biên tập trưởng chỉ xác nhận một phần (partly) hay chưa kiểm chứng được (unverified) thì không nói chắc: không dùng ở mở đầu, không đưa số của nó lên tiêu đề, nhãn hay cảnh số liệu, và câu dựa vào nó phải có từ rào đón (khoảng, có lẽ, được cho là, người ta kể…).",
-      "why": "Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ nhất và tin nhất; một điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu người xem, dù nguồn không nói vậy.",
-      "applies": [
-        "script",
-        "storyboard"
-      ],
-      "check": "certainty-from-verdict, caption-split",
-      "origin": "2026-11-27, bánh mì: mở đầu \"Hơn 150 năm trước, bánh mì là đồ ăn của lính\" dựa vào claim c2 mà Biên tập trưởng chỉ xác nhận một phần. Phở: dấu \"8/2024\" (c06) dựa vào claim c32, Biên tập trưởng chỉ cho nói \"năm 2024\". Q6 (28/11/2026) thêm kiểm tra certainty-from-verdict. 2026-11-28 (gói Nghĩa): bánh mì c05-s2, phụ đề cắt \"đến giờ vẫn chưa\" | \"được xác minh.\", nên cụm sau hiện một mình thành điều chắc chắn ngược với kết quả kiểm chứng; kiểm tra caption-split cấm phụ đề kết thúc bằng chữ phủ định hay hư từ."
-    },
-    {
-      "id": "L-015",
-      "rule": "Chữ trên màn hình không bị hình hay đồ trang trí đè, không chồng lên chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng; mọi thành phần hiện xong trước khi cảnh chuyển.",
-      "why": "Chữ bị che hay bị cắt thì người xem không đọc được, và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.",
+      "tier": 3,
+      "group": "art",
+      "rule": "Hướng dẫn: mỗi đối tượng được gọi tên có một hình riêng, hình không chứa chữ, số, biển hiệu hay logo; check đã là số vẫn chặn.",
+      "tolerance": {
+        "artMaxScenes": 3
+      },
       "applies": [
         "storyboard",
         "art"
       ],
-      "check": "layout, text-halo",
-      "origin": "2026-11-27, bánh mì c02-s2: tiêu đề \"Chưa vào mâm\" ngắt hai dòng, dòng dưới bị tờ giấy có ổ bánh che; cà phê trứng c01-s1: hơi nước bốc từ phin đè lên chữ \"Nội\"; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render. 2026-11-28 (Q4b, O16): nền trang trí của chương chạm hay chạy sau chữ ở 7 chỗ (bánh mì, hủ tiếu); renderer làm quầng màu giấy quanh mọi chữ lớn (textHalo, kiểm tra cấu trúc text-halo)."
-    },
-    {
-      "id": "L-016",
-      "rule": "Minh hoạ không chứa chữ, số, biển hiệu hay logo. Mọi chữ trên màn hình do Vedee dàn.",
-      "why": "Chữ do mô hình vẽ hay sai chính tả, sai dấu tiếng Việt, và đưa vào video những con số không có nguồn (L-010).",
-      "applies": ["art"],
-      "check": null,
-      "origin": "2026-11-28, chủ kênh duyệt khi chuẩn hoá phiếu giao việc cho hình (docs/contracts-plan.md, Q6). Hình vector đã bị checkSvg cấm <text>; hình raster chưa có máy kiểm."
+      "check": [
+        "distinct-art-in-scene",
+        "art-parts-named",
+        "art-reuse"
+      ],
+      "blocks": {
+        "distinct-art-in-scene": true,
+        "art-parts-named": true,
+        "art-reuse": true
+      },
+      "why": "Ba món khác nhau mà cùng một hình thì người xem không phân biệt được; chữ do mô hình vẽ hay sai chính tả, sai dấu và đưa vào video những con số không có nguồn.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-003 cũ] 2026-11-26, video phở: ba giả thuyết nguồn gốc dùng chung một hình bát đậy nắp. 2026-11-28 (gói Nghĩa): bánh mì dùng một ổ bánh cho sáu thứ, hình long-baguette-on-paper ở 6 cảnh và mang 3 nhãn, c01-s1 và c01-s2 liền nhau cùng một hình. Kiểm tra art-reuse (một hình tối đa 3 cảnh, hai cảnh liền nhau không cùng hình chính); art-parts-named nay xét cả chữ của spot và nhãn lineup (một hình một nhãn). [L-016 cũ] 2026-11-28, chủ kênh duyệt khi chuẩn hoá phiếu giao việc cho hình (docs/contracts-plan.md, Q6). Hình vector đã bị checkSvg cấm <text>; hình raster chưa có máy kiểm. Check cho phần hình không chứa chữ chưa có với hình raster (vector đã bị checkSvg cấm <text>); các check distinct-art-in-scene, art-parts-named, art-reuse vẫn chặn.",
+      "merged": [
+        "L-003",
+        "L-016"
+      ],
+      "unchecked": [
+        {
+          "part": "hình raster không chứa chữ",
+          "heldBy": "đạo diễn"
+        }
+      ]
     }
   ]
 }

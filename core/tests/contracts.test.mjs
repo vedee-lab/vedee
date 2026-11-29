@@ -224,7 +224,7 @@ const ORDER = () => ({
   previous: { target: "art/rice-bowl-front", ok: false, severity: "blocker", fix: "art", note: "Vành bát lệch so với rice-bowl-back; giữ nguyên dáng bát." },
   deliverable: "minh hoạ SVG theo đơn hàng",
   criteria: ["Recognisable at the size it is used.", "Nothing touches or leaves the edge of its box."],
-  laws: [{ id: "L-002", rule: "…", why: "…", check: "no-illustrated-maps, no-map-libraries" }],
+  laws: [{ id: "L-001", rule: "…", why: "…", check: "no-illustrated-maps, no-map-libraries" }],
   inputs: [{ path: "6-art-brief.json", sha256: "9d1c" }, { path: "5-direction.json", sha256: "41ab" }],
   needs: { output: "svg", vision: false, search: 0, effort: "high" },
   reply: { schema: "art", expects: "JSON that matches `schema`" },

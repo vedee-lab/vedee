@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { readChannel } from "../channel.mjs";
 import { projectsPath } from "../paths.mjs";
+import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { DIRECTION_FILE, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { BACKDROP_PREFIX, stripBackdropPrefix } from "./art.mjs";
@@ -91,20 +92,21 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   if (problems.length) return problems;
   // Legibility is brand, not taste: these pairs carry text.
   // Law L-004 (check "contrast"): every pair of colours that carries text stays clearly readable.
+  const readable = tolerance("readable");
   for (const [a, b, min, what] of [
-    ["ink", "paper", 7, "captions on the background"],
-    ["ink", "card", 7, "labels"],
-    ["card", "red", 3, "text on accent buttons"],
-    ["card", "green", 3, "text on second-colour buttons"],
-    ["red", "paper", 3, "titles on the background"],
+    ["ink", "paper", readable.contrastText, "captions on the background"],
+    ["ink", "card", readable.contrastText, "labels"],
+    ["card", "red", readable.contrastLarge, "text on accent buttons"],
+    ["card", "green", readable.contrastLarge, "text on second-colour buttons"],
+    ["red", "paper", readable.contrastLarge, "titles on the background"],
   ]) {
     const c = contrast(p[a], p[b]);
     if (c < min) problems.push(`palette: ${a} on ${b} has contrast ${c.toFixed(1)}, needs ${min} (${what})`);
   }
   if (colourDistance(p.paper, p.paperDark) > 60) problems.push("palette: paperDark must be a slightly deeper shade of paper (it is the vignette), not a different colour");
-  // Law L-011 (check "calm-motion"): a special transition is for one scene, never the video's default.
+  // Law L-008 (check "calm-motion"): a special transition is for one scene, never the video's default.
   for (const key of ["sceneTransition", "chapterTransition"]) {
-    if (catalog.specialTransitions.includes(d.motion[key])) problems.push(`motion.${key} "${d.motion[key]}" is a special transition, for one scene at most, never the default [law L-011]; choose from ${Object.keys(catalog.transitions).filter((t) => !catalog.specialTransitions.includes(t)).join(", ")}`);
+    if (catalog.specialTransitions.includes(d.motion[key])) problems.push(`motion.${key} "${d.motion[key]}" is a special transition, for one scene at most, never the default [law L-008]; choose from ${Object.keys(catalog.transitions).filter((t) => !catalog.specialTransitions.includes(t)).join(", ")}`);
   }
   if (!(d.motion.sceneTransition in catalog.transitions)) problems.push(`motion.sceneTransition "${d.motion.sceneTransition}" is not one of ${Object.keys(catalog.transitions).join(", ")}`);
   if (!(d.motion.chapterTransition in catalog.transitions)) problems.push(`motion.chapterTransition "${d.motion.chapterTransition}" is not one of ${Object.keys(catalog.transitions).join(", ")}`);
@@ -114,18 +116,18 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   if (d.motion.feel !== undefined && !(d.motion.feel in catalog.feels)) problems.push(`motion.feel "${d.motion.feel}" is not one of ${Object.keys(catalog.feels).join(", ")}`);
   if (d.motion.titleStyle !== undefined && !(d.motion.titleStyle in catalog.titleStyles)) problems.push(`motion.titleStyle "${d.motion.titleStyle}" is not one of ${Object.keys(catalog.titleStyles).join(", ")}`);
   // The paper texture is multiplied over everything, text included, and is darkest where it shows its shade.
-  // Captions must stay readable there too (laws L-004, L-009).
+  // Captions must stay readable there too (law L-004).
   if (d.motion.paper && d.motion.paper.kind !== "none") {
     const { kind, amount } = d.motion.paper;
     if (!(kind in catalog.papers)) problems.push(`motion.paper.kind "${kind}" is not one of ${Object.keys(catalog.papers).join(", ")}`);
     if (amount < 0 || amount > 0.4) problems.push("motion.paper.amount must be between 0 and 0.4");
     const shade = mix("#ffffff", catalog.paperShade, Math.min(Math.max(amount, 0), 0.4));
     const [ink, ground] = [multiply(p.ink, shade), multiply(p.paper, shade)];
-    if (contrast(ink, ground) < 7) problems.push(`motion.paper: under the paper texture at ${amount}, ink on paper falls to contrast ${contrast(ink, ground).toFixed(1)}, needs 7; lower the amount`);
+    if (contrast(ink, ground) < readable.contrastText) problems.push(`motion.paper: under the paper texture at ${amount}, ink on paper falls to contrast ${contrast(ink, ground).toFixed(1)}, needs ${readable.contrastText}; lower the amount`);
   }
   // A highlight mark is the accent at 35% over a card; label text (ink) must stay readable on it (law L-004).
   const highlight = mix(p.card, p.red, 0x59 / 255);
-  if (contrast(p.ink, highlight) < 4.5) problems.push(`palette: ink on a highlight mark (red at 35% over card, ${highlight}) has contrast ${contrast(p.ink, highlight).toFixed(1)}, needs 4.5`);
+  if (contrast(p.ink, highlight) < readable.contrastHighlight) problems.push(`palette: ink on a highlight mark (red at 35% over card, ${highlight}) has contrast ${contrast(p.ink, highlight).toFixed(1)}, needs ${readable.contrastHighlight}`);
   // Not a repeat: background and accent together must be clearly unlike every earlier project's, and so must the
   // way scenes change (the pair of transitions inside and between chapters).
   for (const old of ledger) {

@@ -115,7 +115,7 @@ test("next after the direction lists one work order per line of work, with their
   const n = JSON.parse(vedee("next", id, "--json").out);
   assert.deepEqual(n.items.map((i) => i.phase), ["art", "sound"]);
   const art = n.items[0];
-  assert.ok(art.laws.some((l) => l.id === "L-002"));
+  assert.ok(art.laws.some((l) => l.id === "L-001"));
   assert.ok(art.criteria.length > 0);
   assert.ok(art.missing.some((m) => m.key === "image-tool" && m.fallback));
   // Sound is accepted by the machine's measurements; the owner's ear is at gate 3 (decision Q5).
@@ -169,7 +169,7 @@ test("next lists what a satellite should paint, as work orders that follow their
   assert.deepEqual(o.asset.output, { aspect: "square", minSide: 1024 });
   assert.match(o.instructions.user, new RegExp(`colour ${PAPER}`));
   assert.match(o.instructions.user, /No map and no outline of a country/);
-  assert.ok(o.laws.some((l) => l.id === "L-002"));
+  assert.ok(o.laws.some((l) => l.id === "L-001"));
   assert.match(painting[0].command, new RegExp(`^vedee submit ${id} art/${name} `));
 });
 

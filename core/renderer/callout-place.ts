@@ -6,7 +6,7 @@
 export type Box = { left: number; top: number; right: number; bottom: number };
 export type Placed = { x: number; y: number };
 
-/** The caption band starts here (law L-009); labels stay above it. */
+/** The caption band starts here (law L-004); labels stay above it. */
 export const CAPTION_TOP = 1190;
 const SIDE = 56;
 const TOP = 150;

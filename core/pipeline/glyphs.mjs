@@ -116,7 +116,7 @@ export const channelGlyphs = (workspace, channelId) => {
 };
 
 /**
- * Check "font-glyphs" (law L-013): the characters of `text` the font does not draw. Spaces are left to the
+ * Check "font-glyphs" (law L-004): the characters of `text` the font does not draw. Spaces are left to the
  * layout. A precomposed letter the font lacks still passes when the font draws its decomposed parts.
  */
 export const missingGlyphs = (text, draws) => {

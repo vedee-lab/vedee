@@ -45,7 +45,10 @@ export type LayoutBox = {
  * What the probe reports for one frame of one scene. `arrive` is how many frames the scene's arrival transition
  * takes and `leave` how long the next scene takes to cover it: checkpoints fall between the two (ADR 0006).
  */
-export type LayoutReport = { scene: string; frame: number; duration: number; arrive: number; leave: number; spans: Span[]; boxes: LayoutBox[] };
+export type LayoutReport = { scene: string; frame: number; duration: number; arrive: number; leave: number; spans: Span[]; boxes: LayoutBox[];
+  /** What a scene says about itself that is not a box (a map icon left out for want of room): the `data-note` elements. */
+  notes?: string[];
+};
 
 const opacityOf = (el: Element, root: Element) => {
   let o = 1;
@@ -186,7 +189,7 @@ export const LayoutProbe: React.FC<VideoProps & { scene: string }> = ({ script, 
         const boxes = measure(root.current);
         const now = JSON.stringify(boxes);
         if (now === last && others() === 0) {
-          const report: LayoutReport = { scene, frame, duration: placed.slot.duration, arrive: transitionFrames(placed.arrival), leave: placed.leave.frames, spans, boxes };
+          const report: LayoutReport = { scene, frame, duration: placed.slot.duration, arrive: transitionFrames(placed.arrival), leave: placed.leave.frames, spans, boxes, notes: [...root.current.querySelectorAll("[data-note]")].map((e) => e.getAttribute("data-note") ?? "") };
           // The report is how `vedee layout` receives the measurements.
           console.log(`${LAYOUT_REPORT}${JSON.stringify(report)}`);
           break;

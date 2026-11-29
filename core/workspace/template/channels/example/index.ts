@@ -1,5 +1,5 @@
 // Your channel: what every video of it shares (font, music, sound effects). Scenes and art of its own can be
-// added here; the map of Vietnam is core's (laws L-001, L-002).
+// added here; the map of Vietnam is core's (law L-001).
 import type { Extension } from "@vedee/core";
 import bed from "./audio/music/bed.wav";
 import ding from "./audio/sfx/ding.wav";

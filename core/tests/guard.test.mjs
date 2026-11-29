@@ -6,15 +6,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkNames, loadBaseLaws } from "../pipeline/phases.mjs";
 
-/** Every base law on 28/11/2026. */
-const BASE_LAW_IDS = ["L-001", "L-002", "L-003", "L-004", "L-009", "L-010", "L-011", "L-012", "L-013", "L-014", "L-015", "L-016"];
-
-/** The checks each base law had on 28/11/2026. A law may gain checks; it may not lose these. */
-const PINNED_CHECKS = {
+/**
+ * Every law before the laws v2 of 29/11/2026, with the checks each had: the twelve base laws and the template channel's
+ * four. The laws were merged into nine and renumbered L-001 to L-009; each new law lists the old ids it took over in
+ * `merged`. An old law may be merged, never dropped: its id must be in some law's `merged`, and that law must keep its checks.
+ */
+const OLD_LAWS = {
   "L-001": ["vietnam-shape", "core-map"],
   "L-002": ["no-illustrated-maps", "no-map-libraries"],
   "L-003": ["distinct-art-in-scene", "art-parts-named"],
   "L-004": ["contrast"],
+  "L-005": [],
+  "L-006": [],
+  "L-007": [],
+  "L-008": [],
   "L-009": ["caption-zone-mask"],
   "L-010": ["numbers-from-claims", "numbers-in-text"],
   "L-011": ["calm-motion"],
@@ -22,26 +27,34 @@ const PINNED_CHECKS = {
   "L-013": ["font-glyphs"],
   "L-014": ["certainty-from-verdict"],
   "L-015": ["layout", "text-halo"],
+  "L-016": [],
 };
 
-test("no base law is dropped: new ones may be added", () => {
-  const ids = new Set(loadBaseLaws().map((l) => l.id));
-  const gone = BASE_LAW_IDS.filter((id) => !ids.has(id));
-  assert.deepEqual(gone, [], `base laws removed: ${gone.join(", ")}`);
+/** The nine base laws of the laws v2, in order: their ids are L-001 to L-009 and `group` names them. */
+const GROUPS = ["sovereignty", "truth", "respect-legal", "readable", "layout", "timing", "sound", "calm-motion", "art"];
+
+test("no base law is dropped: the nine stay, in order, and every old law is merged into one of them", () => {
+  const laws = loadBaseLaws();
+  assert.deepEqual(laws.slice(0, 9).map((l) => l.group), GROUPS, "a new base law goes after these nine");
+  assert.deepEqual(laws.slice(0, 9).map((l) => l.id), GROUPS.map((_, i) => `L-${String(i + 1).padStart(3, "0")}`));
+  const merged = new Set(laws.flatMap((l) => l.merged ?? []));
+  const gone = Object.keys(OLD_LAWS).filter((id) => !merged.has(id));
+  assert.deepEqual(gone, [], `old laws merged into none: ${gone.join(", ")}`);
 });
 
-test("no base law loses a machine check: new checks may be added", () => {
-  const laws = new Map(loadBaseLaws().map((l) => [l.id, l]));
-  for (const [id, names] of Object.entries(PINNED_CHECKS)) {
-    const law = laws.get(id);
-    assert.ok(law, `${id} is missing`);
-    assert.notEqual(law.check, null, `${id} lost its check`);
-    const held = checkNames(law);
-    for (const name of names) assert.ok(held.includes(name), `${id} lost check "${name}"`);
+test("no base law loses a machine check: the law that took over an old one keeps its checks", () => {
+  for (const [old, names] of Object.entries(OLD_LAWS)) {
+    const held = new Set(loadBaseLaws().filter((l) => (l.merged ?? []).includes(old)).flatMap(checkNames));
+    for (const name of names) assert.ok(held.has(name), `old ${old} lost check "${name}"`);
   }
 });
 
-test("every base law that has a check today is pinned", () => {
-  const unpinned = loadBaseLaws().filter((l) => BASE_LAW_IDS.includes(l.id) && l.check !== null && !PINNED_CHECKS[l.id]);
-  assert.deepEqual(unpinned.map((l) => l.id), []);
+test("the three hard laws stay tier 1 and the tier 3 laws keep blocking through their checks", () => {
+  const byGroup = new Map(loadBaseLaws().map((l) => [l.group, l]));
+  for (const g of ["sovereignty", "truth", "respect-legal"]) assert.equal(byGroup.get(g).tier, 1, g);
+  for (const g of ["calm-motion", "art"]) {
+    assert.equal(byGroup.get(g).tier, 3, g);
+    const blocks = byGroup.get(g).blocks;
+    for (const name of checkNames(byGroup.get(g))) assert.equal(blocks[name], true, `${g}: check ${name} keeps blocking`);
+  }
 });

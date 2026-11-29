@@ -12,7 +12,7 @@ import { art } from "./phases/art.mjs";
 import { sound } from "./phases/sound.mjs";
 import { storyboard } from "./phases/storyboard.mjs";
 export { ROLES, artifactPath, hasArtifact, readDirection } from "./phases/shared.mjs";
-export { loadBaseLaws, loadChannelLaws, checkNames, BASE_LAW_LIMIT, nextChannelLawId, loadLaws } from "./phases/laws.mjs";
+export { loadBaseLaws, loadChannelLaws, checkNames, checkText, BASE_LAW_LIMIT, nextChannelLawId, loadLaws } from "./phases/laws.mjs";
 export { ROLE_CRITERIA, criteriaFor, CRITERIA_ROLE, makeChecked, logWork } from "./phases/work.mjs";
 export { brief, angle, OWNER_NOTES_FILE, readOwnerNotes, research, checkResearch, estimateSeconds, WEAK_VERDICTS, HEDGES, isHedged, HOOK_WORDS, captionRun, checkScript, readVerification, usableClaimsOf, script, verify, reviewScript, scriptAsText, PHASE_FN } from "./phases/words.mjs";
 export { figuresIn, screenTexts } from "./phases/figures.mjs";

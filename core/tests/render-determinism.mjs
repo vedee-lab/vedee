@@ -15,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { bundle } from "@remotion/bundler";
 import http from "node:http";
 import { openBrowser, renderFrames, renderStill, selectComposition } from "@remotion/renderer";
@@ -57,6 +57,22 @@ const serveUrl = await bundle({
   publicDir,
   webpackOverride: (c) => ({ ...c, resolve: { ...c.resolve, alias: { ...(c.resolve?.alias ?? {}), "@vedee/core": path.join(ROOT, "core/renderer/kit.ts") } } }),
 });
+// The map's land as numbers (core/renderer/vietnam/place.ts, transpiled for node): the same outline the picture is drawn from.
+const loadMapTerrain = async () => {
+  const ts = (await import("typescript")).default;
+  const dir = path.join(ROOT, "core/renderer/vietnam");
+  const out = path.join(tmp, "map-place");
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of ["geometry", "labels", "place", "vietnam-geo"]) {
+    const { outputText } = ts.transpileModule(fs.readFileSync(path.join(dir, `${f}.ts`), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+    fs.writeFileSync(path.join(out, `${f}.mjs`), outputText.replace(/from "\.\/([\w-]+)"/g, 'from "./$1.mjs"'));
+  }
+  const geo = await import(pathToFileURL(path.join(out, "geometry.mjs")).href);
+  const place = await import(pathToFileURL(path.join(out, "place.mjs")).href);
+  const proj = geo.makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
+  const pins = [[103.96, 10.22], [106.93, 20.8], [108.88, 11.34], [108.1, 10.93]].map(([lon, lat]) => proj(lon, lat));
+  return { terrain: place.makeTerrain(proj), layoutMap: place.layoutMap, proj, pins };
+};
 // Each composition: the frames compared, and three of them that must all differ because things move.
 const CASES = [
   { id: "TitleStyles", frames: [5, 9, 14, 20, 45], moving: [5, 14, 45], what: "the titles (GSAP SplitText)" },
@@ -78,6 +94,10 @@ const CASES = [
   { id: "CalloutParts", frames: [40, 85], moving: [40, 85], what: "labels beside the parts they name", calloutParts: true },
   // Nước mắm: the names of pins close together on the map of the country stay clear of one another and of the frame's edge.
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
+  // Nước mắm c07-s1 (29/11/2026): no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
+  { id: "MapIslands", frames: [20, 60], moving: [20, 60], what: "the map's names and icons against the islands", mapIslands: true },
+  // Icons the sea has no room for are left out and reported, never drawn on land.
+  { id: "MapCrowded", frames: [20, 60], moving: [20, 60], what: "forty crowded map icons: left out and noted", mapCrowded: true },
   // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
   { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
   // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
@@ -343,6 +363,37 @@ for (const c of mine) {
       for (const [other, o] of found.labels.slice(i + 1)) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) problems.push(`${c.id}: ${name} and ${other} cover one another`);
     }
     if (found.lines < 4) problems.push(`${c.id}: ${found.lines} lines drawn to the parts, expected 4`);
+  }
+  if (c.mapCrowded) {
+    await shot(composition, c.frames.at(-1));
+    const { terrain, layoutMap, proj } = await loadMapTerrain();
+    const icons = Array.from({ length: 40 }, (_, i) => ({ lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5 }));
+    const want = layoutMap(proj, [], icons).icons.filter((ic) => !ic.shrink).length;
+    const seen = await evaluate(`({ notes: document.querySelectorAll("[data-note]").length, art: [...document.querySelectorAll('[data-box="art"][data-name="sun-jar"]')].map((e) => { const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; }) })`);
+    if (want < 10) problems.push(`${c.id}: the test is too easy, only ${want} icons are left out`);
+    if (seen.notes !== want) problems.push(`${c.id}: ${seen.notes} notes on the page for ${want} icons left out`);
+    if (seen.art.length !== 40 - want) problems.push(`${c.id}: ${seen.art.length} icons drawn, ${40 - want} wanted`);
+    for (const b of seen.art) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+  }
+  if (c.mapIslands) {
+    await shot(composition, c.frames.at(-1));
+    const rects = await evaluate(`(() => {
+      const r = (e) => { const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; };
+      return {
+        names: [...document.querySelectorAll('[data-path^="markers."]')].map((e) => [e.getAttribute("data-path"), r(e)]),
+        icons: [...document.querySelectorAll('[data-box="art"]')].filter((e) => ["wooden-barrel", "sun-jar"].includes(e.getAttribute("data-name"))).map((e) => [e.getAttribute("data-name"), r(e)]),
+      };
+    })()`);
+    const { terrain, proj, pins } = await loadMapTerrain();
+    const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    if (rects.names.length !== 4) problems.push(`${c.id}: ${rects.names.length} marker names on the page, 4 wanted`);
+    if (rects.icons.length !== 2) problems.push(`${c.id}: ${rects.icons.length} icons on the page, 2 wanted`);
+    for (const [n, b] of rects.names) {
+      if (terrain.island(b)) problems.push(`${c.id}: the name ${n} covers an island`);
+      for (const [x, y] of pins) if (hit(b, { x0: x - 15, y0: y - 15, x1: x + 15, y1: y + 15 })) problems.push(`${c.id}: the name ${n} covers a pin`);
+    }
+    for (const [n, b] of rects.icons) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+    void proj;
   }
   if (c.mapLabels) {
     await shot(composition, c.frames.at(-1));

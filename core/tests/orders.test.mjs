@@ -15,7 +15,7 @@ delete schema.$id;
 const validate = new Ajv2019({ allErrors: true, strict: false }).compile(schema);
 
 const request = { system: "S", user: "WORK ORDER from the director\nRole: art\n", schema: { type: "object" }, search: 0, effort: "high", images: [] };
-const base = { project: "2026-11-thu", call: "art", roles, request, deliverable: "the illustrations", criteria: ["Recognisable."], laws: [{ id: "L-002", rule: "r", why: "w", check: null }], inputs: [{ path: "6-art-brief.json", sha256: "ab" }] };
+const base = { project: "2026-11-thu", call: "art", roles, request, deliverable: "the illustrations", criteria: ["Recognisable."], laws: [{ id: "L-001", rule: "r", why: "w", check: null }], inputs: [{ path: "6-art-brief.json", sha256: "ab" }] };
 
 test("an order validates, takes its agent from roles.json and its id and fingerprint from the prompt", () => {
   const o = buildOrder(base);

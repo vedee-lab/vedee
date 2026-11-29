@@ -68,7 +68,7 @@ export const ArtKeepOutTest: React.FC = () => {
   return <VedeeVideo script={script} storyboard={spillBoard} timeline={timeline} channel={channel} />;
 };
 
-// Core's own picture of the country in a scene that has captions and texts (laws L-001 and L-002): the illustration
+// Core's own picture of the country in a scene that has captions and texts (law L-001): the illustration
 // clip must never touch it. Trường Sa lies near y 1200 on these scenes, inside the caption band.
 const vietnamBoard = (type: string, props: object) =>
   ({ scenes: [{ id: "s1", type, beats: ["a-b1"], props }] }) as unknown as Storyboard;
@@ -161,6 +161,55 @@ export const MapLabelsTest: React.FC = () => (
     channel={channel}
   />
 );
+
+// Nước mắm c07-s1 as the director saw it (29/11/2026): four pins and two icons on the map of the whole country. A name
+// stood over Phú Quốc, names over the coast, the barrel's icon was pushed onto Cà Mau's cape and the jar floated far
+// from its dot (the sample art fills its whole 400-unit box, the most an icon can take). Core's layout keeps names off islands and pins, and icons on the sea.
+const mapArt = {
+  "wooden-barrel": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#7A4A21"/>' },
+  "sun-jar": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#E0A100"/>' },
+};
+export const MapIslandsTest: React.FC = () => {
+  registerSvgArt(mapArt);
+  return (
+    <VedeeVideo
+      script={script}
+      storyboard={vietnamBoard("map", {
+        view: "vietnam",
+        markers: [
+          { name: "Phú Quốc", lon: 103.96, lat: 10.22, at: "một" },
+          { name: "Cát Hải", lon: 106.93, lat: 20.8, at: "một" },
+          { name: "Cà Ná", lon: 108.88, lat: 11.34, at: "bát" },
+          { name: "Phan Thiết", lon: 108.1, lat: 10.93, at: "phở" },
+        ],
+        icons: [
+          { art: "wooden-barrel", lon: 102.7, lat: 10, at: "một" },
+          { art: "sun-jar", lon: 107.35, lat: 20.45, at: "một" },
+        ],
+      })}
+      timeline={timeline}
+      channel={channel}
+    />
+  );
+};
+
+// Forty icons crowded into one corner of the sea: the ones the sea has no room for are left out, and the scene says so
+// (a `data-note` each, which `vedee layout` turns into a warning); none is ever left on land.
+export const MapCrowdedTest: React.FC = () => {
+  registerSvgArt(mapArt);
+  return (
+    <VedeeVideo
+      script={script}
+      storyboard={vietnamBoard("map", {
+        view: "vietnam",
+        markers: [],
+        icons: Array.from({ length: 40 }, (_, i) => ({ art: "sun-jar", lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5, at: "một" })),
+      })}
+      timeline={timeline}
+      channel={channel}
+    />
+  );
+};
 
 // A balance with long notes, the right one circled, under a title long enough for two lines (nước mắm: the ring of the
 // right note covered the left note, and a note touched the frame's edge): all of it stays in the frame, apart.

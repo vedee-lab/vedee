@@ -706,7 +706,7 @@
       }
     },
     "map": {
-      "use": "Map of Vietnam. view \"vietnam\" shows the whole country; view \"north\" zooms on the Red River delta. Markers are cities (lon/lat), an optional route is drawn from one marker to another (from/to are indexes into markers), icons are small illustrations placed on the map. Each marker's name takes a free place beside its pin (a thin line joins it when it is moved), but more than three or four names close together on the coast can still overlap; the layout check (L-015) catches that, so keep markers apart or use fewer.",
+      "use": "Map of Vietnam. view \"vietnam\" shows the whole country; view \"north\" zooms on the Red River delta. Markers are cities (lon/lat), an optional route is drawn from one marker to another (from/to are indexes into markers), icons are small illustrations placed on the map. Each marker's name takes a free place beside its pin (a thin line joins it when it is moved), but more than three or four names close together on the coast can still overlap; the layout check (L-005) catches that, so keep markers apart or use fewer.",
       "props": {
         "type": "object",
         "additionalProperties": false,

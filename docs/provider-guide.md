@@ -13,7 +13,7 @@ provider thế nào, và vì sao, ở [providers.md](providers.md); thuật ng�
 3. **Không tự nghiệm thu việc của mình.** Ảnh bạn vẽ do Đạo diễn của Vedee nghiệm thu. Nhận xét của bạn về ảnh của
    chính mình không thay được bước đó.
 4. **Không lách luật.** Luật trong phiếu (`laws`) đứng trên mọi yêu cầu sáng tạo. Đặc biệt: không vẽ bản đồ hay
-   hình dáng lãnh thổ Việt Nam dưới bất kỳ dạng nào (L-001, L-002). Bản đồ chỉ do Vedee vẽ.
+   hình dáng lãnh thổ Việt Nam dưới bất kỳ dạng nào (L-001). Bản đồ chỉ do Vedee vẽ.
 5. **Không đoán khi thiếu.** Thiếu công cụ hay quyền thì chạy `vedee doctor`, làm theo `fix`, hoặc báo chủ kênh.
    Đừng bịa kết quả.
 
@@ -79,7 +79,7 @@ Trường `order` của một phần tử `orders` là một phiếu giao việc
   "round": 2,
   "previous": { "target": "art/salt-coffee-cup", "ok": false, "severity": "blocker", "fix": "art", "note": "Vành ly bị cắt." },
   "criteria": ["…"],
-  "laws": [{ "id": "L-002", "rule": "…", "why": "…", "check": "…" }],
+  "laws": [{ "id": "L-001", "rule": "…", "why": "…", "check": "…" }],
   "reply": { "schema": null, "expects": "a picture file (png or jpg), at least 1024 pixels on its shorter side, handed in with `vedee submit`" },
   "asset": {
     "kind": "subject",
