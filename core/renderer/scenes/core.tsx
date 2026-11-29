@@ -1,6 +1,7 @@
 import React, { useContext } from "react";
 import { evolvePath } from "@remotion/paths";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { artBox, type Box } from "../camera";
 import { Chip, siblingSize } from "../chrome";
 import { useMarks } from "../marks";
 import { Art, DrawContext } from "../registry";
@@ -319,6 +320,22 @@ export const Lineup: React.FC<{
     </AbsoluteFill>
   );
 };
+
+/**
+ * Where a scene's pictures sit at rest, by the numbers it places them with: a scene component's `boxes` (the camera
+ * keeps them in the frame, camera.ts). Set here, beside the scene, so registering the scene registers its bounds.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const bounded = <P,>(scene: React.FC<any>, boxes: (props: P) => Box[]) => Object.assign(scene, { boxes });
+bounded<unknown>(Versus, () => [artBox(290, 860, 1.12), artBox(790, 860, 1.12)]);
+bounded<unknown>(Spot, () => [artBox(540, 800, 1.5)]);
+bounded<unknown>(Callouts, () => [artBox(540, 780, 1.5, 16)]);
+// The pans rock a little before they settle (BALANCE_SETTLE).
+bounded<unknown>(Balance, () => [artBox(210, 770, 0.6, 30), artBox(870, 770, 0.6, 30)]);
+bounded<{ items: unknown[] }>(Lineup, (p) => {
+  const layout = LINEUP[Math.min(4, Math.max(2, p.items.length))];
+  return layout.at.slice(0, Math.min(4, p.items.length)).map(([x, y]) => artBox(x, y, layout.scale));
+});
 
 export const coreScenes = {
   versus: Versus,

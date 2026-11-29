@@ -99,7 +99,7 @@ const CASES = [
   // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
   { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
   // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
-  { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels under a focus move", balanceRing: true, labels: true },
+  { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels and pictures under a focus move", balanceRing: true, labels: true },
   // Nước mắm c06-s1: everything cued near the end of a scene has finished appearing at its last frame.
   { id: "CueSettles", frames: [20, 40], moving: [20, 40], what: "a chip cued on the last words of a scene", cueSettles: true, last: true },
   // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
@@ -331,6 +331,10 @@ for (const c of mine) {
     })()`);
     const inside = (b) => b[0] >= 20 && b[2] <= 1060;
     if (c.labels) {
+      // Camera bounds (camera.ts, L-008): under the focus move no picture is cut by the frame's edge or reaches the captions.
+      const pictures = await evaluate(`[...document.querySelectorAll('[data-box="art"]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })`);
+      if (pictures.length < 2) problems.push(`${c.id}: only ${pictures.length} pictures on the page, the camera check proves nothing`);
+      for (const [l, t, r, b] of pictures) if (l < 0 || r > 1080 || t < 0 || b > 1190) problems.push(`${c.id}: a picture is cut by the camera (${[l, t, r, b].map(Math.round)}): it must stay whole inside the frame above the captions`);
       const all = await evaluate(`[...document.querySelectorAll('[data-role="label"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; })`);
       for (const [name, l, , r, b] of all) {
         if (l < 20 || r > 1060) problems.push(`${c.id}: the label ${name} is outside the frame (${Math.round(l)} to ${Math.round(r)})`);

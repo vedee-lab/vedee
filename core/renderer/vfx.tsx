@@ -2,6 +2,7 @@ import React, { useContext } from "react";
 import { AbsoluteFill, Easing, Img, interpolate, random, useCurrentFrame } from "remotion";
 import grainUrl from "./assets/grain.png";
 import shared from "./shared.json";
+import { CAMERA_SCALE } from "./camera";
 import { C } from "./theme";
 import { CameraContext, ease, findCue, type SceneSlot } from "./timing";
 import { FxClipContext, inZones, type Zone } from "./zones";
@@ -58,27 +59,24 @@ export const transitionStyle = (t: Transition, frame: number): { style: React.CS
   return { style: def.style(p), covers: def.covers };
 };
 
+/**
+ * The slow camera presets, the only camera moves there are (the direction picks a name, never a number). Their reach
+ * comes from L-008's `cameraScale` (camera.ts); the camera bounds of Video.tsx cut any of them that would carry a
+ * picture out of the frame. `scale` runs from its first to its last value over the scene, `x` likewise in pixels.
+ */
+export const CAMERA: Record<Motion, { scale: [number, number]; x: [number, number] }> = {
+  none: { scale: [1, 1], x: [0, 0] },
+  "push-in": { scale: [1, 1 + CAMERA_SCALE], x: [0, 0] },
+  "pull-out": { scale: [1 + CAMERA_SCALE, 1], x: [0, 0] },
+  "drift-left": { scale: [1.04, 1.04], x: [18, -18] },
+  "drift-right": { scale: [1.04, 1.04], x: [-18, 18] },
+};
+
 /** Slow camera move across a whole scene, so a held picture is never completely still. */
 export const motionView = (m: Motion, frame: number, duration: number): { scale: number; x: number } => {
   const t = interpolate(frame, [0, duration], [0, 1], { extrapolateRight: "clamp" });
-  switch (m) {
-    case "push-in":
-      return { scale: 1 + 0.05 * t, x: 0 };
-    case "pull-out":
-      return { scale: 1.05 - 0.05 * t, x: 0 };
-    case "drift-left":
-      return { scale: 1.04, x: 18 - 36 * t };
-    case "drift-right":
-      return { scale: 1.04, x: -18 + 36 * t };
-    default:
-      return { scale: 1, x: 0 };
-  }
-};
-
-export const motionStyle = (m: Motion, frame: number, duration: number): React.CSSProperties => {
-  const { scale, x } = motionView(m, frame, duration);
-  if (scale === 1 && x === 0) return {};
-  return x === 0 ? { scale } : { scale, translate: `${x}px 0` };
+  const c = CAMERA[m] ?? CAMERA.none;
+  return { scale: c.scale[0] + (c.scale[1] - c.scale[0]) * t, x: c.x[0] + (c.x[1] - c.x[0]) * t };
 };
 
 /** Offset of a short, decaying camera shake for impacts that land at the given frames. */
