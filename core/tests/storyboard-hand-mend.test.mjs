@@ -35,7 +35,7 @@ const failedProject = () => {
   pj.decisions = { ...(pj.decisions ?? {}), angle: "a1" };
   write(path.join(dir, "project.json"), pj);
   const draft = fixture("storyboard");
-  write(path.join(dir, "6-storyboard.json"), { scenes: draft.scenes.map((s) => ({ id: s.id, type: s.type, beats: s.beats, props: JSON.parse(s.propsJson) })) });
+  write(path.join(dir, "6-storyboard.json"), { scenes: draft.scenes.map((s) => ({ id: s.id, type: s.type, beats: s.beats, props: JSON.parse(s.propsJson), ...(s.motion ? { motion: s.motion } : {}) })) });
   write(path.join(dir, "6-art-brief.json"), { art: draft.newArt });
   const note = `${draft.scenes[0].id}: change the chip`;
   saveStoryboardNotes(dir, [note]);

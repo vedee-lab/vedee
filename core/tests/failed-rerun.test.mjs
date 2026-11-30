@@ -101,7 +101,7 @@ const failedProject = async () => {
   pj.decisions = { ...(pj.decisions ?? {}), angle: "a1" };
   fs.writeFileSync(path.join(dir, "project.json"), JSON.stringify(pj, null, 2));
   const draft = fixture("storyboard");
-  fs.writeFileSync(path.join(dir, "6-storyboard.json"), JSON.stringify({ scenes: draft.scenes.map((s) => ({ id: s.id, type: s.type, beats: s.beats, props: JSON.parse(s.propsJson) })) }, null, 2));
+  fs.writeFileSync(path.join(dir, "6-storyboard.json"), JSON.stringify({ scenes: draft.scenes.map((s) => ({ id: s.id, type: s.type, beats: s.beats, props: JSON.parse(s.propsJson), ...(s.motion ? { motion: s.motion } : {}) })) }, null, 2));
   fs.writeFileSync(path.join(dir, "6-art-brief.json"), JSON.stringify({ art: draft.newArt }));
   fs.mkdirSync(path.join(dir, "work"), { recursive: true });
   const note = `${draft.scenes[0].id}: change the chip`;
