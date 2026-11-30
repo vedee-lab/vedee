@@ -10,7 +10,7 @@ import { pop, tween, useScene } from "../timing";
 // A unit chart: one mark per unit (13 of 40 shops), coming in from the centre of the grid outwards, then the
 // counted ones taking the accent colour. GSAP's utils.distribute gives each unit its start (a pure function of its
 // place in the grid); each unit then pops in on the video's feel, like every other element: no GSAP timeline.
-// The two figures are held to law L-010 like every figure on screen (check "numbers-from-claims").
+// The two figures are held to law L-002 like every figure on screen (check "numbers-from-claims").
 
 export type UnitShape = "dot" | "square" | "person";
 
@@ -20,7 +20,7 @@ const SPREAD = 30;
 const Unit: React.FC<{ shape: UnitShape; size: number; fill: string }> = ({ shape, size, fill }) => {
   const stroke = { stroke: C.ink, strokeWidth: 5 };
   if (shape === "person") {
-    // A plain figure, no face (law L-005).
+    // A plain figure, no face (law L-003).
     return (
       <svg width={size} height={size} viewBox="0 0 100 100">
         <circle cx={50} cy={26} r={17} fill={fill} {...stroke} />

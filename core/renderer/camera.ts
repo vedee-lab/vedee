@@ -20,7 +20,7 @@ export const titleBox = (text: string, y: number, size: number): Box => {
   return { left: 540 - half, top: y - size * 0.72, right: 540 + half, bottom: y + size * 0.72 };
 };
 
-/** Where a picture may be seen whole: a small margin at the frame's sides and top, and above the captions (from 1190, law L-009). */
+/** Where a picture may be seen whole: a small margin at the frame's sides and top, and above the captions (from 1190, law L-004). */
 export const SAFE: Box = { left: 24, top: 24, right: 1056, bottom: 1180 };
 
 /** How far the slow camera moves (push-in, pull-out, drift) may scale a scene: L-008's `cameraScale`, the one number. */

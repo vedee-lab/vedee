@@ -75,7 +75,7 @@ export const createRoot = (input: {
   claims?: Record<string, string>;
 }) => {
   const storyboard = hedgeStoryboard(input.storyboard, input.claims);
-  // Laws L-001, L-002 (check "core-map"): nothing registered after core may take the map's names.
+  // Law L-001 (check "core-map"): nothing registered after core may take the map's names.
   const keys = (r?: Record<string, unknown>) => Object.keys(r ?? {});
   const clashes = [
     ...mapNameClashes(keys(input.channelExt.scenes), keys(input.channelExt.art)).map((c) => `the channel's ${c}`),
@@ -88,7 +88,7 @@ export const createRoot = (input: {
   applyTheme(input.channel.theme, input.channelExt.fontUrl);
   applyFeel(input.channel.vfx.feel);
   registerExtension({
-    // The map of Vietnam is core's, so every channel draws the country the one permitted way (laws L-001, L-002).
+    // The map of Vietnam is core's, so every channel draws the country the one permitted way (law L-001).
     scenes: { ...coreScenes, map: MapScene },
     art: { field: Field, vietnam: VietnamBackdrop },
     // On the map, the route being drawn whooshes instead of popping.

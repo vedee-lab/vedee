@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 
-// Where a scene's texts are, so that decoration drawn over the scene keeps off them (law L-015; bánh mì c06-s2,
+// Where a scene's texts are, so that decoration drawn over the scene keeps off them (law L-005; bánh mì c06-s2,
 // 28/11/2026: sparkles over the stamp "2011"). Each text registers its box while the scene renders; the effects,
 // rendered after the scene in the same pass (Video.tsx), read the boxes and place their pieces elsewhere. The boxes
 // are estimates on the generous side, in the scene's own coordinates (inside the camera, like the effects).
@@ -31,7 +31,7 @@ export type Clearing = { left: number; top: number; width: number; height: numbe
  */
 export const ClearingsContext = React.createContext<Clearing[] | null>(null);
 
-// Illustrations keep out of the texts and out of the caption band, by construction (laws L-009 and L-015; cà phê
+// Illustrations keep out of the texts and out of the caption band, by construction (laws L-004 and L-005; cà phê
 // trứng c01-s1 and c07-s1: the steam of a cup drawn over a label and into the captions). Every illustration is drawn
 // through the clip below, whatever it contains, so no illustrator's decoration can reach them.
 

@@ -8,7 +8,7 @@ import { ease, pop, tween, useScene } from "../timing";
 import { Title } from "./parts";
 
 // Scenes that show figures. Every figure comes from a fact the editor confirmed and the narration of the scene
-// rests on (law L-010, check "numbers-from-claims"); these components only draw what the storyboard gives them.
+// rests on (law L-002, check "numbers-from-claims"); these components only draw what the storyboard gives them.
 // Figures are written the Vietnamese way: 1.234,5.
 
 type Scale = "nghìn" | "triệu" | "tỷ";
@@ -147,7 +147,7 @@ export const Stat: React.FC<{ value: number; from?: number; scale?: Scale; unit?
 /**
  * A bar may also show where the same thing stood before (`was`): a dashed ghost drawn first, which the bar then grows
  * past or falls short of, so the change is seen before it is read. `change` is that change in percent, signed, shown
- * as a green or red pill at the end of the bar's row. Like `value`, both come from the bar's claim (law L-010).
+ * as a green or red pill at the end of the bar's row. Like `value`, both come from the bar's claim (law L-002).
  */
 type Bar = { label: string; value: number; was?: number; change?: number; at?: string; claim: string };
 
