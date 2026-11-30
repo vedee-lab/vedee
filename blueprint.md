@@ -21,7 +21,7 @@ thứ tự làm việc ở [docs/roadmap.md](docs/roadmap.md).
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
 | Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 5 phép xử lý |
-| Luật nền | 12 | `core/laws.json`, mọi kênh đều có; luật riêng của từng kênh nằm trong workspace của kênh đó (`channels/<id>/laws.json`) |
+| Luật nền | 9 | `core/laws.json` (L-001…L-009, ba tầng: cứng, đọc được, phong cách; bảng đổi từ luật cũ ở `docs/laws-v2.md`), mọi kênh đều có; luật riêng của từng kênh nằm trong workspace của kênh đó (`channels/<id>/laws.json`) |
 
 ## Luồng
 
