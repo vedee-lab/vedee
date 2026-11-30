@@ -1,5 +1,7 @@
 # Lộ trình
 
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](laws-v2.md). Giữ nguyên để đọc lịch sử.
+
 Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày; cập nhật theo
 `main` ngày 29/11/2026. Giai đoạn 0, N, Q, P0, P1, P0b và C xong (Q: tag v0.2.36; hợp đồng W1–W3: tag v0.2.43).
 Đang làm: P2 (nước mắm), H1 máy thật, H2–H3, đợt hạ tầng trước tag v0.2.44.
@@ -176,3 +178,6 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | — | Phiên điều phối cũ dừng; chỉ phiên điều phối hiện tại giao việc và gộp vào vedee. Quy tắc thực thi ở [coordinator-playbook.md](coordinator-playbook.md) (chủ kênh, 28/11/2026) | Mọi làn |
 | — | 29/11/2026: chưa sản xuất dự án mới sau nước mắm; ưu tiên chuẩn hoá hạ tầng. G vẫn chờ cổng P2. Hiệu ứng D (follow-through + depth-tint, ambient, cast-shadow, parallax, rồi thêm theo ưu tiên kỹ thuật) làm trước thành clip demo trên nhánh thử, vào core sau G. Thử nghiệm continuous motion (`spike/continuous-motion`) chủ kênh xem và đóng: "khá ổn". Đợt hạ tầng (N3, N4, K-a `dirHash` (xong), K-b `stamp`, K-c `metrics`, rà tài liệu) rồi tag v0.2.44 và studio lock một lần | P, K, R, S |
 | — | Quy tắc thường trực (28/11, nhắc 29/11): phiên tự cài thư viện thiếu, không cần báo chủ kênh; phiên treo thì điều phối mở phiên mới cùng làn | Mọi làn |
+| — | 29/11/2026, quy tắc điều phối mới (thay Làn theo tệp): chia việc theo việc, tối đa 3 phiên thợ + 1 người rà, xong đóng ngay; rà độc lập chỉ khi chạm bản đồ, luật, `CHECK_SINCE`, lock/stamp, schema hợp đồng, prompt vai (tối đa 2 vòng); ưu tiên bảo đảm cấu trúc trong renderer, kiểm tra máy mới chạy thử trên video studio trước khi duyệt; lỗi chặn video thì studio ghim commit; tag đổi hình khoảng 1 lần/tuần; mỗi video ghi thời gian từng pha và số vòng đạo diễn trả, tính năng không dùng 2 video liên tiếp thì đề xuất đóng băng; đóng băng hợp đồng/sổ asks-orders-kinds, router, ngân sách (đủ cho H1), không thêm lệnh CLI mới. Thứ tự: P2 nước mắm → G → D (8 hiệu ứng thành thư viện chuyển động) → đo 2–3 video → ADR "Vedee tinh gọn" → nhân vật (ADR riêng) | Mọi việc |
+| — | 29/11/2026, cảnh `map` biết đất: nhãn không đè đảo hay ghim, icon luôn đứng trên biển (dời ra chỗ biển trống gần nhất, có đường nối khi dời xa), nhãn ven biển ra biển (core 0.2.48, nước mắm c07-s1/outro-s3 bị đạo diễn trả hai vòng) | P2 |
+| — | 29/11/2026, hình nước đủ đảo xa (Bạch Long Vĩ, Cô Tô, Cồn Cỏ, Lý Sơn, Phú Quý, Thổ Chu, Hòn Khoai), Hoàng Sa và Trường Sa theo thực thể (Natural Earth), chữ "Biển Đông" cố định, lớp cấm che quần đảo, test ghim chủ quyền; ADR 0012; cần rà độc lập (chủ kênh duyệt 29/11) | P2 |

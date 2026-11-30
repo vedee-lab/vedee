@@ -6,6 +6,9 @@ import { Svg } from "../scenes/parts";
 import { C, fontFamily } from "../theme";
 import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
+import { chipBox } from "./labels";
+import { DOT_RADIUS } from "./geometry";
+import { droppedIcons, ICON_SCALE, layoutMap, routeBow } from "./place";
 
 
 type Marker = { name: string; lon: number; lat: number; at?: string };
@@ -23,6 +26,17 @@ export const MapScene: React.FC<{
   const land = ease(frame, 0, 14);
   const framed = view !== "vietnam";
   const riverAt = river ? cue(river.at) : 0;
+  // Where things stand (place.ts): icons first, moved off land to the nearest free sea, then each marker's name on
+  // the first free place that covers no pin, island, archipelago, icon or other name.
+  const layout = layoutMap(
+    proj,
+    markers,
+    icons,
+    river ? [chipBox(...proj(104.75, 21.75), river.label, 38)] : [],
+  );
+  const labelAt = layout.labels;
+  // An icon the sea has no room for is not drawn; the layout probe reads these notes and `vedee layout` warns of each.
+  const dropped = droppedIcons(icons, layout.icons);
   let routeEl: React.ReactNode = null;
   if (route) {
     const [ax, ay] = proj(markers[route.from].lon, markers[route.from].lat);
@@ -37,9 +51,11 @@ export const MapScene: React.FC<{
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     });
-    const d = `M${ax},${ay} Q${(ax + bx) / 2 + 300},${(ay + by) / 2} ${bx},${by}`;
+    // The curve bows east by 300 px unless that would run over an island or the archipelagos (place.ts).
+    const bow = routeBow([ax, ay], [bx, by], layout.terrain, layout.bans);
+    const d = `M${ax},${ay} Q${(ax + bx) / 2 + bow},${(ay + by) / 2} ${bx},${by}`;
     // Point on the quadratic curve at t, for the travelling bowl.
-    const cx = (ax + bx) / 2 + 300;
+    const cx = (ax + bx) / 2 + bow;
     const cy = (ay + by) / 2;
     const px = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx;
     const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by;
@@ -52,6 +68,9 @@ export const MapScene: React.FC<{
   }
   return (
     <AbsoluteFill>
+      {dropped.map((note) => (
+        <span key={note} data-note={note} />
+      ))}
       <Svg opacity={land}>
         <clipPath id="map-frame">
           <rect x={80} y={230} width={920} height={960} rx={28} />
@@ -59,7 +78,7 @@ export const MapScene: React.FC<{
         {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill={`${C.blue}2E`} /> : null}
         <g clipPath={framed ? "url(#map-frame)" : undefined}>
           {/* Law L-001: the country is always drawn through VietnamShape, which includes Hoàng Sa and Trường Sa. */}
-          <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} labels={{ fontFamily, fontSize: 30, fill: C.ink }} />
+          <VietnamShape proj={proj} fill={C.tan} stroke={C.ink} labels={{ fontFamily, fontSize: 30, fill: C.ink }} dotRadius={DOT_RADIUS} />
           {river ? (
             <path
               d={riverPath(proj)}
@@ -74,17 +93,38 @@ export const MapScene: React.FC<{
             />
           ) : null}
           {icons.map((ic, i) => {
-            const [x, y] = clearOfMarkers(proj(ic.lon, ic.lat), markers.map((m) => proj(m.lon, m.lat)));
+            const { x, y, at: from, tether, shrink } = layout.icons[i];
             const s = pop(frame, cue(ic.at) + (i % 3) * 3);
-            if (s <= 0) return null;
-            // Art fills a 400×400 box at scale 1; a map icon is about 110px.
-            return <Art key={i} name={ic.art} x={x} y={y} scale={s * 0.42} />;
+            if (s <= 0 || !shrink) return null;
+            // Art fills a 400×400 box at scale 1, drawn at ICON_SCALE (place.ts, which keeps that box off land). An icon moved far off its coordinates
+            // keeps a thin line to them.
+            return (
+              <g key={i}>
+                {tether ? (
+                  <g>
+                    <line x1={from[0]} y1={from[1]} x2={x} y2={y} stroke={C.ink} strokeWidth={3} strokeLinecap="round" strokeOpacity={s} />
+                    <circle cx={from[0]} cy={from[1]} r={6} fill={C.ink} fillOpacity={s} />
+                  </g>
+                ) : null}
+                <Art name={ic.art} x={x} y={y} scale={s * ICON_SCALE * shrink} />
+              </g>
+            );
           })}
           {routeEl}
           {markers.map((m, i) => {
             const [x, y] = proj(m.lon, m.lat);
             const s = pop(frame, cue(m.at, 10));
             return <circle key={i} cx={x} cy={y} r={15 * s} fill={C.red} stroke={C.card} strokeWidth={6} />;
+          })}
+          {/* A name moved off the usual place keeps a line to its pin. */}
+          {markers.map((m, i) => {
+            const l = labelAt[i];
+            if (!l.moved) return null;
+            const [x, y] = proj(m.lon, m.lat);
+            const b = chipBox(l.x, l.y, m.name, 40);
+            const ex = Math.min(b.x1 - 8, Math.max(b.x0 + 8, x));
+            const ey = Math.min(b.y1 - 12, Math.max(b.y0 + 12, y));
+            return <line key={`l${i}`} x1={x} y1={y} x2={ex} y2={ey} stroke={C.ink} strokeWidth={4} strokeLinecap="round" strokeOpacity={pop(frame, cue(m.at, 10) + 3)} />;
           })}
         </g>
         {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill="none" stroke={C.ink} strokeWidth={5} /> : null}
@@ -95,9 +135,8 @@ export const MapScene: React.FC<{
         </Chip>
       ) : null}
       {markers.map((m, i) => {
-        const [x, y] = proj(m.lon, m.lat);
         return (
-          <Chip key={i} x={x - 150} y={y - 6} p={pop(frame, cue(m.at, 10) + 3)} size={40}>
+          <Chip key={i} x={labelAt[i].x} y={labelAt[i].y} p={pop(frame, cue(m.at, 10) + 3)} size={40} path={`markers.${i}.name`}>
             {m.name}
           </Chip>
         );
@@ -107,16 +146,3 @@ export const MapScene: React.FC<{
 };
 
 const at = ([x, y]: [number, number]) => ({ x, y });
-
-// A map icon is about 110px across; a marker is a pin with its name on a chip to its left (x - 150 … x + 20,
-// y - 25 … y + 60). An icon placed on that is moved below and to the right of the marker: the name is on the left
-// and a route arrives from the upper right (its curve bows east), so that corner is the one left free.
-const ICON = 55;
-export const clearOfMarkers = ([x, y]: [number, number], markers: [number, number][]): [number, number] => {
-  for (const [mx, my] of markers) {
-    const overlaps = x + ICON > mx - 170 && x - ICON < mx + 30 && y + ICON > my - 35 && y - ICON < my + 70;
-    if (overlaps) return [mx + 30 + ICON, my + 70 + ICON];
-  }
-  return [x, y];
-};
-

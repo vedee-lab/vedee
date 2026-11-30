@@ -33,16 +33,15 @@ Palette: {"paper":"#E8F1EE","paperDark":"#D3E2DD","card":"#FFFFFF","ink":"#12303
 Concept of the video: (giả lập) Ý tưởng thử.
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
-- [L-001] Mọi hình thể hiện toàn bộ lãnh thổ Việt Nam phải có quần đảo Hoàng Sa và Trường Sa, nhìn thấy rõ và không bị thành phần nào khác che lên. (Chủ quyền lãnh thổ. Thiếu hai quần đảo là lỗi không được phép xuất hiện trong bất kỳ video nào.)
-- [L-002] Hoạ sĩ không tự vẽ bản đồ hay hình dáng lãnh thổ Việt Nam. Cần bản đồ thì dùng cảnh `map` hoặc hình dùng chung `vietnam` của Vedee. (Hình tự vẽ dễ sai đường biên và thiếu đảo; hình của Vedee được dựng từ dữ liệu bản đồ và luôn có đủ hai quần đảo.)
-- [L-004] Chữ phải luôn đọc được: màu chữ (ink) và nền (paper, card) tương phản mạnh. (Chữ khó đọc thì người xem không theo kịp video: phụ đề, nhãn và tiêu đề là thứ được đọc suốt video, trên mọi kênh.)
-- [L-005] Không vẽ chân dung người thật; người chỉ vẽ dạng hình đơn giản, không rõ mặt. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-006] Không dùng logo, nhân vật hay hình ảnh có bản quyền của bên khác. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-007] Không dùng hình ảnh hay âm thanh chế giễu một vùng miền hay nhóm người. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-008] Nhạc và tiếng động phải nhường giọng đọc: không có lời hát, không có tiếng chói gắt. (Quy tắc thương hiệu ban đầu của kênh.)
-- [L-009] Nền, phông cảnh và hiệu ứng không khí không được làm chữ khó đọc: vùng phụ đề và ô câu hỏi luôn phải thoáng. (Nền càng giàu thì chữ càng dễ chìm; phụ đề là thứ người xem đọc suốt video.)
-- [L-015] Chữ trên màn hình không bị hình hay đồ trang trí đè, không chồng lên chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng và không tiêu đề nào ba dòng; mọi thành phần hiện xong trước khi cảnh chuyển. (Chữ bị che hay bị cắt thì người xem không đọc được, và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
-- [L-016] Minh hoạ không chứa chữ, số, biển hiệu hay logo. Mọi chữ trên màn hình do Vedee dàn. (Chữ do mô hình vẽ hay sai chính tả, sai dấu tiếng Việt, và đưa vào video những con số không có nguồn (L-010).)
+- [L-001] Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại; không vẽ hay nói điều trái với quan điểm chính thức của nước đó. (Chủ quyền không phải lựa chọn của kênh: nước sở tại là Việt Nam, cố định trong core (kênh không đổi được; mở cho nước khác phải có ADR riêng). Với Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ, không bị che; đủ đảo; không đường lưỡi bò; biển ghi "Biển Đông"; bản đồ chỉ vẽ qua bản đồ của Vedee. Thiếu hai quần đảo là lỗi không được lọt vào bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
+- [L-003] Không chế giễu vùng miền hay nhóm người; không chân dung người thật, người chỉ vẽ dạng hình đơn giản, không rõ mặt; không dùng thứ có bản quyền; không chê hay quảng cáo ngầm một thương hiệu, cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết. (Một video bị coi là xúc phạm, vi phạm bản quyền hay quảng cáo trá hình thì mất cả kênh chứ không chỉ một video; đây là rủi ro pháp lý và uy tín không thuộc về lựa chọn sáng tạo.)
+- [L-004] Chữ luôn đọc được: tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng một video ra khác nhau trên hai máy.)
+- [L-005] Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng. (Chữ bị che hay bị cắt thì người xem không đọc được và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)
+- [L-006] Mọi thứ hiện xong trước khi cắt cảnh. (Một thành phần còn đang hiện lúc cắt cảnh làm video trông hỏng, và đạo diễn chỉ xem một khung mỗi cảnh nên không thấy.)
+- [L-007] Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói. (Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ.)
+
+Style guidance. Aim for it; the director notes what drifts. A machine check that exists for one of these still blocks:
+- [L-009] Hướng dẫn: mỗi đối tượng được gọi tên có một hình riêng, hình không chứa chữ, số, biển hiệu hay logo; check đã là số vẫn chặn. (Ba món khác nhau mà cùng một hình thì người xem không phân biệt được; chữ do mô hình vẽ hay sai chính tả, sai dấu và đưa vào video những con số không có nguồn.)
 
 [
   {
@@ -73,7 +72,7 @@ no XML declaration, comment or anything else before or after it.
 - An object is centred and about 300 to 360 units across, with nothing outside the viewBox and no background
   rectangle; the page shows through.
 - Build shapes from path, ellipse, circle, rect, line, polygon and g with plain fill and stroke attributes. No
-  text, ids, gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
+  text, ids (except the data-part tags an item asks for), gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
   side by side into one page.
 - Aim for a clear silhouette first, then a few details that make the thing unmistakable. Draw back-to-front so
   nearer shapes cover farther ones.

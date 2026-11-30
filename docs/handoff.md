@@ -16,7 +16,7 @@ video của chủ kênh nằm ở kho riêng `nguyentan510/vedee-studio`, cài V
 
 **Kho vedee.** Không còn pull request mở. Hôm nay đã gộp khoảng 35 PR, gồm gói Q (Nghĩa, Nhịp, Chữ trên màn, bộ
 giới hạn đỉnh, nền chương không đè chữ), gói Đạo diễn, P0, P0b, H1 (lõi, móc `llm.mjs`, CLI, hướng dẫn), H2–H3 phần
-chữ (sổ provider, router, `doctor --probe`, adapter OpenAI/Google, `ask()` qua router), làn X (X1, X3, L1 luật L-016,
+chữ (sổ provider, router, `doctor --probe`, adapter OpenAI/Google, `ask()` qua router), làn X (X1, X3, L1 luật L-009,
 ADR 0009–0010). Chi tiết từng dòng ở bảng trạng thái của roadmap và issue ghim
 [#43](https://github.com/vedee-lab/vedee/issues/43).
 
@@ -68,14 +68,14 @@ là cách đi qua chúng trong vài phiên tới.
    `vedee approve 2026-11-banh-mi video` trong worktree studio của điều phối.
 4. **Tag mốc Q** (cổng Q đạt khi bánh mì được duyệt, và render tất định ở mục 3a đã gộp nếu kịp, để `picture` chỉ
    dời một lần): chạy Release trên commit `main` mới nhất có Check xanh, lời tag
-   nói vì sao (gói Q, 0.2.36, L-016; P2 nếu đã gộp). Chỉ một tag dời `picture`.
+   nói vì sao (gói Q, 0.2.36, L-009; P2 nếu đã gộp). Chỉ một tag dời `picture`.
 5. **Studio lên tag Q** (làn S): đổi tag trong `package.json`, `npm install`; `vedee lock` từng video đã duyệt (cơm
    tấm, bánh mì, hủ tiếu, phở); `vedee check` mọi dự án; gộp PR #48 và nhánh bánh mì vào `main` của studio; tạo
    GitHub Release `video/<id>` cho video đã duyệt (chủ kênh làm từ web nếu phiên không có công cụ). Cà phê trứng:
    sửa và dựng lại (làn C).
 6. **W1 của kế hoạch hợp đồng**, song song bốn làn: K1 (làn K), P2 = B5p (làn P, **gộp trước 12/12**, cần rà độc
    lập), X2, X5 (làn X). Brief đầy đủ ở [contracts-plan.md](contracts-plan.md) mục 9.
-7. **Việc hoãn trong "Để sau"** của roadmap: làn R (ô câu hỏi đầu chương phóng từ nhỏ lên theo L-011, nền chương còn
+7. **Việc hoãn trong "Để sau"** của roadmap: làn R (ô câu hỏi đầu chương phóng từ nhỏ lên theo L-008, nền chương còn
    thấy sau tiêu đề, bốn ghi chú của #80), làn K (`claude/review-metrics`), làn M (provider ảnh PR 7,
    PR 8).
 8. **P1**: cảnh `tableau` của cơm tấm (làn S, sau cổng Q và P2), so sánh mù, cổng P1 → P2 (nước mắm).

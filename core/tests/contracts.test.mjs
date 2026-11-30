@@ -224,7 +224,7 @@ const ORDER = () => ({
   previous: { target: "art/rice-bowl-front", ok: false, severity: "blocker", fix: "art", note: "Vành bát lệch so với rice-bowl-back; giữ nguyên dáng bát." },
   deliverable: "minh hoạ SVG theo đơn hàng",
   criteria: ["Recognisable at the size it is used.", "Nothing touches or leaves the edge of its box."],
-  laws: [{ id: "L-002", rule: "…", why: "…", check: "no-illustrated-maps, no-map-libraries" }],
+  laws: [{ id: "L-001", rule: "…", why: "…", check: "no-illustrated-maps, no-map-libraries" }],
   inputs: [{ path: "6-art-brief.json", sha256: "9d1c" }, { path: "5-direction.json", sha256: "41ab" }],
   needs: { output: "svg", vision: false, search: 0, effort: "high" },
   reply: { schema: "art", expects: "JSON that matches `schema`" },
@@ -285,7 +285,10 @@ test("work-order: `call` is exactly the 15 frozen names, in the same order as CA
 });
 
 test("roles.json is the only place that says who makes a call: phases.mjs writes no agent, role, phase or item of its own", () => {
-  const source = fs.readFileSync(path.join(ROOT, "core/pipeline/phases.mjs"), "utf8");
+  // phases.mjs and every module it was split into (core/pipeline/phases/*.mjs)
+  const files = ["core/pipeline/phases.mjs", ...fs.readdirSync(path.join(ROOT, "core/pipeline/phases")).filter((f) => f.endsWith(".mjs")).map((f) => `core/pipeline/phases/${f}`)];
+  assert.ok(files.length > 5, "the phase modules were not found");
+  const source = files.map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
   assert.doesNotMatch(source, /\bagent: "/, "a call site names its agent");
   assert.doesNotMatch(source, /\bitem: "/, "a call site names its item");
   assert.doesNotMatch(source, /schemas", "(brief|angles|research|verification|script|review-script|storyboard-draft|direction|art|sound|review-art|review-video)\.schema/, "a schema of an answer is read by name");

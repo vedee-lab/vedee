@@ -12,6 +12,8 @@ import { applyTheme } from "../renderer/theme";
 import fontUrl from "../workspace/template/channels/example/fonts/Lexend.ttf";
 import { coreScenes } from "../renderer/scenes/core";
 import { Field, VietnamBackdrop } from "../renderer/vietnam/art";
+import { MapScene } from "../renderer/vietnam/MapScene";
+import { applyFeel, buildSchedule } from "../renderer/timing";
 import type { ChannelConfig, Script, Storyboard, Timeline } from "../renderer/types";
 import { VedeeVideo } from "../renderer/Video";
 
@@ -32,7 +34,7 @@ const Spill: React.FC = () => (
     </Chip>
   </>
 );
-registerExtension({ scenes: { ...coreScenes, spill: Spill }, art: { field: Field, vietnam: VietnamBackdrop }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
+registerExtension({ scenes: { ...coreScenes, spill: Spill, map: MapScene }, art: { field: Field, vietnam: VietnamBackdrop }, audio: { music: quiet, sfx: { pop: quiet, whoosh: quiet, stamp: quiet } } });
 // Stripes 20 wide, in full ink: a background out of line by a few pixels differs on a large part of the frame.
 // Registered again when drawn: another test module's registerSvgArt (which replaces the tile) may come after this one.
 const art = {
@@ -66,7 +68,7 @@ export const ArtKeepOutTest: React.FC = () => {
   return <VedeeVideo script={script} storyboard={spillBoard} timeline={timeline} channel={channel} />;
 };
 
-// Core's own picture of the country in a scene that has captions and texts (laws L-001 and L-002): the illustration
+// Core's own picture of the country in a scene that has captions and texts (law L-001): the illustration
 // clip must never touch it. Trường Sa lies near y 1200 on these scenes, inside the caption band.
 const vietnamBoard = (type: string, props: object) =>
   ({ scenes: [{ id: "s1", type, beats: ["a-b1"], props }] }) as unknown as Storyboard;
@@ -112,6 +114,206 @@ const ringTimeline = {
   beats: { "a-b1": { chapter: "a", start: 0, end: 2.4, words: ringWords } },
 } as unknown as Timeline;
 export const RingEdgeTest: React.FC = () => <VedeeVideo script={ringScript} storyboard={ringBoard} timeline={ringTimeline} channel={channel} />;
+
+// Nước mắm c03-s1: a cross-section of a fermenting vat with four named parts; each label must stand beside the part it
+// names, with a line to it (the "pin" sits high inside the vat, where the old fixed slots put its label at a corner).
+const vat = {
+  "test-vat": {
+    viewBox: "0 0 400 400",
+    inner:
+      '<rect data-part="staves" x="110" y="120" width="180" height="200" rx="10" fill="#C98F4A" stroke="#3B2A1D" stroke-width="4"/>' +
+      '<rect data-part="rattan" x="104" y="270" width="192" height="22" fill="#8A5A2B" stroke="#3B2A1D" stroke-width="3"/>' +
+      '<rect data-part="fish" x="130" y="200" width="140" height="50" rx="8" fill="#B9C4CC" stroke="#3B2A1D" stroke-width="3"/>' +
+      '<rect data-part="pin" x="180" y="140" width="40" height="22" fill="#6B3E1B" stroke="#3B2A1D" stroke-width="3"/>',
+  },
+};
+const partWords = "Một bát phở nóng".split(" ");
+const partsBoard = {
+  scenes: [
+    {
+      id: "s1",
+      type: "callouts",
+      beats: ["a-b1"],
+      props: { art: "test-vat", callouts: [{ text: "gỗ bời lời", at: partWords[0], part: "staves" }, { text: "song mây", at: partWords[1], part: "rattan" }, { text: "lớp cá", at: partWords[2], part: "fish" }, { text: "thanh chốt", at: partWords[3], part: "pin" }] },
+    },
+  ],
+} as unknown as Storyboard;
+export const CalloutPartsTest: React.FC = () => {
+  registerSvgArt(vat);
+  return <VedeeVideo script={script} storyboard={partsBoard} timeline={timeline} channel={channel} />;
+};
+
+// The map of the whole country with three pins close together on the south coast (nước mắm c07-s1, outro-s3): their
+// names must not cover one another.
+export const MapLabelsTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={vietnamBoard("map", {
+      view: "vietnam",
+      markers: [
+        { name: "Phú Quốc", lon: 103.96, lat: 10.23, at: "một" },
+        { name: "Cát Hải", lon: 106.93, lat: 20.79, at: "một" },
+        { name: "Cà Ná", lon: 108.88, lat: 11.34, at: "bát" },
+        { name: "Phan Thiết", lon: 108.1, lat: 10.93, at: "phở" },
+      ],
+    })}
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
+// Nước mắm c07-s1 as the director saw it (29/11/2026): four pins and two icons on the map of the whole country. A name
+// stood over Phú Quốc, names over the coast, the barrel's icon was pushed onto Cà Mau's cape and the jar floated far
+// from its dot (the sample art fills its whole 400-unit box, the most an icon can take). Core's layout keeps names off islands and pins, and icons on the sea.
+const mapArt = {
+  "wooden-barrel": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#7A4A21"/>' },
+  "sun-jar": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#E0A100"/>' },
+};
+export const MapIslandsTest: React.FC = () => {
+  registerSvgArt(mapArt);
+  return (
+    <VedeeVideo
+      script={script}
+      storyboard={vietnamBoard("map", {
+        view: "vietnam",
+        markers: [
+          { name: "Phú Quốc", lon: 103.96, lat: 10.22, at: "một" },
+          { name: "Cát Hải", lon: 106.93, lat: 20.8, at: "một" },
+          { name: "Cà Ná", lon: 108.88, lat: 11.34, at: "bát" },
+          { name: "Phan Thiết", lon: 108.1, lat: 10.93, at: "phở" },
+        ],
+        icons: [
+          { art: "wooden-barrel", lon: 102.7, lat: 10, at: "một" },
+          { art: "sun-jar", lon: 107.35, lat: 20.45, at: "một" },
+        ],
+      })}
+      timeline={timeline}
+      channel={channel}
+    />
+  );
+};
+
+// Forty icons crowded into one corner of the sea: the ones the sea has no room for are left out, and the scene says so
+// (a `data-note` each, which `vedee layout` turns into a warning); none is ever left on land.
+export const MapCrowdedTest: React.FC = () => {
+  registerSvgArt(mapArt);
+  return (
+    <VedeeVideo
+      script={script}
+      storyboard={vietnamBoard("map", {
+        view: "vietnam",
+        markers: [],
+        icons: Array.from({ length: 40 }, (_, i) => ({ art: "sun-jar", lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5, at: "một" })),
+      })}
+      timeline={timeline}
+      channel={channel}
+    />
+  );
+};
+
+// A balance with long notes, the right one circled, under a title long enough for two lines (nước mắm: the ring of the
+// right note covered the left note, and a note touched the frame's edge): all of it stays in the frame, apart.
+export const BalanceRingTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={
+      {
+        scenes: [
+          {
+            id: "s1",
+            type: "balance",
+            beats: ["a-b1"],
+            props: { title: "Nước mắm nguyên chất hay pha", left: { art: "field", note: "ủ chượp đủ mười hai tháng" }, right: { art: "field", note: "pha loãng cho rẻ hơn nhiều" } },
+            marks: [{ target: "right.note", style: "circle", at: "phở" }],
+          },
+        ],
+      } as unknown as Storyboard
+    }
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
+// Hu tiếu c05-s1 (30/11/2026): a spot scene with a focus at zoom 1.5 on the centre. The bounds moved the camera up to keep
+// the picture above the captions and carried it onto the title, which a title keeps in the margins. Now the title is among
+// the boxes the camera keeps in view, so the zoom is cut and picture and title stay apart.
+export const FocusSpotTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={
+      {
+        scenes: [
+          {
+            id: "s1",
+            type: "spot",
+            beats: ["a-b1"],
+            props: { art: "field", word: "gạo Gò Cát", at: "một" },
+            focus: { target: "center", zoom: 1.5, at: "phở" },
+          },
+        ],
+      } as unknown as Storyboard
+    }
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
+// Nước mắm hook-s1: a versus scene with a focus move on the right at zoom 1.4 carried the labels of the left picture
+// out past the left edge, and the ring of the right note covered the left note.
+export const FocusLabelsTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={
+      {
+        scenes: [
+          {
+            id: "s1",
+            type: "versus",
+            beats: ["a-b1"],
+            props: {
+              title: "Nước mắm",
+              subtitle: "truyền thống",
+              tagline: "Một năm trong thùng",
+              left: { art: "field", at: "một", tag: "Chén chấm", note: "mỗi ngày" },
+              right: { art: "field", at: "bát", tag: "Thùng ủ", note: "khoảng một năm" },
+            },
+            marks: [{ target: "right.note", style: "circle", at: "bát" }],
+            focus: { target: "right", zoom: 1.4, at: "phở" },
+          },
+        ],
+      } as unknown as Storyboard
+    }
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
+// Nước mắm c06-s1: a stamp with three chips, the last one cued on the last words of the scene, under the "soft" feel
+// (18 frames to settle). The first scene is cut right after its last word, so the chip had not finished appearing when
+// the scene ended; its cue is now moved early enough to settle two frames before the cut. The composition is the first
+// scene alone, so its last frame is the frame before the cut.
+const cueWords = (text: string, from: number) => text.split(" ").map((w, i) => ({ w, start: from + i * 0.3, end: from + i * 0.3 + 0.28 }));
+const cueA = cueWords("Độ đạm ghi trên nhãn trong một lít", 0);
+const cueB = cueWords("rồi tới phần sau", 2.4);
+const cueBeat = (id: string, text: string) => ({ id, role: "body", text, say: "", highlights: [], breath: "short", claimIds: [], visual: "" });
+const cueScript = { title: "Thử", chapters: [{ id: "a", label: "Một", question: "Độ đạm?", beats: [cueBeat("a-b1", "Độ đạm ghi trên nhãn trong một lít"), cueBeat("a-b2", "rồi tới phần sau")] }] } as unknown as Script;
+const cueBoard = {
+  scenes: [
+    { id: "s1", type: "stamp", beats: ["a-b1"], props: { word: "Độ đạm", at: "độ đạm", chips: [{ text: "ghi trên nhãn", at: "ghi trên" }, { text: "số gam nitơ", at: "trên nhãn" }, { text: "trong một lít", at: "lít" }] } },
+    { id: "s2", type: "stamp", beats: ["a-b2"], props: { word: "Xong", at: "rồi", chips: [] } },
+  ],
+} as unknown as Storyboard;
+const cueTimeline = {
+  voice: "test",
+  clips: { a: { file: "test/silence.wav", duration: 4 } },
+  beats: { "a-b1": { chapter: "a", start: 0, end: 2.38, words: cueA }, "a-b2": { chapter: "a", start: 2.4, end: 3.5, words: cueB } },
+} as unknown as Timeline;
+export const CUE_FRAMES = buildSchedule(cueScript, cueBoard, cueTimeline, 30, channel.pacing).chapters[0].scenes[0].duration;
+export const CueSettlesTest: React.FC = () => {
+  applyFeel("soft");
+  React.useLayoutEffect(() => () => applyFeel("smooth"), []);
+  return <VedeeVideo script={cueScript} storyboard={cueBoard} timeline={cueTimeline} channel={channel} />;
+};
 
 export const ClearingTest: React.FC = () => {
   registerSvgArt(art);

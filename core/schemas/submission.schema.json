@@ -3,7 +3,7 @@
   "title": "submission v1: the record of one piece of work handed in, whichever way it came: an ask() result, `vedee answer`, `vedee submit` (docs/contracts-plan.md 3.4). Each is an entry of work/asks.json. Never sent to a model.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "order", "project", "item", "agent", "role", "by", "via", "files", "promptHash", "usage", "check", "at"],
+  "required": ["version", "order", "project", "item", "agent", "role", "by", "via", "files", "promptHash", "usage", "at"],
   "properties": {
     "version": { "const": 1 },
     "order": { "description": "The id of the work order this answers, or null when no order was built.", "type": ["string", "null"] },
@@ -44,6 +44,7 @@
       "properties": { "input": { "type": "number" }, "output": { "type": "number" }, "searches": { "type": "number" }, "images": { "type": "number" } }
     },
     "check": {
+      "description": "What the machine check made of the file, when there is one (a picture handed in, a picture painted). Left out when nothing was checked yet: an ask or an answer is checked by the phase afterwards, and is never recorded as passed.",
       "type": "object",
       "additionalProperties": false,
       "required": ["ok", "problems"],

@@ -1,5 +1,7 @@
 # Kế hoạch chuẩn hoá hợp đồng của các tác nhân
 
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](laws-v2.md). Giữ nguyên để đọc lịch sử.
+
 Trạng thái: đã duyệt (28/11/2026, chủ kênh). Phiên Claude điều phối giao việc cho các phiên Claude thợ theo brief ở
 mục 9.
 

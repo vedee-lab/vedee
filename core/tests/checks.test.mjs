@@ -13,7 +13,9 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
+import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
+import { hedgeStoryboard, hedgeText, kindOf } from "../renderer/hedges.mjs";
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -84,7 +86,7 @@ describe("figuresIn: numbers read the Vietnamese way", () => {
   });
 });
 
-describe("numbers-from-claims (law L-010)", () => {
+describe("numbers-from-claims (law L-002)", () => {
   const stat = (props, beats = ["b1"]) => [scene("s1", "stat", beats, { label: "giá một bát", ...props })];
   test("a figure the claim and the narration both state passes", () => {
     assert.deepEqual(problemsOf(stat({ value: 2, unit: "xu", claim: "c1" })), []);
@@ -92,10 +94,10 @@ describe("numbers-from-claims (law L-010)", () => {
     assert.deepEqual(problemsOf(stat({ value: 1913, claim: "c1" })), []);
   });
   test("a rounded figure is caught", () => {
-    assert.match(problemsOf(stat({ value: 2.5, unit: "xu", claim: "c1" })).join(), /not in claim c1.*L-010/);
+    assert.match(problemsOf(stat({ value: 2.5, unit: "xu", claim: "c1" })).join(), /not in claim c1.*L-002/);
   });
   test("a percentage that is not one is caught", () => {
-    assert.match(problemsOf(stat({ value: 2, unit: "%", claim: "c1" })).join(), /L-010/);
+    assert.match(problemsOf(stat({ value: 2, unit: "%", claim: "c1" })).join(), /L-002/);
   });
   test("a claim the scene's beats do not cite is caught", () => {
     assert.match(problemsOf(stat({ value: 999, claim: "c9" })).join(), /not cited by the beats of this scene/);
@@ -112,7 +114,7 @@ describe("numbers-from-claims (law L-010)", () => {
   test("a unit chart checks both figures, and value against total", () => {
     const units = (props) => [scene("s1", "units", ["b3"], { total: 40, value: 13, label: "vẫn bán phở gánh", claim: "c3", ...props })];
     assert.deepEqual(problemsOf(units({})), []);
-    assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-010/);
+    assert.match(problemsOf(units({ value: 12 })).join(), /figure value = 12.*L-002/);
     assert.match(problemsOf(units({ value: 41 })).join(), /more than its total/);
   });
   describe("a bar with a ghost and a change", () => {
@@ -130,7 +132,7 @@ describe("numbers-from-claims (law L-010)", () => {
       assert.deepEqual(problemsOf(bars()), []);
     });
     test("a change is a percentage, not a figure in the scene's scale", () => {
-      assert.match(problemsOf(bars({ change: 600 })).join(), /bars\.0\.change = 600%.*L-010/);
+      assert.match(problemsOf(bars({ change: 600 })).join(), /bars\.0\.change = 600%.*L-002/);
     });
     test("an earlier figure that is not in the claim is caught", () => {
       assert.match(problemsOf(bars({ was: 610, change: 30.3 })).join(), /bars\.0\.was = 610 tỷ: that figure is not in claim c5/);
@@ -141,7 +143,7 @@ describe("numbers-from-claims (law L-010)", () => {
   });
 });
 
-describe("numbers-in-text (law L-010)", () => {
+describe("numbers-in-text (law L-002)", () => {
   const inText = (scenes, opts) => problemsOf(scenes, opts).filter((p) => checkOf(p) === "numbers-in-text");
   const stamp = (beats, word, chips = []) => [scene("s1", "stamp", beats, { word, chips })];
   test("a number in a title or label that the cited claim states and the narration says passes", () => {
@@ -151,7 +153,7 @@ describe("numbers-in-text (law L-010)", () => {
   test("phở: the label \"2 xu – 5 xu\" under narration that says \"vài xu\" fails, for both numbers", () => {
     const p = inText(stamp(["b6"], "Vài xu", [{ text: "2 xu – 5 xu" }]));
     assert.equal(p.length, 2);
-    assert.match(p[0], /chips\.0\.text "2 xu – 5 xu" shows 2, which this scene's narration does not say \[law L-010\]/);
+    assert.match(p[0], /chips\.0\.text "2 xu – 5 xu" shows 2, which this scene's narration does not say \[law L-002\]/);
     assert.match(p[1], /shows 5, which is in no confirmed claim the scene's beats cite \(c1\)/);
   });
   test("phở: the title \"8/2024\" fails when the narration does not say it, and when no cited claim states it", () => {
@@ -175,7 +177,7 @@ describe("numbers-in-text (law L-010)", () => {
   });
 });
 
-describe("font-glyphs (law L-013)", () => {
+describe("font-glyphs (law L-004)", () => {
   // Hủ tiếu, 27/11/2026: 粿條 on screen, outside Lexend, drawn by the machine's fallback font.
   const font = channelFontFile(TEMPLATE, "example");
   const draws = channelGlyphs(TEMPLATE, "example");
@@ -193,7 +195,7 @@ describe("font-glyphs (law L-013)", () => {
   test("hủ tiếu: 粿條 in a scene's title fails, naming each character", () => {
     const p = glyphProblems([scene("s1", "stamp", ["b4"], { word: "Hủ tiếu 粿條", chips: [] })]);
     assert.equal(p.length, 1);
-    assert.match(p[0], /scene s1: word "Hủ tiếu 粿條" has "粿" \(U\+7CBF\), "條" \(U\+689D\), which the channel font cannot draw \[law L-013\]/);
+    assert.match(p[0], /scene s1: word "Hủ tiếu 粿條" has "粿" \(U\+7CBF\), "條" \(U\+689D\), which the channel font cannot draw \[law L-004\]/);
   });
   test("the script's words on screen are checked too: chapter questions and captions", () => {
     const s = { chapters: [{ ...script.chapters[0], question: "粿條 là gì?", beats: [...script.chapters[0].beats, { id: "b9", text: "Ngon 😋", claimIds: [] }] }] };
@@ -208,7 +210,7 @@ describe("font-glyphs (law L-013)", () => {
   });
 });
 
-describe("certainty-from-verdict (law L-014)", () => {
+describe("certainty-from-verdict (law L-002)", () => {
   // Bánh mì, 27/11/2026: the hook "Hơn 150 năm trước, bánh mì là đồ ăn của lính" on a "partly" claim.
   // Phở c06: the stamp "8/2024" on a claim the editor allowed only as "năm 2024".
   const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
@@ -226,7 +228,7 @@ describe("certainty-from-verdict (law L-014)", () => {
   test("the hook never cites a claim the editor confirmed only in part", () => {
     const p = certainty(scriptOf(beatOf("hook-b1", "Hơn 150 năm trước, bánh mì là đồ ăn của lính.", ["c1", "c2"]), beatOf("c01-b1", "Khoảng năm 1859, bánh mì đến.", ["c1"])));
     assert.equal(p.length, 1);
-    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-014\]/);
+    assert.match(p[0], /beat hook-b1 is in the hook.*claim c2 is "partly" \(chỉ nói: nuôi lính\) \[law L-002\]/);
   });
   test("a beat on a partly or unverified claim must carry a hedge", () => {
     const firm = certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Đến tháng 8 năm 2024, phở thành di sản.", ["c3"])));
@@ -251,28 +253,28 @@ describe("certainty-from-verdict (law L-014)", () => {
     const b8 = { chapters: [{ id: "c1", beats: [{ id: "b8", text: "Đến tháng 8 năm 2024, phở thành di sản.", claimIds: ["c4"] }] }] };
     const p = checkStoryboard({ scenes: [scene("s1", "stamp", ["b8"], { word: "8/2024", chips: [] })] }, b8, catalog, validateProps, { claims: weakClaims }).filter((x) => checkOf(x) === "certainty-from-verdict");
     assert.equal(p.length, 2);
-    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-014\]/);
+    assert.match(p[0], /word "8\/2024" shows 8, which only claim c4 \("partly"\) states, .*\[law L-002\]/);
   });
   test("a figure on a partly claim fails; one a supported claim also states passes", () => {
     const weakC1 = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
     const stat = [scene("s1", "stat", ["b1"], { value: 2, unit: "xu", label: "giá một bát", claim: "c1" })];
-    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-014\]/);
+    assert.match(problemsOf(stat, { claimList: weakC1 }).join(), /claim c1 is "partly", so its figure is not shown on screen \[law L-002\]/);
     assert.deepEqual(onScreen([scene("s1", "stamp", ["b1"], { word: "Năm 1913", chips: [] })]), []);
   });
 });
 
-describe("distinct-art-in-scene (law L-003)", () => {
+describe("distinct-art-in-scene (law L-009)", () => {
   // Phở, 26/11/2026: three origin stories shown with the same covered bowl.
   const lineup = (arts) => [scene("s1", "lineup", ["b4"], { items: arts.map((art, i) => ({ art, label: `Giả thuyết ${i + 1}` })) })];
   test("two items of one scene sharing an illustration fail", () => {
-    assert.match(problemsOf(lineup(["a", "b", "a"])).join(), /illustration "a" is used for more than one item \[law L-003\]/);
+    assert.match(problemsOf(lineup(["a", "b", "a"])).join(), /illustration "a" is used for more than one item \[law L-009\]/);
   });
   test("each item with its own illustration passes", () => {
-    assert.ok(!problemsOf(lineup(["a", "b"])).some((p) => p.includes("L-003")));
+    assert.ok(!problemsOf(lineup(["a", "b"])).some((p) => p.includes("L-009")));
   });
 });
 
-describe("art-parts-named (law L-003)", () => {
+describe("art-parts-named (law L-009)", () => {
   // Bánh mì, 27/11/2026: c02-s1 had four labels on a baguette, c05-s2 six fillings on a loaf drawn with a few dots.
   const callouts = (art, labels) => [scene("s1", "callouts", ["b4"], { art, callouts: labels.map((text) => ({ text })) })];
   const partsProblems = (scenes, artParts) =>
@@ -307,16 +309,51 @@ describe("art-parts-named (law L-003)", () => {
     assert.equal(withParts(plain), plain);
   });
   test("a project made before the check came in gets a warning, not a problem; other checks still block it", () => {
-    const newer = 'scene s1: label "X" is not one of the parts [law L-003] [check art-parts-named]';
-    const older = 'scene s1: illustration "a" is used for more than one item [law L-003]';
+    const newer = 'scene s1: label "X" is not one of the parts [law L-009] [check art-parts-named]';
+    const older = 'scene s1: illustration "a" is used for more than one item [law L-009]';
     assert.deepEqual(splitBySince([newer, older], "2026-11-27"), { problems: [older], warnings: [newer] });
     assert.deepEqual(splitBySince([newer, older], "2026-11-28"), { problems: [newer, older], warnings: [] });
     assert.deepEqual(splitBySince([newer], undefined), { problems: [newer], warnings: [] });
   });
 });
 
+describe("callout-part", () => {
+  // Nước mắm c03-s1: labels on a vat's cross-section with no way to tell which part each named.
+  const callouts = (items) => [scene("s1", "callouts", ["b4"], { art: "a", callouts: items })];
+  const partProblems = (scenes, svgParts) =>
+    checkStoryboard({ scenes }, script, catalog, validateProps, { knownArt: new Set(["a", "b", "vietnam"]), svgParts })
+      .filter((p) => !p.includes("cover the script"))
+      .filter((p) => checkOf(p) === "callout-part");
+  const drawn = new Map([["a", svgPartsOf('<svg><g data-part="pin"><rect/></g><rect data-part="rattan"/></svg>')]]);
+  test("parts tagged in the drawing pass, and a label with no part is left as it was", () => {
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }, { text: "Mây", part: "rattan" }, { text: "Gỗ" }]), drawn), []);
+  });
+  test("a part tagged with single quotes is read the same as with double quotes (the renderer's XML parser takes both)", () => {
+    assert.deepEqual([...svgPartsOf("<svg><g data-part='pin'><rect/></g><rect  data-part = \"rattan\"/></svg>")], ["pin", "rattan"]);
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }]), new Map([["a", svgPartsOf("<svg><g data-part='pin'><rect/></g></svg>")]])), []);
+  });
+  test("one naming: a label's part must be in the picture's parts (art-parts-named), not its text", () => {
+    const run = (parts) => checkStoryboard({ scenes: callouts([{ text: "Chốt", part: "pin" }]) }, script, catalog, validateProps, { knownArt: new Set(["a"]), artParts: new Map([["a", parts]]) }).filter((p) => checkOf(p) === "art-parts-named");
+    assert.deepEqual(run(["pin", "rattan"]), []);
+    assert.match(run(["Chốt"])[0], /part "pin"\) is not one of the parts "a" shows/);
+  });
+  test("a part the drawing does not tag fails", () => {
+    const p = partProblems(callouts([{ text: "Chốt", part: "peg" }]), drawn);
+    assert.equal(p.length, 1);
+    assert.match(p[0], /part "peg", which is not in the drawing "a" \(it tags: pin, rattan\)/);
+  });
+  test("a drawing not yet made is not guessed at; two labels on one part fail", () => {
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "peg" }]), null), []);
+    assert.match(partProblems(callouts([{ text: "Chốt", part: "pin" }, { text: "Đinh", part: "pin" }]), null)[0], /two labels point at part "pin"/);
+  });
+  test("a part is English kebab-case (the catalog's schema)", () => {
+    const bad = checkStoryboard({ scenes: callouts([{ text: "Chốt", part: "Thanh chốt" }]) }, script, catalog, validateProps, { knownArt: new Set(["a"]) });
+    assert.ok(bad.some((p) => /callouts\[0\]\.part|part/.test(p)));
+  });
+});
+
 describe("marks", () => {
-  const stamp = (marks) => [scene("s1", "stamp", ["b1"], { word: "1913", at: "Năm 1913", chips: [{ text: "2 xu", at: "2 xu" }] }, { marks })];
+  const stamp = (marks) => [scene("s1", "stamp", ["b1"], { word: "1913", at: "Năm 1913", claim: "c1", chips: [{ text: "2 xu", at: "2 xu" }] }, { marks })];
   test("a mark on a markable text, in a style its kind allows, on a later cue, passes", () => {
     assert.deepEqual(problemsOf(stamp([{ target: "word", style: "circle", at: "Năm 1913" }])), []);
   });
@@ -342,11 +379,11 @@ describe("marks", () => {
   });
 });
 
-describe("calm-motion (law L-011)", () => {
+describe("calm-motion (law L-008)", () => {
   const spot = (id, beats, extra) => scene(id, "spot", beats, { art: "a", word: "Phở" }, extra);
   test("a special transition is never a direction's default", () => {
-    assert.match(directionProblems({ chapterTransition: "paper-tear" }).join(), /special transition.*L-011/);
-    assert.deepEqual(directionProblems({ sceneTransition: "fade", chapterTransition: "push-left" }).filter((p) => p.includes("L-011")), []);
+    assert.match(directionProblems({ chapterTransition: "paper-tear" }).join(), /special transition.*L-008/);
+    assert.deepEqual(directionProblems({ sceneTransition: "fade", chapterTransition: "push-left" }).filter((p) => p.includes("L-008")), []);
   });
   test("removed transitions are unknown", () => {
     for (const t of ["page-turn", "blinds", "whip", "clock"]) assert.match(directionProblems({ sceneTransition: t }).join(), /is not one of/);
@@ -354,17 +391,17 @@ describe("calm-motion (law L-011)", () => {
   });
   test("one special transition in a video passes, two are caught", () => {
     assert.deepEqual(problemsOf([spot("s1", ["b1"], { transition: "iris" })]), []);
-    assert.match(problemsOf([spot("s1", ["b1"], { transition: "iris" }), spot("s2", ["b2"], { transition: "paper-tear" })]).join(), /at most one scene in the video may \[law L-011\]/);
+    assert.match(problemsOf([spot("s1", ["b1"], { transition: "iris" }), spot("s2", ["b2"], { transition: "paper-tear" })]).join(), /at most one scene in the video may \[law L-008\]/);
   });
   test("two focus moves pass, three are caught", () => {
     const focus = { focus: { target: "center", zoom: 1.5 } };
     assert.deepEqual(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus)]), []);
-    assert.match(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus), spot("s3", ["b3"], focus)]).join(), /at most two in a video \[law L-011\]/);
+    assert.match(problemsOf([spot("s1", ["b1"], focus), spot("s2", ["b2"], focus), spot("s3", ["b3"], focus)]).join(), /at most two in a video \[law L-008\]/);
   });
   test("one morph passes, two are caught", () => {
     const morph = (id, beats) => scene(id, "morph", beats, { from: { art: "a", label: "Gánh" }, to: { art: "b", label: "Quán" } });
     assert.deepEqual(problemsOf([morph("s1", ["b4"])]), []);
-    assert.match(problemsOf([morph("s1", ["b4"]), morph("s2", ["b5"])]).join(), /at most one in a video \[law L-011\]/);
+    assert.match(problemsOf([morph("s1", ["b4"]), morph("s2", ["b5"])]).join(), /at most one in a video \[law L-008\]/);
   });
   test("removed feels and title styles are unknown", () => {
     assert.match(directionProblems({ feel: "wobbly" }).join(), /motion.feel "wobbly"/);
@@ -444,10 +481,10 @@ describe("every law's check is real (Q7)", () => {
   });
 });
 
-describe("no-illustrated-maps (law L-002)", () => {
+describe("no-illustrated-maps (law L-001)", () => {
   test("an illustration that asks for the country's map or outline fails", () => {
     for (const description of ["Bản đồ Việt Nam với các tỉnh", "a map of the coast", "hình chữ S của đất nước", "outline of Vietnam in red"])
-      assert.match(checkArtBrief([{ name: "x", description }]).join(), /asks for a map or outline of the country \[law L-002\]/, description);
+      assert.match(checkArtBrief([{ name: "x", description }]).join(), /asks for a map or outline of the country \[law L-001\]/, description);
   });
   test("an object that is only used on a map, or nothing to do with one, passes", () => {
     assert.deepEqual(checkArtBrief([{ name: "pin", description: "một chiếc ghim đỏ để cắm trên bản đồ" }, { name: "bowl", description: "a bowl of phở" }]), []);
@@ -574,7 +611,7 @@ describe("the narrator", () => {
   });
 });
 
-describe("core-map (laws L-001, L-002)", () => {
+describe("core-map (law L-001)", () => {
   const owned = JSON.parse(fs.readFileSync(path.join(ROOT, "core/renderer/vietnam/owned.json"), "utf8"));
   const coreCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/scene-catalog.json"), "utf8"));
 
@@ -645,13 +682,13 @@ describe("container-pair (a tableau container is two pictures)", () => {
   });
 });
 
-describe("voice-over-music (law L-012)", () => {
+describe("voice-over-music (law L-007)", () => {
   test("music 17 dB under the voice passes (the channel's approved videos)", () => {
     assert.deepEqual(checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: 0.22 }), []);
   });
   test("music raised to half volume under the voice fails, and says how low to set it", () => {
     const [p] = checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: 0.5 });
-    assert.match(p, /L-012/);
+    assert.match(p, /L-007/);
     const max = Number(p.match(/at most ([\d.]+)/)[1]);
     assert.deepEqual(checkVoiceOverMusic({ voice: -19.6, music: -23.4, volume: max - 0.005 }), []);
   });
@@ -719,5 +756,102 @@ describe("raster-image (a painted illustration, from an image tool or a satellit
     assert.deepEqual([width, height], [7, 10]);
     for (let y = 0; y < 10; y++)
       for (let x = 0; x < 7; x++) assert.equal(`#${[...pixels.subarray((y * 7 + x) * 3, (y * 7 + x) * 3 + 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`, colour(x, y), `${x},${y}`);
+  });
+});
+
+describe("text-claims and claim-hedge (law L-002)", () => {
+  const stamp = (beats, word, chips = [], claim) => [scene("s1", "stamp", beats, { word, chips, ...(claim ? { claim } : {}) })];
+  const textClaims = (scenes, opts) => problemsOf(scenes, opts).filter((p) => checkOf(p) === "text-claims");
+  test("a number on screen with its claim, said and stated, passes", () => {
+    assert.deepEqual(textClaims(stamp(["b1"], "Năm 1913", [{ text: "2 xu một bát", claim: "c1" }], "c1")), []);
+  });
+  test("a number with no claim, a claim that does not exist, or one no beat of the scene cites fails", () => {
+    assert.match(textClaims(stamp(["b1"], "Năm 1913")).join(), /word "Năm 1913" shows a number but names no claim/);
+    assert.match(textClaims(stamp(["b1"], "Năm 1913", [], "c99")).join(), /names claim "c99", which is not one the editor confirmed/);
+    assert.match(textClaims(stamp(["b1"], "Năm 1913", [], "c2")).join(), /names claim c2, which no beat of this scene cites \(c1\)/);
+  });
+  test("a number the claim does not state fails", () => {
+    assert.match(textClaims(stamp(["b1"], "Năm 1914", [], "c1")).join(), /shows 1914, which claim c1 .* does not state/);
+  });
+  test("a text that names a claim confirmed only in part may show its number: the renderer hedges it", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    const s = stamp(["b2"], "70% người trẻ", [], "c2");
+    assert.deepEqual(problemsOf(s, { claimList: weak }).filter((p) => ["text-claims", "numbers-in-text", "certainty-from-verdict"].includes(checkOf(p))), []);
+  });
+  test("a claim the editor could not check (unverified) stays off the screen, a partly one is not shown in the opening", () => {
+    const unver = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "unverified", note: "" } } : c));
+    const weak = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    assert.match(problemsOf(stamp(["b1"], "Năm 1913", [], "c1"), { claimList: weak }).join(), /"partly"\) in the video's opening scene/);
+    assert.match(problemsOf(stamp(["b1"], "Năm 1913", [], "c1"), { claimList: unver }).join(), /could not check \("unverified"\), so its number is not shown/);
+  });
+  test("a project from before the check keeps it as a warning only", () => {
+    const { problems, warnings } = splitBySince(textClaims(stamp(["b1"], "Năm 1913")), "2026-11-20");
+    assert.deepEqual(problems, []);
+    assert.equal(warnings.length, 1);
+  });
+  test("kinds: a measure, a year, a statement", () => {
+    assert.equal(kindOf("Một năm"), "measure");
+    assert.equal(kindOf("2 xu"), "measure");
+    assert.equal(kindOf("Năm 1913"), "year");
+    assert.equal(kindOf("Nước mắm Phú Quốc"), "statement");
+  });
+  test("nước mắm c03-s2: the stamp \"Một năm\" over a claim confirmed in part is drawn \"Khoảng một năm\"", () => {
+    const sb = { scenes: [scene("c03-s2", "stamp", ["c03-b2"], { word: "Một năm", claim: "c9", chips: [{ text: "ủ trong thùng gỗ", claim: "c10" }, { text: "không claim" }] })] };
+    const out = hedgeStoryboard(sb, { c9: "partly", c10: "supported" }).scenes[0].props;
+    assert.equal(out.word, "Khoảng một năm");
+    assert.equal(out.chips[0].text, "ủ trong thùng gỗ", "a claim confirmed in full is shown as written");
+    assert.equal(out.chips[1].text, "không claim");
+    assert.equal(hedgeStoryboard(sb, { c9: "unverified" }).scenes[0].props.word, "Khoảng một năm");
+    assert.equal(hedgeText("2024", "partly"), "Khoảng năm 2024");
+    assert.equal(hedgeText("Khoảng một năm", "partly"), "Khoảng một năm", "never hedged twice");
+    assert.equal(hedgeStoryboard(sb, {}).scenes[0].props.word, "Một năm", "an old video with no verdicts is drawn as it was");
+    assert.equal(sb.scenes[0].props.word, "Một năm", "the storyboard itself is not changed");
+  });
+  test("a number in words with no claim fails where a beat cites a weak claim, and ordinary words do not", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    assert.match(textClaims(stamp(["b2"], "Một năm"), { claimList: weak }).join(), /word "Một năm" shows a number but names no claim/);
+    assert.deepEqual(textClaims(stamp(["b1"], "Một bát"), { claimList: weak }), [], "no weak claim in this scene");
+    assert.deepEqual(textClaims(stamp(["b2"], "Mỗi năm"), { claimList: weak }), [], "\"mỗi năm\" is not a number");
+    assert.deepEqual(textClaims(stamp(["b1"], "Một bát")), []);
+  });
+  test("a number word counts only before a unit: the four strings of the studio regression pass even beside a weak claim", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    for (const t of ["một bài viết", "Cùng một đợt", "…thành một chuỗi…", "…rộng hơn một hạt…", "một bát"]) {
+      assert.deepEqual(textClaims(stamp(["b2"], t), { claimList: weak }), [], t);
+      assert.equal(hedgeStoryboard({ scenes: [scene("s1", "stamp", ["b2"], { word: t, claim: "c2" })] }, { c2: "partly" }).scenes[0].props.word, t, t);
+    }
+    for (const t of ["Một năm", "hai xu", "ba tháng"]) assert.match(textClaims(stamp(["b2"], t), { claimList: weak }).join(), /shows a number but names no claim/, t);
+  });
+  test("a text under the object that holds the claim inherits it, in the check and in the renderer", () => {
+    const sb = { scenes: [scene("s1", "stamp", ["b2"], { word: "Nước mắm", claim: "c1", chips: [{ text: "2 xu" }], tags: [{ label: "gần 3 xu" }, { label: "5 xu" }], sub: { text: "Một năm" } })] };
+    const out = hedgeStoryboard(sb, { c1: "partly" }).scenes[0].props;
+    assert.equal(out.word, "Nước mắm", "no number, no hedge");
+    assert.equal(out.chips[0].text, "Khoảng 2 xu");
+    assert.equal(out.tags[0].label, "gần 3 xu", "already softened");
+    assert.equal(out.tags[1].label, "Khoảng 5 xu");
+    assert.equal(out.sub.text, "Khoảng một năm");
+  });
+  test("a hedge counts only right before the first number, and goes there", () => {
+    for (const t of ["Có lẽ một năm", "Ước tính 2 năm", "Gần một năm", "Chừng 3 tháng", "Hơn 100 năm", "Khoảng 3 km", "Độ 3 km", "Khoảng năm 1859", "Theo truyền thuyết, năm 1859"]) assert.equal(hedgeText(t, "partly"), t, t);
+    const cases = {
+      "Bảo Đại 1926": "Bảo Đại khoảng năm 1926",
+      "Bảo tàng 3 tầng": "Bảo tàng khoảng 3 tầng",
+      "Kể từ năm 1859": "Kể từ khoảng năm 1859",
+      "Độ ẩm 80%": "Độ ẩm khoảng 80%",
+      "Trên bàn 3 bát": "Trên bàn khoảng 3 bát",
+      "Khoảng cách 3 km": "Khoảng cách khoảng 3 km",
+      "Hà Nội 1954": "Hà Nội khoảng năm 1954",
+      "Năm 1859": "Khoảng năm 1859",
+      "1859": "Khoảng năm 1859",
+      "Một năm": "Khoảng một năm",
+      "2 xu": "Khoảng 2 xu",
+      "Nước mắm": "Nước mắm",
+    };
+    for (const [t, want] of Object.entries(cases)) assert.equal(hedgeText(t, "partly"), want, t);
+    assert.equal(hedgeText("Bảo Đại 1926", "supported"), "Bảo Đại 1926");
+  });
+  test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
+    const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };
+    assert.deepEqual(unknownChecks([{ check: ["claim-hedge"] }], sources), []);
   });
 });

@@ -1,5 +1,7 @@
 # Quyết định kiến trúc (ADR)
 
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
+
 Mỗi file ghi một quyết định: bối cảnh, các phương án đã cân nhắc, quyết định, hệ quả. ADR không viết lại. Khi đổi
 hướng, viết ADR mới và ghi "Thay bởi ADR xxxx" vào trạng thái của ADR cũ.
 
@@ -22,6 +24,7 @@ nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "v
 | [0009](0009-asset-kinds-and-one-work-order.md) | Một danh mục loại tài sản và một phiếu giao việc chung cho mọi hình và tiếng | Đã duyệt |
 | [0010](0010-agent-contracts.md) | Một phong bì đầu vào, một phong bì đầu ra và một sổ cho mọi tác nhân | Đã duyệt |
 | [0011](0011-channel-code-fingerprint-by-use.md) | Vân tay mã kênh của một video chỉ tính phần kênh mà video đó dùng | Đã chọn |
+| [0012](0012-map-sovereignty-picture.md) | Hình nước của core đủ đảo xa, Hoàng Sa và Trường Sa theo thực thể, tên "Biển Đông" cố định | Đề xuất |
 
 ## Mẫu
 

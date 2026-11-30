@@ -59,11 +59,16 @@ export const compareVersions = (a, b) => {
  * The stamp to record for `version` with the renderer as `fingerprint` now. The picture version moves to `version`
  * when the renderer changed or when `picture` is asked for; otherwise it stays where it was.
  */
-export const nextStamp = (stamp, version, fingerprint, picture = false) => ({
-  version,
-  fingerprint,
-  picture: picture || !stamp?.picture || stamp.fingerprint !== fingerprint ? version : stamp.picture,
-});
+export const nextStamp = (stamp, version, fingerprint, picture = false, keep = false) => {
+  if (picture && keep) throw new Error("--picture and --keep-picture contradict each other");
+  // `keep`: the author says this renderer change draws the same pixels (test:render is green), so finished videos stay
+  // current. `keptPicture` marks the stamp so a reviewer sees the claim; the next stamp does not carry it over.
+  if (keep) {
+    if (!stamp?.picture) throw new Error("there is no earlier picture version to keep");
+    return { version, fingerprint, picture: stamp.picture, keptPicture: true };
+  }
+  return { version, fingerprint, picture: picture || !stamp?.picture || stamp.fingerprint !== fingerprint ? version : stamp.picture };
+};
 
 /** Whether a render recorded under core `recorded` would come out the same under the current stamp. */
 export const renderStillCurrent = (recorded, stamp) => Boolean(recorded && stamp?.picture) && compareVersions(recorded, stamp.picture) >= 0;

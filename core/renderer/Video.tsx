@@ -2,7 +2,8 @@ import React, { useId, useMemo } from "react";
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
-import { DrawContext, getScene, getSceneVfx } from "./registry";
+import { boundView, type View } from "./camera";
+import { DrawContext, getScene, getSceneBoxes, getSceneVfx } from "./registry";
 import { focusScale } from "./gsap/focus";
 import { TitleStyleContext } from "./gsap/titles";
 import { MarkContext } from "./marks";
@@ -13,7 +14,7 @@ import { ArtClipContext, ClearingsContext, freeRects, FxClipContext, TextZonesCo
 import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
-import { Effects, Grain, motionStyle, motionView, MOTIONS, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
+import { Effects, Grain, motionView, MOTIONS, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
 const oneOf = <T extends string>(names: readonly T[], value: string, what: string, sceneId: string): T => {
   if (!names.includes(value as T)) throw new Error(`Scene "${sceneId}": unknown ${what} "${value}". Known: ${names.join(", ")}`);
@@ -54,19 +55,27 @@ export const SceneVisual: React.FC<{
   // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
   const focus = slot.spec.focus;
   const [fx, fy] = focus ? TARGETS[focus.target as keyof typeof TARGETS] ?? TARGETS.center : [540, 806];
-  const zoom = focus ? focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom) : 1;
-  const camera: React.CSSProperties = focus
-    ? { scale: zoom, transformOrigin: `${(fx / 1080) * 100}% ${(fy / 1920) * 100}%` }
-    : { ...motionStyle(motion, frame, slot.duration), transformOrigin: "50% 42%" };
-  // Where the camera (its move or focus, and the shake) puts a point of the scene: o + s·(p − o) + t, so that a
-  // clearing can draw the stage under the scene's pictures with the inverse and stay lined up with the frame.
-  const view = focus ? { s: zoom, ox: fx, oy: fy, tx: 0, ty: 0 } : { ...(({ scale, x }) => ({ s: scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration)) };
+  // The camera has bounds (camera.ts): whatever it is asked for, no named picture of the scene leaves the safe area.
+  const boxes = getSceneBoxes(slot.spec.type, slot.spec.props ?? {});
+  const want: View = focus
+    ? { s: focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom), ox: fx, oy: fy, tx: 0, ty: 0 }
+    : (({ scale, x }) => ({ s: scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration));
+  let view = boundView(want, boxes);
+  // A focus is a scale about one point, so whatever shift the bounds asked for is folded into that point (o + t/(1 − s)):
+  // the labels and titles that follow the camera (CameraContext) then need no second number.
+  if (focus) view = Math.abs(1 - view.s) > 1e-6 ? { ...view, ox: view.ox + view.tx / (1 - view.s), oy: view.oy + view.ty / (1 - view.s), tx: 0, ty: 0 } : { ...view, tx: 0, ty: 0 };
+  const zoom = focus ? view.s : 1;
+  const origin = focus ? `${(view.ox / 1080) * 100}% ${(view.oy / 1920) * 100}%` : "50% 42%";
+  const camera: React.CSSProperties =
+    view.s === 1 && view.tx === 0 && view.ty === 0
+      ? { transformOrigin: origin }
+      : { scale: view.s, ...(view.tx || view.ty ? { translate: `${view.tx}px ${view.ty}px` } : {}), transformOrigin: origin };
   const [shx, shy] = shakeXY(frame, hits);
   view.tx += view.s * shx;
   view.ty += view.s * shy;
   return (
     <SceneContext.Provider value={slot}>
-      <CameraContext.Provider value={{ scale: zoom, x: fx, y: fy }}>
+      <CameraContext.Provider value={{ scale: zoom, x: focus ? view.ox : fx, y: focus ? view.oy : fy }}>
       <AbsoluteFill style={{ ...style, opacity: (typeof style.opacity === "number" ? style.opacity : 1) * leaving }}>
         {/* A scene that slides in brings the whole stage with it, so what it covers and what it shows match. */}
         {covers ? <Stage spec={stage} chapterId={chapterId} absFrame={slot.from + frame} /> : null}

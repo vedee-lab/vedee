@@ -17,15 +17,24 @@ keep the two consistent when a rule they share changes. The owner's own channel 
 ## Laws come first
 
 Laws are rules written down after something went seriously wrong in a published or reviewed video. They outrank
-creative freedom and any brief. Two layers: **base laws** in `core/laws.json` hold for every channel (sovereignty
-and what keeps any video readable and true) and a channel cannot drop or replace them; a channel's own laws are in
-`channels/<id>/laws.json`. `vedee law add` writes a channel law (numbered from L-101); a base law is added by
-editing `core/laws.json`, with a new id below L-100 that no template channel law uses (`laws.test.mjs` checks it).
+creative freedom and any brief. Two layers: **base laws** in `core/laws.json` hold for every channel and a channel
+cannot drop or replace them; a channel's own laws are in `channels/<id>/laws.json`. `vedee law add` writes a channel
+law (numbered from L-101); a base law is added by editing `core/laws.json`, with a new id below L-100.
+
+Nine base laws, L-001 to L-009 (the laws v2 of 29/11/2026; `docs/laws-v2.md` maps the old sixteen to them, and each
+law's `merged` field lists its old ids), in three tiers. Tier 1, hard, nothing may break them: `sovereignty`, `truth`,
+`respect-legal`. Tier 2, readable, each with its numbers in `tolerance`: `readable`, `layout`, `timing`, `sound`; only
+going over the number blocks, a small fault does not. Tier 3, style guidance: `calm-motion`, `art`; a machine check that
+already exists for one of them still blocks (`blocks`). A law is one short sentence (`rule`); the numbers a check uses
+are its `tolerance`, read through `core/pipeline/tolerance.mjs`, so a check never types its own threshold. Sovereignty is
+written for "the host country" but its value is fixed to Vietnam in core: a channel cannot change it, and opening it to
+another country needs an ADR of its own.
 
 - Before changing prompts, scenes, shared art or checks, read the laws (`npm run vedee -- law list`).
-- **When the owner reports a serious problem** (sovereignty, a factual or legal risk, something offensive, a
-  defect that makes a video look broken), fixing that one video is not enough. In the same change:
-  1. add a law (`vedee law add "<rule>" --why "<reason>" --applies <phases>`), with the incident in `origin`;
+- **When the owner reports a serious problem about sovereignty, a fact, or legal respect** (a factual or legal risk,
+  something offensive, a map that is wrong), fixing that one video is not enough. In the same change:
+  1. add or sharpen a law (`vedee law add "<rule>" --why "<reason>" --applies <phases>` for a channel; edit
+     `core/laws.json` for a base law), with the incident in `origin`;
   2. make it impossible or machine-checked where you can: a structural guarantee in code, or a check in
      `core/pipeline/phases.mjs` (`checkStoryboard`, `checkArtBrief`, `checkDirection`, `checkScript`), and
      record the check's name in the law's `check` field. Mark the code that holds it with `check "<name>"` (a
@@ -33,6 +42,10 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
      `npm test` fails for a name no code holds;
   3. release it at once (raise the version, tag it; see Shipping), then in each workspace that uses Vedee run `vedee check` on every
      project, because the new check often finds the same fault elsewhere.
+- **When the problem is how a video looks** (a defect in picture, layout or timing that makes it look broken), do
+  not add a law. Add a structural guarantee in the renderer so the fault cannot happen, plus a test that rebuilds the
+  real scene it appeared in (`npm run test:render` or a case in `layout.test.mjs`); change a threshold in the law's
+  `tolerance` only when the measurement itself was wrong.
 - A law with `"check": null` is only told to the agents; nothing verifies it. Say so when you add one.
 - Never weaken or delete a law without the owner asking for exactly that.
 
@@ -40,7 +53,7 @@ editing `core/laws.json`, with a new id below L-100 that no template channel law
 
 Any picture of the whole of Vietnam includes the Hoàng Sa and Trường Sa archipelagos. The country's shape is
 drawn only through `VietnamShape` in `core/renderer/vietnam/VietnamMap.tsx`; do not export or draw the bare land
-outline, and do not let an illustrator agent draw a map (L-002). The map belongs to core so that every channel has
+outline, and do not let an illustrator agent draw a map (L-001). The map belongs to core so that every channel has
 it and none can draw the country another way: the names `map` (scene) and `vietnam` (art) are reserved for it
 (`core/renderer/vietnam/owned.json`, check `core-map`).
 
@@ -60,21 +73,20 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   Windows, and `npm run test:render` and `npm run test:e2e` on Ubuntu when they run) is green. Do not wait for the
   owner. Never merge on red or pending CI, never skip or disable a test to get green, never push to `main` directly
   or rewrite its history.
-- Several sessions work at once in lanes that own files (`docs/roadmap.md`, "Làn"; owner's decision 28/11/2026):
-  one coordinator, lane R (`core/renderer/`, the only lane that moves `picture`), lane P (`phases.mjs`), lane K
-  (`core/cli/`), lane H (`core/pipeline/host/`), lane M (`core/pipeline/providers/`), lane N (documentation), lane X
-  (agent contracts: their tests and schemas, `docs/contracts-plan.md`), lane C (old videos), lane S (vedee-studio);
-  at most 5 open pull requests, one per lane. A worker touches only what its brief lists and asks the coordinator
-  before anything else. Briefs for the contracts work are in `docs/contracts-plan.md` §9.
+- Sessions are split by task, not by file (owner's decision 29/11/2026, replacing the lanes of 28/11): one
+  coordinator, at most 3 worker sessions at once plus 1 reviewer, each closed as soon as its task is done. Two tasks
+  that touch the same file run one after the other. Workers run Sonnet at medium effort in their own worktree and
+  install a missing library themselves. A worker touches only what its brief lists and asks the coordinator before
+  anything else. Every task names the real video that needs it.
 - Merge turn, through GitHub's merge queue (on since 28/11/2026): the worker raises `core/VERSION` if needed
-  (`npm run bump` once it exists, so two lanes never take the same number), writes its own row of the roadmap status
+  (`npm run bump` once it exists, so two sessions never take the same number), writes its own row of the roadmap status
   table, and puts the pull request in the queue: `enable_pr_auto_merge`, which works only while "Allow auto-merge" is
   on in the repository's settings (it refuses otherwise; then ask the coordinator or the owner to press "Merge when
   ready" on the page). It does not rebase or press "Update branch" first: the queue builds `main` plus the pull
   requests ahead of it, runs Check there (the `merge_group` event), merges only when Check passes, and sends a pull
   request that fails back to its worker. Never merge into `main` any other way (`merge_pull_request`, the merge button
   with bypass): every session acts as an admin, so such a merge skips the queue and leaves the pull requests in it
-  behind a `main` they were not tested on. Two lanes that both raise `core/VERSION` conflict in the queue, so the
+  behind a `main` they were not tested on. Two pull requests that both raise `core/VERSION` conflict in the queue, so the
   coordinator still gives those their turn one at a time. A pull request labelled "cần chủ kênh" never goes in the
   queue on a session's own decision. Once it has merged, wait for Check on `main` before reporting back. If `main` goes
   red after a merge, revert within 30 minutes instead of fixing on top. Re-run a red job at most once; red twice is a
@@ -90,11 +102,19 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   one that touches `core/laws.json`, a channel's `laws.json`, `core/channel-defaults.json`, `CHECK_SINCE`,
   `.github/workflows/`, `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case.
   Until that workflow exists, only the coordinator merges.
-- A pull request that changes `core/renderer/`, a law or `CHECK_SINCE`, or a role's prompt needs an independent
-  review before it merges: another session reads only the diff and the work order, not the maker's conclusions,
-  and answers "mergeable" or names concrete faults. A maker never accepts its own work. Such a pull request also
-  runs `vedee check` and `vedee metrics` on the four videos of vedee-studio and states in its description that no
-  new blocking fault appeared.
+- An independent review is required for a pull request that touches the map (`core/renderer/vietnam/`), a law,
+  `CHECK_SINCE`, lock or stamp, an agent contract's schema, or a role's prompt: another session reads only the diff
+  and the brief, tries the failing and passing cases itself, and answers "mergeable" or names concrete faults; at most
+  two rounds, then the coordinator decides or asks the owner. It is not required for a small renderer change whose
+  `npm run test:render` is green and on which the coordinator ran the studio regression, nor for the CLI, docs or
+  tests. A maker never accepts its own work. Every pull request that changes the picture states in its description
+  the result of `vedee check` and `vedee layout` on the studio projects it affects (the coordinator runs them).
+- Fix a fault with a structural guarantee in the renderer (the fault cannot happen) rather than an estimating check.
+  A new machine check is first run on the real studio videos before its direction is approved; one that flags an
+  approved video falsely does not merge (29/11/2026, #142). A Vedee fault that blocks a video in progress is fixed
+  here and the studio pins that commit at once, without waiting for a tag.
+- Frozen at their present size (29/11/2026): agent contracts and the asks/orders/kinds ledgers, the multi-provider
+  router, budgets; keep only what H1 needs. No new CLI command when an existing one can take the option.
 - Each session works in its own git worktree (`git worktree add ../vedee-<topic> -b <branch> origin/main`), never
   in a checkout another session may be using: switching branches or committing there mixes two people's work
   (27/11/2026, a renderer change in progress sat uncommitted in the checkout another session merged from).
@@ -102,7 +122,11 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   what the renderer draws, and `vedee stamp` records it: that is what a frozen video compares, not the tag.
   Several versions may pass between two tags. The stamp's `picture` is the last version that changed videos; a
   version raised for anything else leaves finished videos current. A change that alters videos from outside
-  `core/renderer/` (how the CLI builds a video's settings, the mix) is stamped with `vedee stamp --picture`.
+  `core/renderer/` (how the CLI builds a video's settings, the mix) is stamped with `vedee stamp --picture`. A renderer change that draws the same pixels (a new export; `npm run test:render` green) is stamped with
+  `vedee stamp --keep-picture`: `picture` stays and the stamp says `keptPicture`. `npm run test:render` green is
+  necessary but not proof (it compares renders of the same commit, not before and after); the claim is the author's
+  and needs an independent review. If it is wrong, finished videos will not notice they are out of date.
+  The pull request says so and shows `test:render` green.
 - A tag (`v` + the current version, on a commit of `main` with green CI) is a release that workspaces install.
   Tag only:
   - at once, for a new or changed law or check after a serious incident (then `vedee check` every project in
@@ -111,6 +135,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
     three pinned commits on 27/11/2026 before this rule);
   - at a milestone: when the owner asks, or when a finished set of renderer or pipeline changes is something a
     channel needs, and say why in the tag message.
+  - Picture changes are gathered and tagged about once a week; a workspace locks each video once per tag.
   - Never for documentation, tests or CI alone.
 - A cloud session cannot push a tag: it runs the Release workflow (`.github/workflows/release.yml`, by hand, with
   the commit and the message), which tags `v<core/VERSION>` only on a commit of `main` whose Check run passed
@@ -121,7 +146,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
 ## Conventions
 
 - Dependencies point one way: project → channel → core. Core never names a topic. One exception, by the owner's
-  decision: the map of Vietnam and laws L-001/L-002 are in core (`core/renderer/vietnam/`, `core/laws.json`),
+  decision: the map of Vietnam and laws L-001 are in core (`core/renderer/vietnam/`, `core/laws.json`),
   because sovereignty is not a channel's choice.
 - The channel fixes the brand; look, motion, music and sound are decided per project in `5-direction.json`.
   A channel's `channel.json` holds only what differs from `core/channel-defaults.json`, plus `id`, `name` and

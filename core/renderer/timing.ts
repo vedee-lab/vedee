@@ -14,13 +14,26 @@ export const SceneContext = React.createContext<SceneSlot | null>(null);
  */
 export const CameraContext = React.createContext({ scale: 1, x: 540, y: 806 });
 
+/** Frames kept free before the cut, after an element has settled. */
+const SETTLE_PAD = 2;
+/** The longest a cued element takes to settle: a pop of the feel (plus the 3 frames some labels start after their cue) or a mark drawing (18). */
+const settleFrames = () => Math.max(feelOf(feel).frames + 3, 18);
+
 export const useScene = () => {
   const slot = useContext(SceneContext);
   if (!slot) throw new Error("useScene outside a scene");
   return {
     slot,
-    /** Cue frame; elements without `at` appear at `fallback`. */
-    cue: (at?: string, fallback = 4) => (at ? findCue(slot, at) : fallback),
+    /**
+     * Cue frame; elements without `at` appear at `fallback`. A cue so near the end of the scene that what appears at it
+     * (a pop of the video's feel, a mark's 18 frames of drawing) would still be arriving at the cut is moved earlier, to the
+     * latest frame at which it settles two frames before the cut, but never before the scene's first frame: an element is
+     * always whole when its scene ends, whatever the storyboard cued (nước mắm c06-s1, a chip cued on the last word).
+     */
+    cue: (at?: string, fallback = 4) => {
+      const raw = at ? findCue(slot, at) : fallback;
+      return Math.min(raw, Math.max(0, slot.duration - settleFrames() - SETTLE_PAD));
+    },
   };
 };
 

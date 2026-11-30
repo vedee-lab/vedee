@@ -13,7 +13,7 @@ kênh xem.
 | Chỉ số | Định nghĩa | Nguồn | Mốc | Mục tiêu | Loại |
 |---|---|---|---|---|---|
 | Lỗi luật lọt tới cổng chủ kênh | Số lỗi vi phạm luật mà chủ kênh hoặc người xem phát hiện sau cổng video | Ghi chú của chủ kênh, `review.json` | Có: "2 xu – 5 xu" (phở), "Hơn 150 năm trước" (bánh mì) | 0 | Chặn (qua Q3, Q6) |
-| Chữ và số trên màn không có nguồn | Số nhãn hoặc tiêu đề có số mà không có claim khớp | `vedee check` sau Q3 | Chưa đo (L-010 chưa đọc nhãn) | 0 | Chặn |
+| Chữ và số trên màn không có nguồn | Số nhãn hoặc tiêu đề có số mà không có claim khớp | `vedee check` sau Q3 | Chưa đo (L-002 chưa đọc nhãn) | 0 | Chặn |
 
 ## 2. Chủ kênh chỉ duyệt nội dung
 

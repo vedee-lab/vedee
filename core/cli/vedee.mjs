@@ -39,6 +39,7 @@ import {
   checkVoiceOverMusic,
   hasArtifact,
   loadCatalog,
+  checkText,
   loadBaseLaws,
   loadLaws,
   nextChannelLawId,
@@ -102,7 +103,8 @@ import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
 import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
-import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, takeReturns } from "./returns.mjs";
+import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, setAsideStoryboardNotes, storyboardHandMended, takeReturns } from "./returns.mjs";
+import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -147,7 +149,7 @@ const paperOf = (id, dir) => {
 // ------------------------------------------------------------------ the workspace's own code
 //
 // Channels and projects plug scenes and art into the renderer as TypeScript. The rules on what that code may
-// import (core/workspace/restrictions.mjs: no map libraries, laws L-001/L-002; no GSAP; only "@vedee/core",
+// import (core/workspace/restrictions.mjs: no map libraries, laws L-001; no GSAP; only "@vedee/core",
 // React and Remotion) are applied with Vedee's own ESLint and TypeScript, wherever the workspace is.
 
 /** Runs ESLint with the workspace rules on paths relative to the workspace. */
@@ -219,7 +221,9 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
   // The art that exists, for check "container-pair" only (not knownArt, which would add "art does not exist" faults).
   const artDir = path.join(dir, "art");
   const pairArt = new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name), ...(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)) : [])]);
-  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
+  // Check "callout-part": the data-part tags of each drawn illustration, for the labels that point at a part.
+  const svgParts = new Map(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => [f.slice(0, -4), svgPartsOf(fs.readFileSync(path.join(artDir, f), "utf8"))]) : []);
+  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, svgParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
@@ -305,14 +309,14 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
   const total = speech + (script.chapters.length * (lead + gap)) / fps;
   if (total < durationSec[0] || total > durationSec[1])
     problems.push(`video would be ${total.toFixed(1)}s, channel allows ${durationSec[0]}–${durationSec[1]}s`);
-  // Check "voice-over-music" (law L-012). The music the renderer plays: the project's own bed, else the channel's.
+  // Check "voice-over-music" (law L-007). The music the renderer plays: the project's own bed, else the channel's.
   const voiceFiles = script.chapters.map((ch) => tl.clips?.[ch.id] && path.join(dir, "media", tl.clips[ch.id].file)).filter((f) => f && fs.existsSync(f));
   const channelMusic = channelPath(WORKSPACE, project.channel, "audio", "music");
   const bed = [path.join(dir, "media", "kit", "music", "bed.wav"), ...(fs.existsSync(channelMusic) ? fs.readdirSync(channelMusic).sort().filter((n) => /\.(wav|mp3)$/.test(n)).map((n) => path.join(channelMusic, n)) : [])].find((f) => fs.existsSync(f));
   if (bed && voiceFiles.length) {
     const voice = integratedLoudness(voiceFiles);
     const music = integratedLoudness([bed]);
-    if (voice == null || music == null) problems.push("law L-012 (voice-over-music): could not measure the voice and music loudness (is ffmpeg installed?)");
+    if (voice == null || music == null) problems.push("law L-007 (voice-over-music): could not measure the voice and music loudness (is ffmpeg installed?)");
     else problems.push(...checkVoiceOverMusic({ voice, music, volume: channel.audio.music.volume }));
   }
   return problems;
@@ -584,6 +588,12 @@ Object.assign(commands, {
   },
 
   /**
+   * The checks on the storyboard as it stands; a project that has no voice yet is not a fault of the storyboard.
+   * As the storyboard phase holds it: every picture it names is shared art or in 6-art-brief.json (strictArt).
+   */
+  storyboardProblems: (id) => check(id, { strictArt: true }).filter((p) => !p.startsWith("no voice yet")),
+
+  /**
    * `vedee resolve <project> storyboard`: the person mended the scenes the director returned by hand. The checks must pass
    * on the storyboard as it stands; then the saved notes and the rejected attempt are dropped and the phase is done, so
    * `vedee run` does not apply the notes again over the person's work.
@@ -593,9 +603,7 @@ Object.assign(commands, {
     if (phase !== "storyboard") fail("usage: vedee resolve <project> storyboard | direction");
     const { dir } = load(id);
     if (!fs.existsSync(path.join(dir, "6-storyboard.json"))) fail(`${id}: there is no 6-storyboard.json to resolve; run: vedee storyboard ${id}`);
-    // The checks on the storyboard as it stands; a project that has no voice yet is not a fault of the storyboard.
-    // As the storyboard phase holds it: every picture it names is shared art or in 6-art-brief.json (strictArt).
-    const problems = check(id, { strictArt: true }).filter((p) => !p.startsWith("no voice yet"));
+    const problems = commands.storyboardProblems(id);
     if (problems.length) {
       console.error(`${id}: the storyboard still has ${problems.length} problem(s); mend them, then vedee resolve ${id} storyboard again`);
       for (const p of problems) console.error(`  - ${p}`);
@@ -668,7 +676,7 @@ Object.assign(commands, {
     const baseIds = new Set(loadBaseLaws().map((l) => l.id));
     if (sub === "list") {
       for (const l of loadLaws(WORKSPACE, channel))
-        console.log(`${l.id}  ${l.rule}\n       vì: ${l.why}\n       áp dụng: ${l.applies.join(", ")}   kiểm tra máy: ${l.check ?? "chưa có (chỉ nhắc trong lời dặn)"}   ${baseIds.has(l.id) ? "luật nền (core)" : `luật kênh ${channel}`}\n`);
+        console.log(`${l.id}  ${l.rule}\n       vì: ${l.why}\n       áp dụng: ${l.applies.join(", ")}   kiểm tra máy: ${checkText(l) ?? "chưa có (chỉ nhắc trong lời dặn)"}   ${baseIds.has(l.id) ? "luật nền (core)" : `luật kênh ${channel}`}\n`);
       return;
     }
     if (sub === "add") {
@@ -840,7 +848,7 @@ Object.assign(commands, {
         output: rel(path.join(dir, outputOf(dir, id, phase))),
         schema: info.schema ? `core/schemas/${info.schema}.schema.json` : null,
         inputs: Object.keys(inputsOf(id, phase)).filter((k) => /\.json$/.test(k) && fs.existsSync(path.join(dir, k))).map((k) => rel(path.join(dir, k))),
-        laws: laws.filter((l) => l.applies.includes(phase)).map((l) => ({ id: l.id, rule: l.rule, check: l.check ?? null })),
+        laws: laws.filter((l) => l.applies.includes(phase)).map((l) => ({ id: l.id, rule: l.rule, check: checkText(l) })),
         criteria,
         who: ownerActs ? "owner" : satelliteActs ? "satellite" : hostActs ? "host" : "vedee",
         command: ownerActs
@@ -962,7 +970,7 @@ Object.assign(commands, {
     // The ledger (work/asks.json): this hand-in, as a submission v1, with the file and what it was checked as.
     const submission = {
       version: SUBMISSION_VERSION,
-      order: null,
+      order: `art-${a.fingerprint.slice(0, 12)}`, // the id of the work order this hand-in answers (rasterOrders, phases.mjs)
       project: id,
       item,
       agent: "illustrator",
@@ -1038,6 +1046,8 @@ Object.assign(commands, {
   /** Record that core/VERSION names the renderer as it is now. Refuses when the renderer changed and the version did not. */
   stamp(...flags) {
     const picture = flags.includes("--picture");
+    const keep = flags.includes("--keep-picture");
+    if (picture && keep) fail("--picture and --keep-picture contradict each other");
     const stamp = readStamp();
     const version = coreVersion();
     const fingerprint = rendererFingerprint();
@@ -1045,7 +1055,9 @@ Object.assign(commands, {
       return console.log(`core ${version}: the stamp is up to date (videos change at ${stamp.picture})`);
     if (stamp?.version === version && stamp.fingerprint !== fingerprint) fail(`the renderer changed since core ${version} was stamped: raise core/VERSION first, so frozen videos notice`);
     if (stamp?.version === version && picture && stamp.picture !== version) fail(`core ${version} is already stamped: raise core/VERSION first, then \`vedee stamp --picture\``);
-    const next = nextStamp(stamp, version, fingerprint, picture);
+    if (keep && !stamp?.picture) fail("there is no earlier picture version to keep: stamp without --keep-picture");
+    if (keep) console.log(`WARNING: --keep-picture says this renderer change draws the same pixels as before (\`npm run test:render\` green is necessary, not proof: it compares renders of the same commit, and the claim needs an independent review). If that is wrong, finished videos will not notice they are out of date.`);
+    const next = nextStamp(stamp, version, fingerprint, picture, keep);
     write(STAMP_FILE, next);
     console.log(`core ${version}: stamped (${fingerprint}); videos ${next.picture === version ? "change with this version" : `change at ${next.picture}, as before`}`);
   },
@@ -1105,6 +1117,8 @@ Object.assign(commands, {
         }
       : null;
     write(path.join(dir, `${id}.stage.json`), stage);
+    // The editor's verdict on each claim: the renderer hedges a text that names a claim confirmed only in part.
+    write(path.join(dir, `${id}.claims.json`), Object.fromEntries((hasArtifact(projDir, "research") ? usableClaimsOf(projDir) : []).filter((c) => c.editor).map((c) => [c.id, c.editor.verdict])));
     // Illustrations stored as SVG files are inlined, so rendering never waits on a network or file load.
     const svgArt = {};
     for (const name of svgArtNames(projectsPath(WORKSPACE, id))) {
@@ -1134,10 +1148,11 @@ import storyboard from ${JSON.stringify(`../projects/${id}/6-storyboard.json`)};
 import timeline from ${JSON.stringify(hasTimeline ? `../projects/${id}/timeline.json` : `./${id}.timeline.json`)};
 import svgArt from ${JSON.stringify(`./${id}.art.json`)};
 import stage from ${JSON.stringify(`./${id}.stage.json`)};
+import claims from ${JSON.stringify(`./${id}.claims.json`)};
 ${raster.map(([, f], i) => `import raster${i} from ${JSON.stringify(`../projects/${id}/art/${f}`)};`).join("\n")}
 
 const rasterArt = { ${raster.map(([name], i) => `${JSON.stringify(name)}: raster${i}`).join(", ")} };
-registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, timeline, svgArt, rasterArt, kit, stage: stage ?? undefined }));
+registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, timeline, svgArt, rasterArt, kit, stage: stage ?? undefined, claims }));
 `,
     );
     return file;
@@ -1150,7 +1165,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       setPhase(dir, "render", "failed", problems[0]);
       fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
     }
-    // Check "layout" (law L-015): every scene measured at its checkpoints in a browser, before the long render.
+    // Check "layout" (law L-005): every scene measured at its checkpoints in a browser, before the long render.
     if (!run(process.execPath, [corePath("cli", "vedee.mjs"), "layout", id])) {
       setPhase(dir, "render", "failed", "the layout check failed: vedee layout " + id);
       fail(`${id} is not ready to render: the layout check failed (see above)`);
@@ -1631,6 +1646,22 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       // A storyboard that failed to apply the director's notes is tried again with those notes (only the scenes they
       // return are redone), never rewritten from scratch behind the person's back.
       const saved = savedStoryboardNotes(dir);
+      if (saved.length && fs.existsSync(path.join(dir, "6-storyboard.json")) && storyboardHandMended(dir)) {
+        // The person mended 6-storyboard.json after the notes were saved: those notes are about a storyboard that is gone,
+        // and applying them would rewrite the mended scenes. The mend is held to the checks, and kept when they pass.
+        const problems = commands.storyboardProblems(id);
+        if (problems.length) {
+          console.log(`${id}: 6-storyboard.json was mended by hand after the director's notes were saved, and it still has ${problems.length} problem(s); the notes are not applied:`);
+          for (const p of problems) console.log(`  - ${p}`);
+          console.log(`  mend them, then: vedee resolve ${id} storyboard\n  or write the storyboard again from scratch: vedee redo ${id} storyboard`);
+          return false;
+        }
+        setAsideStoryboardNotes(dir);
+        setPhase(dir, "storyboard", "done");
+        record(id, "storyboard");
+        console.log(`${id}: 6-storyboard.json was mended by hand after the director's notes were saved: kept as it is, the notes are not applied (kept in work/storyboard-notes-stale.json)`);
+        return true;
+      }
       if (saved.length && fs.existsSync(path.join(dir, "6-storyboard.json"))) {
         console.log(`${id}: storyboard: applying the ${saved.length} note(s) of the director that were saved; scenes they do not return stay as they are`);
         const ok = await runPhase(id, "storyboard", { notes: saved });
@@ -1763,13 +1794,15 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio
   vedee lock <project>                      record the current files as the baseline
-  vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-015)
+  vedee layout <project>                    measure every scene at its checkpoints and check the layout (law L-005)
   vedee metrics <project>                   how much the picture changes: quiet stretches, events, scene types (reports only)
   vedee frames <project>                    the frames the director reviews: one per scene, transitions, step strips
   vedee issues [--write]                    open faults in Vedee's own code, per video, and those that repeat (Q4)
   vedee lint                                ESLint and TypeScript over the workspace's channels and projects
-  vedee stamp [--picture]                   record that core/VERSION names the current renderer (after raising it);
+  vedee stamp [--picture|--keep-picture]    record that core/VERSION names the current renderer (after raising it);
                                             --picture: this version changes videos without a renderer change
+                                            --keep-picture: the renderer changed but draws the same pixels; picture stays
+                                            (your claim: a reviewer must confirm it; test:render green is necessary, not proof)
   vedee tools [test]                        which Claude backend and image tool this machine has; test makes one picture
   vedee doctor [--json] [--probe [<name>]]  what this machine has, what each missing thing stops, the way around it,
                                             and each model provider with its verified capabilities (--probe: verify now)

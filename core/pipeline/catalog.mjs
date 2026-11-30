@@ -25,7 +25,7 @@ const projectCatalog = (workspace, projectId) => {
 
 /**
  * The names a project's catalog may not take, each with why: core's and the channel's names stay theirs, so a project
- * adds scenes and art but never redefines one; the map's names are core's under laws L-001 and L-002 (check
+ * adds scenes and art but never redefines one; the map's names are core's under law L-001 (check
  * "core-map"). loadCatalog leaves such entries out; `vedee check` reports them.
  */
 export function projectCatalogProblems(workspace, channelId, projectId) {

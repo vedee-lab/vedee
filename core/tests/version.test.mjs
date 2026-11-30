@@ -35,6 +35,12 @@ test("the picture version moves only when videos would come out differently", ()
   assert.deepEqual(nextStamp(stamp, "0.2.17", "aaaa"), { version: "0.2.17", fingerprint: "aaaa", picture: "0.2.16" });
   assert.equal(nextStamp(stamp, "0.2.17", "bbbb").picture, "0.2.17");
   assert.equal(nextStamp(stamp, "0.2.17", "aaaa", true).picture, "0.2.17");
+  // --keep-picture: the renderer changed but the picture version stays, and the stamp says it was kept on the author's word
+  assert.deepEqual(nextStamp(stamp, "0.2.17", "bbbb", false, true), { version: "0.2.17", fingerprint: "bbbb", picture: "0.2.16", keptPicture: true });
+  assert.throws(() => nextStamp(stamp, "0.2.17", "bbbb", true, true), /contradict/);
+  assert.throws(() => nextStamp(null, "0.2.17", "bbbb", false, true), /no earlier picture/);
+  assert.equal(judgeStamp(nextStamp(stamp, "0.2.17", "bbbb", false, true), "0.2.17", "bbbb"), null);
+  assert.equal(nextStamp({ ...stamp, keptPicture: true }, "0.2.18", "aaaa").keptPicture, undefined, "the next ordinary stamp does not carry the claim over");
   assert.equal(nextStamp({ version: "0.2.16", fingerprint: "aaaa" }, "0.2.17", "aaaa").picture, "0.2.17");
 });
 

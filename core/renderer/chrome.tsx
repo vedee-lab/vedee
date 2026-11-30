@@ -1,10 +1,10 @@
-import React, { useMemo } from "react";
+import React, { useContext, useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { fitLines, fitOneLine } from "./fit";
 import { Marked, RING_PAD_X, roomForMark, type Mark } from "./marks";
 import { bound, captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
-import { ease, pop, useScene } from "./timing";
+import { CameraContext, ease, pop, useScene } from "./timing";
 import { useTextZone } from "./zones";
 
 // A ring drawn around a chip's text keeps this far from the frame's edges: the safe area (frame.ts, 60) and the room
@@ -13,12 +13,13 @@ const RING_EDGE = 72;
 
 /**
  * The font size at which a chip's text fits on one line in its column (padding and border included), and, when it
- * is to be ringed, at which the ring (about √2 times the text plus its padding) fits inside the frame.
+ * is to be ringed, at which the ring (about √2 times the text plus its padding) fits inside the frame and inside its
+ * column (nước mắm: the ring of the right note of a balance ran over the left note).
  */
 const chipFit = (text: string, wanted: number, maxWidth: number, ringed = false) =>
   Math.min(
     fitOneLine(text, wanted, Math.min(maxWidth, 968) - wanted - 8, 600),
-    ringed ? fitOneLine(text, wanted, roomForMark(1080 - 2 * RING_EDGE - 0.3 * wanted, wanted), 600) : wanted,
+    ringed ? fitOneLine(text, wanted, roomForMark(Math.min(1080 - 2 * RING_EDGE - 0.3 * wanted, maxWidth), wanted), 600) : wanted,
   );
 
 /**
@@ -33,6 +34,9 @@ const ringHalf = (chars: number, size: number) => ((chars * size * 0.58 + 2 * RI
  */
 export const siblingSize = (texts: (string | undefined)[], wanted: number, maxWidth = 968, marks: (Mark | undefined)[] = []) =>
   Math.min(wanted, ...texts.map((t, i) => (t ? chipFit(t, wanted, maxWidth, marks[i]?.style === "circle") : wanted)));
+
+/** A chip's box (width and height, border included) from its text and size: an estimate on the generous side, as a chip cannot be measured before it is drawn. */
+export const chipExtent = (text: string, size: number) => ({ w: Math.min(920, text.length * size * 0.58 + size * 1.2) + 8, h: size * 1.44 + 24 });
 
 /** Small label chip. Positioned by its centre. `p` is the pop-in progress. */
 export const Chip: React.FC<{
@@ -58,7 +62,18 @@ export const Chip: React.FC<{
   // inside the frame (cà phê trứng c03-s1, outro-s1: a ring cut off at the right edge). The widths are estimates
   // from the text (a chip cannot be measured before it is drawn), on the generous side.
   const chars = String(children).length;
-  const half = Math.min(460, (chars * size * 0.58 + size * 1.2) / 2);
+  const half = (chipExtent(String(children), size).w - 8) / 2;
+  // A focus move (the camera closing in on one point) carries the scene's pictures out past the frame's edges; a label
+  // follows its picture to where the camera puts it but keeps its size and stays inside the margins, like a title does
+  // (nước mắm hook-s1: at zoom 1.4 on the right the left labels stood at x < 0). Inside the counter-scaled wrapper below,
+  // x and y are positions on the screen.
+  const camera = useContext(CameraContext);
+  const k = camera.scale;
+  if (k !== 1) {
+    x = camera.x + (x - camera.x) * k;
+    // ... and above the captions (the band from 1190 down, law L-009), which a zoom would push it into.
+    y = Math.min(camera.y + (y - camera.y) * k, 1180 - (size * 1.44 + 24) / 2);
+  }
   x = Math.min(1080 - 56 - half, Math.max(56 + half, x));
   if (ringed) {
     const ring = Math.min(540 - RING_EDGE, ringHalf(chars, size));
@@ -67,11 +82,13 @@ export const Chip: React.FC<{
   // Registered before it appears, so decoration placed earlier does not sit where it will pop in; but only a label
   // that shows keeps steam off it, and illustrations are not cut for a card, which hides them anyway
   // (a hole around a label cut the border of a speech bubble next to it: cà phê trứng c02-s1, c03-s1).
-  zone(x, y, half * 2 + 16, size * 1.44 + 24, p <= 0, size * 0.3, true);
+  const zx = k === 1 ? x : camera.x + (x - camera.x) / k;
+  const zy = k === 1 ? y : camera.y + (y - camera.y) / k;
+  zone(zx, zy, (half * 2 + 16) / k, (size * 1.44 + 24) / k, p <= 0, (size * 0.3) / k, true);
   if (p <= 0) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;
-  return (
+  const chip = (
     <div
       data-box="text"
       data-role="label"
@@ -103,6 +120,8 @@ export const Chip: React.FC<{
       </Marked>
     </div>
   );
+  if (k === 1) return chip;
+  return <div style={{ position: "absolute", inset: 0, scale: 1 / k, transformOrigin: `${camera.x}px ${camera.y}px` }}>{chip}</div>;
 };
 
 export const ChapterChip: React.FC<{ label: string }> = ({ label }) => {

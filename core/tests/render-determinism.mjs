@@ -15,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { bundle } from "@remotion/bundler";
 import http from "node:http";
 import { openBrowser, renderFrames, renderStill, selectComposition } from "@remotion/renderer";
@@ -57,6 +57,38 @@ const serveUrl = await bundle({
   publicDir,
   webpackOverride: (c) => ({ ...c, resolve: { ...c.resolve, alias: { ...(c.resolve?.alias ?? {}), "@vedee/core": path.join(ROOT, "core/renderer/kit.ts") } } }),
 });
+// The map's land as numbers (core/renderer/vietnam/place.ts, transpiled for node): the same outline the picture is drawn from.
+const loadMapTerrain = async () => {
+  const ts = (await import("typescript")).default;
+  const dir = path.join(ROOT, "core/renderer/vietnam");
+  const out = path.join(tmp, "map-place");
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of ["geometry", "labels", "place", "vietnam-geo", "islets-geo"]) {
+    const { outputText } = ts.transpileModule(fs.readFileSync(path.join(dir, `${f}.ts`), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+    fs.writeFileSync(path.join(out, `${f}.mjs`), outputText.replace(/from "\.\/([\w-]+)"/g, 'from "./$1.mjs"'));
+  }
+  const geo = await import(pathToFileURL(path.join(out, "geometry.mjs")).href);
+  const place = await import(pathToFileURL(path.join(out, "place.mjs")).href);
+  const proj = geo.makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
+  const pins = [[103.96, 10.22], [106.93, 20.8], [108.88, 11.34], [108.1, 10.93]].map(([lon, lat]) => proj(lon, lat));
+  const geoMod = await import(pathToFileURL(path.join(out, "vietnam-geo.mjs")).href);
+  const pts = geoMod.VIETNAM_POLYGONS.flatMap((p) => p.map(([lon, lat]) => proj(lon, lat)));
+  const expect = { x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) };
+  return { terrain: place.makeTerrain(proj), layoutMap: place.layoutMap, proj, pins, expect };
+};
+// The camera (a slow push or drift, core/renderer/vfx.tsx) moves the whole scene, the land with the icons, so a box measured
+// in the page must be compared with the land as the page draws it. The camera is read back from the page itself: the
+// outline's box on the page against its box in the picture's own numbers, then every measured box is put back in the
+// picture's own numbers. Nothing is allowed for: a box is measured whole.
+const OUTLINE_ON_PAGE = `(() => { const r = [...document.querySelectorAll("svg path")].map((p) => p.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; })()`;
+const toScene = (outline, expect, rects) => {
+  const page = { outline, expect };
+  const polys = page.outline;
+  const sx = (polys.x1 - polys.x0) / (page.expect.x1 - page.expect.x0);
+  const sy = (polys.y1 - polys.y0) / (page.expect.y1 - page.expect.y0);
+  const back = (b) => ({ x0: (b.x0 - polys.x0) / sx + page.expect.x0, x1: (b.x1 - polys.x0) / sx + page.expect.x0, y0: (b.y0 - polys.y0) / sy + page.expect.y0, y1: (b.y1 - polys.y0) / sy + page.expect.y0 });
+  return rects.map(back);
+};
 // Each composition: the frames compared, and three of them that must all differ because things move.
 const CASES = [
   { id: "TitleStyles", frames: [5, 9, 14, 20, 45], moving: [5, 14, 45], what: "the titles (GSAP SplitText)" },
@@ -74,6 +106,22 @@ const CASES = [
   // lies inside the caption band on these scenes.
   { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
   { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
+  // Nước mắm c03-s1, c05-s1: a callouts label stands next to the named part of the picture, with a line to it.
+  { id: "CalloutParts", frames: [40, 85], moving: [40, 85], what: "labels beside the parts they name", calloutParts: true },
+  // Nước mắm: the names of pins close together on the map of the country stay clear of one another and of the frame's edge.
+  { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
+  // Nước mắm c07-s1 (29/11/2026): no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
+  { id: "MapIslands", frames: [20, 60], moving: [20, 60], what: "the map's names and icons against the islands", mapIslands: true },
+  // Icons the sea has no room for are left out and reported, never drawn on land.
+  { id: "MapCrowded", frames: [20, 60], moving: [20, 60], what: "forty crowded map icons: left out and noted", mapCrowded: true },
+  // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
+  { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
+  // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
+  { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels and pictures under a focus move", balanceRing: true, labels: true },
+  // Hu tiếu c05-s1: under a focus at 1.5 on the centre the picture of a spot scene stays apart from its title.
+  { id: "FocusSpot", frames: [30, 85], moving: [30, 85], what: "a spot scene's picture and title under a focus move", focusSpot: true },
+  // Nước mắm c06-s1: everything cued near the end of a scene has finished appearing at its last frame.
+  { id: "CueSettles", frames: [20, 40], moving: [20, 40], what: "a chip cued on the last words of a scene", cueSettles: true, last: true },
   // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
   { id: "RingEdge", frames: [20, 100], moving: [20, 100], what: "the ring around a callout label", ring: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
@@ -283,6 +331,128 @@ for (const c of mine) {
         problems.push(`${c.id}: frame ${f}: both labels of the morph are on screen (opacity ${seen[0].toFixed(2)} and ${seen[1].toFixed(2)})`);
         break;
       }
+    }
+  }
+  if (c.cueSettles) {
+    const last = composition.durationInFrames - 1;
+    await shot(composition, last);
+    const chips = await evaluate(`[...document.querySelectorAll('[data-role="label"]')].map((e) => { const st = getComputedStyle(e); return [e.getAttribute("data-path"), Number(st.opacity), Number(st.scale === "none" || st.scale === "" ? 1 : st.scale.split(" ")[0])]; })`);
+    if (chips.length < 3) problems.push(`${c.id}: only ${chips.length} chips on the page at the scene's last frame`);
+    for (const [name, opacity, scale] of chips) if (opacity < 0.999 || scale < 0.999) problems.push(`${c.id}: the chip ${name} is still appearing at the scene's last frame ${last} (opacity ${opacity.toFixed(2)}, scale ${scale.toFixed(3)})`);
+  }
+  if (c.balanceRing) {
+    await shot(composition, c.frames.at(-1));
+    const items = await evaluate(`(() => {
+      const rect = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+      const ring = [...document.querySelectorAll('[data-box="mark"] path')].map((p) => p.getBoundingClientRect());
+      const ringBox = ring.length ? [Math.min(...ring.map((r) => r.left)), Math.min(...ring.map((r) => r.top)), Math.max(...ring.map((r) => r.right)), Math.max(...ring.map((r) => r.bottom))] : null;
+      const get = (p) => { const e = document.querySelector('[data-path="' + p + '"]'); return e ? rect(e) : null; };
+      return { left: get("left.note"), right: get("right.note"), title: get("title"), ring: ringBox };
+    })()`);
+    const inside = (b) => b[0] >= 20 && b[2] <= 1060;
+    if (c.labels) {
+      // Camera bounds (camera.ts, L-008): under the focus move no picture is cut by the frame's edge or reaches the captions.
+      const pictures = await evaluate(`[...document.querySelectorAll('[data-box="art"]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })`);
+      if (pictures.length < 2) problems.push(`${c.id}: only ${pictures.length} pictures on the page, the camera check proves nothing`);
+      for (const [l, t, r, b] of pictures) if (l < 0 || r > 1080 || t < 0 || b > 1190) problems.push(`${c.id}: a picture is cut by the camera (${[l, t, r, b].map(Math.round)}): it must stay whole inside the frame above the captions`);
+      const all = await evaluate(`[...document.querySelectorAll('[data-role="label"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; })`);
+      for (const [name, l, , r, b] of all) {
+        if (l < 20 || r > 1060) problems.push(`${c.id}: the label ${name} is outside the frame (${Math.round(l)} to ${Math.round(r)})`);
+        if (b > 1190) problems.push(`${c.id}: the label ${name} reaches into the caption band (bottom ${Math.round(b)})`);
+      }
+    }
+    for (const k of ["left", "right", "ring"]) if (!items[k]) problems.push(`${c.id}: no ${k} on the page`);
+    else if (!inside(items[k])) problems.push(`${c.id}: the ${k} box ${items[k].map(Math.round)} is not inside the frame with a 20 px margin`);
+    if (items.left && items.ring && items.left[0] < items.ring[2] && items.left[2] > items.ring[0] && items.left[1] < items.ring[3] && items.left[3] > items.ring[1]) problems.push(`${c.id}: the ring of the right note covers the left note (${items.ring.map(Math.round)} over ${items.left.map(Math.round)})`);
+  }
+  if (c.focusSpot) {
+    for (const f of c.frames) {
+      await shot(composition, f);
+      const found = await evaluate(`(() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+        const title = document.querySelector('[data-path="word"]');
+        return { title: title ? box(title) : null, pictures: [...document.querySelectorAll('[data-box="art"]')].map(box) };
+      })()`);
+      if (!found.title || !found.pictures.length) { problems.push(`${c.id}: frame ${f}: no title or no picture on the page, the check proves nothing`); continue; }
+      for (const [l, t, r, b] of found.pictures) {
+        const [tl, tt, tr, tb] = found.title;
+        // A clear gap, not mere contact: a picture's drawing reaches its box, and hu tiếu's strip (738 wide) sat on the title.
+        if (l < tr && r > tl && t < tb + 40 && b > tt) problems.push(`${c.id}: frame ${f}: the picture ${[l, t, r, b].map(Math.round)} is less than 40 px below the title ${found.title.map(Math.round)}`);
+      }
+    }
+  }
+  if (c.calloutParts) {
+    await shot(composition, c.frames.at(-1));
+    const found = await evaluate(`(() => {
+      const box = (r) => [r.left, r.top, r.right, r.bottom];
+      const labels = [...document.querySelectorAll('[data-role="label"]')].map((e) => [e.getAttribute("data-path"), box(e.getBoundingClientRect())]);
+      const parts = Object.fromEntries(["staves", "rattan", "fish", "pin"].map((n) => { const r = document.querySelector('[data-part="' + n + '"]').getBoundingClientRect(); return [n, box(r)]; }));
+      const lines = document.querySelectorAll("svg line").length;
+      return { labels, parts, lines };
+    })()`);
+    const near = ["staves", "rattan", "fish", "pin"];
+    const gap = (a, b) => Math.hypot(Math.max(a[0] - b[2], 0, b[0] - a[2]), Math.max(a[1] - b[3], 0, b[1] - a[3]));
+    const MAX_GAP = 200;
+    if (found.labels.length !== 4) problems.push(`${c.id}: ${found.labels.length} labels on the page, expected 4`);
+    for (const [i, [name, b]] of found.labels.entries()) {
+      const g = gap(b, found.parts[near[i]]);
+      if (g > MAX_GAP) problems.push(`${c.id}: the label ${name} stands ${Math.round(g)} px from its part "${near[i]}" (at most ${MAX_GAP})`);
+      if (b[0] < 20 || b[2] > 1060 || b[3] > 1190) problems.push(`${c.id}: the label ${name} is outside the safe area (${b.map(Math.round)})`);
+      for (const [other, o] of found.labels.slice(i + 1)) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) problems.push(`${c.id}: ${name} and ${other} cover one another`);
+    }
+    if (found.lines < 4) problems.push(`${c.id}: ${found.lines} lines drawn to the parts, expected 4`);
+  }
+  if (c.mapCrowded) {
+    await shot(composition, c.frames.at(-1));
+    const { terrain, layoutMap, proj, expect } = await loadMapTerrain();
+    const icons = Array.from({ length: 40 }, (_, i) => ({ lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5 }));
+    const want = layoutMap(proj, [], icons).icons.filter((ic) => !ic.shrink).length;
+    const seen = await evaluate(`({ notes: document.querySelectorAll("[data-note]").length, art: [...document.querySelectorAll('[data-box="art"][data-name="sun-jar"]')].map((e) => { const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; }) })`);
+    if (want < 10) problems.push(`${c.id}: the test is too easy, only ${want} icons are left out`);
+    if (seen.notes !== want) problems.push(`${c.id}: ${seen.notes} notes on the page for ${want} icons left out`);
+    if (seen.art.length !== 40 - want) problems.push(`${c.id}: ${seen.art.length} icons drawn, ${40 - want} wanted`);
+    // Whole boxes, in the picture's own numbers (the camera read back from the page: see toScene).
+    const outline = await evaluate(OUTLINE_ON_PAGE);
+    const scene = toScene(outline, expect, seen.art);
+    // The mapping is right when every icon drawn is where the layout put it (within 3 px).
+    const placed = layoutMap(proj, [], icons).icons.filter((ic) => ic.shrink);
+    for (const b of scene) if (!placed.some((ic) => Math.hypot((b.x0 + b.x1) / 2 - ic.x, (b.y0 + b.y1) / 2 - ic.y) < 3)) problems.push(`${c.id}: an icon is drawn at ${Math.round((b.x0 + b.x1) / 2)},${Math.round((b.y0 + b.y1) / 2)}, where the layout put none`);
+    for (const b of scene) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+  }
+  if (c.mapIslands) {
+    await shot(composition, c.frames.at(-1));
+    const rects = await evaluate(`(() => {
+      const r = (e) => { const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; };
+      return {
+        names: [...document.querySelectorAll('[data-path^="markers."]')].map((e) => [e.getAttribute("data-path"), r(e)]),
+        icons: [...document.querySelectorAll('[data-box="art"]')].filter((e) => ["wooden-barrel", "sun-jar"].includes(e.getAttribute("data-name"))).map((e) => [e.getAttribute("data-name"), r(e)]),
+      };
+    })()`);
+    const { terrain, proj, pins, expect } = await loadMapTerrain();
+    const outline = await evaluate(OUTLINE_ON_PAGE);
+    const sceneBox = (r) => toScene(outline, expect, [r])[0];
+    const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    // Sovereignty: the sea's name, and a dot for each far island and each entity of both archipelagos, are drawn.
+    const drawn = await evaluate(`({ sea: [...document.querySelectorAll("text")].some((t) => t.textContent === "Biển Đông"), dots: document.querySelectorAll("svg circle").length })`);
+    if (!drawn.sea) problems.push(`${c.id}: the sea's name "Biển Đông" is not drawn`);
+    if (drawn.dots < 7 + 18 + 20) problems.push(`${c.id}: only ${drawn.dots} circles drawn: the far islands and the entities of Hoàng Sa and Trường Sa are not all there`);
+    if (rects.names.length !== 4) problems.push(`${c.id}: ${rects.names.length} marker names on the page, 4 wanted`);
+    if (rects.icons.length !== 2) problems.push(`${c.id}: ${rects.icons.length} icons on the page, 2 wanted`);
+    for (const [n, page] of rects.names) {
+      const b = sceneBox(page);
+      if (terrain.island(b)) problems.push(`${c.id}: the name ${n} covers an island`);
+      for (const [x, y] of pins) if (hit(b, { x0: x - 15, y0: y - 15, x1: x + 15, y1: y + 15 })) problems.push(`${c.id}: the name ${n} covers a pin`);
+    }
+    for (const [n, b] of rects.icons.map(([n, r]) => [n, sceneBox(r)])) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+    void proj;
+  }
+  if (c.mapLabels) {
+    await shot(composition, c.frames.at(-1));
+    const boxes = await evaluate(`[...document.querySelectorAll('[data-path^="markers."]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; })`);
+    if (boxes.length < 3) problems.push(`${c.id}: only ${boxes.length} marker names on the page`);
+    for (const [i, a] of boxes.entries()) {
+      if (a[1] < 0 || a[3] > 1080 || a[2] < 0 || a[4] > 1920) problems.push(`${c.id}: ${a[0]} leaves the frame`);
+      for (const b of boxes.slice(i + 1)) if (a[1] < b[3] && a[3] > b[1] && a[2] < b[4] && a[4] > b[2]) problems.push(`${c.id}: ${a[0]} and ${b[0]} cover one another`);
     }
   }
   if (c.ring) {

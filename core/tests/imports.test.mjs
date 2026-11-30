@@ -1,4 +1,4 @@
-// Check "no-map-libraries" (laws L-001, L-002) and the kit rule, as `vedee check` and `vedee lint` apply them to a
+// Check "no-map-libraries" (law L-001) and the kit rule, as `vedee check` and `vedee lint` apply them to a
 // workspace's channels and projects (core/workspace/eslint.config.mjs).
 import assert from "node:assert/strict";
 import path from "node:path";
