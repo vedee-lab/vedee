@@ -136,6 +136,8 @@ Rules:
    Every text, illustration and decoration a scene draws carries `data-box` (`text`, `art`, `decor`): the
    `Layout` composition (`core/renderer/layout.tsx`) stages one scene alone at a frame and reports, on the browser
    console, its spans and the box of each of them, for the layout check.
+   The motion library (`MOTION_PRESETS` in `@vedee/core`, `core/renderer/fx/`; docs/animation.md, "Thư viện chuyển động (D)")
+   holds the approved effects: follow-through, depth tint, ambient, cast shadow, parallax, squash-stretch, puff, trail, reflection.
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.
