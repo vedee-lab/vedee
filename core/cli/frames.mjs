@@ -8,11 +8,31 @@ import path from "node:path";
 import { WORKSPACE, corePath } from "../pipeline/paths.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
 import { loadCatalog, pictureTrace, readDirection, splitBySince } from "../pipeline/phases.mjs";
+import { planOfScene, stepFrames } from "../renderer/actors/plan.mjs";
+import { buildSchedule } from "../renderer/schedule.mjs";
 import { commands } from "./commands.mjs";
 import { CORE_VERSION, coreAliasOverride, coreRequire, fail, load, projectDir, read, write } from "./context.mjs";
 
 /** Frames in a scene's strip for the director: its last checkpoints, at most this many (Q+2). */
 const STRIP_FRAMES = 6;
+
+/**
+ * The frames, relative to the scene, of a scene's strip for the director. A tableau gives one per step, the frame
+ * that step has settled (as many as it has steps: review of #171, the last checkpoints left its early steps out);
+ * any other scene its last STRIP_FRAMES checkpoints of the layout check (Q+2).
+ * @param {{ checkpoints?: { frame: number }[] }} measured  the scene in work/layout.json
+ * @param {object | undefined} slot  the scene's slot in the video's schedule
+ */
+export const stripFrames = (measured, slot) => {
+  if (slot?.spec.type === "tableau") {
+    try {
+      return stepFrames(planOfScene(slot), slot.duration);
+    } catch (e) {
+      if (!(e instanceof RangeError || /is not in its captions/.test(String(e?.message)))) throw e;
+    }
+  }
+  return (measured.checkpoints ?? []).map((c) => c.frame).slice(-STRIP_FRAMES);
+};
 /** Frames cut along each motion for the director (P0b): its start, its end, and evenly between. */
 const MOTION_STEPS = 4;
 /** A motion shorter than this many frames, once cut to where its scene is alone on screen, is not shown. */
@@ -159,9 +179,11 @@ export const frameCommands = {
     const motions = [];
     if (fs.existsSync(layoutFile)) {
       const from = new Map(sceneTimes(dir, channel, script, sb, tl).map((sc) => [sc.id, sc.from]));
+      const slots = new Map(buildSchedule(script, sb, tl, fps, channel.pacing).chapters.flatMap((c) => c.scenes).map((sl) => [sl.spec.id, sl]));
       for (const m of read(layoutFile).scenes ?? []) {
-        const steps = (m.checkpoints ?? []).map((c) => c.frame).slice(-STRIP_FRAMES);
-        if (steps.length < 3 || !from.has(m.id)) continue;
+        const steps = stripFrames(m, slots.get(m.id));
+        // A strip of fewer than three frames shows no change, except a tableau's, which is one frame per step.
+        if (!steps.length || (steps.length < 3 && slots.get(m.id)?.spec.type !== "tableau") || !from.has(m.id)) continue;
         const base = path.join(tmp, `s_${m.id.replace(/[^a-z0-9-]/g, "")}`);
         steps.forEach((f, i) => labelled(((from.get(m.id) + f) / fps).toFixed(3), `${m.id.replace(/[^a-z0-9-]/g, "")} ${i + 1}`, `${base}_${i + 1}.png`, 360));
         spawnSync("ffmpeg", ["-v", "error", "-y", "-i", `${base}_%d.png`, "-vf", `tile=${steps.length}x1:padding=6`, path.join(tmp, `strip_${String(strips.length + 1).padStart(2, "0")}.png`)]);

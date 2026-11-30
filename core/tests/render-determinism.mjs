@@ -340,14 +340,16 @@ for (const c of mine) {
       break;
     }
   }
-  // Sibling labels in one size (ADR 0013; was check label-size-even): at the case's last frame, the labels the renderer
-  // drew, grouped by core/renderer/siblings.mjs, must share one font size.
-  {
-    const last = Math.max(...c.frames);
-    await evaluate(`window.remotion_setFrame(${last}, ${JSON.stringify(composition.id)}, 1)`);
+  // Sibling labels in one size (ADR 0013; was check label-size-even): at every frame the case compares, the labels the
+  // renderer drew, grouped by core/renderer/siblings.mjs, must share one font size. Every frame, not the last only: a
+  // tableau's labels come and go with its steps, and none is on screen at its last frame (issue #170).
+  for (const f of c.frames) {
+    await evaluate(`window.remotion_setFrame(${f}, ${JSON.stringify(composition.id)}, 1)`);
     await waitUntil("window.remotion_renderReady === true");
     const drawn = await evaluate(`[...document.querySelectorAll('[data-role="label"][data-path]')].map((e) => ({ path: e.getAttribute("data-path"), text: e.textContent, size: parseFloat(getComputedStyle(e).fontSize) }))`);
-    for (const { small, big } of unevenSiblings(drawn)) problems.push(`${c.id}: frame ${last}: sibling labels in two sizes: "${small.text}" (${small.path}) at ${small.size}px beside "${big.text}" (${big.path}) at ${big.size}px`);
+    const uneven = unevenSiblings(drawn);
+    for (const { small, big } of uneven) problems.push(`${c.id}: frame ${f}: sibling labels in two sizes: "${small.text}" (${small.path}) at ${small.size}px beside "${big.text}" (${big.path}) at ${big.size}px`);
+    if (uneven.length) break;
   }
   if (c.labels) {
     for (let f = 0; f <= Math.max(...c.frames); f++) {

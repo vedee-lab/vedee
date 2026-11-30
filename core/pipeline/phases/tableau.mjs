@@ -3,7 +3,8 @@
 // without one are untouched. The plan (core/renderer/actors/plan.mjs) is what the renderer draws from, so the check
 // asks the plan: a layout that holds too many things, a name that is not in the cast, or a thing outside the safe area
 // is whatever the plan finds. Messages name the scene, the step and what to change.
-import { areaOf, boxesAt, DEFAULT_ANCHOR, edges, LAYOUT_MAX, MAX_ON_SCREEN, planTableau, SAFE, settledFrames } from "../../renderer/actors/plan.mjs";
+import { areaOf, boxesAt, DEFAULT_ANCHOR, edges, LAYOUT_MAX, MAX_ON_SCREEN, planOfScene, planTableau, SAFE, settledFrames } from "../../renderer/actors/plan.mjs";
+import { buildSchedule } from "../../renderer/schedule.mjs";
 import { cueIndex, hasCue } from "./cues.mjs";
 import { figuresIn } from "./figures.mjs";
 
@@ -88,4 +89,45 @@ export const checkTableau = (sc, texts, { rasterNames = null } = {}) => {
     }
   }
   return [...new Set(problems)];
+};
+
+/**
+ * Check "tableau", once the voice exists (G5, docs/animation.md): every step has settled before the next step's phrase
+ * is said, and the scene lasts until its last step has settled. Measured on the video's own schedule (the voice
+ * timeline through buildSchedule) and the renderer's own plan (planOfScene), so it judges the frames that will be drawn.
+ * Steps cued on the same phrase start together and are not compared. A scene whose cues are not in its narration is
+ * left to checkTableau, which names them before there is a voice.
+ */
+export const checkTableauTiming = (script, sb, tl, fps, pacing) => {
+  if (!sb.scenes.some((sc) => sc.type === "tableau")) return [];
+  // Without a voice for every chapter and beat there is no schedule to time against; vedee check already reports
+  // each missing voice ("run vedee voice"), so this check waits for it rather than failing (review of #171).
+  if (script.chapters.some((ch) => !tl.clips?.[ch.id] || ch.beats.some((b) => !tl.beats?.[b.id]))) return [];
+  const problems = [];
+  const seconds = (f) => (f / fps).toFixed(1);
+  for (const chapter of buildSchedule(script, sb, tl, fps, pacing).chapters) {
+    for (const slot of chapter.scenes.filter((s) => s.spec.type === "tableau")) {
+      let plan;
+      try {
+        plan = planOfScene(slot);
+      } catch (e) {
+        // A cue that is not said, or props the plan refuses (a RangeError from plan.mjs): checkTableau names both
+        // before there is a voice. Anything else is a fault of Vedee and is not hidden.
+        if (e instanceof RangeError || /is not in its captions/.test(String(e?.message))) continue;
+        throw e;
+      }
+      const say = (m) => problems.push(`scene ${slot.spec.id}: ${m} ${TAG}`);
+      const phrase = (i) => slot.spec.props.steps[i]?.at ?? `step ${i}`;
+      for (let i = 1; i < plan.steps.length; i++) {
+        const prev = plan.steps[i - 1];
+        const next = plan.steps[i];
+        if (next.at === prev.at || prev.end <= next.at) continue;
+        say(`step ${i - 1} ("${phrase(i - 1)}") is still moving at ${seconds(prev.end)}s when step ${i} ("${phrase(i)}") is said at ${seconds(next.at)}s; leave more words between the two phrases, or cue step ${i} later`);
+      }
+      const last = plan.steps.at(-1);
+      if (last && last.end > slot.duration)
+        say(`its last step ("${phrase(plan.steps.length - 1)}") settles at ${seconds(last.end)}s, after the scene ends at ${seconds(slot.duration)}s; cue it earlier or give the scene the next beat`);
+    }
+  }
+  return problems;
 };

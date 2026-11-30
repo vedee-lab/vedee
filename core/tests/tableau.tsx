@@ -32,6 +32,7 @@ const Scene: React.FC<{ slot: SceneSlot }> = ({ slot: s }) => (
 );
 
 const segs = ["seg-a", "seg-b", "seg-c", "seg-d"];
+// One label is 52 characters long (issue #170): it shrinks to fit, and its sibling must shrink with it.
 const props = {
   title: "Một đĩa",
   cast: [
@@ -44,7 +45,7 @@ const props = {
   steps: [
     { at: "đĩa", who: ["plate"], pose: { x: 540, y: 1060, s: 0.9 }, move: "fade" },
     { at: "đĩa", who: segs, layout: "hero", move: "pop", labels: ["Hạt mẫu"] },
-    { at: "hạt", who: segs, layout: "row", move: "slide", labels: ["Bốn đoạn", "một hàng"] },
+    { at: "hạt", who: segs, layout: "row", move: "slide", labels: ["Bốn đoạn", "Bốn đoạn xếp thành một hàng dài ngay ngắn ở trên bàn"] },
     { at: "mảnh", who: segs, layout: "row", move: "vanish", accent: { count: 1 } },
     { at: "lọ", who: ["jar"], pose: { x: 540, y: 560, s: 0.8 }, move: "pop" },
     { at: "lọ", who: ["grain"], layout: "pile", in: "jar", move: "drop", stagger: true },

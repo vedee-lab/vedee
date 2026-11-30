@@ -33,7 +33,7 @@ const doneProject = ({ llm = "host" } = {}) => {
   const dir = path.join(ws, "projects", id);
   for (const [file, name] of [["1-brief.json", "brief"], ["2-angles.json", "angle"], ["3-research.json", "research"], ["3-verification.json", "verification"], ["4-script.json", "script"], ["5-direction.json", "direction"]]) fs.copyFileSync(path.join(FIX, `${name}.json`), path.join(dir, file));
   const draft = fixture("storyboard");
-  write(path.join(dir, "6-storyboard.json"), { scenes: draft.scenes.map((s) => ({ id: s.id, type: s.type, beats: s.beats, props: JSON.parse(s.propsJson) })) });
+  write(path.join(dir, "6-storyboard.json"), { scenes: draft.scenes.map((s) => ({ id: s.id, type: s.type, beats: s.beats, props: JSON.parse(s.propsJson), ...(s.motion ? { motion: s.motion } : {}) })) });
   write(path.join(dir, "6-art-brief.json"), { art: draft.newArt });
   const pj = read(path.join(dir, "project.json"));
   for (const p of ["brief", "angle", "research", "verify", "script", "direction", "storyboard"]) pj.phases[p] = { status: "done" };

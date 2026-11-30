@@ -1,0 +1,62 @@
+# Work package (one batch, ADR 0013). How to fill and use it: docs/agents.md, sections 4 and 9.
+id: lean-3
+goal: "Cảnh tableau đủ cho một video: nhãn anh em một cỡ, tiếng động theo bước, một cảnh tableau trong mẫu thử e2e, và vedee check kiểm thời gian các bước khi đã có giọng (issue #170, G4, G5)."
+needed_by: "G (tableau vào core), trước video kế tiếp dùng tableau"
+branch: lean-3
+depends: [lean-2]
+owns:
+  - core/renderer/scenes/tableau.tsx
+  - core/renderer/sound.tsx
+  - core/renderer/actors/**
+  - core/pipeline/phases/tableau.mjs
+  - core/pipeline/phases/review.mjs
+  - core/cli/vedee.mjs
+  - core/cli/frames.mjs
+  - core/pipeline/test-fixtures/storyboard.json
+  - core/tests/**
+  - core/VERSION
+  - core/renderer.stamp.json
+  - package.json
+  - package-lock.json
+  - docs/animation.md
+  - docs/roadmap.md
+  - blueprint.md
+reads:
+  - docs/animation.md
+  - core/renderer/siblings.mjs
+  - core/renderer/chrome.tsx
+  - core/renderer/schedule.mjs
+out_of_scope:
+  - core/laws.json
+  - core/renderer/vietnam/**
+  - the studio renaming its own project-level tableau scene (done in vedee-studio)
+adr: null
+review: required          # a role prompt (review-video) changes
+context:
+  - path: "https://github.com/vedee-lab/vedee/issues/170"
+    why: "việc của đợt: nhãn tableau một cỡ, G4, G5"
+  - path: "docs/animation.md"
+    why: "G4, G5 và kiểm tra tableau sau khi có giọng"
+env:
+  - "Linux cho test:render; Python và giọng VieNeu cho test:e2e"
+ask_before:
+  - "đổi luật, tolerance hay CHECK_SINCE"
+verify:
+  - npm ci
+  - npx tsc
+  - npx eslint core
+  - npm test
+  - npm run owns -- --package lean-3 --base origin/main
+extra_checks:
+  - npm run test:render
+  - npm run test:e2e
+done:
+  - "test:render đỏ khi nhãn tableau không dùng siblingSize (đột biến nhãn 52 ký tự), xanh khi dùng"
+  - "test:e2e xanh với một cảnh tableau trong mẫu thử"
+  - "tableau-timing.test.mjs có ca qua và ca hỏng; đột biến bỏ phép so làm nó đỏ"
+  - "không file nào ngoài owns bị đổi"
+human_gate: null
+max_returns: 1
+round: 1
+prior_review: null
+status: assigned

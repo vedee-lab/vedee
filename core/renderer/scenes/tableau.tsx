@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { boxesAt, ghostsAt, labelsAt, type PlacedBox, type TableauProps } from "../actors/plan.mjs";
 import { planOfScene } from "../actors/scene-plan";
-import { Chip } from "../chrome";
+import { Chip, siblingSize } from "../chrome";
 import { Art } from "../registry";
 import { C } from "../theme";
 import { feelEase, pop, span, useScene } from "../timing";
@@ -71,6 +71,9 @@ export const Tableau: React.FC<Props> = (props) => {
     return b.container ? [draw("back"), draw("front")] : [draw("whole")];
   });
   items.sort((a, b) => a.rank - b.rank || a.order - b.order);
+  // Every label of the scene is a sibling of the others (path steps.N.labels.K): one size, the size at which the longest
+  // fits, so one long label does not shrink alone (issue #170; core/renderer/siblings.mjs).
+  const labelSize = siblingSize(plan.labels.flatMap((l) => l.labels), 48);
 
   return (
     <AbsoluteFill>
@@ -86,7 +89,7 @@ export const Tableau: React.FC<Props> = (props) => {
       </Svg>
       {labelsAt(plan, frame).flatMap((l) =>
         l.labels.map((text, k) => (
-          <Chip key={`${l.step}.${k}`} x={540} y={l.y + k * 96} p={l.o} size={48} tone={l.tone} path={`steps.${l.step}.labels.${k}`}>
+          <Chip key={`${l.step}.${k}`} x={540} y={l.y + k * 96} p={l.o} size={labelSize} tone={l.tone} path={`steps.${l.step}.labels.${k}`}>
             {text}
           </Chip>
         )),

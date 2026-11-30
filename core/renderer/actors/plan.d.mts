@@ -62,3 +62,9 @@ export const DEFAULT_ANCHOR: Required<Anchor>;
 export const BELOW_TITLE: number;
 /** The area actors stand in for a scene's props. */
 export function areaOf(props: { title?: string }): Area;
+/** A tableau's sounds as played (G4): soundEvents with the move's sound if the kit has it, else `fallback`. */
+export function stepSounds(plan: Plan, kit: Set<string>, fallback: string | null | undefined, opts?: { max?: number; gap?: number; length?: number }): { frame: number; sound: string }[];
+/** The plan of a tableau scene in the video, cued on the words of its scheduled slot (renderer and `vedee check` share it). */
+export function planOfScene(slot: import("../schedule.mjs").SceneSlot): Plan;
+/** One frame per step of a tableau, relative to its scene: the frame the step has settled, kept inside the scene. */
+export function stepFrames(plan: Plan, duration: number): number[];

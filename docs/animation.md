@@ -236,8 +236,8 @@ Mỗi bước một pull request có test riêng; mỗi bước đổi phần v�
 | G1 | `core/renderer/schedule.mjs` thuần (phần O6 đã làm ở làn R trước tag mốc Q) (`buildSchedule`, `findCue`, `norm`); CLI bỏ bản sao trong `vedee.mjs` | Test node cho lịch giống hệt trên fixtures và 4 timeline của studio |
 | G2 | `core/renderer/actors/plan.mjs` thuần: `layoutSlots`, `planTableau`, `settledFrames`, `boxesAt`, `soundEvents` | Test node: kết quả không đổi khi chạy lại; mọi vị trí trong vùng an toàn với 1 đến 40 vật |
 | G3 | `core/renderer/scenes/tableau.tsx`; catalog (`tableau`, `tableauLayouts`, `tableauMoves`) đi qua `loadCatalog`; `checkTableau`; bắt buộc hình vector; `artUsage`; một ý trong prompt storyboard | Ca phải hỏng và phải qua trong `checks.test.mjs`; ca `Tableau` và `TableauCrowd` (40 vật) trong `test:render` không tách lớp |
-| G4 | Tiếng động theo bước; dải khung theo bước (nếu Q chưa làm); đoạn prompt nghiệm thu; một cảnh `tableau` trong fixture e2e | `test:e2e` xanh |
-| G5 | Kiểm tra thời gian trong `vedee check` sau khi có giọng | Test trên timeline giả |
+| G4 | Tiếng động theo bước; dải khung theo bước (nếu Q chưa làm); đoạn prompt nghiệm thu; một cảnh `tableau` trong fixture e2e | `test:e2e` xanh. Xong (đợt lean-3): `stepSounds`, cảnh `c06-s1` của mẫu thử, đoạn trong prompt nghiệm thu; dải khung theo bước đã có từ Q+2 |
+| G5 | Kiểm tra thời gian trong `vedee check` sau khi có giọng | Test trên timeline giả. Xong (đợt lean-3): `checkTableauTiming`, `core/tests/tableau-timing.test.mjs` |
 
 Cùng pull request cuối: cập nhật bảng 10 lớp trong `blueprint.md`, `README.md` và `glossary.md`.
 
