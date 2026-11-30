@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
 import { evolvePath } from "@remotion/paths";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { artBox } from "../camera";
+import { artBox, titleBox } from "../camera";
 import { Chip, chipExtent, siblingSize } from "../chrome";
 import { edgeToward, placeCallouts, type Box } from "../callout-place";
 import { useMarks } from "../marks";
@@ -359,14 +359,19 @@ export const Lineup: React.FC<{
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const bounded = <P,>(scene: React.FC<any>, boxes: (props: P) => Box[]) => Object.assign(scene, { boxes });
-bounded<unknown>(Versus, () => [artBox(290, 860, 1.12), artBox(790, 860, 1.12)]);
-bounded<unknown>(Spot, () => [artBox(540, 800, 1.5)]);
+// A title is kept in view with the pictures: the camera pins a title in the margins, so a picture carried up would reach it.
+bounded<{ title: string; subtitle: string; tagline: string }>(Versus, (p) => {
+  const size = Math.min(170, Math.floor(1500 / Math.max(p.title.length, 1)));
+  return [titleBox(p.title, 210 + (170 - size) / 2, size), titleBox(p.subtitle, 410, 72), titleBox(p.tagline, 506, 50), artBox(290, 860, 1.12), artBox(790, 860, 1.12)];
+});
+bounded<{ word: string }>(Spot, (p) => [titleBox(p.word, 330, 130), artBox(540, 800, 1.5)]);
 bounded<unknown>(Callouts, () => [artBox(540, 780, 1.5, 16)]);
 // The pans rock a little before they settle (BALANCE_SETTLE).
-bounded<unknown>(Balance, () => [artBox(210, 770, 0.6, 30), artBox(870, 770, 0.6, 30)]);
-bounded<{ items: unknown[] }>(Lineup, (p) => {
+bounded<{ title: string }>(Balance, (p) => [titleBox(p.title, 320, 92), artBox(210, 770, 0.6, 30), artBox(870, 770, 0.6, 30)]);
+bounded<{ title?: string; items: unknown[] }>(Lineup, (p) => {
   const layout = LINEUP[Math.min(4, Math.max(2, p.items.length))];
-  return layout.at.slice(0, Math.min(4, p.items.length)).map(([x, y]) => artBox(x, y, layout.scale));
+  const art = layout.at.slice(0, Math.min(4, p.items.length)).map(([x, y]) => artBox(x, y, layout.scale));
+  return p.title ? [titleBox(p.title, 270, 84), ...art] : art;
 });
 
 export const coreScenes = {

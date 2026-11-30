@@ -10,6 +10,16 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 /** A box of an illustration: the 400×400 square it is drawn in, around (x, y), at `scale`; `pad` for what it does on arrival. */
 export const artBox = (x: number, y: number, scale: number, pad = 0): Box => ({ left: x - 200 * scale - pad, top: y - 200 * scale - pad, right: x + 200 * scale + pad, bottom: y + 200 * scale + pad });
 
+/**
+ * The box of a title line the camera must keep in view as well as the pictures (hu-tieu c05-s1, 30/11/2026: a clamp that
+ * moved the picture up carried it onto the title, which a title keeps in the margins instead of following). Centred at 540;
+ * the width is the text's estimate (about 0.6 of the size per character), never wider than the side margins allow.
+ */
+export const titleBox = (text: string, y: number, size: number): Box => {
+  const half = Math.min(540 - 56, (text.length * size * 0.6) / 2);
+  return { left: 540 - half, top: y - size * 0.72, right: 540 + half, bottom: y + size * 0.72 };
+};
+
 /** Where a picture may be seen whole: a small margin at the frame's sides and top, and above the captions (from 1190, law L-009). */
 export const SAFE: Box = { left: 24, top: 24, right: 1056, bottom: 1180 };
 

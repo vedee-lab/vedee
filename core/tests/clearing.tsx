@@ -234,6 +234,30 @@ export const BalanceRingTest: React.FC = () => (
   />
 );
 
+// Hu tiếu c05-s1 (30/11/2026): a spot scene with a focus at zoom 1.5 on the centre. The bounds moved the camera up to keep
+// the picture above the captions and carried it onto the title, which a title keeps in the margins. Now the title is among
+// the boxes the camera keeps in view, so the zoom is cut and picture and title stay apart.
+export const FocusSpotTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={
+      {
+        scenes: [
+          {
+            id: "s1",
+            type: "spot",
+            beats: ["a-b1"],
+            props: { art: "field", word: "gạo Gò Cát", at: "một" },
+            focus: { target: "center", zoom: 1.5, at: "phở" },
+          },
+        ],
+      } as unknown as Storyboard
+    }
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
 // Nước mắm hook-s1: a versus scene with a focus move on the right at zoom 1.4 carried the labels of the left picture
 // out past the left edge, and the ring of the right note covered the left note.
 export const FocusLabelsTest: React.FC = () => (
