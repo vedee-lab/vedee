@@ -48,6 +48,9 @@
               "note": {
                 "type": "string",
                 "maxLength": 16
+              },
+              "claim": {
+                "type": "string"
               }
             }
           },
@@ -73,8 +76,14 @@
               "note": {
                 "type": "string",
                 "maxLength": 16
+              },
+              "claim": {
+                "type": "string"
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -121,9 +130,15 @@
                 },
                 "at": {
                   "type": "string"
+                },
+                "claim": {
+                  "type": "string"
                 }
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -150,6 +165,9 @@
             "maxLength": 14
           },
           "at": {
+            "type": "string"
+          },
+          "claim": {
             "type": "string"
           }
         }
@@ -189,6 +207,9 @@
                 "at": {
                   "type": "string"
                 },
+                "claim": {
+                  "type": "string"
+                },
                 "part": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9-]*$",
@@ -196,6 +217,9 @@
                 }
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -240,9 +264,15 @@
                 },
                 "at": {
                   "type": "string"
+                },
+                "claim": {
+                  "type": "string"
                 }
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -286,6 +316,9 @@
               "note": {
                 "type": "string",
                 "maxLength": 16
+              },
+              "claim": {
+                "type": "string"
               }
             }
           },
@@ -306,8 +339,14 @@
               "note": {
                 "type": "string",
                 "maxLength": 16
+              },
+              "claim": {
+                "type": "string"
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -349,6 +388,9 @@
               "label": {
                 "type": "string",
                 "maxLength": 14
+              },
+              "claim": {
+                "type": "string"
               }
             }
           },
@@ -369,10 +411,16 @@
               "label": {
                 "type": "string",
                 "maxLength": 14
+              },
+              "claim": {
+                "type": "string"
               }
             }
           },
           "emblem": {
+            "type": "string"
+          },
+          "claim": {
             "type": "string"
           }
         }
@@ -498,6 +546,9 @@
                 }
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -560,6 +611,9 @@
               },
               "at": {
                 "type": "string"
+              },
+              "claim": {
+                "type": "string"
               }
             }
           },
@@ -576,8 +630,14 @@
               },
               "at": {
                 "type": "string"
+              },
+              "claim": {
+                "type": "string"
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -674,6 +734,9 @@
               },
               "at": {
                 "type": "string"
+              },
+              "claim": {
+                "type": "string"
               }
             }
           },
@@ -694,8 +757,14 @@
               },
               "at": {
                 "type": "string"
+              },
+              "claim": {
+                "type": "string"
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       },
@@ -744,6 +813,9 @@
                 },
                 "at": {
                   "type": "string"
+                },
+                "claim": {
+                  "type": "string"
                 }
               }
             }
@@ -760,6 +832,9 @@
                 "maxLength": 14
               },
               "at": {
+                "type": "string"
+              },
+              "claim": {
                 "type": "string"
               }
             }
@@ -815,6 +890,9 @@
                 "type": "string"
               }
             }
+          },
+          "claim": {
+            "type": "string"
           }
         }
       }

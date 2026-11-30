@@ -238,7 +238,7 @@ Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its 
   }
 ]
 
-The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-002):
+The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. Every number written in a title, label, stamp word or chip carries "claim": the id of the fact it comes from, on the object that holds the text (a chip, a label) or on the scene's props; the number must be one that fact states. Never type a hedge yourself (khoảng, chừng, được cho là): when the editor confirmed a fact only in part ("partly"), Vedee puts the right hedge in front of that text on screen, so write the text as the plain fact. A fact the editor could not check ("unverified") is never shown as a number, and nothing from a "partly" fact is shown in the video's opening scene; a figure of a stat, compare or units scene still comes only from a fact confirmed in full (law L-002):
 [
   {
     "id": "c1",
@@ -325,6 +325,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             "note": {
               "type": "string",
               "maxLength": 16
+            },
+            "claim": {
+              "type": "string"
             }
           }
         },
@@ -350,8 +353,14 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             "note": {
               "type": "string",
               "maxLength": 16
+            },
+            "claim": {
+              "type": "string"
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -398,9 +407,15 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               },
               "at": {
                 "type": "string"
+              },
+              "claim": {
+                "type": "string"
               }
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -427,6 +442,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
           "maxLength": 14
         },
         "at": {
+          "type": "string"
+        },
+        "claim": {
           "type": "string"
         }
       }
@@ -466,6 +484,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               "at": {
                 "type": "string"
               },
+              "claim": {
+                "type": "string"
+              },
               "part": {
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]*$",
@@ -473,6 +494,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               }
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -517,9 +541,15 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               },
               "at": {
                 "type": "string"
+              },
+              "claim": {
+                "type": "string"
               }
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -563,6 +593,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             "note": {
               "type": "string",
               "maxLength": 16
+            },
+            "claim": {
+              "type": "string"
             }
           }
         },
@@ -583,8 +616,14 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             "note": {
               "type": "string",
               "maxLength": 16
+            },
+            "claim": {
+              "type": "string"
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -626,6 +665,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             "label": {
               "type": "string",
               "maxLength": 14
+            },
+            "claim": {
+              "type": "string"
             }
           }
         },
@@ -646,10 +688,16 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             "label": {
               "type": "string",
               "maxLength": 14
+            },
+            "claim": {
+              "type": "string"
             }
           }
         },
         "emblem": {
+          "type": "string"
+        },
+        "claim": {
           "type": "string"
         }
       }
@@ -775,6 +823,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               }
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -837,6 +888,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             },
             "at": {
               "type": "string"
+            },
+            "claim": {
+              "type": "string"
             }
           }
         },
@@ -853,8 +907,14 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             },
             "at": {
               "type": "string"
+            },
+            "claim": {
+              "type": "string"
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -951,6 +1011,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             },
             "at": {
               "type": "string"
+            },
+            "claim": {
+              "type": "string"
             }
           }
         },
@@ -971,8 +1034,14 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
             },
             "at": {
               "type": "string"
+            },
+            "claim": {
+              "type": "string"
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     },
@@ -1021,6 +1090,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               },
               "at": {
                 "type": "string"
+              },
+              "claim": {
+                "type": "string"
               }
             }
           }
@@ -1037,6 +1109,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               "maxLength": 14
             },
             "at": {
+              "type": "string"
+            },
+            "claim": {
               "type": "string"
             }
           }
@@ -1092,6 +1167,9 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
               "type": "string"
             }
           }
+        },
+        "claim": {
+          "type": "string"
         }
       }
     }
@@ -1105,7 +1183,7 @@ Illustrations that already exist: {"field":"small rice-paddy icon, for maps","vi
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
 - [L-001] Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại; không vẽ hay nói điều trái với quan điểm chính thức của nước đó. (Chủ quyền không phải lựa chọn của kênh: nước sở tại là Việt Nam, cố định trong core (kênh không đổi được; mở cho nước khác phải có ADR riêng). Với Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ, không bị che; đủ đảo; không đường lưỡi bò; biển ghi "Biển Đông"; bản đồ chỉ vẽ qua bản đồ của Vedee. Thiếu hai quần đảo là lỗi không được lọt vào bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
-- [L-002] Không nói chắc điều chưa chắc; số trên màn hình đúng dữ kiện Biên tập trưởng đã xác nhận và trùng lời đọc; không đưa lời khuyên sức khoẻ hay an toàn thực phẩm chưa có nguồn; hướng dẫn tự làm có rủi ro thì nói rõ rủi ro. (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ và tin nhất: một số tự suy hay điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu họ; lời khuyên sức khoẻ sai hay thiếu cảnh báo có thể làm hại người xem.)
+- [L-002] Không nói chắc điều chưa chắc; số trên màn hình nêu dữ kiện (`claim`) nó lấy từ đó, đúng dữ kiện và trùng lời đọc; dữ kiện chỉ xác nhận một phần thì Vedee tự kèm rào đón, dữ kiện chưa kiểm được thì không lên màn hình; không đưa lời khuyên sức khoẻ hay an toàn thực phẩm chưa có nguồn; hướng dẫn tự làm có rủi ro thì nói rõ rủi ro. (Mở đầu, tiêu đề và nhãn là chỗ người xem nhớ và tin nhất: một số tự suy hay điều chưa chắc đặt ở đó thành điều chắc chắn trong đầu họ, nên rào đón do máy thêm theo kết luận của Biên tập trưởng, không do agent tự gõ; lời khuyên sức khoẻ sai hay thiếu cảnh báo có thể làm hại người xem.)
 - [L-003] Không chế giễu vùng miền hay nhóm người; không chân dung người thật, người chỉ vẽ dạng hình đơn giản, không rõ mặt; không dùng thứ có bản quyền; không chê hay quảng cáo ngầm một thương hiệu, cơ sở cụ thể; tên chỉ dẫn địa lý dùng đúng nghĩa; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết. (Một video bị coi là xúc phạm, vi phạm bản quyền hay quảng cáo trá hình thì mất cả kênh chứ không chỉ một video; đây là rủi ro pháp lý và uy tín không thuộc về lựa chọn sáng tạo.)
 - [L-004] Chữ luôn đọc được: tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh. (Chữ khó đọc thì người xem không theo kịp video; ký tự font kênh không có thì máy render lấy font khác, cùng một video ra khác nhau trên hai máy.)
 - [L-005] Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng. (Chữ bị che hay bị cắt thì người xem không đọc được và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.)

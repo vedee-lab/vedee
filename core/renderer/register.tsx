@@ -28,6 +28,7 @@ import type {
 } from "./types";
 import { LayoutProbe } from "./layout";
 import { playOrder, VedeeVideo } from "./Video";
+import { hedgeStoryboard } from "./hedges.mjs";
 
 // Duration, size and fps all come from data: the voice decides how long the video is.
 const calculateMetadata: CalculateMetadataFunction<VideoProps> = ({
@@ -70,7 +71,10 @@ export const createRoot = (input: {
   /** The project's own sound kit, as paths inside its media folder. Overrides the channel's sounds. */
   kit?: { music?: string; sfx?: Record<string, string> };
   stage?: VideoProps["stage"];
+  /** The editor's verdict on each claim by id; a text that names a claim confirmed only in part is hedged (hedges.mjs). */
+  claims?: Record<string, string>;
 }) => {
+  const storyboard = hedgeStoryboard(input.storyboard, input.claims);
   // Laws L-001, L-002 (check "core-map"): nothing registered after core may take the map's names.
   const keys = (r?: Record<string, unknown>) => Object.keys(r ?? {});
   const clashes = [
@@ -127,7 +131,7 @@ export const createRoot = (input: {
         height={1920}
         defaultProps={{
           script: input.script,
-          storyboard: input.storyboard,
+          storyboard,
           timeline: input.timeline,
           channel: input.channel,
           stage: input.stage,
@@ -143,7 +147,7 @@ export const createRoot = (input: {
         height={1920}
         defaultProps={{
           script: input.script,
-          storyboard: input.storyboard,
+          storyboard,
           timeline: input.timeline,
           channel: input.channel,
           stage: input.stage,
