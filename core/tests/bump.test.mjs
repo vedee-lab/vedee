@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { branchMovedPicture, mainVersion, nextVersion, stampFlags, withLockVersion, withPackageVersion, writeVersion } from "../cli/bump.mjs";
+import { branchKeptPicture, branchMovedPicture, mainVersion, nextVersion, stampFlags, withLockVersion, withPackageVersion, writeVersion } from "../cli/bump.mjs";
 import { nextStamp } from "../pipeline/stamp.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-bump-"));
@@ -79,27 +79,31 @@ test("a bump run again after a rebase keeps the picture change the branch record
   assert.ok(!branchMovedPicture(null, main));
 });
 
-test("bump takes --picture or --keep-picture, not both, and nothing else", () => {
-  assert.deepEqual(stampFlags([], null, null), []);
-  assert.deepEqual(stampFlags(["--picture"], null, null), ["--picture"]);
-  assert.deepEqual(stampFlags(["--keep-picture"], null, null), ["--keep-picture"]);
-  assert.throws(() => stampFlags(["--picture", "--keep-picture"], null, null), /contradict/);
-  assert.throws(() => stampFlags(["--keep-picture", "--picture"], null, null), /contradict/);
-  assert.throws(() => stampFlags(["--keep"], null, null), /unknown argument --keep/);
+test("--keep-picture is accepted and passed on; with --picture, or anything unknown, it is refused", () => {
+  const main = { version: "0.2.52", fingerprint: "a", picture: "0.2.52" };
+  assert.deepEqual(stampFlags(["--keep-picture"], null, main), ["--keep-picture"]);
+  assert.deepEqual(stampFlags(["--picture"], null, main), ["--picture"]);
+  assert.deepEqual(stampFlags([], null, main), []);
+  assert.throws(() => stampFlags(["--picture", "--keep-picture"], null, main), /contradict/);
+  assert.throws(() => stampFlags(["--keep"], null, main), /unknown argument --keep/);
 });
 
-test("bump --keep-picture keeps main's picture, even after a bump that moved it on the branch", () => {
+test("a bump run again after main moved on keeps what the branch said about the picture", () => {
   const main = { version: "0.2.53", fingerprint: "a", picture: "0.2.52" };
-  // An earlier `npm run bump` on this branch (renderer comments changed) stamped 0.2.54 and moved the picture with it.
-  const branch = { version: "0.2.54", fingerprint: "b", picture: "0.2.54" };
-  assert.deepEqual(stampFlags([], branch, main), ["--picture"]);
-  const flags = stampFlags(["--keep-picture"], branch, main);
-  assert.deepEqual(flags, ["--keep-picture"]);
-  // bump stamps from main's stamp: the picture stays main's and the stamp says so.
-  assert.deepEqual(nextStamp(main, "0.2.54", "b", flags.includes("--picture"), flags.includes("--keep-picture")), {
-    version: "0.2.54",
-    fingerprint: "b",
-    picture: "0.2.52",
-    keptPicture: true,
-  });
+  const kept = { version: "0.2.53", fingerprint: "b", picture: "0.2.52", keptPicture: true };
+  assert.ok(branchKeptPicture(kept, { version: "0.2.52", fingerprint: "a", picture: "0.2.52" }));
+  // Main has taken 0.2.53 since; the branch's stamp is no newer, so it is main's own and says nothing for the branch.
+  assert.ok(!branchKeptPicture(kept, main));
+  assert.ok(!branchKeptPicture({ version: "0.2.54", fingerprint: "b", picture: "0.2.52" }, main));
+  assert.deepEqual(stampFlags([], { ...kept, version: "0.2.54" }, main), ["--keep-picture"]);
+  assert.deepEqual(stampFlags([], { version: "0.2.54", fingerprint: "b", picture: "0.2.54" }, main), ["--picture"]);
+  // A flag given now wins over what an earlier bump said.
+  assert.deepEqual(stampFlags(["--picture"], { ...kept, version: "0.2.54" }, main), ["--picture"]);
+});
+
+test("stamping with --keep-picture from main's stamp, as bump does, keeps main's picture version", () => {
+  const main = { version: "0.2.52", fingerprint: "old", picture: "0.2.52" };
+  assert.deepEqual(nextStamp(main, "0.2.53", "new", false, true), { version: "0.2.53", fingerprint: "new", picture: "0.2.52", keptPicture: true });
+  // Without the flag a renderer change moves the picture: what bump did before, and why #155 restored main's stamp.
+  assert.equal(nextStamp(main, "0.2.53", "new").picture, "0.2.53");
 });
