@@ -132,10 +132,10 @@ export const artStyleOf = (dir, channel) => {
 export const artFingerprint = (styleHash, description) => crypto.createHash("sha1").update(`${styleHash}|${description}`).digest("hex").slice(0, 12);
 
 /** What a raster illustration must never show; told to every painter, whoever it is. */
-export const RASTER_FORBIDDEN = ["text", "lettering", "watermark", "real-face", "map", "country-outline"];
+export const RASTER_FORBIDDEN = ["text", "lettering", "watermark", "real person's face", "map", "outline of a country"];
 
 export const rasterPrompt = (description, style, paper, note = "") =>
-  `${description}${note ? `\n\nReturned by the director. Fix this: ${note}` : ""}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${paper}. No text, no lettering, no watermark, no real person's face. No map and no outline of a country.`;
+  `${description}${note ? `\n\nReturned by the director. Fix this: ${note}` : ""}\n\nStyle: ${style}\nSquare image, the subject centred with margin around it, on a plain flat background of colour ${paper}. No ${RASTER_FORBIDDEN.join(", no ")}.`;
 
 const IMAGE_REQUESTS = path.join("work", "image-requests.json");
 /** When each raster illustration was first asked of a satellite, for which fingerprint, and any director's note. */
