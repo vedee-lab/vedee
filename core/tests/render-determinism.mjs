@@ -112,6 +112,8 @@ const CASES = [
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
   // 29/11/2026: no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
   { id: "MapIslands", frames: [20, 60], moving: [20, 60], what: "the map's names and icons against the islands", mapIslands: true },
+  // Issue #154: close pins on the south coast: no two names overlap and no line from a pin to its name crosses another name.
+  { id: "MapClose", frames: [20, 60], moving: [20, 60], what: "close map pins, their names and lines", mapClose: true },
   // Issue #154 (L-001): no pixel of the chapter's backdrop (solid green here) lands in the map's box, over the land or the islands.
   { id: "MapBackdrop", frames: [40, 70], moving: [40, 70], what: "a map scene over a busy backdrop", mapBackdrop: true },
   // Icons the sea has no room for are left out and reported, never drawn on land.
@@ -458,6 +460,36 @@ for (const c of mine) {
     }
     for (const [n, b] of rects.icons.map(([n, r]) => [n, sceneBox(r)])) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
     void proj;
+  }
+  if (c.mapClose) {
+    await shot(composition, c.frames.at(-1));
+    const drawn = await evaluate(`(() => {
+      const names = [...document.querySelectorAll('[data-path^="markers."]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; });
+      // The lines of moved names are the <line> elements with a 4 px stroke inside the map (the icons' tethers are 3 px).
+      const lines = [...document.querySelectorAll("svg line")].filter((l) => l.getAttribute("stroke-width") === "4").map((l) => {
+        const m = l.getScreenCTM();
+        const pt = (x, y) => { const q = new DOMPoint(x, y).matrixTransform(m); return [q.x, q.y]; };
+        return [...pt(+l.getAttribute("x1"), +l.getAttribute("y1")), ...pt(+l.getAttribute("x2"), +l.getAttribute("y2"))];
+      });
+      return { names, lines };
+    })()`);
+    if (drawn.names.length !== 3) problems.push(`${c.id}: ${drawn.names.length} marker names on the page, 3 wanted`);
+    if (!drawn.lines.length) problems.push(`${c.id}: no line is drawn from a moved name to its pin, so the check proves nothing`);
+    const hitsBox = ([x1, y1, x2, y2], [, l, t, r, b]) => {
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [[x1 - x2, x1 - l], [x2 - x1, r - x1], [y1 - y2, y1 - t], [y2 - y1, b - y1]]) {
+        if (p === 0) { if (q < 0) return false; } else { const k = q / p; if (p < 0) t0 = Math.max(t0, k); else t1 = Math.min(t1, k); if (t0 > t1) return false; }
+      }
+      return true;
+    };
+    for (const [i, a] of drawn.names.entries()) {
+      for (const b of drawn.names.slice(i + 1)) if (a[1] < b[3] && a[3] > b[1] && a[2] < b[4] && a[4] > b[2]) problems.push(`${c.id}: ${a[0]} and ${b[0]} cover one another`);
+    }
+    // A line ends inside its own name's box; it must touch no other name's box.
+    for (const ln of drawn.lines) for (const n of drawn.names) {
+      const own = ln[2] >= n[1] - 1 && ln[2] <= n[3] + 1 && ln[3] >= n[2] - 1 && ln[3] <= n[4] + 1;
+      if (!own && hitsBox(ln, n)) problems.push(`${c.id}: a line from a pin crosses the name ${n[0]}`);
+    }
   }
   if (c.mapLabels) {
     await shot(composition, c.frames.at(-1));
