@@ -1,6 +1,6 @@
 # 0013. Vedee tinh gọn: một lead một đợt, tạm tắt quản lý phiên bản cho tới khi sản xuất
 
-Trạng thái: đề xuất (quyết định 1–4 là của chủ kênh, 30/11/2026; danh sách "chờ chủ kênh" ở cuối chưa duyệt)
+Trạng thái: đã duyệt (30/11/2026, chủ kênh: quyết định 1–4 và chín đề xuất, "Đồng ý theo đề xuất")
 Ngày: 30/11/2026
 
 ## Bối cảnh
@@ -67,15 +67,16 @@ coi là cũ đúng một lần. Sau đó: tag, rồi studio `vedee lock` hoặc 
 - `.srt` (`core/pipeline/captions.mjs`) và chữ khớp mốc (`core/pipeline/phases/cues.mjs`) dùng lịch khung của
   `core/renderer/schedule.mjs` (G1) thay cho bản sao riêng.
 
-### Chờ chủ kênh (đề xuất, chưa làm)
+### Chủ kênh duyệt (30/11/2026, "Đồng ý theo đề xuất"), làm trong đợt `lean-2`
 
-| # | Đề xuất | Vì sao chưa làm |
+| # | Đề xuất | Kết quả |
 |---|---|---|
-| 1 | Bỏ `RASTER_FORBIDDEN` (`core/pipeline/phases/art.mjs`), hoặc cho `rasterPrompt` đọc từ nó để quy tắc có một chỗ | Không mã nào đọc nó, nhưng nó nằm cạnh quy tắc ảnh raster của L-001 và được ghim trong `phases-facade.test.mjs` |
-| 2 | Cắt 16 tên `core/pipeline/phases.mjs` xuất lại mà không module nào nhập (chỉ `phases-facade.test.mjs` đọc) | Test ghim danh sách này có chủ đích; bỏ là sửa ca thử |
-| 3 | `label-size-even` (trong kiểm tra `layout`, L-005): cho renderer đặt các nhãn anh em cùng một cỡ (bảo đảm cấu trúc), rồi bỏ kiểm tra và `labelSizeSpread` trong `tolerance` | Đổi `tolerance` của một luật |
-| 4 | `caption-split` (L-002): renderer đã cắt phụ đề theo cùng quy tắc (`core/renderer/phrases.mjs`); kiểm tra chỉ còn bắt câu không có chỗ cắt nào khác. Xem lại sau 2–3 video: nếu không bắt được gì thì bỏ khỏi `check` của L-002 | Đổi trường `check` của một luật |
-| 5 | Sổ asks/orders/kinds và hợp đồng tác nhân: sau H1 trên máy thật, bỏ những trường không pha nào đọc | Đang đóng băng (29/11); không đổi trong đợt này |
-| 6 | `core/channel-defaults.json`: chỉ giữ mặc định mà kênh mẫu hoặc studio thật dùng | "cần chủ kênh"; không đổi trong đợt này |
-| 7 | `core/roles.json`: gộp vai nếu đo 2–3 video cho thấy một vai không có sản phẩm riêng | Không đổi trong đợt này |
-| 8 | Ghi chú `origin` của các luật trong `core/laws.json` còn nêu sự cố bằng tên món và mã cảnh của video studio: viết lại trung tính ("một video của kênh, 27/11/2026") | Là tệp luật; chú thích và tên test trong mã đã viết lại trong đợt này |
+| 1 | `RASTER_FORBIDDEN` | `rasterPrompt` dựng câu cấm từ danh sách này: quy tắc ảnh raster của L-001 (không bản đồ, không đường viền nước) có một chỗ |
+| 2 | 16 tên xuất lại của `core/pipeline/phases.mjs` | Đã cắt; mỗi tên vẫn ở module con của nó, `phases-facade.test.mjs` theo danh sách mới |
+| 3 | `label-size-even` | Bảo đảm cấu trúc: mọi nhóm nhãn anh em lấy một cỡ (`siblingSize`; nhãn cột, hai đầu hành trình và biến hình, tên ghim bản đồ); quy tắc nhóm ở `core/renderer/siblings.mjs`, `test:render` đọc cỡ chữ thật của mọi bố cục thử. Kiểm tra trong `layout`, `labelSizeSpread` và khoá `CHECK_SINCE` đã bỏ |
+| 4 | `caption-split` | **Giữ** trong `check` của L-002. Không bắt lỗi nào trên mẫu thử (4 dự án giả và dự án e2e: 57 nhịp, 42 cảnh), nhưng vẫn bắt một câu dựng có chủ ý không có chỗ cắt nào khác ("Và của là những các một chưa xong."): renderer không làm lỗi đó không thể xảy ra, nên chưa chứng minh được "không bao giờ bắt" |
+| 5 | Sổ và hợp đồng | Bỏ trường không mã nào đọc: `kinds.json` (`setBy`, `medium`, `check`, `acceptedBy`, `fingerprint`, `file`, `canvas.aspect`). Giữ trường `submission` (nguồn gốc duy nhất của một lần làm), `work-order` và `next` (hợp đồng với chủ nhà và tác nhân ngoài), `research.angleId` (bắt buộc trong file đã có) |
+| 6 | `channel-defaults.json` | Không đổi: mọi khoá đều có mã đọc |
+| 7 | `roles.json` | Không gộp vai (chưa có số đo video); bỏ trường `agents[].acceptance` không mã nào đọc |
+| 8 | `origin` trong `core/laws.json` | Viết lại theo ngày, không nêu video studio; `rule`, `why`, `applies`, `check`, `tolerance` không đổi |
+| 9 | Ví dụ `ca-phe-trung` trong prompt storyboard | Thay bằng `nha-go`; golden prompt đổi đúng một chữ |
