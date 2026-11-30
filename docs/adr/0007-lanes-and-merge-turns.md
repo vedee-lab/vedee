@@ -1,6 +1,6 @@
 # 0007. Làn theo quyền sở hữu file và lượt gộp
 
-Trạng thái: đã duyệt (28/11/2026, chủ kênh)
+Trạng thái: đã duyệt (28/11/2026, chủ kênh); thay bởi ADR 0013 (30/11/2026)
 Ngày: 28/11/2026
 
 ## Bối cảnh

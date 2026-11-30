@@ -5,6 +5,10 @@ làn bận, kiểm song song, và chỉ đi tuần tự ở chỗ bắt buộc. 
 và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch hợp đồng ở [contracts-plan.md](contracts-plan.md) mục
 9. Quy tắc trong `CLAUDE.md` (luật, ba cổng, lượt gộp, rà độc lập) đứng trên tài liệu này.
 
+> **Từ 30/11/2026** ([ADR 0013](adr/0013-vedee-lean.md)): một lead một đợt (một nhánh tích hợp, một PR, một vòng rà,
+> một lần qua hàng gộp); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
+> studio ghim commit `main`. Chỗ nào dưới đây nói về làn, lượt nâng phiên bản hay tag ở mốc thì theo ADR 0013.
+
 ## 1. Nguyên tắc
 
 1. **Chỉ bước gộp là tuần tự, và GitHub giữ nó.** `main` gộp qua Merge Queue (bật 28/11/2026): phiên đưa PR vào hàng

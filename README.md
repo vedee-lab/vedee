@@ -589,6 +589,12 @@ stay identical.
 
 ## Releasing
 
+**Now (trial and build, owner's decision 30/11/2026, [ADR 0013](docs/adr/0013-vedee-lean.md)):** versioning is
+suspended by `core/production.json` (`"enforceVersioning": false`). A renderer change needs no new version and no
+`vedee stamp`; a new core does not make a rendered video out of date, so no `vedee lock` after an upgrade. Each batch
+of work raises `core/VERSION` once (`npm run bump`), there are no tags, and the studio pins a commit of `main`. The
+rest of this section is how releasing works in production, when the flag is `true` again.
+
 `core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
 when that pull request's turn to merge comes, after rebasing on `main`:
 
@@ -614,7 +620,7 @@ in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflo
   was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
   change.
 - `npm test` also checks the base and channel laws (`laws.test.mjs`), the import rules (`imports.test.mjs`), that
-  the core version names the renderer (`version.test.mjs`) and that the template channel is valid
+  the core version names the renderer when versioning is enforced (`version.test.mjs`, `core/production.json`) and that the template channel is valid
   (`template.test.mjs`).
 - `npm run test:e2e` (about 3 min, needs the Python voice) does what a new user does without Claude: `vedee init`
   a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the two first gates
@@ -654,7 +660,7 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   `redo` or `approve` (keep).
 - An approval covers exact content. Edit an approved file and it needs approving again.
 - `vedee status` shows `~` for a phase that is done but out of date.
-- The core version is part of every render fingerprint, so it goes up whenever what the renderer draws can
+- The core version is part of every render fingerprint, so (in production, `core/production.json`) it goes up whenever what the renderer draws can
   change: `core/renderer.stamp.json` records which renderer the version names, `npm test` fails when the renderer
   changed and the version did not, and `vedee stamp` records a raised version. The stamp's `picture` is the last
   version that changed videos: a render recorded at that version or later stays current, so a version raised for
