@@ -155,8 +155,8 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/ro
 - Bố cục cảnh chọn từ 14 mẫu của core (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey`, cảnh
   biến hình `morph`, và từ đợt lean-2 cảnh `tableau`, trong đó đồ vật của đề tài biến đổi theo lời đọc;
   [docs/animation.md](docs/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Thư
-  viện chuyển động D (`core/renderer/fx/`, xuất qua `@vedee/core`) có tám hiệu ứng (chín mẫu trong `MOTION_PRESETS`); số do luật quyết đọc từ `tolerance` của L-008. Còn thiếu: tiếng
-  động theo bước của `tableau` và một cảnh `tableau` trong mẫu thử e2e (G4), kiểm tra thời gian sau khi có giọng (G5).
+  viện chuyển động D (`core/renderer/fx/`, xuất qua `@vedee/core`) có tám hiệu ứng (chín mẫu trong `MOTION_PRESETS`); số do luật quyết đọc từ `tolerance` của L-008. Từ đợt lean-3
+  `tableau` có tiếng động theo bước, có trong mẫu thử e2e (G4), và `vedee check` kiểm thời gian các bước khi đã có giọng (G5).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
   (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).
