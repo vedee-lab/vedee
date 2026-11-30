@@ -345,7 +345,7 @@ giao việc có khối `asset`:
   đạo diễn là `instruction`; `previous` mang phán quyết); ngược lại là `generate` với `images: []`. `references` chưa
   bao giờ có, và `composition` luôn `null`.
 - Prompt của phiếu là `rasterOrderPrompt` (`:1931`) = `rasterPrompt` (`:1919`) kèm ghi chú
-  đạo diễn đang đứng; `RASTER_FORBIDDEN` (`:1917`) liệt kê điều ảnh không được có. `rasterItems`
+  đạo diễn đang đứng; `RASTER_FORBIDDEN` (`:1917`) liệt kê điều ảnh không được có, và `rasterPrompt` dựng câu cấm từ chính danh sách đó. `rasterItems`
   (`:1937`) là danh sách ảnh `medium: raster` của `6-art-brief.json`.
 - Sổ đặt chỗ `work/image-requests.json` (`IMAGE_REQUESTS`, `:1922`; schema ở 5.9): lần đầu hỏi, ghi chú và
   số lần trả của từng ảnh, và số lần sửa hỏng (`rejected`).

@@ -1241,7 +1241,7 @@ How to build it:
   by its path in propsJson ("title", "left.note", array items by position from 0 such as "chips.1.text"), a
   style, and an "at" cue spoken after that text has appeared. Leave "marks" empty otherwise.
 - Ask for the illustrations this video needs. List each in newArt with an English kebab-case name ("egg-coffee-cup",
-  never unaccented Vietnamese such as "ca-phe-trung"; a proper name keeps its own spelling) and a description an
+  never unaccented Vietnamese such as "nha-go"; a proper name keeps its own spelling) and a description an
   illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
   recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a

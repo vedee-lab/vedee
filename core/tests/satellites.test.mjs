@@ -168,7 +168,7 @@ test("next lists what a satellite should paint, as work orders that follow their
   assert.deepEqual([o.asset.kind, o.asset.medium, o.asset.operation, o.asset.images], ["subject", "raster", "generate", []]);
   assert.deepEqual(o.asset.output, { aspect: "square", minSide: 1024 });
   assert.match(o.instructions.user, new RegExp(`colour ${PAPER}`));
-  assert.match(o.instructions.user, /No map and no outline of a country/);
+  assert.match(o.instructions.user, /no map, no outline of a country/);
   assert.ok(o.laws.some((l) => l.id === "L-001"));
   assert.match(painting[0].command, new RegExp(`^vedee submit ${id} art/${name} `));
 });
