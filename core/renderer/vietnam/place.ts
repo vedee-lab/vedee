@@ -4,7 +4,7 @@
 // afloat far from its dot. So the land itself is a fact the layout knows: the outline in VIETNAM_POLYGONS, projected
 // like the picture, is tested against a box. An island (every outline but the mainland) is a hard obstacle for a
 // name and for an icon; an icon never stands on land at all; a pin is always left clear.
-import { ARCHIPELAGOS, archipelagoLabel, type Projection } from "./geometry";
+import { ARCHIPELAGOS, archipelagoLabel, DOT_RADIUS, FAR_ISLANDS, seaLabel, type Projection } from "./geometry";
 import { placeMarkerLabels, type Box, type Placed, type Terrain } from "./labels";
 import { VIETNAM_POLYGONS } from "./vietnam-geo";
 
@@ -44,29 +44,82 @@ const polyHits = (poly: Pt[], b: Box) =>
   inPoly([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], poly);
 const grow = (b: Box, r: number): Box => ({ x0: b.x0 - r, y0: b.y0 - r, x1: b.x1 + r, y1: b.y1 + r });
 
-/** What is land under a projection: every outline, or every outline but the mainland (the islands). */
+/** The room a dot of a far island takes: its radius, its stroke, and a little air. */
+const DOT_ROOM = DOT_RADIUS + 5;
+
+/** What is land under a projection: every outline, or every outline but the mainland (the islands) and the dots of the far islands. */
 export const makeTerrain = (proj: Projection): Terrain => {
   const polys = VIETNAM_POLYGONS.map((p) => p.map(([lon, lat]): Pt => proj(lon, lat)));
   const mainland = polys.reduce((best, p) => (p.length > best.length ? p : best), polys[0]);
   const islands = polys.filter((p) => p !== mainland);
+  const dots = FAR_ISLANDS.map((f) => proj(f.lon, f.lat));
+  const dotHits = (b: Box) => dots.some(([x, y]) => x + DOT_ROOM > b.x0 && x - DOT_ROOM < b.x1 && y + DOT_ROOM > b.y0 && y - DOT_ROOM < b.y1);
   return {
-    land: (b) => polys.some((p) => polyHits(p, b)),
-    island: (b) => islands.some((p) => polyHits(p, b)),
-    sea: (x, y) => !polys.some((p) => inPoly([x, y], p)),
+    land: (b) => dotHits(b) || polys.some((p) => polyHits(p, b)),
+    island: (b) => dotHits(b) || islands.some((p) => polyHits(p, b)),
+    sea: (x, y) => !polys.some((p) => inPoly([x, y], p)) && !dots.some(([dx, dy]) => Math.hypot(dx - x, dy - y) < DOT_ROOM),
   };
 };
 
-/** What names and icons must keep clear of apart from land: the archipelagos' dots and names, the river's name. */
-export const archipelagoBoxes = (proj: Projection): Box[] =>
-  ARCHIPELAGOS.flatMap((a) => {
+/**
+ * What names, icons, routes and tethers of a map scene must never cover (the "no-cover layer"): each archipelago as one
+ * box around all its entities (the sea between them is theirs) and its name, and the name of the sea.
+ */
+export const coreBoxes = (proj: Projection): Box[] => [
+  ...ARCHIPELAGOS.flatMap((a) => {
     const dots = a.dots.map(([dx, dy]) => proj(a.lon + dx, a.lat + dy));
-    const lab = archipelagoLabel(a, proj, 5, 30);
+    const lab = archipelagoLabel(a, proj, DOT_RADIUS, 30);
     const lw = 30 * 0.62 * a.name.length;
     return [
-      ...dots.map(([x, y]): Box => ({ x0: x - 8, y0: y - 8, x1: x + 8, y1: y + 8 })),
+      {
+        x0: Math.min(...dots.map((d) => d[0])) - DOT_ROOM,
+        y0: Math.min(...dots.map((d) => d[1])) - DOT_ROOM,
+        x1: Math.max(...dots.map((d) => d[0])) + DOT_ROOM,
+        y1: Math.max(...dots.map((d) => d[1])) + DOT_ROOM,
+      },
       { x0: lab.x - lw / 2, y0: lab.y - 26, x1: lab.x + lw / 2, y1: lab.y + 9 },
     ];
-  });
+  }),
+  seaLabel(proj, 30).box,
+];
+
+/** How far round a route's or a tether's own start an island is let be: they start on their own pin or coordinates. */
+const START_ROOM = 45;
+
+/** Does a segment touch an island or the no-cover layer? Islands within START_ROOM of a point of `own` are let be. */
+export const segmentClear = (a: Pt, b: Pt, terrain: Terrain, bans: Box[], own: Pt[] = []): boolean => {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const n = Math.max(1, Math.ceil(len / 6));
+  for (let i = 0; i <= n; i++) {
+    const x = a[0] + ((b[0] - a[0]) * i) / n;
+    const y = a[1] + ((b[1] - a[1]) * i) / n;
+    const p: Box = { x0: x - 2, y0: y - 2, x1: x + 2, y1: y + 2 };
+    if (bans.some((o) => overlap(p, o))) return false;
+    if (!own.some(([ox, oy]) => Math.hypot(ox - x, oy - y) < START_ROOM) && terrain.island(p)) return false;
+  }
+  return true;
+};
+
+/**
+ * The sideways bow of a route's curve from `a` to `b` (MapScene draws a quadratic curve whose middle is pushed this far
+ * east): the first of a fixed list whose whole curve stays off the islands and the no-cover layer, so that a route that
+ * had room still bows 300 px east, as it always did. Islands within START_ROOM of its two ends are let be: it starts on its own pin.
+ */
+const BOWS = [300, 200, 400, 120, 520, -120, -200, -300, -400];
+export const routeBow = (a: Pt, b: Pt, terrain: Terrain, bans: Box[]): number => {
+  const curve = (bow: number): Pt[] => {
+    const c: Pt = [(a[0] + b[0]) / 2 + bow, (a[1] + b[1]) / 2];
+    return Array.from({ length: 33 }, (_, i): Pt => {
+      const t = i / 32;
+      return [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
+    });
+  };
+  const clean = (bow: number) => {
+    const pts = curve(bow);
+    return pts.every((p, i) => i === 0 || segmentClear(pts[i - 1], p, terrain, bans, [a, b]));
+  };
+  return BOWS.find(clean) ?? BOWS[0];
+};
 
 /** An icon is drawn at this scale of its 400-unit art box (MapScene.tsx uses it too): up to 168 px across. */
 export const ICON_SCALE = 0.42;
@@ -111,7 +164,8 @@ export const placeIcons = (icons: Pt[], pins: Pt[], terrain: Terrain, obstacles:
         for (let k = 0; k < n && !pick; k++) {
           const a = (2 * Math.PI * k) / n;
           const c: Pt = [x + r * Math.cos(a), y + r * Math.sin(a)];
-          if (clear(c[0], c[1], h)) pick = c;
+          // A tether (drawn when the icon is moved far) crosses no island and none of the no-cover layer either.
+          if (clear(c[0], c[1], h) && (r <= ICON_TETHER || segmentClear([x, y], c, terrain, obstacles, [[x, y]]))) pick = c;
         }
       }
       if (pick) {
@@ -132,7 +186,7 @@ export const placeIcons = (icons: Pt[], pins: Pt[], terrain: Terrain, obstacles:
 export const droppedIcons = (icons: { art: string }[], placed: PlacedIcon[]): string[] =>
   icons.flatMap((ic, i) => (placed[i].shrink ? [] : [`icon ${ic.art} has no room on the sea and is left out`]));
 
-export type MapLayout = { labels: Placed[]; icons: PlacedIcon[]; pins: Pt[] };
+export type MapLayout = { labels: Placed[]; icons: PlacedIcon[]; pins: Pt[]; terrain: Terrain; bans: Box[] };
 
 /** The whole map scene's layout: icons first (they need only the land and the pins), then the names around them. */
 export const layoutMap = (
@@ -143,10 +197,10 @@ export const layoutMap = (
   size = 40,
 ): MapLayout => {
   const terrain = makeTerrain(proj);
-  const fixed = [...archipelagoBoxes(proj), ...extra];
+  const fixed = [...coreBoxes(proj), ...extra];
   const pins = markers.map((m) => proj(m.lon, m.lat));
   const placed = placeIcons(icons.map((ic) => proj(ic.lon, ic.lat)), pins, terrain, fixed);
   const iconBoxes = placed.filter((p) => p.shrink).map((p): Box => ({ x0: p.x - ICON_HALF * p.shrink, y0: p.y - ICON_HALF * p.shrink, x1: p.x + ICON_HALF * p.shrink, y1: p.y + ICON_HALF * p.shrink }));
   const labels = placeMarkerLabels(pins.map(([x, y], i) => ({ x, y, text: markers[i].name })), size, [...fixed, ...iconBoxes], undefined, terrain);
-  return { labels, icons: placed, pins };
+  return { labels, icons: placed, pins, terrain, bans: fixed };
 };

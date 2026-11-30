@@ -5,8 +5,7 @@
 // ------------------------------------------------------------------ 5. storyboard (+ illustrations)
 
 export const normWord = (w) => w.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-export const isCueKey = (k) => k === "at" || k === "until" || k.endsWith("At");
-export const isArtKey = (k) => k === "art" || k === "emblem";
+export { isCueKey, isArtKey } from "../../renderer/hedges.mjs";
 
 export const walk = (node, fn) => {
   if (Array.isArray(node)) return node.forEach((n) => walk(n, fn));

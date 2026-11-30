@@ -8,7 +8,7 @@ import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
-import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
+import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextClaims, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
 import { KINDS, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { asksForMap, lawsFor } from "./laws.mjs";
 import { askOrder, makeChecked, system, workOrder } from "./work.mjs";
@@ -23,9 +23,33 @@ const checkCalloutParts = (sc, artParts) => {
     return [`scene ${sc.id}: callouts on "${art}", which is not this video's own illustration ${tag}; ask for one in newArt and list in its "parts" what each label points at`];
   const parts = artParts.get(art) ?? [];
   if (!parts.length) return [`scene ${sc.id}: illustration "${art}" lists no parts, so its labels point at nothing ${tag}; list in its "parts" each thing the picture must show, written as its label`];
+  // One naming of parts: a label with a `part` names it, and that name is one of the picture's parts (which the
+  // illustrator tags data-part, check "callout-part"); a label without one is matched by its text, as before.
   return (sc.props.callouts ?? [])
-    .filter((c) => !parts.some((p) => sameLabel(p, c.text)))
-    .map((c) => `scene ${sc.id}: label "${c.text}" is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
+    .filter((c) => (typeof c.part === "string" ? !parts.includes(c.part) : !parts.some((p) => sameLabel(p, c.text))))
+    .map((c) => `scene ${sc.id}: label "${c.text}"${typeof c.part === "string" ? ` (part "${c.part}")` : ""} is not one of the parts "${art}" shows (${parts.join(", ")}) ${tag}; add it to the picture's parts, or put it in a title instead of a label`);
+};
+
+/** The parts a drawing tags (data-part="…" or data-part='…', as an XML parser reads it), as its illustrator wrote them. */
+export const svgPartsOf = (svg) => new Set([...svg.matchAll(/\sdata-part\s*=\s*(["'])(.*?)\1/g)].map((m) => m[2]));
+
+/**
+ * Check "callout-part": a label's `part` is the element its illustration tags with data-part, so the renderer can put
+ * the label next to it and draw a line to it. Each part once per scene; and, when the illustration is already drawn
+ * (`svgParts`: its tags, read from its file), a part that is not in the drawing is a fault, not an estimate.
+ */
+const checkCalloutPartTags = (sc, svgParts) => {
+  const tag = "[check callout-part]";
+  const problems = [];
+  const seen = new Set();
+  for (const c of sc.props?.callouts ?? []) {
+    if (typeof c.part !== "string") continue;
+    if (seen.has(c.part)) problems.push(`scene ${sc.id}: two labels point at part "${c.part}" ${tag}; each label has its own part`);
+    seen.add(c.part);
+    const tags = svgParts?.get(sc.props.art);
+    if (tags && !tags.has(c.part)) problems.push(`scene ${sc.id}: label "${c.text}" points at part "${c.part}", which is not in the drawing "${sc.props.art}" (it tags: ${[...tags].join(", ") || "nothing"}) ${tag}; use one of those, or have the picture redrawn with that part tagged`);
+  }
+  return problems;
 };
 
 /** At most this share of a video's scenes are spot scenes (check "spot-share"). */
@@ -223,17 +247,20 @@ const checkContainerPairs = (sc, knownArt) => {
  * @param {object[]|null} o.claims  the claims the editor confirmed (usableClaimsOf); null when there is no research
  * @param {Map<string, string[]|null>|null} o.artParts  this video's own illustrations and the parts each must show
  *   (newArt / 6-art-brief.json); null skips check "art-parts-named"
+ * @param {Map<string, Set<string>>|null} o.svgParts  the data-part tags of each drawn illustration (svgPartsOf, from its
+ *   file); null, or an illustration not in it, skips the existence half of check "callout-part"
  * @param {((codePoint: number) => boolean)|null} o.glyphs  what the channel font draws (channelGlyphs); null skips
  *   check "font-glyphs"
  * @param {object|null} o.pace  the channel's speech and pacing ({ speech, pacing, format }, as in channel.json); null
  *   skips check "cue-gap"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, glyphs = null, pace = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, svgParts = null, glyphs = null, pace = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
   const ids = new Set();
   const used = [];
+  const firstBeatId = script.chapters[0]?.beats[0]?.id;
   for (const sc of sb.scenes) {
     if (ids.has(sc.id)) problems.push(`scene id "${sc.id}" is used twice`);
     ids.add(sc.id);
@@ -290,6 +317,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     }
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextFigures(sc, known.map((id) => beat.get(id)), claims));
+    problems.push(...checkTextClaims(sc, known.map((id) => beat.get(id)), claims, { opening: sc.beats.includes(firstBeatId) }));
     if (glyphs) for (const t of screenTexts(sc.props)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
@@ -302,6 +330,8 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     // Check "art-parts-named" (law L-009): a callouts scene names several things on one picture, so each label must
     // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
     if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
+    // Check "callout-part": the part a label points at is tagged in the drawing.
+    if (sc.type === "callouts") problems.push(...checkCalloutPartTags(sc, svgParts));
     // Check "container-pair": a container's own art name is the base of its two pictures, so only the pair must exist.
     problems.push(...checkContainerPairs(sc, pairArt));
     const containerArt = new Set(containersOf(sc).map((c) => c.art));
@@ -516,7 +546,7 @@ ${previous ? `The director reviewed the finished video and returned these scenes
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
 
-${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. A fact whose editor verdict is "partly" or "unverified" is never shown as a figure, title or label (law L-002):
+${facts.length ? `The confirmed facts the beats cite (their "claims"), by id. A figure shown on screen must come from one of these, cited by a beat of the same scene, and be said in that scene's text. The same holds for every number written in a title or label (a year, a price, a date like 8/2024, a range like 2–5): if the scene's narration does not say that number and its cited facts do not state it, leave the number out of the text. Every number written in a title, label, stamp word or chip carries "claim": the id of the fact it comes from, on the object that holds the text (a chip, a label) or on the scene's props; the number must be one that fact states. Never type a hedge yourself (khoảng, chừng, được cho là): when the editor confirmed a fact only in part ("partly"), Vedee puts the right hedge in front of that text on screen, so write the text as the plain fact. A fact the editor could not check ("unverified") is never shown as a number, and nothing from a "partly" fact is shown in the video's opening scene; a figure of a stat, compare or units scene still comes only from a fact confirmed in full (law L-002):
 ${JSON.stringify(facts, null, 2)}
 ` : "This video has no confirmed facts with ids, so it shows no figures: do not use the stat or compare scenes, and write no numbers in titles or labels."}
 
@@ -584,8 +614,11 @@ How to build it:
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
   textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
   available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
-  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene,
-  written exactly as the label, each a thing the picture can clearly show on its own (law L-009); something the
+  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene, each a thing
+  the picture can clearly show on its own (law L-009). Give each label a "part" in its props: an English kebab-case
+  name of the element it points at ("pin", "rattan-hoop"), different for every label, and list those names as the
+  picture's "parts" (instead of the label texts); the illustrator tags that element with its name and Vedee places the
+  label beside it with a line to it, so name the part, never the position. Something the
   picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
   the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
   or be in newArt.`;

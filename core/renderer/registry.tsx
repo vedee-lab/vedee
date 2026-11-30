@@ -3,6 +3,7 @@ import { cancelRender, continueRender, delayRender } from "remotion";
 import type { Box } from "./camera";
 import { prepareDrawing } from "./draw";
 import { flattenNestedOpacity } from "./opacity";
+import { partBoxesOf, type ArtParts } from "./svg-parts";
 import { C } from "./theme";
 import type { ArtComponent, Extension } from "./types";
 import { ArtClipContext } from "./zones";
@@ -92,6 +93,11 @@ export type SvgArt = Record<string, { viewBox: string; inner: string }>;
 
 // The markup of each SVG illustration, for scenes that work on the drawing itself (a morph).
 const svgSources: SvgArt = {};
+// Where the tagged parts of each SVG illustration are (svg-parts.ts), worked out once here.
+const partBoxes: Record<string, ArtParts> = {};
+/** The boxes of an illustration's data-part elements and of the whole drawing, in its 400×400 box; null when it has none. */
+export const getArtParts = (name: string) => partBoxes[name] ?? null;
+
 /** An SVG illustration's markup, or null for raster and code-drawn art. */
 export const getSvgArt = (name: string) => svgSources[name] ?? null;
 
@@ -121,6 +127,9 @@ export const registerSvgArt = (svgs: SvgArt) => {
     }
     projectArt.add(name);
     svgSources[name] = { viewBox, inner };
+    const boxes = partBoxesOf(viewBox, inner);
+    if (boxes) partBoxes[name] = boxes;
+    else delete partBoxes[name];
     art[name] = ({ x, y, scale = 1, draw }) => <SvgArtView name={name} viewBox={viewBox} inner={inner} x={x} y={y} scale={scale} draw={draw} />;
   }
 };

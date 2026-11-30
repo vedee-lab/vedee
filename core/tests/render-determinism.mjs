@@ -63,7 +63,7 @@ const loadMapTerrain = async () => {
   const dir = path.join(ROOT, "core/renderer/vietnam");
   const out = path.join(tmp, "map-place");
   fs.mkdirSync(out, { recursive: true });
-  for (const f of ["geometry", "labels", "place", "vietnam-geo"]) {
+  for (const f of ["geometry", "labels", "place", "vietnam-geo", "islets-geo"]) {
     const { outputText } = ts.transpileModule(fs.readFileSync(path.join(dir, `${f}.ts`), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
     fs.writeFileSync(path.join(out, `${f}.mjs`), outputText.replace(/from "\.\/([\w-]+)"/g, 'from "./$1.mjs"'));
   }
@@ -71,7 +71,23 @@ const loadMapTerrain = async () => {
   const place = await import(pathToFileURL(path.join(out, "place.mjs")).href);
   const proj = geo.makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
   const pins = [[103.96, 10.22], [106.93, 20.8], [108.88, 11.34], [108.1, 10.93]].map(([lon, lat]) => proj(lon, lat));
-  return { terrain: place.makeTerrain(proj), layoutMap: place.layoutMap, proj, pins };
+  const geoMod = await import(pathToFileURL(path.join(out, "vietnam-geo.mjs")).href);
+  const pts = geoMod.VIETNAM_POLYGONS.flatMap((p) => p.map(([lon, lat]) => proj(lon, lat)));
+  const expect = { x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) };
+  return { terrain: place.makeTerrain(proj), layoutMap: place.layoutMap, proj, pins, expect };
+};
+// The camera (a slow push or drift, core/renderer/vfx.tsx) moves the whole scene, the land with the icons, so a box measured
+// in the page must be compared with the land as the page draws it. The camera is read back from the page itself: the
+// outline's box on the page against its box in the picture's own numbers, then every measured box is put back in the
+// picture's own numbers. Nothing is allowed for: a box is measured whole.
+const OUTLINE_ON_PAGE = `(() => { const r = [...document.querySelectorAll("svg path")].map((p) => p.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; })()`;
+const toScene = (outline, expect, rects) => {
+  const page = { outline, expect };
+  const polys = page.outline;
+  const sx = (polys.x1 - polys.x0) / (page.expect.x1 - page.expect.x0);
+  const sy = (polys.y1 - polys.y0) / (page.expect.y1 - page.expect.y0);
+  const back = (b) => ({ x0: (b.x0 - polys.x0) / sx + page.expect.x0, x1: (b.x1 - polys.x0) / sx + page.expect.x0, y0: (b.y0 - polys.y0) / sy + page.expect.y0, y1: (b.y1 - polys.y0) / sy + page.expect.y0 });
+  return rects.map(back);
 };
 // Each composition: the frames compared, and three of them that must all differ because things move.
 const CASES = [
@@ -90,6 +106,8 @@ const CASES = [
   // lies inside the caption band on these scenes.
   { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
   { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
+  // Nước mắm c03-s1, c05-s1: a callouts label stands next to the named part of the picture, with a line to it.
+  { id: "CalloutParts", frames: [40, 85], moving: [40, 85], what: "labels beside the parts they name", calloutParts: true },
   // Nước mắm: the names of pins close together on the map of the country stay clear of one another and of the frame's edge.
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
   // Nước mắm c07-s1 (29/11/2026): no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
@@ -345,16 +363,43 @@ for (const c of mine) {
     else if (!inside(items[k])) problems.push(`${c.id}: the ${k} box ${items[k].map(Math.round)} is not inside the frame with a 20 px margin`);
     if (items.left && items.ring && items.left[0] < items.ring[2] && items.left[2] > items.ring[0] && items.left[1] < items.ring[3] && items.left[3] > items.ring[1]) problems.push(`${c.id}: the ring of the right note covers the left note (${items.ring.map(Math.round)} over ${items.left.map(Math.round)})`);
   }
+  if (c.calloutParts) {
+    await shot(composition, c.frames.at(-1));
+    const found = await evaluate(`(() => {
+      const box = (r) => [r.left, r.top, r.right, r.bottom];
+      const labels = [...document.querySelectorAll('[data-role="label"]')].map((e) => [e.getAttribute("data-path"), box(e.getBoundingClientRect())]);
+      const parts = Object.fromEntries(["staves", "rattan", "fish", "pin"].map((n) => { const r = document.querySelector('[data-part="' + n + '"]').getBoundingClientRect(); return [n, box(r)]; }));
+      const lines = document.querySelectorAll("svg line").length;
+      return { labels, parts, lines };
+    })()`);
+    const near = ["staves", "rattan", "fish", "pin"];
+    const gap = (a, b) => Math.hypot(Math.max(a[0] - b[2], 0, b[0] - a[2]), Math.max(a[1] - b[3], 0, b[1] - a[3]));
+    const MAX_GAP = 200;
+    if (found.labels.length !== 4) problems.push(`${c.id}: ${found.labels.length} labels on the page, expected 4`);
+    for (const [i, [name, b]] of found.labels.entries()) {
+      const g = gap(b, found.parts[near[i]]);
+      if (g > MAX_GAP) problems.push(`${c.id}: the label ${name} stands ${Math.round(g)} px from its part "${near[i]}" (at most ${MAX_GAP})`);
+      if (b[0] < 20 || b[2] > 1060 || b[3] > 1190) problems.push(`${c.id}: the label ${name} is outside the safe area (${b.map(Math.round)})`);
+      for (const [other, o] of found.labels.slice(i + 1)) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) problems.push(`${c.id}: ${name} and ${other} cover one another`);
+    }
+    if (found.lines < 4) problems.push(`${c.id}: ${found.lines} lines drawn to the parts, expected 4`);
+  }
   if (c.mapCrowded) {
     await shot(composition, c.frames.at(-1));
-    const { terrain, layoutMap, proj } = await loadMapTerrain();
+    const { terrain, layoutMap, proj, expect } = await loadMapTerrain();
     const icons = Array.from({ length: 40 }, (_, i) => ({ lon: 111 + (i % 3) * 0.5, lat: 12 + Math.floor(i / 3) * 0.5 }));
     const want = layoutMap(proj, [], icons).icons.filter((ic) => !ic.shrink).length;
     const seen = await evaluate(`({ notes: document.querySelectorAll("[data-note]").length, art: [...document.querySelectorAll('[data-box="art"][data-name="sun-jar"]')].map((e) => { const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; }) })`);
     if (want < 10) problems.push(`${c.id}: the test is too easy, only ${want} icons are left out`);
     if (seen.notes !== want) problems.push(`${c.id}: ${seen.notes} notes on the page for ${want} icons left out`);
     if (seen.art.length !== 40 - want) problems.push(`${c.id}: ${seen.art.length} icons drawn, ${40 - want} wanted`);
-    for (const b of seen.art) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+    // Whole boxes, in the picture's own numbers (the camera read back from the page: see toScene).
+    const outline = await evaluate(OUTLINE_ON_PAGE);
+    const scene = toScene(outline, expect, seen.art);
+    // The mapping is right when every icon drawn is where the layout put it (within 3 px).
+    const placed = layoutMap(proj, [], icons).icons.filter((ic) => ic.shrink);
+    for (const b of scene) if (!placed.some((ic) => Math.hypot((b.x0 + b.x1) / 2 - ic.x, (b.y0 + b.y1) / 2 - ic.y) < 3)) problems.push(`${c.id}: an icon is drawn at ${Math.round((b.x0 + b.x1) / 2)},${Math.round((b.y0 + b.y1) / 2)}, where the layout put none`);
+    for (const b of scene) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
   }
   if (c.mapIslands) {
     await shot(composition, c.frames.at(-1));
@@ -365,15 +410,22 @@ for (const c of mine) {
         icons: [...document.querySelectorAll('[data-box="art"]')].filter((e) => ["wooden-barrel", "sun-jar"].includes(e.getAttribute("data-name"))).map((e) => [e.getAttribute("data-name"), r(e)]),
       };
     })()`);
-    const { terrain, proj, pins } = await loadMapTerrain();
+    const { terrain, proj, pins, expect } = await loadMapTerrain();
+    const outline = await evaluate(OUTLINE_ON_PAGE);
+    const sceneBox = (r) => toScene(outline, expect, [r])[0];
     const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    // Sovereignty: the sea's name, and a dot for each far island and each entity of both archipelagos, are drawn.
+    const drawn = await evaluate(`({ sea: [...document.querySelectorAll("text")].some((t) => t.textContent === "Biển Đông"), dots: document.querySelectorAll("svg circle").length })`);
+    if (!drawn.sea) problems.push(`${c.id}: the sea's name "Biển Đông" is not drawn`);
+    if (drawn.dots < 7 + 18 + 20) problems.push(`${c.id}: only ${drawn.dots} circles drawn: the far islands and the entities of Hoàng Sa and Trường Sa are not all there`);
     if (rects.names.length !== 4) problems.push(`${c.id}: ${rects.names.length} marker names on the page, 4 wanted`);
     if (rects.icons.length !== 2) problems.push(`${c.id}: ${rects.icons.length} icons on the page, 2 wanted`);
-    for (const [n, b] of rects.names) {
+    for (const [n, page] of rects.names) {
+      const b = sceneBox(page);
       if (terrain.island(b)) problems.push(`${c.id}: the name ${n} covers an island`);
       for (const [x, y] of pins) if (hit(b, { x0: x - 15, y0: y - 15, x1: x + 15, y1: y + 15 })) problems.push(`${c.id}: the name ${n} covers a pin`);
     }
-    for (const [n, b] of rects.icons) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+    for (const [n, b] of rects.icons.map(([n, r]) => [n, sceneBox(r)])) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
     void proj;
   }
   if (c.mapLabels) {

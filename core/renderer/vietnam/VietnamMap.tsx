@@ -1,9 +1,12 @@
 import React from "react";
-import { ARCHIPELAGOS, archipelagoLabel, makeProjection, type MapView, type Projection } from "./geometry";
+import { ARCHIPELAGOS, archipelagoLabel, FAR_ISLANDS, makeProjection, seaLabel, SEA_NAME, type MapView, type Projection } from "./geometry";
 
 import { RED_RIVER, VIETNAM_POLYGONS } from "./vietnam-geo";
 
 export { ARCHIPELAGOS, makeProjection, type MapView };
+
+// The only things this component draws: the land outline (one path), a dot for each far island and each entity of the
+// archipelagos, and names as text. No other line (no dashed line, no border of the sea): a test reads the markup.
 
 const toPath = (pts: [number, number][], proj: Projection, close: boolean) =>
   pts
@@ -36,6 +39,15 @@ export const VietnamShape: React.FC<{
 }> = ({ proj, fill, stroke, strokeWidth = 4, labels, dotRadius = strokeWidth + 1 }) => (
   <g>
     <path d={landPath(proj)} fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round" />
+    {FAR_ISLANDS.map((f) => {
+      const [x, y] = proj(f.lon, f.lat);
+      return <circle key={f.name} cx={x} cy={y} r={dotRadius} fill={fill} stroke={stroke} strokeWidth={Math.max(1.5, strokeWidth * 0.6)} />;
+    })}
+    {labels ? (
+      <text x={seaLabel(proj, labels.fontSize).x} y={seaLabel(proj, labels.fontSize).y} textAnchor="middle" fontFamily={labels.fontFamily} fontSize={labels.fontSize} fontStyle="italic" fontWeight={500} fill={labels.fill} fillOpacity={0.6}>
+        {SEA_NAME.text}
+      </text>
+    ) : null}
     {ARCHIPELAGOS.map((a) => (
       <g key={a.name}>
         {a.dots.map(([dx, dy], i) => {

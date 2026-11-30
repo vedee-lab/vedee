@@ -13,7 +13,9 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
+import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
+import { hedgeStoryboard, hedgeText, kindOf } from "../renderer/hedges.mjs";
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -315,8 +317,43 @@ describe("art-parts-named (law L-009)", () => {
   });
 });
 
+describe("callout-part", () => {
+  // Nước mắm c03-s1: labels on a vat's cross-section with no way to tell which part each named.
+  const callouts = (items) => [scene("s1", "callouts", ["b4"], { art: "a", callouts: items })];
+  const partProblems = (scenes, svgParts) =>
+    checkStoryboard({ scenes }, script, catalog, validateProps, { knownArt: new Set(["a", "b", "vietnam"]), svgParts })
+      .filter((p) => !p.includes("cover the script"))
+      .filter((p) => checkOf(p) === "callout-part");
+  const drawn = new Map([["a", svgPartsOf('<svg><g data-part="pin"><rect/></g><rect data-part="rattan"/></svg>')]]);
+  test("parts tagged in the drawing pass, and a label with no part is left as it was", () => {
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }, { text: "Mây", part: "rattan" }, { text: "Gỗ" }]), drawn), []);
+  });
+  test("a part tagged with single quotes is read the same as with double quotes (the renderer's XML parser takes both)", () => {
+    assert.deepEqual([...svgPartsOf("<svg><g data-part='pin'><rect/></g><rect  data-part = \"rattan\"/></svg>")], ["pin", "rattan"]);
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "pin" }]), new Map([["a", svgPartsOf("<svg><g data-part='pin'><rect/></g></svg>")]])), []);
+  });
+  test("one naming: a label's part must be in the picture's parts (art-parts-named), not its text", () => {
+    const run = (parts) => checkStoryboard({ scenes: callouts([{ text: "Chốt", part: "pin" }]) }, script, catalog, validateProps, { knownArt: new Set(["a"]), artParts: new Map([["a", parts]]) }).filter((p) => checkOf(p) === "art-parts-named");
+    assert.deepEqual(run(["pin", "rattan"]), []);
+    assert.match(run(["Chốt"])[0], /part "pin"\) is not one of the parts "a" shows/);
+  });
+  test("a part the drawing does not tag fails", () => {
+    const p = partProblems(callouts([{ text: "Chốt", part: "peg" }]), drawn);
+    assert.equal(p.length, 1);
+    assert.match(p[0], /part "peg", which is not in the drawing "a" \(it tags: pin, rattan\)/);
+  });
+  test("a drawing not yet made is not guessed at; two labels on one part fail", () => {
+    assert.deepEqual(partProblems(callouts([{ text: "Chốt", part: "peg" }]), null), []);
+    assert.match(partProblems(callouts([{ text: "Chốt", part: "pin" }, { text: "Đinh", part: "pin" }]), null)[0], /two labels point at part "pin"/);
+  });
+  test("a part is English kebab-case (the catalog's schema)", () => {
+    const bad = checkStoryboard({ scenes: callouts([{ text: "Chốt", part: "Thanh chốt" }]) }, script, catalog, validateProps, { knownArt: new Set(["a"]) });
+    assert.ok(bad.some((p) => /callouts\[0\]\.part|part/.test(p)));
+  });
+});
+
 describe("marks", () => {
-  const stamp = (marks) => [scene("s1", "stamp", ["b1"], { word: "1913", at: "Năm 1913", chips: [{ text: "2 xu", at: "2 xu" }] }, { marks })];
+  const stamp = (marks) => [scene("s1", "stamp", ["b1"], { word: "1913", at: "Năm 1913", claim: "c1", chips: [{ text: "2 xu", at: "2 xu" }] }, { marks })];
   test("a mark on a markable text, in a style its kind allows, on a later cue, passes", () => {
     assert.deepEqual(problemsOf(stamp([{ target: "word", style: "circle", at: "Năm 1913" }])), []);
   });
@@ -719,5 +756,102 @@ describe("raster-image (a painted illustration, from an image tool or a satellit
     assert.deepEqual([width, height], [7, 10]);
     for (let y = 0; y < 10; y++)
       for (let x = 0; x < 7; x++) assert.equal(`#${[...pixels.subarray((y * 7 + x) * 3, (y * 7 + x) * 3 + 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`, colour(x, y), `${x},${y}`);
+  });
+});
+
+describe("text-claims and claim-hedge (law L-002)", () => {
+  const stamp = (beats, word, chips = [], claim) => [scene("s1", "stamp", beats, { word, chips, ...(claim ? { claim } : {}) })];
+  const textClaims = (scenes, opts) => problemsOf(scenes, opts).filter((p) => checkOf(p) === "text-claims");
+  test("a number on screen with its claim, said and stated, passes", () => {
+    assert.deepEqual(textClaims(stamp(["b1"], "Năm 1913", [{ text: "2 xu một bát", claim: "c1" }], "c1")), []);
+  });
+  test("a number with no claim, a claim that does not exist, or one no beat of the scene cites fails", () => {
+    assert.match(textClaims(stamp(["b1"], "Năm 1913")).join(), /word "Năm 1913" shows a number but names no claim/);
+    assert.match(textClaims(stamp(["b1"], "Năm 1913", [], "c99")).join(), /names claim "c99", which is not one the editor confirmed/);
+    assert.match(textClaims(stamp(["b1"], "Năm 1913", [], "c2")).join(), /names claim c2, which no beat of this scene cites \(c1\)/);
+  });
+  test("a number the claim does not state fails", () => {
+    assert.match(textClaims(stamp(["b1"], "Năm 1914", [], "c1")).join(), /shows 1914, which claim c1 .* does not state/);
+  });
+  test("a text that names a claim confirmed only in part may show its number: the renderer hedges it", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    const s = stamp(["b2"], "70% người trẻ", [], "c2");
+    assert.deepEqual(problemsOf(s, { claimList: weak }).filter((p) => ["text-claims", "numbers-in-text", "certainty-from-verdict"].includes(checkOf(p))), []);
+  });
+  test("a claim the editor could not check (unverified) stays off the screen, a partly one is not shown in the opening", () => {
+    const unver = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "unverified", note: "" } } : c));
+    const weak = claims.map((c) => (c.id === "c1" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    assert.match(problemsOf(stamp(["b1"], "Năm 1913", [], "c1"), { claimList: weak }).join(), /"partly"\) in the video's opening scene/);
+    assert.match(problemsOf(stamp(["b1"], "Năm 1913", [], "c1"), { claimList: unver }).join(), /could not check \("unverified"\), so its number is not shown/);
+  });
+  test("a project from before the check keeps it as a warning only", () => {
+    const { problems, warnings } = splitBySince(textClaims(stamp(["b1"], "Năm 1913")), "2026-11-20");
+    assert.deepEqual(problems, []);
+    assert.equal(warnings.length, 1);
+  });
+  test("kinds: a measure, a year, a statement", () => {
+    assert.equal(kindOf("Một năm"), "measure");
+    assert.equal(kindOf("2 xu"), "measure");
+    assert.equal(kindOf("Năm 1913"), "year");
+    assert.equal(kindOf("Nước mắm Phú Quốc"), "statement");
+  });
+  test("nước mắm c03-s2: the stamp \"Một năm\" over a claim confirmed in part is drawn \"Khoảng một năm\"", () => {
+    const sb = { scenes: [scene("c03-s2", "stamp", ["c03-b2"], { word: "Một năm", claim: "c9", chips: [{ text: "ủ trong thùng gỗ", claim: "c10" }, { text: "không claim" }] })] };
+    const out = hedgeStoryboard(sb, { c9: "partly", c10: "supported" }).scenes[0].props;
+    assert.equal(out.word, "Khoảng một năm");
+    assert.equal(out.chips[0].text, "ủ trong thùng gỗ", "a claim confirmed in full is shown as written");
+    assert.equal(out.chips[1].text, "không claim");
+    assert.equal(hedgeStoryboard(sb, { c9: "unverified" }).scenes[0].props.word, "Khoảng một năm");
+    assert.equal(hedgeText("2024", "partly"), "Khoảng năm 2024");
+    assert.equal(hedgeText("Khoảng một năm", "partly"), "Khoảng một năm", "never hedged twice");
+    assert.equal(hedgeStoryboard(sb, {}).scenes[0].props.word, "Một năm", "an old video with no verdicts is drawn as it was");
+    assert.equal(sb.scenes[0].props.word, "Một năm", "the storyboard itself is not changed");
+  });
+  test("a number in words with no claim fails where a beat cites a weak claim, and ordinary words do not", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    assert.match(textClaims(stamp(["b2"], "Một năm"), { claimList: weak }).join(), /word "Một năm" shows a number but names no claim/);
+    assert.deepEqual(textClaims(stamp(["b1"], "Một bát"), { claimList: weak }), [], "no weak claim in this scene");
+    assert.deepEqual(textClaims(stamp(["b2"], "Mỗi năm"), { claimList: weak }), [], "\"mỗi năm\" is not a number");
+    assert.deepEqual(textClaims(stamp(["b1"], "Một bát")), []);
+  });
+  test("a number word counts only before a unit: the four strings of the studio regression pass even beside a weak claim", () => {
+    const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
+    for (const t of ["một bài viết", "Cùng một đợt", "…thành một chuỗi…", "…rộng hơn một hạt…", "một bát"]) {
+      assert.deepEqual(textClaims(stamp(["b2"], t), { claimList: weak }), [], t);
+      assert.equal(hedgeStoryboard({ scenes: [scene("s1", "stamp", ["b2"], { word: t, claim: "c2" })] }, { c2: "partly" }).scenes[0].props.word, t, t);
+    }
+    for (const t of ["Một năm", "hai xu", "ba tháng"]) assert.match(textClaims(stamp(["b2"], t), { claimList: weak }).join(), /shows a number but names no claim/, t);
+  });
+  test("a text under the object that holds the claim inherits it, in the check and in the renderer", () => {
+    const sb = { scenes: [scene("s1", "stamp", ["b2"], { word: "Nước mắm", claim: "c1", chips: [{ text: "2 xu" }], tags: [{ label: "gần 3 xu" }, { label: "5 xu" }], sub: { text: "Một năm" } })] };
+    const out = hedgeStoryboard(sb, { c1: "partly" }).scenes[0].props;
+    assert.equal(out.word, "Nước mắm", "no number, no hedge");
+    assert.equal(out.chips[0].text, "Khoảng 2 xu");
+    assert.equal(out.tags[0].label, "gần 3 xu", "already softened");
+    assert.equal(out.tags[1].label, "Khoảng 5 xu");
+    assert.equal(out.sub.text, "Khoảng một năm");
+  });
+  test("a hedge counts only right before the first number, and goes there", () => {
+    for (const t of ["Có lẽ một năm", "Ước tính 2 năm", "Gần một năm", "Chừng 3 tháng", "Hơn 100 năm", "Khoảng 3 km", "Độ 3 km", "Khoảng năm 1859", "Theo truyền thuyết, năm 1859"]) assert.equal(hedgeText(t, "partly"), t, t);
+    const cases = {
+      "Bảo Đại 1926": "Bảo Đại khoảng năm 1926",
+      "Bảo tàng 3 tầng": "Bảo tàng khoảng 3 tầng",
+      "Kể từ năm 1859": "Kể từ khoảng năm 1859",
+      "Độ ẩm 80%": "Độ ẩm khoảng 80%",
+      "Trên bàn 3 bát": "Trên bàn khoảng 3 bát",
+      "Khoảng cách 3 km": "Khoảng cách khoảng 3 km",
+      "Hà Nội 1954": "Hà Nội khoảng năm 1954",
+      "Năm 1859": "Khoảng năm 1859",
+      "1859": "Khoảng năm 1859",
+      "Một năm": "Khoảng một năm",
+      "2 xu": "Khoảng 2 xu",
+      "Nước mắm": "Nước mắm",
+    };
+    for (const [t, want] of Object.entries(cases)) assert.equal(hedgeText(t, "partly"), want, t);
+    assert.equal(hedgeText("Bảo Đại 1926", "supported"), "Bảo Đại 1926");
+  });
+  test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
+    const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };
+    assert.deepEqual(unknownChecks([{ check: ["claim-hedge"] }], sources), []);
   });
 });

@@ -1,10 +1,11 @@
 import React, { useContext } from "react";
 import { evolvePath } from "@remotion/paths";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { artBox, type Box } from "../camera";
-import { Chip, siblingSize } from "../chrome";
+import { artBox } from "../camera";
+import { Chip, chipExtent, siblingSize } from "../chrome";
+import { edgeToward, placeCallouts, type Box } from "../callout-place";
 import { useMarks } from "../marks";
-import { Art, DrawContext } from "../registry";
+import { Art, DrawContext, getArtParts } from "../registry";
 import { C } from "../theme";
 import { drawIn, ease, pop, span, useScene } from "../timing";
 import { Journey } from "../gsap/journey";
@@ -229,24 +230,55 @@ const CALLOUT_SLOTS: [number, number][] = [
   [540, 370],
 ];
 
-export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: string }[] }> = (p) => {
+/** The art's place in a callouts scene: its centre and scale (the picture is a 400×400 box). */
+const CALLOUT_ART = { x: 540, y: 780, scale: 1.5 };
+
+export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: string; part?: string }[] }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
   const mark = useMarks();
   const enter = ease(frame, 0, 12);
+  const boxes = getArtParts(p.art);
+  const size = siblingSize(p.callouts.map((a) => a.text), 42, 968, p.callouts.map((_, k) => mark(`callouts.${k}.text`)));
+  // A label with a part goes next to that part, outside the picture; one without keeps its slot. The art floats a few
+  // pixels, but the places are worked out at rest, so a frame stays a function of its number.
+  const toScene = (b: Box): Box => ({ left: CALLOUT_ART.x + b.left * CALLOUT_ART.scale, right: CALLOUT_ART.x + b.right * CALLOUT_ART.scale, top: CALLOUT_ART.y + b.top * CALLOUT_ART.scale, bottom: CALLOUT_ART.y + b.bottom * CALLOUT_ART.scale });
+  const slots = p.callouts.map((_, i) => ({ x: CALLOUT_SLOTS[i % CALLOUT_SLOTS.length][0], y: CALLOUT_SLOTS[i % CALLOUT_SLOTS.length][1] }));
+  const partBoxes = p.callouts.map((c) => (c.part && boxes?.parts[c.part] ? toScene(boxes.parts[c.part]) : null));
+  const sizes = p.callouts.map((c) => chipExtent(c.text, size));
+  const fixed = slots.flatMap((s, i) => (partBoxes[i] ? [] : [{ left: s.x - sizes[i].w / 2, right: s.x + sizes[i].w / 2, top: s.y - sizes[i].h / 2, bottom: s.y + sizes[i].h / 2 }]));
+  const places = boxes ? placeCallouts(sizes, partBoxes, toScene(boxes.picture), fixed, slots) : slots;
   return (
     <AbsoluteFill>
       <Svg opacity={enter}>
-        <Art name={p.art} x={540} y={780 + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={1.5} draw={drawIn(frame, 0)} />
+        <g>
+          <Art name={p.art} x={CALLOUT_ART.x} y={CALLOUT_ART.y + (1 - enter) * 50 + Math.sin(frame / 22) * 6} scale={CALLOUT_ART.scale} draw={drawIn(frame, 0)} />
+        </g>
       </Svg>
-      {p.callouts.map((c, i, all) => {
-        const [x, y] = CALLOUT_SLOTS[i % CALLOUT_SLOTS.length];
-        return (
-          <Chip key={i} x={x} y={y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={siblingSize(all.map((a) => a.text), 42, 968, all.map((_, k) => mark(`callouts.${k}.text`)))} path={`callouts.${i}.text`} mark={mark(`callouts.${i}.text`)}>
-            {c.text}
-          </Chip>
-        );
-      })}
+      {/* The leader lines: a thin line from each label to its part, growing as the label pops up. */}
+      <Svg>
+        {p.callouts.map((c, i) => {
+          const part = partBoxes[i];
+          if (!part) return null;
+          const t = pop(frame, cue(c.at, 10 + i * 6));
+          if (t <= 0) return null;
+          const chip = { left: places[i].x - sizes[i].w / 2, right: places[i].x + sizes[i].w / 2, top: places[i].y - sizes[i].h / 2, bottom: places[i].y + sizes[i].h / 2 };
+          const tx = (part.left + part.right) / 2, ty = (part.top + part.bottom) / 2;
+          const from = edgeToward(chip, tx, ty);
+          const k = Math.min(1, t);
+          return (
+            <g key={i}>
+              <line x1={from.x} y1={from.y} x2={from.x + (tx - from.x) * k} y2={from.y + (ty - from.y) * k} stroke={C.ink} strokeWidth={3} strokeLinecap="round" />
+              <circle cx={tx} cy={ty} r={7 * k} fill={C.red} stroke={C.ink} strokeWidth={2} />
+            </g>
+          );
+        })}
+      </Svg>
+      {p.callouts.map((c, i) => (
+        <Chip key={i} x={places[i].x} y={places[i].y} p={pop(frame, cue(c.at, 10 + i * 6))} rotate={i % 2 ? 2 : -2} size={size} path={`callouts.${i}.text`} mark={mark(`callouts.${i}.text`)}>
+          {c.text}
+        </Chip>
+      ))}
     </AbsoluteFill>
   );
 };
