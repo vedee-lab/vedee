@@ -42,7 +42,7 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](adr/0013-vedee-lean.md), thay làn theo
 | Đợt | Nhánh | Việc | Trạng thái |
 |---|---|---|---|
 | lean-1 | `lean-1` | A: gom `no-studio-data` (mẫu thử giả, test chặn dữ liệu studio), `g1-schedule-clean` (G1: lịch khung thuần; `.srt` và mốc dùng chung), `map-backdrop` (#154 điểm 1: cảnh `map` dọn nền chương trên đất và đảo, có ca `test:render` và đột biến); B: cờ `core/production.json`; C: ADR 0013, bỏ mã chết, viết lại quy trình; D: #152 "Vitamin B12" | Xong (#162) |
-| map-labels | [`build/packages/map-labels.yaml`](../build/packages/map-labels.yaml) | #154 điểm 2: đường nối tên–ghim trên bản đồ không chạy qua tên khác, tên không chồng nhau khi bản đồ chật; cần cho P2 | Chờ giao |
+| map-labels | [`build/packages/map-labels.yaml`](../build/packages/map-labels.yaml) | #154 điểm 2: đường nối tên–ghim trên bản đồ không chạy qua tên khác, tên không chồng nhau khi bản đồ chật; cần cho P2 | Đã nộp, chờ rà |
 
 Việc còn mở từ các làn cũ, chưa giao vào đợt nào: N3 sổ nộp việc (schema `submission`), N4 storyboard tự áp ghi chú
 đạo diễn đã lưu; K-c `vedee metrics` trước mỗi lần đạo diễn xem (nhánh `claude/review-metrics`); H1 trên máy thật;

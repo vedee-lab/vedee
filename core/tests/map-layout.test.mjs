@@ -47,10 +47,11 @@ const faults = (L, markers) => {
   const bans = coreBoxes(proj);
   const names = L.labels.map((l, i) => chipBox(l.x, l.y, markers[i].name, 40));
   names.forEach((b, i) => {
+    if (L.labels[i].hidden) return; // a name left out for want of room covers nothing (labels.ts)
     if (terrain.island(b)) out.push(`the name ${markers[i].name} covers an island`);
     if (bans.some((o) => overlap(b, o))) out.push(`the name ${markers[i].name} covers an archipelago or the sea's name`);
     L.pins.forEach((p, j) => overlap(b, pinBox(p)) && out.push(`the name ${markers[i].name} covers the pin of ${markers[j].name}`));
-    names.forEach((c, j) => j > i && overlap(b, c) && out.push(`${markers[i].name} and ${markers[j].name} cover one another`));
+    names.forEach((c, j) => j > i && !L.labels[j].hidden && overlap(b, c) && out.push(`${markers[i].name} and ${markers[j].name} cover one another`));
     L.icons.forEach((ic, j) => ic.shrink && overlap(b, iconBox(ic)) && out.push(`the name ${markers[i].name} covers icon ${j}`));
   });
   L.icons.forEach((ic, i) => {
@@ -118,12 +119,18 @@ test("map layout: 3000 random maps (any pins, any icons) keep every guarantee", 
   const pick = (a, b) => a + rnd() * (b - a);
   const NAMES = ["Hà Nội", "Phú Quốc", "Cà Mau", "Phan Thiết", "Cát Hải", "Đà Nẵng", "Cà Ná", "Côn Đảo"];
   const bad = [];
+  let shown = 0;
+  let left = 0;
   for (let n = 0; n < 3000; n++) {
     const markers = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => ({ name: NAMES[Math.floor(rnd() * NAMES.length)], lon: pick(102.2, 109.6), lat: pick(8.6, 23.2) }));
     const icons = Array.from({ length: Math.floor(rnd() * 4) }, () => ({ lon: pick(100.8, 117.5), lat: pick(6.2, 23.8) }));
-    const f = faults(layoutMap(proj, markers, icons), markers);
+    const L = layoutMap(proj, markers, icons);
+    const f = faults(L, markers);
     if (f.length) bad.push(`${JSON.stringify({ markers, icons })}: ${f[0]}`);
+    shown += L.labels.length;
+    left += L.labels.filter((l) => l.hidden).length;
   }
+  assert.ok(left <= shown * 0.01, `${left} of ${shown} names left out: too many`); // leaving a name out is the last resort
   assert.equal(bad.length, 0, `${bad.length} of 3000 maps break a guarantee: ${bad.join("\n")}`);
 });
 test("map layout: there are islands among the outlines (a changed outline file would make the test empty)", () => {

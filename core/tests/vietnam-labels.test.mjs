@@ -71,7 +71,7 @@ for (const use of USES) {
 // Marker names (labels.ts): each name takes a free place near its pin; before, they stood 150 px left of the pin
 // whatever was there, and the names of pins close together covered one another (29/11/2026:
 // "Phú Quốc", "Phan Thiết", "Cà Ná" on the map of the whole country).
-const { chipBox, placeMarkerLabels } = await load("labels");
+const { chipBox, placeMarkerLabels, tetherEnd, segmentHitsBox, outOfPin } = await load("labels");
 const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 const PLACES = [
   { text: "Phú Quốc", lon: 103.96, lat: 10.23 },
@@ -135,4 +135,62 @@ test("map: a name that has to move keeps clear of its own pin", () => {
   assert.equal(out[0].moved, true);
   const box = chipBox(out[0].x, out[0].y, "Phan Thiết", 40);
   assert.ok(!overlap(box, { x0: pin.x - 18, y0: pin.y - 18, x1: pin.x + 18, y1: pin.y + 18 }), "covers its own pin");
+});
+
+// The line from a moved name to its pin (MapScene.tsx) must not run through another name or pin.
+const MAP_BOX = { x: 90, y: 230, w: 900, h: 960 };
+const pinsOf = (places) => {
+  const proj = makeProjection("vietnam", MAP_BOX);
+  return places.map((p) => {
+    const [x, y] = proj(p.lon, p.lat);
+    return { x, y, text: p.text };
+  });
+};
+const tethersOf = (pins, out) =>
+  out.map((o, i) => (o.moved && !o.hidden ? [pins[i].x, pins[i].y, ...tetherEnd(pins[i], chipBox(o.x, o.y, pins[i].text, 40))] : null));
+const faults = (pins, out) => {
+  const found = [];
+  const boxes = out.map((o, i) => (o.hidden ? null : chipBox(o.x, o.y, pins[i].text, 40)));
+  const lines = tethersOf(pins, out);
+  lines.forEach((l, i) => {
+    if (!l) return;
+    boxes.forEach((b, j) => b && j !== i && segmentHitsBox(l, b) && found.push(`line of ${pins[i].text} runs through the name ${pins[j].text}`));
+    pins.forEach((q, j) => j !== i && segmentHitsBox(outOfPin(l), { x0: q.x - 15, y0: q.y - 15, x1: q.x + 15, y1: q.y + 15 }) && found.push(`line of ${pins[i].text} runs through the pin of ${q.text}`));
+  });
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b, k) => a && b && overlap(a, b) && found.push(`${pins[i].text} covers ${pins[i + 1 + k].text}`)));
+  return found;
+};
+// The south-central coast, where the names crowd (Cà Ná and Phan Thiết, issue 154 point 2).
+const COAST = [
+  { text: "Cà Ná", lon: 108.88, lat: 11.34 },
+  { text: "Phan Thiết", lon: 108.1, lat: 10.93 },
+  { text: "Mũi Né", lon: 108.29, lat: 10.93 },
+  { text: "Phan Rang", lon: 109.0, lat: 11.56 },
+  { text: "Cam Ranh", lon: 109.2, lat: 11.92 },
+  { text: "Vũng Tàu", lon: 107.08, lat: 10.35 },
+  { text: "Phú Quốc", lon: 103.96, lat: 10.23 },
+];
+test("map: the line of a moved name runs through no other name or pin", () => {
+  for (const places of [PLACES, COAST, COAST.slice(0, 4), [...PLACES, ...COAST.slice(2)]]) {
+    const pins = pinsOf(places);
+    assert.deepEqual(faults(pins, placeMarkerLabels(pins, 40, [])), [], places.map((p) => p.text).join(", "));
+  }
+});
+test("map: a crowded map (6 pins within 120 px) has no two names on one another", () => {
+  const pins = [0, 1, 2, 3, 4, 5].map((k) => ({ x: 540 + (k % 3) * 40, y: 700 + Math.floor(k / 3) * 50, text: ["Cà Ná", "Phan Thiết", "Mũi Né", "Phan Rang", "Cam Ranh", "Vũng Tàu"][k] }));
+  const out = placeMarkerLabels(pins, 40, []);
+  assert.deepEqual(faults(pins, out), []);
+  assert.equal(out.filter((o) => o.hidden).length, 0, "every name still has a place");
+});
+test("map: when there is no room left a name is left out, never drawn on another", () => {
+  // A frame one chip high: "Cà Ná" fits left of its pin, "Phan Thiết" fits nowhere without covering a pin or a chip.
+  const frame = { x0: 330, y0: 600, x1: 760, y1: 700 };
+  const pins = [
+    { x: 560, y: 650, text: "Cà Ná" },
+    { x: 580, y: 650, text: "Phan Thiết" },
+  ];
+  const out = placeMarkerLabels(pins, 40, [], frame);
+  assert.equal(out.filter((o) => o.hidden).length, 1);
+  assert.deepEqual(faults(pins, out), []);
+  assert.equal(out[0].hidden ?? false, false, "the first name keeps its place");
 });

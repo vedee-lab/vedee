@@ -6,7 +6,7 @@ import { Svg } from "../scenes/parts";
 import { C, fontFamily } from "../theme";
 import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
-import { chipBox } from "./labels";
+import { chipBox, tetherEnd } from "./labels";
 import { DOT_RADIUS } from "./geometry";
 import { ClearingsContext } from "../zones";
 import { droppedIcons, ICON_SCALE, layoutMap, routeBow } from "./place";
@@ -129,11 +129,9 @@ export const MapScene: React.FC<{
           {/* A name moved off the usual place keeps a line to its pin. */}
           {markers.map((m, i) => {
             const l = labelAt[i];
-            if (!l.moved) return null;
+            if (!l.moved || l.hidden) return null;
             const [x, y] = proj(m.lon, m.lat);
-            const b = chipBox(l.x, l.y, m.name, 40);
-            const ex = Math.min(b.x1 - 8, Math.max(b.x0 + 8, x));
-            const ey = Math.min(b.y1 - 12, Math.max(b.y0 + 12, y));
+            const [ex, ey] = tetherEnd({ x, y }, chipBox(l.x, l.y, m.name, 40));
             return <line key={`l${i}`} x1={x} y1={y} x2={ex} y2={ey} stroke={C.ink} strokeWidth={4} strokeLinecap="round" strokeOpacity={pop(frame, cue(m.at, 10) + 3)} />;
           })}
         </g>
@@ -145,6 +143,7 @@ export const MapScene: React.FC<{
         </Chip>
       ) : null}
       {markers.map((m, i) => {
+        if (labelAt[i].hidden) return null;
         return (
           <Chip key={i} x={labelAt[i].x} y={labelAt[i].y} p={pop(frame, cue(m.at, 10) + 3)} size={40} path={`markers.${i}.name`}>
             {m.name}
