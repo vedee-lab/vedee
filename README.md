@@ -601,7 +601,10 @@ stay identical.
 suspended by `core/production.json` (`"enforceVersioning": false`). A renderer change needs no new version and no
 `vedee stamp`; a new core does not make a rendered video out of date, so no `vedee lock` after an upgrade. Each batch
 of work raises `core/VERSION` once (`npm run bump`), there are no tags, and the studio pins a commit of `main`. The
-rest of this section is how releasing works in production, when the flag is `true` again.
+rest of this section is how releasing works in production, when the flag is `true` again. Turning it back on is the
+flag plus one bump and stamp, in one pull request: set `"enforceVersioning": true` and run `npm run bump -- --picture`
+(the flag alone turns `npm test` red whenever the renderer has changed since the last stamp). `--picture` makes every video
+rendered before it out of date once; then tag, and each workspace locks or re-renders its finished videos once.
 
 `core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
 just before it goes into the merge queue (no rebase: the queue tests it on the latest `main`; `CLAUDE.md`, Shipping):

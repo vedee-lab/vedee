@@ -44,8 +44,11 @@ C.
    Release giữ nguyên cho lúc sản xuất.
 4. **Tinh gọn trước, hiệu ứng D sau** (không trong đợt `lean-1`).
 
-Vào sản xuất: đổi cờ thành `true` (một dòng, "cần chủ kênh"), nâng `core/VERSION`, `vedee stamp --picture`, tag,
-studio `vedee lock` hoặc dựng lại từng video một lần.
+Vào sản xuất (bật lại) là **cờ cộng một lần nâng và một lần stamp, trong cùng một pull request**: đổi cờ thành `true`
+(một dòng, "cần chủ kênh") và chạy `npm run bump -- --picture` (nâng `core/VERSION`, `package.json`,
+`package-lock.json` và ghi `vedee stamp --picture`). Bật cờ mà không stamp thì `npm test` đỏ ngay khi renderer đã đổi từ lần stamp trước, vì stamp cũ không
+còn gọi đúng renderer (`version.test.mjs`). `--picture` dời `picture` tới bản đó, nên mọi video render trước đó được
+coi là cũ đúng một lần. Sau đó: tag, rồi studio `vedee lock` hoặc dựng lại từng video một lần.
 
 ## Hệ quả
 
