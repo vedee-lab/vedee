@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { loadCatalog, projectCatalogProblems } from "../pipeline/catalog.mjs";
+import { channelCatalogProblems, loadCatalog, projectCatalogProblems } from "../pipeline/catalog.mjs";
 import { checkOf, checkStoryboard } from "../pipeline/phases.mjs";
 
 const TABLEAU = { use: "a staged picture of several drawn props", props: { type: "object", additionalProperties: false, required: ["props"], properties: { props: { type: "array", minItems: 1, items: { type: "string" } } } } };
@@ -22,13 +22,35 @@ const workspace = ({ channel = null, project = null } = {}) => {
 };
 
 test("a project's new scene and art join the catalog for that project only", () => {
-  const ws = workspace({ project: { scenes: { tableau: TABLEAU }, art: { "tableau-table": "a low wooden table" } } });
+  const ws = workspace({ project: { scenes: { staged: TABLEAU }, art: { "tableau-table": "a low wooden table" } } });
   const own = loadCatalog(ws, "demo", "2026-11-thu");
-  assert.deepEqual(own.scenes.tableau, TABLEAU);
+  assert.deepEqual(own.scenes.staged, TABLEAU);
   assert.equal(own.art["tableau-table"], "a low wooden table");
   assert.ok(own.scenes.spot, "core's scenes are still there");
-  assert.equal(loadCatalog(ws, "demo").scenes.tableau, undefined, "without a project id, no project's catalog");
+  assert.equal(loadCatalog(ws, "demo").scenes.staged, undefined, "without a project id, no project's catalog");
   assert.deepEqual(projectCatalogProblems(ws, "demo", "2026-11-thu"), []);
+});
+
+// G3: `tableau` is core's scene now (core/renderer/scenes/tableau.tsx). A project that piloted its own under that name must
+// rename it: core's props accept what the pilots' accepted.
+test("a project's own `tableau` is refused: the scene is core's", () => {
+  const ws = workspace({ project: { scenes: { tableau: TABLEAU }, art: {} } });
+  assert.notDeepEqual(loadCatalog(ws, "demo", "2026-11-thu").scenes.tableau, TABLEAU, "core's tableau stays");
+  assert.match(projectCatalogProblems(ws, "demo", "2026-11-thu").join("\n"), /scene "tableau" is core's.*rename it/);
+});
+
+test("a channel's own `tableau` is refused too, and core's stays (G3)", () => {
+  const ws = workspace({ channel: { scenes: { tableau: TABLEAU, "my-scene": TABLEAU }, art: {} } });
+  assert.notDeepEqual(loadCatalog(ws, "demo").scenes.tableau, TABLEAU, "core's tableau stays");
+  assert.deepEqual(loadCatalog(ws, "demo").scenes["my-scene"], TABLEAU, "the channel's other scenes stay");
+  assert.match(channelCatalogProblems(ws, "demo").join("\n"), /scene "tableau" is core's.*rename/);
+  assert.deepEqual(channelCatalogProblems(workspace({ channel: { scenes: { "my-scene": TABLEAU }, art: {} } }), "demo"), []);
+});
+
+test("core's catalog has the tableau, with its layouts and moves, for every project", () => {
+  const c = loadCatalog(workspace(), "demo", "2026-11-thu");
+  assert.ok(c.scenes.tableau.props.properties.cast && c.scenes.tableau.props.properties.steps);
+  assert.ok(Object.keys(c.tableauLayouts).includes("grid") && Object.keys(c.tableauMoves).includes("vanish"));
 });
 
 test("no project catalog, no change", () => {

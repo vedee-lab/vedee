@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { videoSrt } from "../pipeline/captions.mjs";
-import { projectCatalogProblems } from "../pipeline/catalog.mjs";
+import { channelCatalogProblems, projectCatalogProblems } from "../pipeline/catalog.mjs";
 import { detectImageTool, generateImage, loadImageTools } from "../pipeline/imagegen.mjs";
 import { backend, LlmError } from "../pipeline/llm.mjs";
 import { PHASE_INFO, probeEnvironment } from "../pipeline/satellites.mjs";
@@ -223,7 +223,7 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
   const pairArt = new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name), ...(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)) : [])]);
   // Check "callout-part": the data-part tags of each drawn illustration, for the labels that point at a part.
   const svgParts = new Map(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => [f.slice(0, -4), svgPartsOf(fs.readFileSync(path.join(artDir, f), "utf8"))]) : []);
-  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, svgParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
+  problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, svgParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, rasterNames: new Set(Object.keys(rasterArt(dir))), ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {
@@ -266,7 +266,7 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
     const c = read(channelCatalog);
     problems.push(...checkMapNames({ scenes: Object.keys(c.scenes ?? {}), art: Object.keys(c.art ?? {}) }, `channel ${project.channel}:`));
   }
-  problems.push(...projectCatalogProblems(WORKSPACE, project.channel, id));
+  problems.push(...channelCatalogProblems(WORKSPACE, project.channel), ...projectCatalogProblems(WORKSPACE, project.channel, id));
   if (fs.existsSync(path.join(dir, "art"))) {
     const drawn = fs.readdirSync(path.join(dir, "art")).filter((f) => /\.(svg|png|jpe?g|webp)$/i.test(f));
     problems.push(...checkMapNames({ art: drawn.map((f) => path.parse(f).name) }, "project"));
