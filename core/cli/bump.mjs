@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /* global console, process */
-// `npm run bump [-- --picture]`: raise the core version to one past the version on origin/main, in core/VERSION,
-// package.json and package-lock.json, then record it with `vedee stamp`. Run it when a pull request's turn to merge
-// comes, after rebasing: two branches that each raised the version from their own base took the same number once
-// (0.2.22); counting from origin/main at merge time cannot.
+// `npm run bump [-- --picture | --keep-picture]`: raise the core version to one past the version on origin/main, in
+// core/VERSION, package.json and package-lock.json, then record it with `vedee stamp` (the flag is passed on). Run it
+// just before the pull request goes into the merge queue: two branches that each raised the version from their own
+// base took the same number once (0.2.22); counting from origin/main then cannot. `--keep-picture` is for a renderer
+// change that draws the same pixels (vedee-lab/vedee#155 had to restore main's stamp by hand to keep the picture).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -70,12 +71,31 @@ export const mainVersion = (root, ref = "origin/main") => {
 export const branchMovedPicture = (branchStamp, mainStamp) =>
   Boolean(branchStamp?.version && branchStamp.picture === branchStamp.version && (!mainStamp?.version || compareVersions(branchStamp.version, mainStamp.version) > 0));
 
+/** Whether this branch already said its renderer change keeps the picture: its stamp is newer than main's and kept it. */
+export const branchKeptPicture = (branchStamp, mainStamp) =>
+  Boolean(branchStamp?.version && branchStamp.keptPicture && (!mainStamp?.version || compareVersions(branchStamp.version, mainStamp.version) > 0));
+
+const FLAGS = ["--picture", "--keep-picture"];
+
+/**
+ * The flags `vedee stamp` gets: the ones given, or, when none is, the one an earlier bump on this branch used, so a
+ * bump run again after main moved on says the same thing about the picture without being told.
+ */
+export const stampFlags = (args, branchStamp, mainStamp) => {
+  const unknown = args.filter((a) => !FLAGS.includes(a));
+  if (unknown.length) throw new Error(`unknown argument ${unknown.join(" ")}; usage: npm run bump [-- --picture | --keep-picture]`);
+  if (args.includes("--picture") && args.includes("--keep-picture")) throw new Error("--picture and --keep-picture contradict each other");
+  if (args.length) return [...new Set(args)];
+  if (branchMovedPicture(branchStamp, mainStamp)) return ["--picture"];
+  if (branchKeptPicture(branchStamp, mainStamp)) return ["--keep-picture"];
+  return [];
+};
+
 const main = (args) => {
-  const unknown = args.filter((a) => a !== "--picture");
-  if (unknown.length) throw new Error(`unknown argument ${unknown.join(" ")}; usage: npm run bump [-- --picture]`);
+  stampFlags(args, null, null); // refuse a bad argument before anything is fetched or written
   const version = nextVersion(mainVersion(ROOT));
   // Stamp from main's stamp, as if the branch had not stamped yet: an earlier bump on this branch (before a rebase)
-  // named a version main may have taken since. A picture change it recorded is kept.
+  // named a version main may have taken since. What it said about the picture (changed or kept) is kept.
   const stampFile = path.join(ROOT, "core/renderer.stamp.json");
   const mainStampText = showOn(ROOT, "origin/main", "core/renderer.stamp.json");
   let branchStamp = null;
@@ -84,10 +104,10 @@ const main = (args) => {
   } catch {
     // missing, or left with conflict markers by a rebase: main's stamp replaces it below
   }
-  const flags = [...args];
-  if (!flags.includes("--picture") && branchMovedPicture(branchStamp, JSON.parse(mainStampText))) {
-    console.log(`bump: this branch already said videos change (core ${branchStamp.version}); keeping --picture`);
-    flags.push("--picture");
+  const flags = stampFlags(args, branchStamp, JSON.parse(mainStampText));
+  if (!args.length && flags.length) {
+    const what = flags[0] === "--picture" ? "videos change" : "the picture stays";
+    console.log(`bump: this branch already said ${what} (core ${branchStamp.version}); keeping ${flags[0]}`);
   }
   writeVersion(ROOT, version);
   fs.writeFileSync(stampFile, mainStampText);
