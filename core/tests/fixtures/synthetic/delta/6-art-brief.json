@@ -1,0 +1,34 @@
+{
+  "art": [
+    {
+      "name": "stall-in-morning",
+      "description": "A flat vector drawing of stall in morning. Warm palette, no text, no people, no logos.",
+      "medium": "vector"
+    },
+    {
+      "name": "basket-of-wrapped-sweets",
+      "description": "A flat vector drawing of basket of wrapped sweets. Warm palette, no text, no people, no logos.",
+      "medium": "vector"
+    },
+    {
+      "name": "small-stall",
+      "description": "A flat vector drawing of small stall. Warm palette, no text, no people, no logos.",
+      "medium": "vector"
+    },
+    {
+      "name": "banana-leaf-wrapping",
+      "description": "A flat vector drawing of banana leaf wrapping. Warm palette, no text, no people, no logos.",
+      "medium": "vector"
+    },
+    {
+      "name": "bamboo-basket",
+      "description": "A flat vector drawing of bamboo basket. Warm palette, no text, no people, no logos.",
+      "medium": "vector"
+    },
+    {
+      "name": "wrapped-sweet-close-up",
+      "description": "A flat vector drawing of wrapped sweet close up. Warm palette, no text, no people, no logos.",
+      "medium": "vector"
+    }
+  ]
+}

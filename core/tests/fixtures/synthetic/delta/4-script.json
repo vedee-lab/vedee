@@ -1,0 +1,111 @@
+{
+  "title": "Món giả thứ tư",
+  "publish": {
+    "title": "Món giả thứ tư",
+    "description": "Một câu chuyện giả để thử kiểm tra.",
+    "hashtags": [
+      "thu"
+    ]
+  },
+  "pronunciations": [],
+  "chapters": [
+    {
+      "id": "hook",
+      "label": "",
+      "question": "Chuyện gì xảy ra?",
+      "beats": [
+        {
+          "id": "hook-b1",
+          "role": "hook",
+          "text": "Một món giả, một câu hỏi thật.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "hook-b2",
+          "role": "hook",
+          "text": "Bạn đoán thử xem.",
+          "say": "",
+          "highlights": [],
+          "breath": "long",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c01",
+      "label": "C01",
+      "question": "Mở đầu",
+      "beats": [
+        {
+          "id": "c01-b1",
+          "role": "body",
+          "text": "Câu chuyện bắt đầu từ một quầy nhỏ, nơi người ta gói kẹo bằng lá chuối khô mỗi sáng.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c01-b2",
+          "role": "body",
+          "text": "Mỗi gói được buộc một sợi lạt, rồi xếp ngay ngắn vào rổ tre.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "label": "C02",
+      "question": "Phần giữa",
+      "beats": [
+        {
+          "id": "c02-b1",
+          "role": "body",
+          "text": "Người mua đứng quanh quầy, hỏi giá, rồi chọn gói nào nhỏ nhất, vì trẻ con thích ăn từng chút.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c02-b2",
+          "role": "body",
+          "text": "Khi trời mưa, quầy dọn sớm và người bán về nhà nấu tiếp mẻ sau.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "label": "",
+      "question": "Còn bạn thì sao?",
+      "beats": [
+        {
+          "id": "outro-b1",
+          "role": "outro",
+          "text": "Bạn nhớ gói kẹo nào?",
+          "say": "",
+          "highlights": [],
+          "breath": "long",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "title": "Kẹo me nướng: một món giả để thử kiểm tra",
+  "publish": {
+    "title": "Kẹo me nướng: một món giả để thử kiểm tra",
+    "description": "Một câu chuyện giả để thử kiểm tra.",
+    "hashtags": [
+      "thu"
+    ]
+  },
+  "pronunciations": [],
+  "chapters": [
+    {
+      "id": "hook",
+      "label": "",
+      "question": "Món này từ đâu ra?",
+      "beats": [
+        {
+          "id": "hook-b1",
+          "role": "hook",
+          "text": "Hai trăm năm trước, kẹo me nướng là quà của người đi buôn.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "hook-b2",
+          "role": "hook",
+          "text": "Sao giờ nó nằm trong hộp quà của mình?",
+          "say": "",
+          "highlights": [],
+          "breath": "long",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c01",
+      "label": "C01",
+      "question": "Khi nào có kẹo me?",
+      "beats": [
+        {
+          "id": "c01-b1",
+          "role": "body",
+          "text": "Sổ ghi chép của một lái buôn nhắc tới nó vào năm 1790.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c01-b2",
+          "role": "body",
+          "text": "Người ta gọi nó là kẹo chợ đêm.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "label": "C02",
+      "question": "Ai ăn đầu tiên?",
+      "beats": [
+        {
+          "id": "c02-b1",
+          "role": "body",
+          "text": "Một bài vè cũ kể về người bán kẹo đi dọc bến sông, rao to giữa trưa nắng gắt.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c02-b2",
+          "role": "body",
+          "text": "Lúc đó nó chưa vào bữa cơm nhà.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "label": "C03",
+      "question": "Nó ra phố ra sao?",
+      "beats": [
+        {
+          "id": "c03-b1",
+          "role": "body",
+          "text": "Một tờ báo năm 1905 đăng quảng cáo.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c03-b2",
+          "role": "body",
+          "text": "Gánh rong mang nó đi khắp nơi.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c03-b3",
+          "role": "body",
+          "text": "Thanh dài thì khó cầm, thanh ngắn thì vừa tay.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "label": "C04",
+      "question": "Làm sao để dẻo?",
+      "beats": [
+        {
+          "id": "c04-b1",
+          "role": "body",
+          "text": "Thanh kẹo nhỏ hơn, dẻo hơn, ít ngọt gắt.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c04-b2",
+          "role": "body",
+          "text": "Nhiều người kể rằng phải thêm mật mía vào nồi từ đầu, rồi khuấy mãi trên lửa nhỏ không dừng tay cho tới khi mặt kẹo bóng lên",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c04-b3",
+          "role": "body",
+          "text": "và chỉ khi thấy sợi kẹo kéo dài mà không đứt thì người nấu mới nhấc nồi ra khỏi bếp để đổ khuôn.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "label": "C05",
+      "question": "Nhân bên trong là gì?",
+      "beats": [
+        {
+          "id": "c05-b1",
+          "role": "body",
+          "text": "Khoảng năm 1960, bản nhỏ gọn ra đời.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c05-b2",
+          "role": "body",
+          "text": "Có người kẹp lạc, có người kẹp dừa sấy, có người chỉ rắc mè.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c05-b3",
+          "role": "body",
+          "text": "Còn ai làm đầu tiên, từ ngày đó đến nay vẫn chưa được xác minh.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "label": "C06",
+      "question": "Nó đi xa tới đâu?",
+      "beats": [
+        {
+          "id": "c06-b1",
+          "role": "body",
+          "text": "Theo chân người đi xa, kẹo sang tới những vùng đất lạ.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "c06-b2",
+          "role": "body",
+          "text": "Năm 2012, một cuốn từ điển ghi tên nó.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "label": "",
+      "question": "Còn bạn thì sao?",
+      "beats": [
+        {
+          "id": "outro-b1",
+          "role": "outro",
+          "text": "Từ thanh dài đến thanh ngắn, nó đổi dáng mãi.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "outro-b2",
+          "role": "outro",
+          "text": "Mỗi thời một kiểu gói.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "outro-b3",
+          "role": "outro",
+          "text": "Bạn thích nhân gì?",
+          "say": "",
+          "highlights": [],
+          "breath": "long",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import { entryNameProblems } from "../pipeline/paths.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 test("kebab-case ids and image files pass", () => {
-  assert.deepEqual(entryNameProblems({ id: "2026-11-ca-phe-trung", channel: "vedee", images: ["hu-tieu-my-tho.png", "a1.jpg", "b.webp"] }), []);
+  assert.deepEqual(entryNameProblems({ id: "2026-11-che-dau", channel: "vedee", images: ["hu-tieu-my-tho.png", "a1.jpg", "b.webp"] }), []);
 });
 
 test("an id or file that leaves its folder, breaks a string or is not kebab-case fails", () => {

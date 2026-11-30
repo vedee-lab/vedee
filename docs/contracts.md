@@ -406,7 +406,7 @@ Schema `work-order` chỉ kiểm `asset.kind` có dạng kebab-case, không ép 
 | `review-file` | `review.json`: `rounds[]`, `open[]`, `cover?` | chưa |
 
 Cả bốn do `contracts.test.mjs` ghim với một mẫu qua và một mẫu hỏng (`:137`); `art-brief` còn được thử trên 4
-file thật trong `core/tests/fixtures/studio`.
+file mẫu giả trong `core/tests/fixtures/synthetic`.
 
 ### 5.10. Hình dạng phán quyết
 

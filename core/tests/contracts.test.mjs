@@ -143,9 +143,9 @@ test("each schema for a project file accepts a file as the code writes it and re
   }
 });
 
-test("the real 6-art-brief.json files in the test fixtures match art-brief", () => {
+test("the 6-art-brief.json files in the synthetic test fixtures match art-brief", () => {
   const validate = validatorOf("art-brief");
-  const studio = path.join(ROOT, "core/tests/fixtures/studio");
+  const studio = path.join(ROOT, "core/tests/fixtures/synthetic");
   const files = fs.readdirSync(studio).map((d) => path.join(studio, d, "6-art-brief.json")).filter((f) => fs.existsSync(f));
   assert.ok(files.length > 0);
   for (const f of files) assert.ok(validate(readJson(f)), `${f}: ${JSON.stringify(validate.errors)}`);
