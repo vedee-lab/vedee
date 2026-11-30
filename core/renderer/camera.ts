@@ -49,11 +49,14 @@ export const boundView = (want: View, boxes: readonly Box[] | undefined, safe: B
   const u = union(boxes);
   const fit = Math.min((safe.right - safe.left) / (u.right - u.left), (safe.bottom - safe.top) / (u.bottom - u.top));
   const s = Math.min(want.s, Math.max(1, fit));
-  // The least shift that puts [lo, hi] (scaled about o) inside [sLo, sHi]; none when it cannot fit (a scene that overflows at rest).
+  // The least shift that puts [lo, hi] (scaled about o) inside [sLo, sHi]; none when it really cannot fit (a scene that overflows at rest).
   const shift = (o: number, t: number, lo: number, hi: number, sLo: number, sHi: number) => {
     const min = sLo - put(lo, o, s, 0);
     const max = sHi - put(hi, o, s, 0);
-    return min > max ? t : Math.min(max, Math.max(min, t));
+    // When the scale was cut exactly to `fit` the range is one point, and rounding can put min above max by 1e-14: that is
+    // still a fit (the view must move there, not stay), so only a gap that is really there means it cannot fit.
+    if (min > max + 1e-6) return t;
+    return Math.min(max, Math.max(min, t));
   };
   return {
     s,
