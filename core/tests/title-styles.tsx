@@ -11,6 +11,7 @@ import { FeelsTest } from "./feels";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
 import { OutroTest } from "./outro";
+import { TableauCrowdTest, TableauTest } from "./tableau";
 import { FocusTest, GhostTest, MorphEarlyTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
 
 const TEXT = "Phở gánh Hà Nội, đầu thế kỷ 20";
@@ -72,6 +73,8 @@ registerRoot(() => (
     <Composition id="FocusSpot" component={gate(FocusSpotTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="CueSettles" component={gate(CueSettlesTest)} durationInFrames={CUE_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Clearing" component={gate(ClearingTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="Tableau" component={gate(TableauTest)} durationInFrames={260} fps={30} width={1080} height={1920} />
+    <Composition id="TableauCrowd" component={gate(TableauCrowdTest)} durationInFrames={160} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={gate(FullVideoTest)} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
   </>
 ));

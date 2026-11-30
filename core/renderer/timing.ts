@@ -109,3 +109,9 @@ export const ease = (frame: number, at: number, dur = 14) =>
     ...clamp,
     easing: Easing.bezier(0.16, 1, 0.3, 1),
   });
+
+/**
+ * The curve of the video's feel for a move between two slots (the tableau's actors): the feel's own ease, held between
+ * 0 and 1 so that nothing passes the slot it is going to.
+ */
+export const feelEase = (t: number) => Math.min(1, Math.max(0, feelOf(feel).ease(t)));

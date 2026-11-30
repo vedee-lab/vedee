@@ -698,12 +698,12 @@ describe("tableau (a scene of things that live through steps)", () => {
   test("an accent that is more than the things the step shows is caught", () => {
     assert.match(tagged(edit((p) => (p.steps[1].accent.count = 9))).join(), /accent.count 9 is more than the 6 things/);
   });
-  test("an accent that is a number the narration says needs its claim, and the claim must hold (law L-010)", () => {
+  test("an accent that is a number the narration says needs its claim, and the claim must hold (law L-002)", () => {
     const sb = (accent) => ({ scenes: [scene("c1-s1", "tableau", ["b3"], { cast: [{ name: "d", token: "dot", count: 40 }], steps: [{ at: "quán", who: ["d"], layout: "grid", move: "pop", accent }] }, { motion: "none" })] });
     const tagged3 = (accent, list = claims) => checkStoryboard(sb(accent), script, catalog, validateProps, { claims: list }).filter((p) => /accent|figure/.test(p));
     assert.match(tagged3({ count: 13 }).join(), /accent.count 13 is a number the narration says; give the accent its claim/);
     assert.deepEqual(tagged3({ count: 13, claim: "c3" }), []);
-    assert.match(tagged3({ count: 13, claim: "c9" }).join(), /claim c9 is not cited by the beats of this scene \(c3\) \[law L-010\]/);
+    assert.match(tagged3({ count: 13, claim: "c9" }).join(), /claim c9 is not cited by the beats of this scene \(c3\) \[law L-002\]/);
   });
   test("a digit in a label is caught", () => {
     assert.match(tagged(edit((p) => (p.steps[0].labels = ["2 gánh"]))).join(), /label "2 gánh" has a digit/);
@@ -726,9 +726,9 @@ describe("tableau (a scene of things that live through steps)", () => {
     assert.match(tagged(edit((p) => (p.steps[1].in = "a"))).join(), /"in" is "a", which is not a container/);
     assert.match(tagged(edit((p) => (p.cast[0].token = "dot"))).join(), /both art and token/);
   });
-  test("two things on one picture are caught (law L-003)", () => {
+  test("two things on one picture are caught (law L-009)", () => {
     const p = edit((q) => q.cast.push({ name: "twin", art: "a" }));
-    assert.match(run(p).join(), /illustration "a" is used for more than one item \[law L-003\]/);
+    assert.match(run(p).join(), /illustration "a" is used for more than one item \[law L-009\]/);
   });
   test("a thing outside the safe area is caught", () => {
     assert.match(tagged(edit((p) => p.steps.push({ at: "biển hiệu", who: ["a"], pose: { x: 1060, y: 760, s: 1 }, move: "slide" }))).join(), /"a" stands outside the safe area/);
@@ -738,8 +738,8 @@ describe("tableau (a scene of things that live through steps)", () => {
   });
   test("the check warns, not blocks, on a project made before it", () => {
     const p = tagged(good(), {})[0];
-    assert.equal(splitBySince([p], "2026-11-28").problems.length, 0);
-    assert.equal(splitBySince([p], "2026-11-29").problems.length, 1);
+    assert.equal(splitBySince([p], "2026-11-29").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-30").problems.length, 1);
   });
 });
 

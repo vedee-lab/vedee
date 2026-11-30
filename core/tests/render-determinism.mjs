@@ -134,6 +134,10 @@ const CASES = [
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
   { id: "Odometer", frames: [8, 14, 21, 30, 50], moving: [8, 14, 30], what: "the odometer's digits" },
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
+  // G3: the tableau: pop from a heap, slide, vanish with a ghost, a jar between its two halves, a solo as the rest leave;
+  // and 40 tokens at once. Everything is a 2D move and an <svg> opacity, so none of it may leave the one layer.
+  { id: "Tableau", frames: [20, 40, 90, 135, 190, 215, 250], moving: [20, 90, 190], what: "the tableau's actors, ghost and labels" },
+  { id: "TableauCrowd", frames: [20, 50, 90, 140], moving: [20, 50, 110], what: "forty tokens in a grid and in rows" },
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
   { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },

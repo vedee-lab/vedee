@@ -9,6 +9,8 @@ import { channelPath, corePath, projectsPath } from "./paths.mjs";
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const CORE_MAP = read(corePath("renderer", "vietnam", "owned.json"));
+// Scene names core draws itself besides the map's (the tableau, G3): no channel or project scene may take them.
+const CORE_OWNED = read(corePath("renderer", "core-owned.json")).scenes;
 
 const pick = (obj, names) => Object.fromEntries(names.filter((n) => n in obj).map((n) => [n, obj[n]]));
 
@@ -22,6 +24,13 @@ const projectCatalog = (workspace, projectId) => {
   const file = projectId ? projectsPath(workspace, projectId, "catalog.json") : null;
   return file && fs.existsSync(file) ? read(file) : { scenes: {}, art: {} };
 };
+
+/** What a channel's catalog (`channels/<id>/catalog.json`) may not hold: a scene under a name core owns. */
+export function channelCatalogProblems(workspace, channelId) {
+  return Object.keys(channelCatalog(workspace, channelId).scenes ?? {})
+    .filter((n) => CORE_OWNED.includes(n))
+    .map((n) => `channel catalog: scene "${n}" is core's (core draws it itself now); rename the channel's own scene`);
+}
 
 /**
  * The names a project's catalog may not take, each with why: core's and the channel's names stay theirs, so a project
@@ -38,7 +47,7 @@ export function projectCatalogProblems(workspace, channelId, projectId) {
     for (const name of Object.keys(own[kind] ?? {})) {
       // check "core-map"
       if (CORE_MAP[kind].includes(name)) problems.push(`project catalog: ${what} "${name}" would replace core's map of Vietnam [law L-001] [check core-map]; rename it`);
-      else if (name in (core[kind] ?? {})) problems.push(`project catalog: ${what} "${name}" is core's; a project adds new names and never redefines one: rename it`);
+      else if (name in (core[kind] ?? {})) problems.push(`project catalog: ${what} "${name}" is core's; a project adds new names and never redefines one: rename it${CORE_OWNED.includes(name) ? " (core's own now does what yours did)" : ""}`);
       else if (name in (ch[kind] ?? {})) problems.push(`project catalog: ${what} "${name}" is the channel's; a project adds new names and never redefines one: rename it`);
     }
   }
@@ -57,13 +66,15 @@ export function loadCatalog(workspace, channelId, projectId = null) {
   return {
     conventions: core.conventions,
     // Core's map entries come last, so a channel's catalog cannot redefine them (check "core-map").
-    scenes: { ...core.scenes, ...ch.scenes, ...fresh("scenes"), ...pick(core.scenes, CORE_MAP.scenes) },
+    scenes: { ...core.scenes, ...ch.scenes, ...fresh("scenes"), ...pick(core.scenes, [...CORE_MAP.scenes, ...CORE_OWNED]) },
     art: { ...core.art, ...ch.art, ...fresh("art"), ...pick(core.art, CORE_MAP.art) },
     sounds: ch.sounds ?? {},
     transitions: core.transitions,
     transitionFrames: core.transitionFrames,
     specialTransitions: core.specialTransitions ?? [],
     focus: core.focus,
+    tableauLayouts: core.tableauLayouts,
+    tableauMoves: core.tableauMoves,
     motions: core.motions,
     effects: core.effects,
     effectTargets: core.effectTargets,

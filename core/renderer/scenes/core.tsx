@@ -13,6 +13,7 @@ import { Morph } from "../gsap/morph";
 import { Units } from "../gsap/units";
 import { Compare, Stat } from "./data";
 import { Stamp, Svg, Title } from "./parts";
+import { Tableau } from "./tableau";
 
 // Scenes every channel gets. They know nothing about any topic: illustrations come in by name.
 
@@ -387,4 +388,5 @@ export const coreScenes = {
   journey: Journey,
   units: Units,
   morph: Morph,
+  tableau: Tableau,
 };
