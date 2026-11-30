@@ -1,6 +1,8 @@
 import React from "react";
 import { Audio } from "@remotion/media";
 import { interpolate, Sequence } from "remotion";
+import { stepSounds } from "./actors/plan.mjs";
+import { planOfScene } from "./actors/scene-plan";
 import { getSceneSfx, getSounds } from "./registry";
 import { findCue, type ChapterSlot, type SceneSlot } from "./timing";
 import type { ChannelConfig } from "./types";
@@ -31,7 +33,12 @@ export const sceneSfxEvents = (slot: SceneSlot, cfg: ChannelConfig["audio"]["sfx
       } else walk(v, here);
     }
   };
-  walk(slot.spec.props, "");
+  if (slot.spec.type === "tableau") {
+    // G4: one sound per step, at the frame its actors have settled (not on its cue), named for the move (plan.mjs
+    // soundEvents); a sound the channel's kit does not have is the cue sound.
+    const kit = new Set(Object.keys(getSounds().sfx));
+    for (const e of stepSounds(planOfScene(slot), kit, cfg.onCue, { max: MAX_PER_SCENE, gap: MIN_SPACING, length: slot.duration })) events.push({ ...e, rank: 1 });
+  } else walk(slot.spec.props, "");
   for (const s of slot.spec.sfx ?? []) events.push({ frame: s.at ? findCue(slot, s.at) : 2, sound: s.sound, rank: 2 });
   // Keep the more specific sound when two land together, then thin out what is too dense.
   events.sort((a, b) => a.frame - b.frame || b.rank - a.rank);

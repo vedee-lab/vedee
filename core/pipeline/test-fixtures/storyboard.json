@@ -97,12 +97,12 @@
     },
     {
       "id": "c06-s1",
-      "type": "stamp",
+      "type": "tableau",
       "beats": [
         "c06-b1",
         "c06-b2"
       ],
-      "propsJson": "{\"word\": \"1916\", \"claim\": \"c6\", \"at\": \"năm 1916\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"title\": \"Dữ liệu giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"luồng xử lý\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"at\": \"dữ liệu giả lập\", \"who\": [\"dots\"], \"layout\": \"rows\", \"split\": 6, \"move\": \"slide\", \"labels\": [\"hai hàng\"]}]}",
       "sfx": [],
       "transition": "",
       "motion": "",

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import { describe, test } from "node:test";
-import { boxesAt, edges, ghostsAt, labelsAt, LAYOUT_MAX, layoutSlots, MOVES, planTableau, SAFE, settledFrames, soundEvents } from "../renderer/actors/plan.mjs";
+import { boxesAt, edges, ghostsAt, labelsAt, LAYOUT_MAX, layoutSlots, MOVES, planTableau, SAFE, settledFrames, soundEvents, stepSounds } from "../renderer/actors/plan.mjs";
 
 const inside = (b, a, tol = 0.01) => b.left >= a.left - tol && b.top >= a.top - tol && b.right <= a.right + tol && b.bottom <= a.bottom + tol;
 
@@ -171,6 +171,16 @@ describe("tableau plan", () => {
     const ev = soundEvents(many);
     assert.equal(ev.length, 8);
     for (let i = 1; i < ev.length; i++) assert.ok(ev[i].frame - ev[i - 1].frame >= 5);
+  });
+
+  test("G4: the scene plays a step's own sound when the channel's kit has it, else the cue sound, else none", () => {
+    const plan = planTableau(props, cues);
+    const frames = soundEvents(plan).map((e) => e.frame);
+    assert.deepEqual(stepSounds(plan, new Set(["pop", "tick", "whoosh"]), "ding").map((e) => e.sound), ["pop", "tick", "whoosh", "tick"]);
+    assert.deepEqual(stepSounds(plan, new Set(["pop"]), "ding").map((e) => e.sound), ["pop", "ding", "ding", "ding"], "a sound the kit lacks is the cue sound");
+    assert.deepEqual(stepSounds(plan, new Set(["pop"]), "ding").map((e) => e.frame), frames, "at the frame each step has settled");
+    assert.deepEqual(stepSounds(plan, new Set(["pop"]), null).map((e) => e.sound), ["pop"], "no cue sound: only what the kit has");
+    assert.deepEqual(stepSounds(plan, new Set(), "ding", { length: 100 }).map((e) => e.sound), ["ding"]);
   });
 
   // The tableau approved on 28/11/2026, rebuilt from its rules with invented things (hero at 760, label at 905, segments 170 across, 30 apart and

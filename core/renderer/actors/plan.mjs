@@ -6,6 +6,7 @@
 // Coordinates are the frame's (1080 x 1920). A slot is the centre of an actor and its scale; an actor drawn at its
 // nominal `size` (a square, 260 for an illustration) times `s` stays whole inside the area it was laid out in.
 
+import { findCue } from "../schedule.mjs";
 /** The safe area of the frame (frame.ts SAFE_AREA; actors.test.mjs checks they are the same). */
 export const SAFE = { left: 60, top: 200, right: 1020, bottom: 1180 };
 
@@ -364,4 +365,25 @@ export const soundEvents = (plan, { max = 8, gap = 5, length } = {}) => {
     out.push({ frame, sound: s.sound });
   }
   return out;
+};
+
+/**
+ * A tableau's sounds as the scene plays them (G4): one per step at the frame its actors have settled (soundEvents), the
+ * move's sound when the channel's kit has it (`kit`, the names it holds), else the channel's cue sound (`fallback`); a
+ * step with neither makes no sound.
+ */
+export const stepSounds = (plan, kit, fallback, opts = {}) =>
+  soundEvents(plan, opts).flatMap((e) => {
+    const sound = kit.has(e.sound) ? e.sound : fallback;
+    return sound ? [{ frame: e.frame, sound }] : [];
+  });
+
+/**
+ * The plan of a tableau scene in the video: its steps cued on the words of its scheduled slot (findCue), laid out from
+ * its props. The renderer (scenes/tableau.tsx, sound.tsx) and the timing check of `vedee check` (G5) share it.
+ */
+export const planOfScene = (slot) => {
+  const props = slot.spec.props ?? {};
+  const steps = props.steps ?? [];
+  return planTableau(props, steps.map((st) => (st.at ? findCue(slot, st.at) : 4)), { area: areaOf(props), anchor: { ...DEFAULT_ANCHOR, ...props.anchor } });
 };
