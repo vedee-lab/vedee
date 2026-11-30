@@ -3,7 +3,7 @@
 // without one are untouched. The plan (core/renderer/actors/plan.mjs) is what the renderer draws from, so the check
 // asks the plan: a layout that holds too many things, a name that is not in the cast, or a thing outside the safe area
 // is whatever the plan finds. Messages name the scene, the step and what to change.
-import { areaOf, boxesAt, DEFAULT_ANCHOR, edges, INNER_AREA_SHARE, LAYOUT_MAX, MAX_ON_SCREEN, planTableau, SAFE, settledFrames } from "../../renderer/actors/plan.mjs";
+import { areaOf, boxesAt, DEFAULT_ANCHOR, edges, LAYOUT_MAX, MAX_ON_SCREEN, planTableau, SAFE, settledFrames } from "../../renderer/actors/plan.mjs";
 import { cueIndex, hasCue } from "./cues.mjs";
 import { figuresIn } from "./figures.mjs";
 
@@ -66,10 +66,6 @@ export const checkTableau = (sc, texts, { rasterNames = null } = {}) => {
     if (at[i] < at[i - 1]) say(`step ${i} ("${steps[i].at}") comes before step ${i - 1} ("${steps[i - 1].at}") in the narration; steps follow the order of the words`);
     else if (at[i] !== at[i - 1] && at[i] - at[i - 1] < STEP_WORDS_APART) say(`steps ${i - 1} and ${i} start only ${at[i] - at[i - 1]} word(s) apart ("${steps[i - 1].at}", "${steps[i].at}"); leave at least ${STEP_WORDS_APART} words, so the first step has settled`);
   }
-
-  // Things stand in an inner area of the frame, never most of it (the plan's area; its limit is INNER_AREA_SHARE).
-  const area = areaOf(props);
-  if (((area.right - area.left) * (area.bottom - area.top)) / (1080 * 1920) > INNER_AREA_SHARE) say(`the area the things stand in covers more than ${INNER_AREA_SHARE * 100}% of the frame`);
 
   // The rest is what the plan finds: a layout that holds too few places, too many things at once, a thing off the safe area.
   if (problems.length === 0 || problems.every((p) => !/not in the cast|is not a container|unknown layout/.test(p))) {

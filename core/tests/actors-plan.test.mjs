@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import { describe, test } from "node:test";
-import { boxesAt, edges, INNER_AREA_SHARE, ghostsAt, labelsAt, LAYOUT_MAX, layoutSlots, MOVES, planTableau, SAFE, settledFrames, soundEvents } from "../renderer/actors/plan.mjs";
+import { boxesAt, edges, ghostsAt, labelsAt, LAYOUT_MAX, layoutSlots, MOVES, planTableau, SAFE, settledFrames, soundEvents } from "../renderer/actors/plan.mjs";
 
 const inside = (b, a, tol = 0.01) => b.left >= a.left - tol && b.top >= a.top - tol && b.right <= a.right + tol && b.bottom <= a.bottom + tol;
 
@@ -151,9 +151,14 @@ describe("tableau plan", () => {
     assert.throws(() => planTableau({ cast: [{ name: "a", token: "dot" }], steps: [{ who: ["b"], layout: "row" }] }, [0]), /not in the cast/);
   });
 
-  test("the area actors may stand in is at most 70% of the frame (check tableau: the inner area)", () => {
-    assert.ok(((SAFE.right - SAFE.left) * (SAFE.bottom - SAFE.top)) / (1080 * 1920) <= 0.7);
-    assert.equal(INNER_AREA_SHARE, 0.7);
+  test("a container's inner area is 70% of its box's width, from 10% above its centre to 80% below, wherever it stands", () => {
+    // The area inside a container (the coordinator, 30/11/2026: as origin/g3-tableau's innerOf), not a share of the frame.
+    const plan = planTableau({ cast: [{ name: "jar", art: "jar", container: true }, { name: "c", token: "coin", count: 6 }], steps: [{ who: ["jar"], pose: { x: 400, y: 640, s: 1.2 } }, { who: ["c"], layout: "pile", in: "jar", move: "drop" }] }, [0, 40]);
+    const half = (260 * 1.2) / 2;
+    const box = { left: 400 - half * 0.7, right: 400 + half * 0.7, top: 640 - half * 0.1, bottom: 640 + half * 0.8 };
+    const coins = boxesAt(plan, settledFrames(plan).at(-1)).filter((b) => b.name === "c");
+    assert.equal(coins.length, 6);
+    for (const b of coins) assert.ok(inside(edges(b), box), b.key);
   });
 
   test("sounds: one per step at its settled frame, at most 8, 5 frames apart, inside the scene", () => {

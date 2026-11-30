@@ -15,8 +15,6 @@ export const SAFE = { left: 60, top: 200, right: 1020, bottom: 1180 };
  */
 export const DEFAULT_ANCHOR = { heroY: 760, labelY: 905, scale: 1.7, gap: 30, closeGap: 15, heap: { y: 975, s: 0.12 } };
 
-/** Most of the frame the area actors stand in may cover (the coordinator's limit for check "tableau", 30/11/2026). The safe area is 45% of it. */
-export const INNER_AREA_SHARE = 0.7;
 
 /** Where actors may start when the scene has a title (y 230, 110 across) above them. */
 export const BELOW_TITLE = 400;

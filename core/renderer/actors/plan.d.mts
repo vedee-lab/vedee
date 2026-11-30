@@ -37,8 +37,6 @@ export const SAFE: Area;
 /** Most actors on screen at once in a tableau. */
 export const MAX_ON_SCREEN: number;
 /** Most actors a layout holds. */
-/** Most of the frame the area actors stand in may cover. */
-export const INNER_AREA_SHARE: number;
 export const LAYOUT_MAX: Record<Layout, number>;
 /** The moves: frames a move takes and the sound it ends on. */
 export const MOVES: Record<Move, { frames: number; fade?: number; sound: string }>;
