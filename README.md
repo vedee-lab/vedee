@@ -648,6 +648,9 @@ in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflo
   are rendered. It runs on Ubuntu only: videos for release are rendered on Linux (Ubuntu, or WSL2 on a Windows PC),
   because Chrome on Windows drew the same frame differently from one render to the next (owner's decision O17). Run it after touching `core/renderer/` or upgrading
   Remotion or GSAP.
+- `npm run owns -- --package <id> [--base origin/main]` (`core/cli/owns.mjs`) fails when a file changed since the
+  merge base with `base` lies outside the `owns` of the work package `build/packages/<id>.yaml` (`docs/agents.md`).
+  Every package's `verify` runs it.
 
 ## Upgrading to Remotion 5.0
 
