@@ -263,6 +263,29 @@ một ca vào `test:render` (ra cùng khung, không tách lớp vẽ) và đi qu
 Duyệt cả gói cần Đạo diễn thấy được chuyển động; công cụ đó làm trước P1 (P0b ở roadmap.md, mục "Duyệt chuyển
 động" ở trên).
 
+## Thư viện chuyển động (D)
+
+Chủ kênh duyệt tám hiệu ứng ngày 29/11/2026; mã nằm ở `core/renderer/fx/` (toán thuần ở `motion.ts`, thành phần vẽ ở các
+file cạnh nó) và xuất qua `@vedee/core` (`core/renderer/kit.ts`). Bảng `MOTION_PRESETS` liệt kê từng preset kèm mô tả.
+Mọi giá trị là hàm thuần của số khung (hoặc của hạt giống `seedOf`), chỉ dịch và co giãn 2D, không `opacity` trên `<g>`.
+Con số do luật đặt đọc từ `tolerance` của L-008 (`core/laws.json`), thiếu trường thì báo lỗi, không có giá trị dự phòng;
+các số còn lại là hằng số vẽ, đặt tên trong `motion.ts`.
+
+| Preset | Tên trong kit | Đọc từ `tolerance` L-008 |
+|---|---|---|
+| `follow-through` đà theo | `followThrough`, `followThroughTo` | `overshoot` (0,03): vượt tối đa một lần, về chỗ nghỉ ở cuối |
+| `depth-tint` chiều sâu | `DepthTint`, `useDepthTint`, `depthTint`, `depthScale` | không |
+| `ambient` chuyển động phụ | `Steam`, `Smoke`, `Sparkle`, `breathe` | không (nhỏ, chậm, theo hạt giống) |
+| `cast-shadow` bóng | `CastShadow`, `LongShadow`, `sunLean` | không (hình phẳng, không blur) |
+| `parallax` thị sai | `ParallaxLayer`, `parallaxCamera`, `parallaxView` | `cameraScale` (0,05): không lớp nào dịch hay phóng quá mức này của khung; chủ kênh nhận thị sai với điều kiện đó |
+| `anticipation-squash` chuẩn bị, co giãn | `anticipate`, `dropAndLand`, `SquashStretch` | không (lùi 2%, giãn 6%, ép 4%, không nảy) |
+| `impact-puff` bụi chạm đất | `Puff`, `impactPuff` | không |
+| `trail-follow` chuỗi bám theo | `Trail`, `trailBeads`, `trailPath` | không |
+| `water-reflection` bóng nước | `Reflection`, `mirrorTransform`, `rippleShift` | không |
+
+Kiểm: `core/tests/motion.test.mjs` (toán thuần: không vượt `overshoot`, thị sai không vượt `cameraScale`, hạt giống lặp lại
+đúng, tint 0 là màu và 1 là màu giấy) và tám ca `Fx*` trong `test:render` (`core/tests/fx-*.tsx`).
+
 ## Mã liên quan
 
 | Chỗ | Vai trò |

@@ -140,6 +140,15 @@ const CASES = [
   // and 40 tokens at once. Everything is a 2D move and an <svg> opacity, so none of it may leave the one layer.
   { id: "Tableau", frames: [20, 40, 90, 135, 190, 215, 250], moving: [20, 90, 190], what: "the tableau's actors, ghost and labels" },
   { id: "TableauCrowd", frames: [20, 50, 90, 140], moving: [20, 50, 110], what: "forty tokens in a grid and in rows" },
+  // Stage D (29/11/2026): the motion library's presets (core/renderer/fx), each drawn in one layer and the same on every render.
+  { id: "FxFollowDepth", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50], what: "follow-through and depth tint" },
+  { id: "FxAmbient", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "ambient steam, smoke and sparkles" },
+  { id: "FxCastShadow", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "cast shadows following height and the sun" },
+  { id: "FxParallax", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "parallax layers under a slow camera" },
+  { id: "FxAnticipationSquash", frames: [8, 25, 45, 65, 85], moving: [8, 25, 45], what: "anticipation, stretch and squash" },
+  { id: "FxImpactPuff", frames: [15, 30, 50, 65, 85], moving: [15, 30, 50, 65, 85], what: "impact puffs of dust" },
+  { id: "FxTrailFollow", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50, 70, 85], what: "a bead chain following its leader" },
+  { id: "FxWaterReflection", frames: [10, 30, 50, 70, 85], moving: [30, 50, 70], what: "a rippling water reflection" },
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
   { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },
