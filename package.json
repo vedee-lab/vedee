@@ -60,6 +60,7 @@
     "test:render": "node core/tests/render-determinism.mjs",
     "test:e2e": "node core/tests/e2e-workspace.mjs",
     "bump": "node core/cli/bump.mjs",
+    "owns": "node core/cli/owns.mjs",
     "upgrade": "remotion upgrade"
   },
   "allowScripts": {

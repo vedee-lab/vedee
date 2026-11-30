@@ -116,6 +116,13 @@ This is how work reaches `main` until the owner says production starts.
   `vedee layout` on the studio projects it affects (the coordinator runs them).
 - Videos for release are rendered on Linux; see Conventions.
 
+## Agent protocol
+
+Every session working on this repository (orchestrator, builder, reviewer) follows `docs/agents.md`. A batch is one
+work package, `build/packages/<id>.yaml`, from the template `build/packages/_template.yaml`; its `verify` always runs
+`npm run owns -- --package <id> --base origin/main`. File names, keys, enums, error codes and terms are English;
+descriptions and explanations are Vietnamese. Where `docs/agents.md` and this file differ, this file wins.
+
 ## Conventions
 
 - Dependencies point one way: project → channel → core. Core never names a topic. One exception, by the owner's

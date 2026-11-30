@@ -6,7 +6,7 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 9. Quy tắc trong `CLAUDE.md` (luật, ba cổng, lượt gộp, rà độc lập) đứng trên tài liệu này.
 
 > **Từ 30/11/2026** ([ADR 0013](adr/0013-vedee-lean.md)): một lead một đợt (một nhánh tích hợp, một PR, một vòng rà,
-> một lần qua hàng gộp); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
+> một lần qua hàng gộp); giao việc, phiếu và báo cáo theo [agents.md](agents.md) (ADR 0014); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
 > studio ghim commit `main`. Chỗ nào dưới đây nói về làn, lượt nâng phiên bản hay tag ở mốc thì theo ADR 0013.
 
 ## 1. Nguyên tắc

@@ -27,6 +27,9 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](adr/0013-vedee-lean.md), thay làn theo
   từ `origin/main` (ví dụ `lean-1`), gom mọi phần lên đó (có thể dùng tác nhân phụ), mở **một** pull request, qua
   **một** vòng rà độc lập khi diff chạm bản đồ, luật, `CHECK_SINCE`, lock/stamp, schema hợp đồng hay prompt vai, rồi
   đi hàng gộp **một** lần. Lỗi nhẹ người rà nêu thành issue.
+- **Giao thức tác nhân** ([agents.md](agents.md), ADR 0014, 30/11/2026): mỗi đợt một file gói `build/packages/<đợt>.yaml`,
+  phiếu giao việc tám mục, báo cáo có dòng đầu cố định, `npm run owns` kiểm phạm vi. Cột "Nhánh" của bảng "Đợt" trỏ
+  tới file gói khi có.
 - **Điều phối** không viết code sản phẩm: chia đợt, trao đợt, mang PR "cần chủ kênh" tới chủ kênh.
 - **Không nâng phiên bản theo từng thay đổi.** `core/production.json` `"enforceVersioning": false`: đổi renderer không
   cần nâng `core/VERSION` hay `vedee stamp`, core mới không làm video đã render thành cũ. Lead nâng `core/VERSION` một

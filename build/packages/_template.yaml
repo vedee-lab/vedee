@@ -1,0 +1,34 @@
+# Work package (one batch, ADR 0013). How to fill and use it: docs/agents.md, sections 4 and 9.
+# Public repository: never write a studio project id here; name the video by its roadmap stage (needed_by).
+id: <batch-id>            # kebab-case, e.g. lean-2; also the branch name unless the session was given one
+goal: "<một câu: gói xong thì Vedee có thêm gì>"
+needed_by: "<giai đoạn roadmap của video cần việc này, ví dụ P2>"
+branch: <batch-id>
+depends: []
+owns: []                  # paths or globs (* within a folder, ** across folders) the builder may change
+reads: []
+out_of_scope: []
+adr: null                 # ADR number the orchestrator assigns, e.g. "0015"
+review: none              # required: the diff touches the map, a law, CHECK_SINCE, lock or stamp, an agent contract schema, a role prompt
+context:
+  - path: "<đường dẫn | link pull request>"
+    why: "<một dòng: vì sao cần đọc>"
+env:
+  - "<điều kiện môi trường: Linux cho test:render, Python cho giọng đọc...>"
+ask_before:
+  - "<việc phải hỏi Orchestrator trước khi làm>"
+verify:
+  - npm ci
+  - npx tsc
+  - npx eslint core
+  - npm test
+  - npm run owns -- --package <batch-id> --base origin/main
+extra_checks: []          # npm run test:render (core/renderer/), npm run test:e2e (vedee command, template, workspace)
+done:
+  - "<điều kiện đo được bằng lệnh và mã thoát>"
+  - "không file nào ngoài owns bị đổi"
+human_gate: null          # "cần chủ kênh" when the diff touches a path the guard workflow labels
+max_returns: 1
+round: 1
+prior_review: null
+status: pending           # pending|assigned|submitted|in_review|returned|passed|queued|merged|blocked|needs_decision
