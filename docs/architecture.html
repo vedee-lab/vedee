@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Snapshot of the architecture page at release v0.2.53 (30/11/2026). blueprint.md is the source of truth; this page is not kept in step with the code. Open it in a browser. -->
+<title>Kiến trúc Vedee</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical reference for the people and agents who build Vedee
+   IDEA a Swiss railway timetable: the pipeline is a line with stations, gates are the stops where the owner boards
+   PICTURE the 12-phase route drawn large, three parallel branches after direction, red diamonds for the 3 gates
+   COLOUR white ground, black ink, signal red for the owner (gates, hard laws), one grey
+   TYPE Archivo wide 800 for headings and numerals + Archivo for text
+   LAYOUT laptop: title and figures across the top, the route full width beneath; phone: title, route drawn vertically as a timetable */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--red:light-dark(#e4002b,#ff3b5c);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f4f4f4,#1a1a1a);--paper:light-dark(#fff,#0e0e0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:14px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+code,.mono{font:13.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.top{border-top:10px solid var(--ink)}
+.head{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.head{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:end}}
+.lede{font-size:18px;margin-top:14px;max-width:56ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink)}
+.figs div{padding:10px 8px 6px 0;border-bottom:1px solid var(--rule)}
+.figs b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(28px,3.4vw,40px);line-height:1}
+.figs span{font-size:13.5px;color:var(--grey)}
+.figs .v b{font-stretch:100%;font-size:clamp(24px,2.8vw,34px)}
+.figs .r b{color:var(--red)}
+.route{margin-top:28px;border-top:2px solid var(--ink);padding-top:10px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--grey);margin-bottom:4px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--ink);vertical-align:-1px;margin-right:6px}
+.key i.c{background:var(--bg);border:2px solid var(--ink)}
+.key i.g{border-radius:0;transform:rotate(45deg) scale(.85);background:var(--red)}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;font-family:Archivo,system-ui,sans-serif}
+.st{cursor:pointer}
+.st:hover circle,.st:focus circle{stroke:var(--red)}
+.st:focus{outline:none}
+.st:focus-visible circle{stroke-width:4}
+.sec{border-top:1px solid var(--rule)}
+.intro{display:grid;gap:8px 40px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.intro{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}}
+.tiers{display:grid;gap:0;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.tiers{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tier{border-top:6px solid var(--ink);padding:14px 16px 16px 0;position:relative}
+.tier:nth-child(3){border-top-color:var(--red)}
+.tier .n{font-stretch:112%;font-weight:800;font-size:44px;line-height:1}
+.tier ul{margin:8px 0 0;padding-left:18px}
+.tier li{margin-bottom:4px}
+.arrow{font-size:13.5px;color:var(--grey);margin-top:12px}
+.rules{display:grid;gap:6px 32px;grid-template-columns:minmax(0,1fr);margin-top:22px;counter-reset:r}
+@media(min-width:760px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rules p{padding-left:30px;position:relative;margin:0 0 8px}
+.rules p::before{counter-increment:r;content:counter(r);position:absolute;left:0;font-weight:800;color:var(--red)}
+.phases{display:grid;grid-template-columns:minmax(0,1fr);gap:0 32px}
+@media(min-width:720px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1120px){.phases{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ph{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 12px;padding:16px 0;border-top:1px solid var(--rule);scroll-margin-top:16px}
+.ph .num{font-stretch:112%;font-weight:800;font-size:40px;line-height:.95}
+.ph.flash{background:var(--soft)}
+.ph dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:6px 0 8px;font-size:14px}
+.ph dt{color:var(--grey)}
+.ph dd{margin:0}
+.ph p{font-size:15px;margin:0}
+.gate{color:var(--red);font-weight:700}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 7px;border:1.5px solid currentColor;border-radius:3px;margin-left:6px;vertical-align:2px}
+.par{grid-column:1/-1;border-top:2px solid var(--ink);padding:10px 0 4px;font-weight:700}
+.two{display:grid;gap:24px 40px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.half{border-top:6px solid var(--ink);padding-top:12px}
+.lead{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:2px solid var(--ink)}
+.lead b{font-size:20px;font-stretch:112%}
+.maker{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.maker span:first-child{font-weight:700}
+.loop{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin-top:22px;counter-reset:l}
+@media(min-width:760px){.loop{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.loop div{border-top:6px solid var(--ink);padding:12px 18px 12px 0;position:relative}
+.loop div:last-child{border-top-color:var(--red)}
+.loop b{display:block;font-stretch:112%;font-size:19px;margin-bottom:4px}
+.loop b::before{counter-increment:l;content:counter(l) "  ";color:var(--grey)}
+.note{font-size:14.5px;color:var(--grey);margin-top:10px}
+.spine{display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 14px;margin-top:8px}
+.spine .bar{grid-row:1/span 4;background:var(--red);width:6px;margin-left:11px;border-radius:3px}
+.dl{padding:10px 0;border-bottom:1px solid var(--rule);display:grid;gap:2px 20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.dl{grid-template-columns:150px minmax(0,1fr) minmax(0,1.4fr)}}
+.dl b{font-stretch:112%}
+.stack{display:grid;gap:4px;margin-top:8px}
+.lay{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;background:var(--soft);border-left:6px solid var(--ink)}
+.lay.s{border-left-color:var(--red)}
+.lay .i{font-weight:800;font-stretch:112%;font-size:20px}
+.lay small{display:block;color:var(--grey);font-size:13.5px}
+.lay .w{font-size:13.5px;text-align:right;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.chips span{font:13px ui-monospace,Menlo,monospace;border:1px solid var(--rule);padding:3px 8px;border-radius:3px}
+.chips.k span{border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:700;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0;font-size:14px}
+td{border-bottom:1px solid var(--rule);padding:9px 10px 9px 0;vertical-align:top}
+td.id{font-weight:800;font-stretch:112%;white-space:nowrap}
+.t1 td.id{color:var(--red)}
+.tierhead td{border-bottom:none;padding-top:18px;font-weight:700;color:var(--grey);font-size:14px}
+.mods{display:grid;gap:0 32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.mods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mod{padding:12px 0;border-top:1px solid var(--rule)}
+.mod code{font-weight:700}
+.mod p{font-size:15px;margin:4px 0 0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 16px;font-size:14.5px}
+.flow span{border:1.5px solid var(--ink);padding:4px 10px;border-radius:3px;white-space:nowrap}
+.flow span.r{border-color:var(--red);color:var(--red);font-weight:700}
+.flow em{font-style:normal;color:var(--grey)}
+ul.plain{margin:6px 0 0;padding-left:18px}
+ul.plain li{margin-bottom:6px}
+.foot{font-size:13.5px;color:var(--grey);border-top:2px solid var(--ink)}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 6px 6px 0}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.ph{grid-template-columns:42px minmax(0,1fr)}.ph .num{font-size:32px}}
+</style>
+
+<section class="band top">
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Kiến trúc Vedee và pipeline dựng video</h1>
+      <p class="lede">Một từ khoá đi qua 12 pha và 3 cổng duyệt để thành một video dọc 9:16. Tám vai tác nhân làm việc dưới hai người giao và duyệt; mã lo phần cần chính xác; luật và dấu vân tay giữ cho kết quả đúng và dựng lại được.</p>
+    </div>
+    <div class="figs">
+      <div><b>3</b><span>tầng mã nguồn</span></div>
+      <div><b>12</b><span>pha</span></div>
+      <div class="r"><b>3</b><span>cổng chủ kênh duyệt</span></div>
+      <div><b>8</b><span>vai tác nhân</span></div>
+      <div><b>10</b><span>lớp kỹ thuật của video</span></div>
+      <div class="r"><b>9</b><span>luật nền, 3 tầng</span></div>
+      <div><b>13</b><span>kiểu cảnh trong core</span></div>
+      <div class="v"><b>v0.2.53</b><span>bản phát hành, picture 0.2.52</span></div>
+    </div>
+  </div>
+  <div class="route">
+    <div class="key"><span><i></i>tác nhân làm</span><span><i class="c"></i>mã làm (tất định)</span><span><i class="g"></i>cổng chủ kênh duyệt</span><span>Bấm một ga để xem chi tiết pha.</span></div>
+    <div class="fig" id="routeFig"><svg id="route" role="img" aria-label="Sơ đồ 12 pha: brief, góc kể, cổng 1, nghiên cứu, đối chiếu, kịch bản, cổng 2, định hướng, rồi ba nhánh song song dựng cảnh và vẽ, âm thanh, giọng đọc, rồi dựng video, nghiệm thu, cổng 3"></svg></div>
+  </div>
+</div>
+</section>
+
+<section class="band sec" id="tang">
+<div class="wrap">
+  <div class="intro">
+    <h2>Ba tầng, phụ thuộc một chiều</h2>
+    <p>Dự án phụ thuộc kênh, kênh phụ thuộc core; core không bao giờ gọi tên một đề tài. Ngoại lệ duy nhất, theo quyết định của chủ kênh: bản đồ Việt Nam và luật L-001 nằm trong core, vì chủ quyền không phải lựa chọn của kênh. Repo này là core; kênh và dự án nằm trong workspace riêng tạo bằng <code>vedee init</code> (của chủ kênh là repo <code>vedee-studio</code>, cài Vedee theo tag).</p>
+  </div>
+  <div class="tiers">
+    <div class="tier"><div class="n">Core</div><code>core/</code>
+      <ul><li>12 pha pipeline, kiểm tra máy, luật nền</li><li>Bộ dựng Remotion, 13 kiểu cảnh, bản đồ Việt Nam</li><li>JSON Schema cho mọi file dữ liệu</li><li>Lệnh <code>vedee</code>; phiên bản ở <code>core/VERSION</code></li></ul>
+      <p class="arrow">Ít đổi, có số phiên bản; mỗi thay đổi hình vẽ tăng VERSION và ghi stamp.</p></div>
+    <div class="tier"><div class="n">Kênh</div><code>channels/&lt;id&gt;/</code>
+      <ul><li><code>channel.json</code>: chỉ phần khác <code>channel-defaults.json</code></li><li>Thương hiệu: màu, font, giọng được dùng, khổ, nhịp</li><li>Luật riêng (từ L-101), cảnh và hình dùng chung</li></ul>
+      <p class="arrow">Đổi khi bản sắc kênh đổi. Đọc qua <code>readChannel</code>, không đọc file thô.</p></div>
+    <div class="tier"><div class="n">Dự án</div><code>projects/&lt;id&gt;/</code>
+      <ul><li>Một video: file dữ liệu của 12 pha</li><li>Hình riêng, cảnh riêng qua <code>index.tsx</code></li><li><code>media/</code> giọng và bộ âm; <code>out/</code> không lưu git</li></ul>
+      <p class="arrow">Mã dự án là ngày và từ khoá bỏ dấu: <code>2026-11-ca-phe-trung</code>.</p></div>
+  </div>
+  <div class="rules">
+    <p>Kênh và dự án chỉ import từ <code>@vedee/core</code> (<code>core/renderer/kit.ts</code>), React và Remotion; không bao giờ một thư viện bản đồ. <code>vedee lint</code> và <code>vedee check</code> chặn.</p>
+    <p>Cảnh chỉ chuyển động qua thời gian của Vedee (<code>tween</code>, <code>pop</code>, <code>ease</code>, <code>drawIn</code>, <code>span</code>), nên kiểm tra bố cục biết đo ở khung nào (ADR 0006).</p>
+    <p>Mọi chữ, minh hoạ, trang trí mang <code>data-box</code> (<code>text</code>, <code>art</code>, <code>decor</code>) để composition <code>Layout</code> đo hộp của từng thứ.</p>
+    <p>Nâng cấp: dùng ở hai dự án thì chuyển lên kênh; dùng ở hai kênh thì chuyển lên core. Không ai sửa core cho một video.</p>
+  </div>
+</div>
+</section>
+
+<section class="band sec" id="pha">
+<div class="wrap">
+  <div class="intro">
+    <h2>Mười hai pha, từng ga một</h2>
+    <p><code>vedee run &lt;id&gt;</code> chạy pha này sang pha khác cho tới khi xong, một kiểm tra máy hỏng, hoặc một cổng chờ chủ kênh. Mỗi pha ghi một file; dấu vân tay của mọi đầu vào và đầu ra nằm trong <code>project.lock.json</code>. Nửa chữ do Biên tập trưởng giao và duyệt, nửa hình và tiếng do Đạo diễn.</p>
+  </div>
+  <div class="phases" id="phaseList"></div>
+</div>
+</section>
+
+<section class="band sec" id="vai">
+<div class="wrap">
+  <div class="intro">
+    <h2>Tám vai, hai người giao và duyệt</h2>
+    <p>Một vai chỉ tồn tại khi có sản phẩm riêng và ngữ cảnh riêng. Người làm không bao giờ tự duyệt; người đặt tiêu chí là người chấm theo tiêu chí đó. Bảng vai và các lần gọi nằm ở <code>core/roles.json</code>.</p>
+  </div>
+  <div class="two">
+    <div class="half">
+      <h3>Nửa chữ</h3>
+      <div class="lead"><b>Biên tập trưởng</b><span>đối chiếu từng dữ kiện với nguồn; nghiệm thu kịch bản</span></div>
+      <div class="maker"><span>Chiến lược</span><span>Brief, 3–5 góc kể</span></div>
+      <div class="maker"><span>Nghiên cứu</span><span>Câu hỏi, nguồn, dữ kiện, khoảng trống, insight</span></div>
+      <div class="maker"><span>Biên kịch</span><span>Kịch bản: chương → beat, bài đăng, từ điển phát âm</span></div>
+    </div>
+    <div class="half">
+      <h3>Nửa hình và tiếng</h3>
+      <div class="lead"><b>Đạo diễn</b><span>định hướng và tiêu chí; nghiệm thu minh hoạ và video</span></div>
+      <div class="maker"><span>Dựng cảnh</span><span>Storyboard, danh sách hình cần vẽ</span></div>
+      <div class="maker"><span>Hoạ sĩ</span><span>Minh hoạ, chất liệu nền, phông cảnh; nhiều bản song song, lô bốn hình</span></div>
+      <div class="maker"><span>Âm thanh</span><span>Nốt nhạc nền tám ô nhịp và thông số tiếng động</span></div>
+    </div>
+  </div>
+  <p class="note">Cố ý không giao cho tác nhân, vì cần chính xác và lặp lại được: điều phối, giọng đọc, căn chỉnh, tổng hợp âm thanh, dựng hình, bản đồ, kiểm tra máy, file khoá.</p>
+  <h3 style="margin-top:28px">Một vòng lặp cho mọi hạng mục</h3>
+  <div class="loop">
+    <div><b>Giao</b>Phiếu giao việc: vai, sản phẩm, vì sao cần, sẽ chấm theo điểm nào (tiêu chí của vai cộng <code>acceptance</code> trong <code>5-direction.json</code>).</div>
+    <div><b>Làm</b>Một vai, một việc, chỉ ngữ cảnh việc đó cần. Không tác nhân nào đọc dự án khác.</div>
+    <div><b>Máy kiểm</b>Schema, luật, độ tương phản, mốc theo lời, bố cục đo trên khung thật.</div>
+    <div><b>Nghiệm thu</b>Người giao xem bằng mắt và chỉ trả lỗi thật, kèm ghi chú làm được ngay. Tối đa hai lần trả lại.</div>
+  </div>
+  <p class="note">Hết hai lượt mà còn lỗi chặn thì <code>review</code> dừng ở <code>failed</code>, không tới cổng video. Lỗi nằm trong mã dựng hình được ghi <code>fix: "code"</code>: không trả lại ai, nhưng vẫn mở và vào <code>work/core-issues.json</code>. Khi yêu cầu mâu thuẫn: luật → thương hiệu → kịch bản → định hướng → lựa chọn của người làm.</p>
+</div>
+</section>
+
+<section class="band sec" id="du-lieu">
+<div class="wrap">
+  <div class="intro">
+    <h2>Bốn lớp dữ liệu, mã beat là xương sống</h2>
+    <p>Dữ kiện, phụ đề, cảnh, mốc xuất hiện và thời gian đều trỏ vào mã beat; không gì được nối bằng cách chép chữ. Độ dài video là tổng các take giọng đọc, không có gì căn giờ bằng tay.</p>
+  </div>
+  <div class="spine">
+    <div class="bar"></div>
+    <div class="dl"><b>Hằng số</b><code>channel-defaults.json</code> → <code>channel.json</code><span>Khổ hình, giọng mặc định và giọng được dùng, nhịp ngắt, phụ đề, phát âm, theme, cổng. Vedee đặt nền, kênh đổi phần riêng.</span></div>
+    <div class="dl"><b>Biên tập</b><code>4-script.json</code><span>Chương → beat: <code>text</code> (phụ đề), <code>say</code> (lời đọc khi khác), <code>highlights</code>, <code>breath</code>, <code>claimIds</code>. Chủ kênh duyệt ở cổng 2.</span></div>
+    <div class="dl"><b>Trình bày</b><code>6-storyboard.json</code><span>Cảnh nào phủ những beat nào, <code>type</code> và <code>props</code> của cảnh, mốc <code>"at": "vài chữ"</code> xuất hiện khi chữ đó được đọc. Mỗi beat được phủ đúng một lần.</span></div>
+    <div class="dl"><b>Số đo</b><code>timeline.json</code><span>Một take mỗi chương, mốc từng từ đo bằng Whisper từ chính file âm thanh. Không bao giờ sửa tay.</span></div>
+  </div>
+  <p class="note">Ví dụ: màn hình hiện “năm 1913” trong khi giọng đọc “năm một chín một ba”; chữ 1913 sáng suốt quãng đó.</p>
+</div>
+</section>
+
+<section class="band sec" id="lop">
+<div class="wrap">
+  <div class="intro">
+    <h2>Mười lớp của một video</h2>
+    <p>Bảy lớp hình chồng từ dưới lên, ba track tiếng. Năm phép xử lý áp lên lớp 4, không phải lớp riêng: chuyển cảnh, máy quay, hiệu ứng phủ, nét nhấn chữ, nét vẽ hiện dần. Kênh khoá cấu trúc; mỗi dự án tự quyết diện mạo trong <code>5-direction.json</code>.</p>
+  </div>
+  <div class="two">
+    <div><h3>Hình</h3><div class="stack" id="picLayers"></div></div>
+    <div><h3>Tiếng</h3><div class="stack" id="soundLayers"></div>
+      <h3 style="margin-top:22px">Kênh khoá, dự án tự quyết</h3>
+      <div class="scroll"><table><thead><tr><th>Khoá ở kênh</th><th>Mỗi dự án chọn</th></tr></thead><tbody>
+        <tr><td>Giọng được dùng, ngôn ngữ, giọng văn</td><td>Giọng miền của câu chuyện</td></tr>
+        <tr><td>Khổ hình 1080×1920, vùng an toàn</td><td>Bảng tám màu, nền, phông cảnh, không khí</td></tr>
+        <tr><td>Cấu trúc hook → chương → CTA</td><td>Nét vẽ, chuyển cảnh, máy quay, vân giấy</td></tr>
+        <tr><td>Phụ đề, khung chương</td><td>Kiểu tiêu đề, chất chuyển động</td></tr>
+        <tr><td>Luật, dẫn nguồn, mức âm lượng</td><td>Nhạc nền, chất tiếng động</td></tr>
+      </tbody></table></div>
+      <p class="note">Chống lặp: Đạo diễn xem định hướng các dự án trước như danh sách cấm lặp; máy từ chối bảng màu quá gần dự án cũ và cặp chuyển cảnh đã dùng.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band sec" id="dung-hinh">
+<div class="wrap">
+  <div class="intro">
+    <h2>Bộ dựng: cảnh, chuyển động, hiệu ứng</h2>
+    <p>Remotion vẽ từng khung như một hàm thuần của số khung. GSAP chỉ sống trong <code>core/renderer/gsap/</code> với <code>force3D</code> tắt; mọi khung vẽ trong một lớp compositor để hai lần dựng ra cùng điểm ảnh. Mọi thứ ngẫu nhiên lấy seed từ mã cảnh.</p>
+  </div>
+  <div class="two">
+    <div>
+      <h3>13 kiểu cảnh trong danh mục core</h3>
+      <div class="chips k"><span>versus</span><span>stamp</span><span>spot</span><span>callouts</span><span>lineup</span><span>balance</span><span>poll</span><span>stat</span><span>compare</span><span>units</span><span>journey</span><span>morph</span><span>map</span></div>
+      <p style="font-size:15px"><code>stat</code>, <code>compare</code>, <code>units</code> là cảnh số liệu, giữ theo L-002: mỗi số nêu dữ kiện nó lấy từ đó, và số phải có trong dữ kiện lẫn lời đọc. <code>journey</code> chạy một hình theo đường vẽ (MotionPath), <code>morph</code> biến một bóng hình thành bóng khác (MorphSVG, tối đa một lần mỗi video). <code>map</code> là bản đồ Việt Nam của core, luôn có Hoàng Sa và Trường Sa. Kênh thêm cảnh qua <code>index</code> và <code>catalog.json</code>; dự án thêm cảnh riêng nó thí điểm (như <code>tableau</code>) qua <code>projects/&lt;id&gt;/catalog.json</code>, chỉ thêm tên mới.</p>
+      <p style="font-size:15px">Chữ có số trên màn hình nêu dữ kiện nó lấy từ đó (<code>claim</code>, kiểm tra <code>text-claims</code>). Tác nhân không tự gõ rào đón: dữ kiện chỉ xác nhận một phần thì bộ dựng tự đặt “khoảng” trước số đầu tiên (<code>claim-hedge</code>, bảng duy nhất <code>core/renderer/hedges.mjs</code>), nên “Một năm” hiện thành “Khoảng một năm”. Dữ kiện chưa kiểm được không bao giờ lên màn hình.</p>
+      <h3 style="margin-top:18px">Chuyển cảnh</h3>
+      <div class="chips"><span>cut</span><span>fade</span><span>zoom</span><span>push-left</span><span>push-up</span><span>wipe</span><span>iris*</span><span>paper-tear*</span></div>
+      <p style="font-size:15px">* Đặc biệt, 18 khung, tối đa một cảnh mỗi video. Cảnh phải dài ít nhất ba lần chuyển cảnh của nó (L-008, <code>calm-motion</code>).</p>
+    </div>
+    <div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Máy quay</b><span><code>push-in</code>, <code>pull-out</code>, <code>drift-left</code>, <code>drift-right</code>; <code>focus</code> phóng 1,2–2 lần vào một điểm, tối đa hai lần mỗi video.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Giới hạn máy quay</b><span>Từ 0.2.52 (<code>camera.ts</code>, L-008): cảnh khai vị trí hình và dòng tiêu đề lúc đứng yên; máy quay không bao giờ phóng hay dời tới mức đưa chúng ra khỏi vùng an toàn (cách mép 24 px, trên dải phụ đề), nên focus có thể phóng ít hơn mức xin.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Hiệu ứng phủ</b><span><code>steam</code>, <code>sparkle</code>, <code>burst</code>, <code>spotlight</code>, <code>shake</code> theo mốc lời.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Nét nhấn</b><span><code>circle</code>, <code>underline</code>, <code>highlight</code>, <code>strike</code>, <code>box</code> vẽ tay khi cụm từ được đọc; tối đa 2 mỗi cảnh, 6 mỗi video.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Chất</b><span><code>smooth</code>, <code>bouncy</code>, <code>snappy</code>, <code>soft</code>: đường cong CustomEase của GSAP dùng trong <code>pop()</code>.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Tiêu đề</b><span><code>pop</code>, <code>rise-words</code> (SplitText), <code>rise-lines</code> (đo dòng bằng layout-utils).</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Vẽ hiện dần</b><span>Nét SVG của Hoạ sĩ được vẽ lần lượt bằng <code>evolvePath</code>; hình vẽ bằng mã, nhất là bản đồ, luôn hiện nguyên.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,120px) minmax(0,1fr)"><b>Vân giấy</b><span>Shader WebGL chạy một lần mỗi dự án ra <code>media/paper-&lt;kiểu&gt;-&lt;seed&gt;.png</code>; video nhân ảnh đó lên từng khung.</span></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band sec" id="luat">
+<div class="wrap">
+  <div class="intro">
+    <h2>Chín luật nền, ba tầng</h2>
+    <p>Luật được viết sau khi có lỗi nghiêm trọng trong một video đã đăng hoặc đã duyệt, và đứng trên tự do sáng tạo. Luật nền ở <code>core/laws.json</code>, kênh không bỏ được; luật kênh ở <code>channels/&lt;id&gt;/laws.json</code>, đánh số từ L-101. Con số mỗi kiểm tra dùng nằm trong <code>tolerance</code>, đọc qua <code>tolerance.mjs</code>. Chín luật này là bản luật v2 (29/11/2026), gộp từ mười sáu luật cũ; bảng đổi số cũ sang số mới ở <code>docs/laws-v2.md</code>, và trường <code>merged</code> của mỗi luật ghi các số cũ nó gộp.</p>
+  </div>
+  <div class="scroll"><table id="laws"><thead><tr><th>Luật</th><th>Tên</th><th>Quy tắc</th><th>Kiểm tra máy</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">L-003 có <code>check: null</code>: chỉ được nói cho tác nhân, chưa có máy kiểm. Lỗi nghiêm trọng về chủ quyền, dữ kiện, pháp lý dẫn tới ba việc cùng lúc: sửa video, thêm hoặc siết luật, và viết kiểm tra máy hay bảo đảm cấu trúc, rồi phát hành ngay và <code>vedee check</code> mọi dự án. Lỗi về hình thức thì không thêm luật mà thêm bảo đảm cấu trúc trong bộ dựng.</p>
+</div>
+</section>
+
+<section class="band sec" id="tai-lap">
+<div class="wrap">
+  <div class="intro">
+    <h2>Tái lập: sinh một lần, đóng băng</h2>
+    <p>Claude, tìm kiếm web và giọng đọc không tất định. Vì vậy mỗi thứ được sinh một lần rồi khoá; mọi thứ phía sau được tính ra. Cùng dữ liệu, cùng phiên bản core cho cùng hình và tiếng.</p>
+  </div>
+  <div class="two">
+    <div>
+      <div class="dl" style="grid-template-columns:minmax(0,170px) minmax(0,1fr)"><code>project.lock.json</code><span>Dấu vân tay (12 ký tự SHA-1) mọi đầu vào và đầu ra của từng pha, của đúng thứ chủ kênh đã duyệt, đề bài từng minh hoạ, và phiên bản core.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,170px) minmax(0,1fr)"><code>vedee run</code><span>Đầu vào đổi thì pha làm lại cùng mọi pha sau. Thứ lỗi thời đã được duyệt thì không sinh lại: Vedee báo, chủ kênh chọn <code>redo</code> hoặc <code>approve</code>.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,170px) minmax(0,1fr)"><code>core/VERSION</code><span>Tăng mỗi khi thứ bộ dựng vẽ ra có thể đổi; <code>vedee stamp</code> ghi lại, <code>npm test</code> hỏng nếu quên. <code>picture</code> trong stamp là phiên bản cuối làm đổi video. <code>npm run bump</code> tính số mới từ <code>main</code>; <code>--picture</code> khi đổi hình từ ngoài bộ dựng, <code>--keep-picture</code> khi bộ dựng đổi mà điểm ảnh giữ nguyên.</span></div>
+      <div class="dl" style="grid-template-columns:minmax(0,170px) minmax(0,1fr)"><code>vedee lock</code><span>Sau nâng cấp: giữ video đã duyệt (lock) hoặc dựng lại. Video không lưu git; lock mang dấu vân tay cũ sang khi chỉ core đổi.</span></div>
+    </div>
+    <div>
+      <h3>Dựng tất định</h3>
+      <ul class="plain">
+        <li>Video phát hành chỉ dựng trên Linux (Ubuntu hoặc WSL2); Chrome trên Windows vẽ cùng khung khác nhau giữa hai lần (O17).</li>
+        <li>Số khung dựng song song cố định là 4 trong <code>remotion.config.ts</code>; máy dựng cần ít nhất 4 luồng CPU.</li>
+        <li>Không transform 3D, không <code>opacity</code> trên <code>&lt;g&gt;</code> chứa hình; độ mờ lồng nhau được làm phẳng khi đăng ký hình (<code>opacity.ts</code>).</li>
+        <li><code>npm run test:render</code> dựng hai lần, dựng song song, đếm lớp compositor, và hỏng nếu một khung khác đi.</li>
+        <li>Âm thanh: nhạc dưới giọng thấp hơn ít nhất 12 dB (đo EBU R128); đỉnh trên −1 dBFS đi qua limiter trước khi ghi.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band sec" id="provider">
+<div class="wrap">
+  <div class="intro">
+    <h2>Provider, router và chế độ chủ nhà</h2>
+    <p>Vedee giữ cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, ba cổng. Provider (Anthropic, OpenAI, Google, Antigravity) quyết làm thế nào. Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ giao cho model.</p>
+  </div>
+  <div class="flow"><span>request</span><em>→</em><span>capability đã probe</span><em>→</em><span>quota</span><em>→</em><span class="r">người duyệt ≠ người làm (D11)</span><em>→</em><span>chất lượng</span><em>→</em><span>subscription trước api</span></div>
+  <div class="two">
+    <div>
+      <h3>Hai cửa vào dự án</h3>
+      <p style="font-size:15px"><b>Sync-call</b>: Vedee tự gọi provider. <b>Async-submission</b>: việc làm ngoài, đọc phiếu bằng <code>vedee next</code>, nộp bằng <code>vedee submit</code>. Ảnh raster qua cả hai cửa đều qua cùng kiểm tra trong <code>raster.mjs</code>. <code>vedee doctor --probe</code> xác minh capability trên từng máy (ADR 0008).</p>
+    </div>
+    <div>
+      <h3>Chủ nhà (<code>VEDEE_LLM=host</code>)</h3>
+      <p style="font-size:15px">Tác nhân điều khiển Vedee tự trả lời mọi lần hỏi. Lần hỏi chưa trả lời thành phiếu <code>work/asks/&lt;ticket&gt;.json</code>, pha hiện <code>waiting</code>. <code>vedee answer</code> nộp từng phiếu, kiểm trước khi ghi; <code>vedee run</code> kế tiếp phát lại. <code>npm run test:e2e</code> chạy cả pipeline với chủ nhà giả.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band sec" id="module">
+<div class="wrap">
+  <div class="intro">
+    <h2>Bản đồ mã nguồn core</h2>
+    <p>Những chỗ một phiên làm việc sẽ chạm tới, theo thư mục.</p>
+  </div>
+  <div class="mods" id="mods"></div>
+</div>
+</section>
+
+<section class="band sec" id="phat-hanh">
+<div class="wrap">
+  <div class="intro">
+    <h2>Làm việc và phát hành</h2>
+    <p>Gộp thay đổi nhỏ vào <code>main</code> không cần hỏi, chỉ tag ở mốc (27/11/2026). Mỗi phiên một worktree, chia theo task (29/11/2026): một điều phối, tối đa 3 phiên thợ và 1 phiên rà soát. Bản phát hành mới nhất: <b>v0.2.53</b> (30/11/2026), cài bằng <code>npm install github:vedee-lab/vedee#v0.2.53</code>.</p>
+  </div>
+  <div class="flow"><span>nhánh + worktree</span><em>→</em><span>pull request</span><em>→</em><span>merge queue</span><em>→</em><span>Check: ubuntu, windows, test:render, test:e2e</span><em>→</em><span>main</span><em>→</em><span>Release workflow tag v&lt;VERSION&gt;</span></div>
+  <div class="two">
+    <ul class="plain">
+      <li>PR chạm luật, <code>channel-defaults.json</code>, <code>CHECK_SINCE</code>, workflow, <code>STRUCTURAL_CHECKS</code>, eslint hay xoá ca thử bị <code>guard</code> gắn nhãn “cần chủ kênh”: chỉ chủ kênh gộp.</li>
+      <li>Rà độc lập bắt buộc khi chạm bản đồ, luật, lock, stamp, schema hợp đồng tác nhân hay prompt của vai.</li>
+      <li>Kiểm tra máy mới chạy trên video thật của studio trước; báo sai một video đã duyệt thì không gộp.</li>
+    </ul>
+    <ul class="plain">
+      <li>Tag ngay khi có luật hay kiểm tra mới sau sự cố, khi workspace phải đổi để chạy được; còn lại gom thay đổi hình khoảng mỗi tuần.</li>
+      <li>Không rebase: hàng chờ tự thử pull request trên <code>main</code> mới nhất. <code>main</code> đỏ sau gộp thì revert trong 30 phút. Chạy lại job đỏ tối đa một lần.</li>
+      <li>Workspace cần bản sửa trước tag có thể ghim commit <code>github:vedee-lab/vedee#&lt;sha&gt;</code>.</li>
+    </ul>
+  </div>
+  <h3 style="margin-top:26px">Chưa có</h3>
+  <ul class="plain">
+    <li>Bố cục vẫn chọn từ 13 mẫu cảnh; cảnh <code>tableau</code> (đồ vật của đề tài biến đổi theo lời) đang thí điểm: P1 cơm tấm xong, P2 nước mắm đang làm.</li>
+    <li>Không tác nhân nào nghe được tiếng hay xem chuyển động liền mạch; Đạo diễn chỉ thấy khung tĩnh.</li>
+    <li>Chỉ khổ 9:16. Router chưa nối vào các pha. Chưa chạy trọn một video qua chủ nhà trên máy thật (H1).</li>
+  </ul>
+</div>
+</section>
+
+<footer class="band foot"><div class="wrap">Tổng hợp từ <code>blueprint.md</code>, <code>README.md</code>, <code>docs/giai-phau-mot-du-an.md</code>, <code>core/laws.json</code>, <code>core/roles.json</code>, <code>core/pipeline/scene-catalog.json</code> và <code>docs/roadmap.md</code> trên <code>main</code> tại commit <code>6f0b315</code>, ứng với bản phát hành v0.2.53 (core 0.2.53, picture 0.2.52), ngày 30/11/2026. Bản lưu trong repo: <code>docs/architecture.html</code>.</div></footer>
+
+<script>
+{
+const PH=[
+ {n:1,id:'brief',vi:'Brief',f:'1-brief.json',by:'Chiến lược',ok:'máy (schema)',k:'a',d:'Từ khoá thành ý định, người xem, mục tiêu, giọng, độ dài nhắm tới (targetSeconds), điều phải có, điều tránh, và câu hỏi mở kèm câu trả lời tạm. vedee brief --ask hỏi từng câu ngay trong terminal.'},
+ {n:2,id:'angle',vi:'Góc kể',f:'2-angles.json',by:'Chiến lược',ok:'chủ kênh, cổng 1',g:1,k:'a',d:'Khảo sát 5W1H trên web, 3–5 góc kể, mỗi góc có hook, câu hỏi lõi, mức bằng chứng, rủi ro, và một góc đề xuất. Chủ kênh chọn bằng vedee approve <id> angle --pick a1.'},
+ {n:3,id:'research',vi:'Nghiên cứu',f:'3-research.json',by:'Nghiên cứu',ok:'Biên tập trưởng, ở pha 4',k:'a',d:'Câu hỏi, nguồn có URL, dữ kiện (claims) gắn nguồn và mức confidence, khoảng trống, insight. Ghi chú của chủ kênh ở owner-notes.json được đọc ở mọi vòng.'},
+ {n:4,id:'verify',vi:'Đối chiếu',f:'3-verification.json',by:'Biên tập trưởng',ok:'máy',k:'a',d:'Mở từng nguồn, cho mỗi dữ kiện một phán quyết: supported, partly, unsupported, unverified. Dưới 6 dữ kiện dùng được thì Nghiên cứu bị trả lại một lần. Dữ kiện unsupported không được vào kịch bản.'},
+ {n:5,id:'script',vi:'Kịch bản',f:'4-script.json',by:'Biên kịch',ok:'Biên tập trưởng, rồi chủ kênh, cổng 2',g:1,k:'a',d:'Tiêu đề, bài đăng, từ điển phát âm, chương → beat. Biên tập trưởng đọc từng beat với dữ kiện nó dẫn, trả beat lỗi tối đa hai lần. Sửa sau khi duyệt thì phải duyệt lại.'},
+ {n:6,id:'direction',vi:'Định hướng',f:'5-direction.json',by:'Đạo diễn',ok:'máy (checkDirection)',k:'a',d:'Ý tưởng riêng và nó khác video trước ra sao, bảng tám màu, nền, không khí, phông cảnh, nét vẽ, chuyển động, đề bài nhạc và tiếng động, giọng đọc, và tiêu chí nghiệm thu cho từng vai.'},
+ {n:7,id:'storyboard',vi:'Dựng cảnh',f:'6-storyboard.json, 6-art-brief.json',by:'Dựng cảnh',ok:'Đạo diễn, ở pha 12',k:'a',d:'Mỗi cảnh có kiểu (chỉ trong danh mục), các beat nó phủ, props theo schema của kiểu, và mốc at theo lời. Kèm danh sách minh hoạ cần vẽ; không ai được đặt vẽ bản đồ (L-001).'},
+ {n:8,id:'art',vi:'Vẽ',f:'art/*.svg, manifest.json',by:'Hoạ sĩ, lô bốn hình song song',ok:'Đạo diễn, xem bảng minh hoạ',k:'a',d:'Mỗi minh hoạ một SVG khung 400×400, cộng nền lát và phông cảnh. Hình hỏng kiểm tra SVG nằm ở work/rejected-art/. Manifest giữ vân tay đề bài, nên chỉ vẽ lại hình có đề bài đổi.'},
+ {n:9,id:'sound',vi:'Âm thanh',f:'music.json, sfx.json, media/kit/',by:'Âm thanh, rồi máy tổng hợp',ok:'số đo, tai chủ kênh ở cổng 3',k:'a',d:'Tác nhân viết nốt nhạc nền tám ô nhịp và bốn thông số tiếng động; soundkit.py tổng hợp thành bed.wav và pop, tick, whoosh, stamp, ding. Không tác nhân nào nghe được.'},
+ {n:10,id:'voice',vi:'Giọng đọc',f:'timeline.json, media/audio/',by:'mã: VieNeu TTS, Whisper',ok:'máy (điểm khớp chữ)',k:'c',d:'VieNeu đọc mỗi chương một take, Whisper nghe lại lấy mốc từng từ. Chương có hash không đổi thì không đọc lại; vedee check từ chối chương khớp dưới 90%.'},
+ {n:11,id:'render',vi:'Dựng video',f:'out/<id>.mp4, .publish.txt, .srt',by:'mã: Remotion',ok:'máy: bố cục trước, âm lượng sau',k:'c',d:'vedee check chạy trước, vedee layout đo bố cục (L-005), rồi dựng mp4, bài đăng kèm nguồn, phụ đề .srt; in âm lượng và đỉnh của bản phối.'},
+ {n:12,id:'review',vi:'Nghiệm thu',f:'review.json, out/<id>.cover.png',by:'Đạo diễn',ok:'chủ kênh, cổng 3',g:1,k:'a',d:'Đạo diễn xem mỗi cảnh một khung (và khung giữa mỗi chuyển cảnh có chuyển động), trả lỗi chặn về Dựng cảnh hay Hoạ sĩ, dựng lại, xem lần nữa, chọn cảnh làm bìa. Cổng video chỉ mở cho đúng bản đạo diễn đã chấp nhận.'}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=document.getElementById('phaseList');
+list.innerHTML=PH.map(p=>(p.n===7?'<div class="par">Sau định hướng, ba nhánh chạy song song: dựng cảnh → vẽ, âm thanh, giọng đọc</div>':p.n===11?'<div class="par">Ba nhánh gặp lại ở dựng video</div>':'')+
+ `<article class="ph" id="pha-${p.n}"><div class="num">${p.n}</div><div><h3>${esc(p.vi)} <code style="font-weight:400">${p.id}</code>${p.k==='c'?'<span class="tag">mã</span>':''}</h3>
+ <dl><dt>Ghi ra</dt><dd><code>${esc(p.f)}</code></dd><dt>Ai làm</dt><dd>${esc(p.by)}</dd><dt>Nghiệm thu</dt><dd class="${p.g?'gate':''}">${esc(p.ok)}</dd></dl><p>${esc(p.d)}</p></div></article>`).join('');
+
+const LAWS=[
+ ['L-001','Chủ quyền',1,'Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền; bản đồ Việt Nam chỉ vẽ qua VietnamShape, luôn có Hoàng Sa và Trường Sa.','vietnam-shape, core-map, no-illustrated-maps, no-map-libraries'],
+ ['L-002','Sự thật',1,'Không nói chắc điều chưa chắc; số trên màn hình nêu dữ kiện nó lấy từ đó, đúng dữ kiện và trùng lời đọc; dữ kiện chỉ xác nhận một phần thì tự kèm rào đón.','numbers-from-claims, numbers-in-text, spot-numbers, certainty-from-verdict, text-claims, claim-hedge, caption-split'],
+ ['L-003','Tôn trọng, pháp lý',1,'Không chế giễu vùng miền hay nhóm người; không chân dung người thật; không thứ có bản quyền; không chê hay quảng cáo ngầm thương hiệu; không đụng chính trị, tôn giáo ngoài dữ kiện cần thiết.',null],
+ ['L-004','Đọc được',2,'Tương phản đủ mạnh, vùng phụ đề thoáng, mọi ký tự có trong font của kênh.','contrast, caption-zone-mask, font-glyphs'],
+ ['L-005','Bố cục',2,'Chữ không bị che đáng kể, không chồng chữ khác, không sát mép; tiêu đề ngắn không ngắt dòng.','layout, text-halo'],
+ ['L-006','Thời gian',2,'Mọi thứ hiện xong trước khi cắt cảnh.','layout'],
+ ['L-007','Âm thanh',2,'Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói.','voice-over-music'],
+ ['L-008','Chuyển động êm',3,'Chuyển cảnh và chuyển động nhẹ; không nghiêng, cắt dải, nhoè hay lắc; hiệu ứng nổi bật chỉ cho một chỗ ngoặt.','calm-motion'],
+ ['L-009','Hình',3,'Mỗi đối tượng được gọi tên có một hình riêng; hình không chứa chữ, số, biển hiệu hay logo.','distinct-art-in-scene, art-parts-named, art-reuse']
+];
+const TIER={1:'Tầng 1 · cứng, không gì được phá',2:'Tầng 2 · đọc được, chỉ chặn khi vượt con số trong tolerance',3:'Tầng 3 · hướng dẫn phong cách; kiểm tra đã là số vẫn chặn'};
+let last=0;
+document.querySelector('#laws tbody').innerHTML=LAWS.map(l=>{const h=l[2]!==last?`<tr class="tierhead"><td colspan="4">${TIER[l[2]]}</td></tr>`:'';last=l[2];
+ return h+`<tr class="${l[2]===1?'t1':''}"><td class="id">${l[0]}</td><td><b>${esc(l[1])}</b></td><td>${esc(l[3])}</td><td>${l[4]?l[4].split(', ').map(c=>`<code>${c}</code>`).join(', '):'<span style="color:var(--grey)">chưa có</span>'}</td></tr>`}).join('');
+
+const PIC=[[7,'Vân hoàn thiện','hạt giấy, giấy WebGL vẽ một lần ra PNG','Đạo diễn · mã'],[6,'Phụ đề','theo câu','kênh · mã'],[5,'Khung chương','theo chương','kênh · mã'],[4,'Cảnh','minh hoạ, nhãn, tiêu đề; theo cảnh','Dựng cảnh · Hoạ sĩ'],[3,'Không khí','cả video','Đạo diễn · mã'],[2,'Phông cảnh','theo chương','Đạo diễn · Hoạ sĩ'],[1,'Nền','màu và chất liệu, cả video','Đạo diễn · Hoạ sĩ']];
+const SND=[[8,'Giọng đọc','theo chương','kênh · mã'],[9,'Nhạc nền','cả video, dưới giọng ≥ 12 dB','Đạo diễn · Âm thanh'],[10,'Tiếng động','theo mốc; tự động khi xuất hiện và đổi chương','Đạo diễn · Âm thanh']];
+const lay=(a,s)=>a.map(x=>`<div class="lay${s?' s':''}"><span class="i">${x[0]}</span><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span><span class="w">${esc(x[3])}</span></div>`).join('');
+document.getElementById('picLayers').innerHTML=lay(PIC);
+document.getElementById('soundLayers').innerHTML=lay(SND,1);
+
+const MODS=[
+ ['core/cli/','Lệnh vedee: vedee.mjs, commands.mjs, lock, frames, answer (chủ nhà), since, returns; bump.mjs cho npm run bump (--picture, --keep-picture).'],
+ ['core/pipeline/phases.mjs','Mặt tiền: kiểm tra của luật, CHECK_SINCE, xuất lại phases/*.mjs (words, storyboard, direction, art, sound, review, figures, cues, laws, work).'],
+ ['core/pipeline/llm.mjs','Nói với Claude qua CLI hoặc API; có móc sang chủ nhà (host/host.mjs).'],
+ ['core/pipeline/providers/','Registry bốn provider, probe capability, router (D11), sổ ledger, sinh ảnh raster.'],
+ ['core/pipeline/voice.py, soundkit.py','VieNeu TTS và mốc từng từ; tổng hợp nhạc nền và tiếng động từ mã.'],
+ ['core/pipeline/layout.mjs, loudness.mjs, captions.mjs','Đo bố cục trên khung thật, đo âm lượng EBU R128, chia phụ đề.'],
+ ['core/pipeline/tolerance.mjs, stamp.mjs','Đọc con số của luật; ghi stamp phiên bản bộ dựng.'],
+ ['core/renderer/','Remotion: Video.tsx, stage, chrome, timing, registry, scenes/ (core, data, parts), vfx, marks, draw, paper, sound, layout.tsx; camera.ts (giới hạn máy quay), hedges.mjs (bảng rào đón dùng chung với kiểm tra).'],
+ ['core/renderer/gsap/','Nơi duy nhất import GSAP, force3D tắt: feel, tiêu đề SplitText, MotionPath, MorphSVG.'],
+ ['core/renderer/vietnam/','VietnamMap.tsx với VietnamShape; tên map và vietnam được giữ cho core (owned.json).'],
+ ['core/schemas/','27 JSON Schema: brief, angles, research, verification, script, direction, storyboard, art, music, sfx, work-order, submission…'],
+ ['core/laws.json, roles.json, channel-defaults.json','Luật nền, vai và lần gọi, cài đặt nền của mọi kênh.'],
+ ['core/workspace/template/','Workspace mẫu cho vedee init: kênh example, CLAUDE.md của workspace, plan/.'],
+ ['core/tests/','npm test chạy mọi core/tests/**/*.test.mjs (checks.test.mjs nạp ca đạt và ca hỏng cho mọi kiểm tra), test:render, test:e2e với chủ nhà giả.']
+];
+document.getElementById('mods').innerHTML=MODS.map(m=>`<div class="mod"><code>${esc(m[0])}</code><p>${esc(m[1])}</p></div>`).join('');
+
+/* route: positions in units; h = horizontal (col,row), v = vertical (col,lane) */
+const N=[
+ {k:1,t:'Brief',h:[0,0],v:[0,0]},{k:2,t:'Góc kể',h:[1,0],v:[1,0]},{k:'G1',t:'Cổng 1',s:'chọn góc kể',h:[2,0],v:[2,0]},
+ {k:3,t:'Nghiên cứu',h:[3,0],v:[3,0]},{k:4,t:'Đối chiếu',h:[4,0],v:[4,0]},{k:5,t:'Kịch bản',h:[5,0],v:[5,0]},
+ {k:'G2',t:'Cổng 2',s:'duyệt kịch bản',h:[6,0],v:[6,0]},{k:6,t:'Định hướng',h:[7,0],v:[7,0]},
+ {k:7,t:'Dựng cảnh',h:[7.9,-1],v:[8,-1]},{k:8,t:'Vẽ',h:[9.1,-1],v:[9,-1]},{k:9,t:'Âm thanh',h:[8.5,0],v:[10,0]},{k:10,t:'Giọng đọc',c:1,h:[8.5,1],v:[11,1]},
+ {k:11,t:'Dựng video',c:1,h:[10,0],v:[12,0]},{k:12,t:'Nghiệm thu',h:[11.1,0],v:[13,0]},{k:'G3',t:'Cổng 3',s:'duyệt video',h:[12.1,0],v:[14,0]},
+ {k:'out',t:'Video',s:'mp4, .srt, bìa',h:[13,0],v:[15,0]}
+];
+const byK=Object.fromEntries(N.map(n=>[n.k,n]));
+const E=[[1,2],[2,'G1'],['G1',3],[3,4],[4,5],[5,'G2'],['G2',6],[6,7],[7,8],[8,11],[6,9],[9,11],[6,10],[10,11],[11,12],[12,'G3'],['G3','out']];
+const sub={1:'1-brief',2:'2-angles',3:'3-research',4:'3-verification',5:'4-script',6:'5-direction',7:'6-storyboard',8:'art/',9:'music, sfx',10:'timeline',11:'Remotion',12:'review'};
+const box=document.getElementById('routeFig'),svg=document.getElementById('route');
+const draw=()=>{
+ const W=box.clientWidth,hz=W>=1000;
+ let P,H;
+ if(hz){H=300;const L=32,R=W-56,mid=150,gap=86;P=u=>[L+u[0]*(R-L)/13,mid+u[1]*gap]}
+ else{const step=50,top=26;H=top+15*step+40;const x0=22,g=32;P=u=>[x0+(u[1]+1)*g,top+u[0]*step]}
+ box.style.height=H+'px';
+ const pos=n=>P(hz?n.h:n.v);
+ const curve=(a,b)=>{const ua=hz?a.h:a.v,ub=hz?b.h:b.v;if(ua[1]===ub[1]){const p=P(ua),q=P(ub);return `M${p[0]},${p[1]}L${q[0]},${q[1]}`}
+  const m=(ua[0]+ub[0])/2,p=P(ua),c1=P([m,ua[1]]),c2=P([m,ub[1]]),q=P(ub);return `M${p[0]},${p[1]}C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${q[0]},${q[1]}`};
+ let s=E.map(([a,b])=>{const A=byK[a],B=byK[b];return `<path d="${curve(A,B)}" fill="none" stroke="var(--ink)" stroke-width="${(hz?A.h[1]:A.v[1])||(hz?B.h[1]:B.v[1])?4:7}" stroke-linecap="round"/>`}).join('');
+ const lx=22+3*32+20;
+ s+=N.map(n=>{const [x,y]=pos(n),g=typeof n.k==='string'&&n.k[0]==='G',out=n.k==='out';
+  let mark;
+  if(g)mark=`<rect x="${x-11}" y="${y-11}" width="22" height="22" transform="rotate(45 ${x} ${y})" fill="var(--red)"/>`;
+  else if(out)mark=`<rect x="${x-10}" y="${y-10}" width="20" height="20" fill="var(--ink)"/><path d="M${x-3},${y-5}L${x+5},${y}L${x-3},${y+5}Z" fill="var(--bg)"/>`;
+  else mark=`<circle cx="${x}" cy="${y}" r="14" fill="${n.c?'var(--bg)':'var(--ink)'}" stroke="var(--ink)" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="13.5" font-weight="800" fill="${n.c?'var(--ink)':'var(--bg)'}" style="stroke:none">${n.k}</text>`;
+  const col=g?'var(--red)':'var(--ink)';
+  let lab;
+  if(hz){const above=g,ty=above?y-24:y+34;
+   lab=`<text x="${x}" y="${ty}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${col}">${esc(n.t)}</text>`+
+    (n.s||sub[n.k]?`<text x="${x}" y="${above?ty-16:ty+17}" text-anchor="middle" font-size="13" fill="var(--grey)">${esc(n.s||sub[n.k])}</text>`:'');}
+  else{lab=`<path d="M${x+(g?14:16)},${y}H${lx-8}" stroke="var(--rule)" stroke-width="1" stroke-dasharray="2 3"/><text x="${lx}" y="${y+1}" font-size="15" font-weight="700" fill="${col}">${esc(n.t)}</text><text x="${lx}" y="${y+17}" font-size="13" fill="var(--grey)">${esc(n.s||sub[n.k]||'')}</text>`}
+  const link=typeof n.k==='number'?` class="st" tabindex="0" role="link" aria-label="Pha ${n.k}: ${esc(n.t)}" data-k="${n.k}"`:'';
+  return `<g${link}>${lab}${mark}</g>`}).join('');
+ if(hz){const a=pos(byK[7]),b=pos(byK[10]);s=`<rect x="${a[0]-44}" y="${a[1]-34}" width="${pos(byK[8])[0]-a[0]+88}" height="${b[1]-a[1]+100}" fill="var(--soft)" rx="4"/><text x="${a[0]-36}" y="${a[1]-40}" font-size="13" fill="var(--grey)">song song</text>`+s}
+ else{const a=pos(byK[7]),b=pos(byK[10]);s=`<rect x="4" y="${a[1]-22}" width="${lx-14}" height="${b[1]-a[1]+44}" fill="var(--soft)" rx="4"/>`+s}
+ svg.innerHTML=s;
+};
+const ro=new ResizeObserver(draw);ro.observe(box);
+const go=k=>{const el=document.getElementById('pha-'+k);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1400)};
+svg.addEventListener('click',e=>{const g=e.target.closest('.st');if(g)go(g.dataset.k)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.st');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.k)}});
+}
+</script>

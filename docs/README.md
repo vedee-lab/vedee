@@ -13,11 +13,11 @@ khi nào.
 | Agent của một provider, nộp việc bằng `vedee next` và `vedee submit` | [provider-guide.md](provider-guide.md) |
 | Agent có shell lái cả một video, trả lời mọi lần hỏi bằng `vedee answer` (host-provider) | [host-guide.md](host-guide.md) |
 | Phiên điều phối mới tiếp quản dự án | [handoff.md](handoff.md) → [coordinator-playbook.md](coordinator-playbook.md) → [roadmap.md](roadmap.md) → [contracts-plan.md](contracts-plan.md) |
-| Người mới, muốn hiểu một video đi qua những file nào | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) |
+| Người mới, muốn hiểu một video đi qua những file nào | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md); sơ đồ cả hệ thống trên một trang: [architecture.html](architecture.html) (mở bằng trình duyệt) |
 
 ## Danh sách tài liệu
 
-**Hiện trạng** mô tả cái đang chạy và phải luôn đúng với code. **Kế hoạch** mô tả cái sẽ làm và có dòng trạng thái ở
+**Hiện trạng** mô tả cái đang chạy và phải luôn đúng với code. **Ảnh chụp** đúng ở một bản phát hành ghi trên nó, không cập nhật theo từng thay đổi. **Kế hoạch** mô tả cái sẽ làm và có dòng trạng thái ở
 đầu. **Quyết định** ghi lại vì sao chọn một hướng; ADR không viết lại, chỉ thay bằng ADR mới.
 
 | Tài liệu | Loại | Nội dung | Cập nhật khi |
@@ -27,6 +27,7 @@ khi nào.
 | [`README.md`](../README.md) | Hiện trạng | Cài đặt, lệnh, tái lập, test (tiếng Anh) | Đổi lệnh, cài đặt, test |
 | [`glossary.md`](../glossary.md) | Hiện trạng | Thuật ngữ Anh–Việt và vị trí trong code | Thêm khái niệm mới |
 | [giai-phau-mot-du-an.md](giai-phau-mot-du-an.md) | Hiện trạng | Một thư mục dự án qua từng pha | Đổi file của dự án |
+| [architecture.html](architecture.html) | Ảnh chụp | Trang kiến trúc và pipeline có sơ đồ, theo bản phát hành v0.2.53: ba tầng, 12 pha, 8 vai, 10 lớp, 9 luật, tái lập, provider, mã nguồn, phát hành. Không phải nguồn sự thật: khi lệch, `blueprint.md` và `README.md` đúng | Khi muốn chụp lại ở một bản phát hành sau (sửa số phiên bản và commit ở chân trang) |
 | [provider-guide.md](provider-guide.md) | Hiện trạng | Hướng dẫn agent làm việc với Vedee, nộp bằng async-submission (phát hành cùng Vedee) | Đổi `next`, `submit`, `doctor` |
 | [host-guide.md](host-guide.md) | Hiện trạng | Hướng dẫn agent lái Vedee: bật host, đọc phiếu (`next --json`), trả lời bằng `vedee answer`, song song và khoá, phát lại (phát hành cùng Vedee) | Đổi `answer`, `next`, phiếu, khoá |
 | [vision.md](vision.md) | Kế hoạch | Tầm nhìn kỹ thuật: mục tiêu, nguyên tắc, đích đến, việc không làm | Chủ kênh đổi hướng |
