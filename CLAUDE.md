@@ -79,7 +79,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   install a missing library themselves. A worker touches only what its brief lists and asks the coordinator before
   anything else. Every task names the real video that needs it.
 - Merge turn, through GitHub's merge queue (on since 28/11/2026): the worker raises `core/VERSION` if needed
-  (`npm run bump` once it exists, so two sessions never take the same number), writes its own row of the roadmap status
+  (`npm run bump`, so two sessions never take the same number; `-- --picture` or `-- --keep-picture` as below), writes its own row of the roadmap status
   table, and puts the pull request in the queue: `enable_pr_auto_merge`, which works only while "Allow auto-merge" is
   on in the repository's settings (it refuses otherwise; then ask the coordinator or the owner to press "Merge when
   ready" on the page). It does not rebase or press "Update branch" first: the queue builds `main` plus the pull
@@ -123,7 +123,8 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   Several versions may pass between two tags. The stamp's `picture` is the last version that changed videos; a
   version raised for anything else leaves finished videos current. A change that alters videos from outside
   `core/renderer/` (how the CLI builds a video's settings, the mix) is stamped with `vedee stamp --picture`. A renderer change that draws the same pixels (a new export; `npm run test:render` green) is stamped with
-  `vedee stamp --keep-picture`: `picture` stays and the stamp says `keptPicture`. `npm run test:render` green is
+  `vedee stamp --keep-picture` (`npm run bump -- --keep-picture` at the merge turn, which keeps `main`'s picture):
+  `picture` stays and the stamp says `keptPicture`. `npm run test:render` green is
   necessary but not proof (it compares renders of the same commit, not before and after); the claim is the author's
   and needs an independent review. If it is wrong, finished videos will not notice they are out of date.
   The pull request says so and shows `test:render` green.

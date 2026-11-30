@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* global console, process */
-// `npm run bump [-- --picture]`: raise the core version to one past the version on origin/main, in core/VERSION,
+// `npm run bump [-- --picture|--keep-picture]`: raise the core version to one past the version on origin/main, in core/VERSION,
 // package.json and package-lock.json, then record it with `vedee stamp`. Run it when a pull request's turn to merge
 // comes, after rebasing: two branches that each raised the version from their own base took the same number once
 // (0.2.22); counting from origin/main at merge time cannot.
@@ -70,12 +70,31 @@ export const mainVersion = (root, ref = "origin/main") => {
 export const branchMovedPicture = (branchStamp, mainStamp) =>
   Boolean(branchStamp?.version && branchStamp.picture === branchStamp.version && (!mainStamp?.version || compareVersions(branchStamp.version, mainStamp.version) > 0));
 
+const USAGE = "npm run bump [-- --picture|--keep-picture]";
+
+/**
+ * The flags to pass to `vedee stamp`, from bump's own arguments and the branch's and main's stamps. `--picture`: videos
+ * change; `--keep-picture`: a renderer change that draws the same pixels, so the stamp keeps main's picture. A branch
+ * that already moved the picture keeps `--picture` unless `--keep-picture` says otherwise.
+ */
+export const stampFlags = (args, branchStamp, mainStamp) => {
+  const unknown = args.filter((a) => a !== "--picture" && a !== "--keep-picture");
+  if (unknown.length) throw new Error(`unknown argument ${unknown.join(" ")}; usage: ${USAGE}`);
+  const flags = [...new Set(args)];
+  if (flags.includes("--picture") && flags.includes("--keep-picture")) throw new Error("--picture and --keep-picture contradict each other");
+  if (!flags.length && branchMovedPicture(branchStamp, mainStamp)) {
+    console.log(`bump: this branch already said videos change (core ${branchStamp.version}); keeping --picture`);
+    flags.push("--picture");
+  }
+  return flags;
+};
+
 const main = (args) => {
-  const unknown = args.filter((a) => a !== "--picture");
-  if (unknown.length) throw new Error(`unknown argument ${unknown.join(" ")}; usage: npm run bump [-- --picture]`);
+  stampFlags(args, null, null); // refuse bad arguments before fetching
   const version = nextVersion(mainVersion(ROOT));
   // Stamp from main's stamp, as if the branch had not stamped yet: an earlier bump on this branch (before a rebase)
-  // named a version main may have taken since. A picture change it recorded is kept.
+  // named a version main may have taken since. A picture change it recorded is kept; with --keep-picture the picture
+  // stays main's, whatever the branch's stamp said.
   const stampFile = path.join(ROOT, "core/renderer.stamp.json");
   const mainStampText = showOn(ROOT, "origin/main", "core/renderer.stamp.json");
   let branchStamp = null;
@@ -84,11 +103,7 @@ const main = (args) => {
   } catch {
     // missing, or left with conflict markers by a rebase: main's stamp replaces it below
   }
-  const flags = [...args];
-  if (!flags.includes("--picture") && branchMovedPicture(branchStamp, JSON.parse(mainStampText))) {
-    console.log(`bump: this branch already said videos change (core ${branchStamp.version}); keeping --picture`);
-    flags.push("--picture");
-  }
+  const flags = stampFlags(args, branchStamp, JSON.parse(mainStampText));
   writeVersion(ROOT, version);
   fs.writeFileSync(stampFile, mainStampText);
   const stamp = spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), "stamp", ...flags], { cwd: ROOT, stdio: "inherit" });

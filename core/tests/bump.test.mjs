@@ -6,7 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { branchMovedPicture, mainVersion, nextVersion, withLockVersion, withPackageVersion, writeVersion } from "../cli/bump.mjs";
+import { branchMovedPicture, mainVersion, nextVersion, stampFlags, withLockVersion, withPackageVersion, writeVersion } from "../cli/bump.mjs";
+import { nextStamp } from "../pipeline/stamp.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-bump-"));
 const git = (cwd, ...args) => {
@@ -76,4 +77,29 @@ test("a bump run again after a rebase keeps the picture change the branch record
   // The stamp is main's own (nothing bumped on the branch yet): main's picture move is not the branch's.
   assert.ok(!branchMovedPicture({ version: "0.2.22", fingerprint: "a", picture: "0.2.22" }, { version: "0.2.22", fingerprint: "a", picture: "0.2.22" }));
   assert.ok(!branchMovedPicture(null, main));
+});
+
+test("bump takes --picture or --keep-picture, not both, and nothing else", () => {
+  assert.deepEqual(stampFlags([], null, null), []);
+  assert.deepEqual(stampFlags(["--picture"], null, null), ["--picture"]);
+  assert.deepEqual(stampFlags(["--keep-picture"], null, null), ["--keep-picture"]);
+  assert.throws(() => stampFlags(["--picture", "--keep-picture"], null, null), /contradict/);
+  assert.throws(() => stampFlags(["--keep-picture", "--picture"], null, null), /contradict/);
+  assert.throws(() => stampFlags(["--keep"], null, null), /unknown argument --keep/);
+});
+
+test("bump --keep-picture keeps main's picture, even after a bump that moved it on the branch", () => {
+  const main = { version: "0.2.53", fingerprint: "a", picture: "0.2.52" };
+  // An earlier `npm run bump` on this branch (renderer comments changed) stamped 0.2.54 and moved the picture with it.
+  const branch = { version: "0.2.54", fingerprint: "b", picture: "0.2.54" };
+  assert.deepEqual(stampFlags([], branch, main), ["--picture"]);
+  const flags = stampFlags(["--keep-picture"], branch, main);
+  assert.deepEqual(flags, ["--keep-picture"]);
+  // bump stamps from main's stamp: the picture stays main's and the stamp says so.
+  assert.deepEqual(nextStamp(main, "0.2.54", "b", flags.includes("--picture"), flags.includes("--keep-picture")), {
+    version: "0.2.54",
+    fingerprint: "b",
+    picture: "0.2.52",
+    keptPicture: true,
+  });
 });
