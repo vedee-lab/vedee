@@ -1,5 +1,5 @@
 // P-ART-STABLE: a picture the director accepted and that has not been drawn again is not returned on a later look unless
-// the director calls it a blocker (P1 cơm tấm, 28/11: two accepted pictures were returned, one against its last note).
+// the director calls it a blocker (P1, 28/11: two accepted pictures were returned, one against its last note).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

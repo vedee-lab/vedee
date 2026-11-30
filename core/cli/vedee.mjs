@@ -1178,7 +1178,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       fail("render failed");
     }
     // The final mix: voice, music and effects summed must not clip. A peak above the ceiling goes through a limiter
-    // before the video is recorded, so the approved file is the one with the safe sound (Q8: bánh mì peaked at −0.1).
+    // before the video is recorded, so the approved file is the one with the safe sound (Q8: a video peaked at −0.1).
     let levels = mixLevels(out);
     if (needsLimiter(levels.peak)) {
       const limited = `${out}.limited.mp4`;

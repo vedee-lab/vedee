@@ -46,7 +46,7 @@ describe("caption-split (law L-002)", () => {
   // check is the net under that, so what fails is a clause that leaves no other cut.
   const split = (text) => checkScript(story([text, "Bạn nghĩ sao?"]), null, channel).filter((p) => checkOf(p) === "caption-split");
   const cut = (text) => captionPhrases(text.split(/\s+/).map((w) => ({ w }))).map((p) => p.map((x) => x.w).join(" "));
-  test("bánh mì c05-s2: the captions are now cut before \"vẫn chưa\", so the beat passes", () => {
+  test("the captions are cut before \"vẫn chưa\", so the beat passes", () => {
     const text = "Nguồn gốc của chiếc bánh này đến nay vẫn chưa được xác minh.";
     assert.deepEqual(cut(text), ["Nguồn gốc của chiếc bánh", "này đến nay", "vẫn chưa được xác minh."]);
     assert.deepEqual(split(text), []);
@@ -116,7 +116,7 @@ describe("spot-numbers (law L-002) and spot-share", () => {
     assert.deepEqual(found("spot-numbers", [stamp(1), spot(2)], filler(2)), []);
   });
   const video = (n, spotAt) => Array.from({ length: n }, (_, i) => (spotAt.includes(i + 1) ? spot(i + 1) : stamp(i + 1)));
-  test("bánh mì: 7 spot scenes of 15 fail", () => {
+  test("7 spot scenes of 15 fail", () => {
     assert.match(found("spot-share", video(15, [2, 4, 6, 8, 10, 12, 14]), filler(15)).join(), /7 of 15 scenes are spot .* at most 3 \(25%\)/);
   });
   test("phở: 2 of 16 pass; a quarter is the limit, and a short video may have one", () => {
@@ -128,11 +128,11 @@ describe("spot-numbers (law L-002) and spot-share", () => {
 });
 
 describe("art-reuse (law L-009)", () => {
-  test("bánh mì c01-s1 and c01-s2: two scenes in a row on one picture fail", () => {
+  test("two scenes in a row on one picture fail", () => {
     const scenes = [spot(1, "art1", "Bánh mì"), scene("s2", "callouts", ["b2"], { art: "art1", callouts: [{ text: "Vỏ" }] })];
     assert.match(found("art-reuse", scenes, filler(2)).join(), /scenes s1 and s2, one after the other, both show "art1"/);
   });
-  test("bánh mì: one picture in 6 scenes fails; in 3 it passes", () => {
+  test("one picture in 6 scenes fails; in 3 it passes", () => {
     const at = (n, k) => Array.from({ length: n }, (_, i) => (i % 2 === 0 && i / 2 < k ? spot(i + 1, "art1", "Bánh mì") : stamp(i + 1)));
     assert.match(found("art-reuse", at(12, 6), filler(12)).join(), /illustration "art1" is in 6 scenes \(s1, s3, s5, s7, s9, s11\); at most 3/);
     assert.deepEqual(found("art-reuse", at(12, 3), filler(12)), []);
@@ -149,7 +149,7 @@ describe("art-parts-named (law L-009), on spot and lineup", () => {
     const scenes = [spot(1, "art1", "Pa tê"), stamp(2), spot(3, "art1", "Chả lụa")];
     assert.match(found("art-parts-named", scenes, filler(3)).join(), /illustration "art1" is labelled as 2 different things \("Pa tê" in s1, "Chả lụa" in s3\)/);
   });
-  test("bánh mì c02-s1, c05-s2: a label that is not one of the picture's parts fails", () => {
+  test("a label that is not one of the picture's parts fails", () => {
     const scenes = [scene("s1", "lineup", ["b1"], { items: [{ art: "art1", label: "Nhân thịt" }, { art: "art2", label: "Rau" }] })];
     const p = found("art-parts-named", scenes, filler(1), new Map([["art1", ["Ổ bánh"]], ["art2", null]]));
     assert.equal(p.length, 1);
@@ -169,9 +169,9 @@ describe("the check cuts captions exactly as the video does", () => {
   // The .srt is cut like the video (captions.mjs: the same captionPhrases on each scene's timed words, which voice.py
   // makes from `text` split on spaces). A timeline built from the text alone gives the same words, so the phrases of
   // the .srt must be the phrases the check judges, scene by scene.
-  for (const id of fs.readdirSync(path.join(ROOT, "core/tests/fixtures/studio"))) {
+  for (const id of fs.readdirSync(path.join(ROOT, "core/tests/fixtures/synthetic"))) {
     test(`${id}: every phrase of the .srt is a phrase the check judges`, () => {
-      const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/studio", id, f), "utf8"));
+      const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/synthetic", id, f), "utf8"));
       const script = read("4-script.json");
       const sb = read("6-storyboard.json");
       const beats = {};
@@ -194,32 +194,32 @@ describe("the check cuts captions exactly as the video does", () => {
   }
 });
 
-describe("the real storyboards (vedee-studio, core/tests/fixtures/studio)", () => {
+describe("whole storyboards (synthetic, core/tests/fixtures/synthetic)", () => {
   const studio = (id) => {
-    const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/studio", id, f), "utf8"));
+    const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/synthetic", id, f), "utf8"));
     const sb = read("6-storyboard.json");
     const s = read("4-script.json");
     const artParts = new Map(read("6-art-brief.json").art.map((a) => [a.name, a.parts ?? null]));
     const all = [...checkScript(s, null, channel), ...checkStoryboard(sb, s, catalog, () => [], { artParts })];
     return (name) => all.filter((p) => checkOf(p) === name);
   };
-  const banhMi = studio("2026-11-banh-mi");
-  const pho = studio("2026-11-pho");
-  test("bánh mì c05-s2: the renderer now cuts \"…này đến nay\" | \"vẫn chưa được xác minh.\", so the net stays quiet", () => {
-    assert.ok(!banhMi("caption-split").some((p) => p.startsWith("beat c05-b3:")));
+  const alpha = studio("alpha");
+  const delta = studio("delta");
+  test("a clause that leans on its next words (\"…đến nay\" | \"vẫn chưa được xác minh.\") is cut so the net stays quiet", () => {
+    assert.ok(!alpha("caption-split").some((p) => p.startsWith("beat c05-b3:")));
   });
-  test("bánh mì: 7 of 15 spot, c01-s1 and c01-s2 on one picture, long-baguette-on-paper in 6 scenes", () => {
-    assert.match(banhMi("spot-share").join(), /7 of 15 scenes are spot/);
-    assert.match(banhMi("art-reuse").join(), /scenes c01-s1 and c01-s2, one after the other/);
-    assert.match(banhMi("art-reuse").join(), /"long-baguette-on-paper" is in 6 scenes/);
+  test("7 of 15 spot, c01-s1 and c01-s2 on one picture, long-bar-on-paper in 6 scenes", () => {
+    assert.match(alpha("spot-share").join(), /7 of 15 scenes are spot/);
+    assert.match(alpha("art-reuse").join(), /scenes c01-s1 and c01-s2, one after the other/);
+    assert.match(alpha("art-reuse").join(), /"long-bar-on-paper" is in 6 scenes/);
   });
-  test("bánh mì c02-s1, c05-s2: labels on pictures that show no such parts; one baguette under three labels", () => {
-    const named = banhMi("art-parts-named").join("\n");
+  test("labels on pictures that show no such parts; one picture under three labels", () => {
+    const named = alpha("art-parts-named").join("\n");
     assert.match(named, /scene c02-s1: .*lists no parts/);
     assert.match(named, /scene c05-s2: .*lists no parts/);
-    assert.match(named, /"long-baguette-on-paper" is labelled as 3 different things/);
+    assert.match(named, /"long-bar-on-paper" is labelled as 3 different things/);
   });
-  test("phở passes the caption, spot-share and art-reuse checks", () => {
-    for (const name of ["caption-split", "spot-share", "art-reuse"]) assert.deepEqual(pho(name), [], name);
+  test("a clean storyboard passes the caption, spot-share and art-reuse checks", () => {
+    for (const name of ["caption-split", "spot-share", "art-reuse"]) assert.deepEqual(delta(name), [], name);
   });
 });

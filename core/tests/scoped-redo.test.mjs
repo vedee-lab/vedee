@@ -1,6 +1,6 @@
 /* global process */
 // P-SCOPED-REDO: when the director returns some scenes of the storyboard, only those are redone; every other scene,
-// a hand-made tableau included, stays exactly as it was (found on P1 cơm tấm: c01-s1, c03-s2, c06-s1 and c02-s1 were
+// a hand-made tableau included, stays exactly as it was (found on P1: four scenes were
 // rewritten without being returned).
 import assert from "node:assert/strict";
 import fs from "node:fs";

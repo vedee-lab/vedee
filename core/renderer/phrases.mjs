@@ -26,7 +26,7 @@ const LEANING = new Set(
 );
 
 // Words whose syllables are written apart but are one word (mostly borrowed): never cut a phrase between them,
-// never wrap a caption line between them (cà phê trứng outro-s2: "phô" | "mai" on two lines). Each pair is two
+// never wrap a caption line between them ("phô" | "mai" once fell on two lines). Each pair is two
 // consecutive syllables; "sô cô la" is "sô cô" and "cô la".
 const BOUND = new Set(
   [

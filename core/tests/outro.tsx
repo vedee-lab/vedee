@@ -1,4 +1,4 @@
-// Test composition for `npm run test:render`: what made the last chapter of 2026-11-ca-phe-trung render differently
+// Test composition for `npm run test:render`: what made the last chapter of a channel's video render differently
 // from one run to the next (27/11/2026). A poll fades in two illustrations whose shapes have their own opacity (one
 // nested inside a group with opacity, as illustrators draw them), drawn on, under a title rising word by word, with
 // the question pill below, steam and fireflies. Chrome put the fading illustrations and the rising words on

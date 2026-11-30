@@ -1,6 +1,6 @@
 /* global process */
-// The video gate (Q5, D6): the owner approves only a video the director accepted. Cà phê trứng was approved with 3
-// blockers open and bánh mì reached the gate with 4 (27/11/2026); `vedee approve <project> video` now refuses that,
+// The video gate (Q5, D6): the owner approves only a video the director accepted. One video was approved with 3
+// blockers open and another reached the gate with 4 (27/11/2026); `vedee approve <project> video` now refuses that,
 // unless --force comes with a reason, which the lock keeps.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

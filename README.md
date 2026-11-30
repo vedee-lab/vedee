@@ -155,7 +155,7 @@ core/
 channels/vedee/
   channel.json          voice, format, pacing, theme, editorial profile, gates
   index.ts              registers the channel's scenes (map) and art
-projects/2026-11-ca-phe-trung/   one video that went through all 12 phases (id: date + keyword without accents)
+projects/2026-11-che-dau/   one video that went through all 12 phases (id: date + keyword without accents)
   project.json          channel, core version, status of every phase, the angle picked at gate 1
   project.lock.json     fingerprints: what each phase was built from, what was approved
   1-brief.json          phase 1 brief            (strategist)
@@ -597,6 +597,12 @@ stay identical.
 
 ## Releasing
 
+**Now (trial and build, owner's decision 30/11/2026, [ADR 0013](docs/adr/0013-vedee-lean.md)):** versioning is
+suspended by `core/production.json` (`"enforceVersioning": false`). A renderer change needs no new version and no
+`vedee stamp`; a new core does not make a rendered video out of date, so no `vedee lock` after an upgrade. Each batch
+of work raises `core/VERSION` once (`npm run bump`), there are no tags, and the studio pins a commit of `main`. The
+rest of this section is how releasing works in production, when the flag is `true` again.
+
 `core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
 just before it goes into the merge queue (no rebase: the queue tests it on the latest `main`; `CLAUDE.md`, Shipping):
 
@@ -629,7 +635,7 @@ in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflo
   was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
   change.
 - `npm test` also checks the base and channel laws (`laws.test.mjs`), the import rules (`imports.test.mjs`), that
-  the core version names the renderer (`version.test.mjs`) and that the template channel is valid
+  the core version names the renderer when versioning is enforced (`version.test.mjs`, `core/production.json`) and that the template channel is valid
   (`template.test.mjs`).
 - `npm run test:e2e` (about 3 min, needs the Python voice) does what a new user does without Claude: `vedee init`
   a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the two first gates
@@ -669,7 +675,7 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   `redo` or `approve` (keep).
 - An approval covers exact content. Edit an approved file and it needs approving again.
 - `vedee status` shows `~` for a phase that is done but out of date.
-- The core version is part of every render fingerprint, so it goes up whenever what the renderer draws can
+- The core version is part of every render fingerprint, so (in production, `core/production.json`) it goes up whenever what the renderer draws can
   change: `core/renderer.stamp.json` records which renderer the version names, `npm test` fails when the renderer
   changed and the version did not, and `vedee stamp` records a raised version. The stamp's `picture` is the last
   version that changed videos: a render recorded at that version or later stays current, so a version raised for
@@ -687,7 +693,7 @@ read and of the file it wrote, and per approval the fingerprint of what was appr
   video exactly, keep `media/` and `art/` with the project: the voice cannot be re-synthesised identically.
 - Every frame is drawn in a single compositor layer. Chrome moves an element onto a layer of its own for a 3D
   transform or for an SVG opacity inside another one, and a frame drawn from several layers can differ in a few
-  pixels between renders, more often on a busy machine (the last chapter of `2026-11-ca-phe-trung`, 27/11/2026).
+  pixels between renders, more often on a busy machine (the last chapter of a channel's video, 27/11/2026).
   So GSAP runs with `force3D` off (`core/renderer/gsap/gsap.ts`), scenes fade a drawing with `<Svg opacity>`
   (CSS opacity on the `<svg>`) rather than an SVG `<g opacity>`, and an illustration's nested opacities are
   flattened when it is registered (`core/renderer/opacity.ts`; shapes that overlap inside such a group then show

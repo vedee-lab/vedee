@@ -2,6 +2,7 @@
 # "cần chủ kênh" and fails, so no session merges it on its own (CLAUDE.md: never merge on red), when the diff:
 # - touches a law file: core/laws.json, or any channels/<id>/laws.json (the template channel's too);
 # - touches core/channel-defaults.json (a default changes every channel that did not set it);
+# - touches core/production.json (whether the version and stamp are enforced; ADR 0013);
 # - changes STRUCTURAL_CHECKS in core/pipeline/phases.mjs (the checks the renderer holds by construction), or
 #   changes or removes an entry of CHECK_SINCE there (when a check starts to block). Only adding new entries to
 #   CHECK_SINCE is free: a new check holds new projects from its day, as the owner decided (O7; a-A, 28/11/2026);
@@ -51,6 +52,7 @@ jobs:
             [/^core\/laws\.json$/, "luật nền"],
             [/(^|\/)channels\/[^/]+\/laws\.json$/, "luật của kênh"],
             [/^core\/channel-defaults\.json$/, "mặc định của mọi kênh"],
+            [/^core\/production\.json$/, "bật tắt quản lý phiên bản"],
             [/^\.github\/workflows\//, "workflow CI"],
             [/^\.github\/actions\//, "bước dùng chung của CI"],
             [/^eslint\.config\.mjs$/, "cấu hình eslint"],

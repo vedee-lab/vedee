@@ -48,8 +48,8 @@ test("the probe and the CLI agree on the report's prefix", () => {
   assert.ok(fs.readFileSync(path.join(ROOT, "core/renderer/layout.tsx"), "utf8").includes(`export const LAYOUT_REPORT = "${LAYOUT_REPORT}"`));
 });
 
-// Check "layout" (law L-005) on measured scenes. Bánh mì c02-s2 (27/11/2026): the title wrapped onto two lines and
-// the picture covered the second; cà phê trứng c01-s1: steam over the title.
+// Check "layout" (law L-005) on measured scenes. 27/11/2026: a title wrapped onto two lines and
+// the picture covered the second; in another video, steam over the title.
 const text = (t, x, y, w, h, extra = {}) => ({ kind: "text", role: "title", text: t, x: 60, y, w: 960, h, ink: { x, y, w, h }, lines: 1, opacity: 1, ...extra });
 const art = (name, x, y, w, h, extra = {}) => ({ kind: "art", role: name, x, y, w, h, opacity: 1, ...extra });
 const scene = (checkpoints, extra = {}) => ({ id: "s1", duration: 100, late: [], checkpoints, ...extra });
@@ -59,7 +59,7 @@ test("a title clear of the picture, on one line, inside the frame passes", () =>
   assert.deepEqual(checkLayout([scene([at(40, [text("Bánh mì", 300, 330, 480, 140), art("loaf", 300, 560, 480, 460)])])]), []);
 });
 
-test("bánh mì c02-s2: a picture drawn over a title, and a short title on two lines, fail", () => {
+test("a picture drawn over a title, and a short title on two lines, fail", () => {
   const p = checkLayout([scene([at(71, [text("Chưa vào mâm", 216, 317, 647, 341, { lines: 2 }), art("long-baguette-on-paper", 305, 574, 476, 456)])])]);
   assert.equal(p.length, 2);
   assert.match(p[0], /scene s1, frame 71: title "Chưa vào mâm" is covered by illustration "long-baguette-on-paper" \(476×84 px\).*\[law L-005\] \[check layout\]/);

@@ -1,0 +1,88 @@
+{
+  "scenes": [
+    {
+      "id": "hook-s1",
+      "type": "stamp",
+      "beats": [
+        "hook-b1",
+        "hook-b2"
+      ],
+      "props": {
+        "word": "Thử",
+        "chips": [],
+        "at": "Một món giả"
+      }
+    },
+    {
+      "id": "c01-s1",
+      "type": "stamp",
+      "beats": [
+        "c01-b1"
+      ],
+      "props": {
+        "word": "c01",
+        "chips": [],
+        "at": "Đoạn ngắn"
+      }
+    },
+    {
+      "id": "c02-s1",
+      "type": "stamp",
+      "beats": [
+        "c02-b1"
+      ],
+      "props": {
+        "word": "c02",
+        "chips": [],
+        "at": "Đoạn ngắn"
+      }
+    },
+    {
+      "id": "c03-s1",
+      "type": "stamp",
+      "beats": [
+        "c03-b1"
+      ],
+      "props": {
+        "word": "c03",
+        "chips": [],
+        "at": "Đoạn ngắn"
+      }
+    },
+    {
+      "id": "c04-s1",
+      "type": "stamp",
+      "beats": [
+        "c04-b1"
+      ],
+      "props": {
+        "word": "c04",
+        "chips": [],
+        "at": "Đoạn ngắn"
+      }
+    },
+    {
+      "id": "c05-s1",
+      "type": "stamp",
+      "beats": [
+        "c05-b1"
+      ],
+      "props": {
+        "word": "Dài",
+        "chips": []
+      }
+    },
+    {
+      "id": "c06-s1",
+      "type": "stamp",
+      "beats": [
+        "c06-b1"
+      ],
+      "props": {
+        "word": "c06",
+        "chips": [],
+        "at": "Đoạn ngắn"
+      }
+    }
+  ]
+}

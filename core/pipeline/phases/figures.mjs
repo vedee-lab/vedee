@@ -94,7 +94,7 @@ export const screenTextsWithClaim = (props) => claimedTexts(props).map((t) => ({
  * own object or the scene's), which the editor confirmed at least in part, which one of the scene's beats cites,
  * and which states that number; the scene's narration says it too. A fact confirmed only in part ("partly") may be
  * shown, except in the video's opening, because the renderer puts its hedge in front (hedges.mjs, one table); the
- * agent never types the hedge. An "unverified" fact is never shown (owner's decision, 29/11/2026). Nước mắm c03-s2: the stamp "Một năm" over a "partly" claim that said "khoảng một năm".
+ * agent never types the hedge. An "unverified" fact is never shown (owner's decision, 29/11/2026). Once, the stamp "Một năm" over a "partly" claim that said "khoảng một năm".
  */
 export const checkTextClaims = (sc, sceneBeats, claims, { opening = false } = {}) => {
   const problems = [];

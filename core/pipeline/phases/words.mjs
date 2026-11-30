@@ -194,8 +194,8 @@ export function estimateSeconds(s, channel) {
 /**
  * Law L-002 (check "certainty-from-verdict"): what the editor confirmed only in part ("partly") or could not check
  * ("unverified") is never said firmly. Such a claim is not cited in the hook, its numbers are not shown in a title,
- * label or figure, and a beat that cites it says so with one of these hedges. Bánh mì, 27/11/2026: the hook
- * "Hơn 150 năm trước, bánh mì là đồ ăn của lính" rested on a "partly" claim; phở c06: the stamp "8/2024" on a
+ * label or figure, and a beat that cites it says so with one of these hedges. 27/11/2026: a hook
+ * that stated a dish's origin firmly rested on a "partly" claim; in another video, the stamp "8/2024" stood on a
  * claim the editor allowed only as "năm 2024".
  */
 export const WEAK_VERDICTS = ["partly", "unverified"];
@@ -224,7 +224,7 @@ const checkHook = (s) => {
 };
 
 /**
- * Check "caption-split" (law L-002; bánh mì c05-s2, 27/11/2026: "…vẫn chưa" | "được xác minh."). The renderer cuts
+ * Check "caption-split" (law L-002, 27/11/2026: "…vẫn chưa" | "được xác minh."). The renderer cuts
  * captions so that no phrase ends on a word that leans on the next one (a negation, an auxiliary, a preposition, a
  * conjunction, a classifier) whenever another cut exists (core/renderer/phrases.mjs). This is the net under that
  * guarantee: the beat is cut exactly as the captions are (captionPhrases) and judged by the same rule (canEndPhrase),

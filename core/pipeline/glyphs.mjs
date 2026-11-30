@@ -1,6 +1,6 @@
 // The characters a channel's font can draw, read from the font file's character map (its `cmap` table).
 // Text the font cannot draw is drawn by whatever font the rendering machine falls back to, or as empty boxes, so the
-// same video comes out differently on two machines (hủ tiếu, 27/11/2026: 粿條 on a title, outside Lexend).
+// same video comes out differently on two machines (27/11/2026: 粿條 on a title, outside Lexend).
 import fs from "node:fs";
 import path from "node:path";
 import { channelPath } from "./paths.mjs";

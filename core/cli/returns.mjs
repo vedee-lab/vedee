@@ -54,7 +54,7 @@ export const refusedOpen = (dir) => readJson(path.join(dir, "work", "art-open.js
 /**
  * The pictures the director has accepted, each with the hash of the file as it was accepted (work/art-accepted.json).
  * A picture the director once accepted and that has not been drawn again is not returned on a later look unless the
- * director calls it a blocker: the same picture, looked at again, is not a new defect (P1 cơm tấm, 28/11: two accepted
+ * director calls it a blocker: the same picture, looked at again, is not a new defect (P1, 28/11: two accepted
  * pictures were returned after a change to another scene, one in a direction opposite to the last, and used up their returns).
  */
 const ACCEPTED = "art-accepted.json";

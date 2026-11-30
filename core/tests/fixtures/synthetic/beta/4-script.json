@@ -1,0 +1,142 @@
+{
+  "title": "Món giả thứ hai",
+  "publish": {
+    "title": "Món giả thứ hai",
+    "description": "Một câu chuyện giả để thử kiểm tra.",
+    "hashtags": [
+      "thu"
+    ]
+  },
+  "pronunciations": [],
+  "chapters": [
+    {
+      "id": "hook",
+      "label": "",
+      "question": "Chuyện gì xảy ra?",
+      "beats": [
+        {
+          "id": "hook-b1",
+          "role": "hook",
+          "text": "Một món giả, một câu hỏi thật.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        },
+        {
+          "id": "hook-b2",
+          "role": "hook",
+          "text": "Bạn đoán thử xem.",
+          "say": "",
+          "highlights": [],
+          "breath": "long",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c01",
+      "label": "C01",
+      "question": "Câu hỏi?",
+      "beats": [
+        {
+          "id": "c01-b1",
+          "role": "body",
+          "text": "Đoạn ngắn của c01 có từ1 từ2 từ3 từ4 từ5 từ6.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "label": "C02",
+      "question": "Câu hỏi?",
+      "beats": [
+        {
+          "id": "c02-b1",
+          "role": "body",
+          "text": "Đoạn ngắn của c02 có từ1 từ2 từ3 từ4 từ5 từ6.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "label": "C03",
+      "question": "Câu hỏi?",
+      "beats": [
+        {
+          "id": "c03-b1",
+          "role": "body",
+          "text": "Đoạn ngắn của c03 có từ1 từ2 từ3 từ4 từ5 từ6.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "label": "C04",
+      "question": "Câu hỏi?",
+      "beats": [
+        {
+          "id": "c04-b1",
+          "role": "body",
+          "text": "Đoạn ngắn của c04 có từ1 từ2 từ3 từ4 từ5 từ6.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "label": "C05",
+      "question": "Câu hỏi?",
+      "beats": [
+        {
+          "id": "c05-b1",
+          "role": "body",
+          "text": "từ1 từ2 từ3 từ4 từ5 từ6 từ7 từ8 từ9 từ10 từ11 từ12 từ13 từ14 từ15 từ16 từ17 từ18 từ19 từ20 từ21 từ22 từ23 từ24 từ25 từ26 từ27 từ28 từ29 từ30",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "label": "C06",
+      "question": "Câu hỏi?",
+      "beats": [
+        {
+          "id": "c06-b1",
+          "role": "body",
+          "text": "Đoạn ngắn của c06 có từ1 từ2 từ3 từ4 từ5 từ6.",
+          "say": "",
+          "highlights": [],
+          "breath": "short",
+          "claimIds": [],
+          "visual": "Một hình minh hoạ đơn giản của điều đang được nói."
+        }
+      ]
+    }
+  ]
+}

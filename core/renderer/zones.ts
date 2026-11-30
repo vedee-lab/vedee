@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 
-// Where a scene's texts are, so that decoration drawn over the scene keeps off them (law L-005; bánh mì c06-s2,
+// Where a scene's texts are, so that decoration drawn over the scene keeps off them (law L-005;
 // 28/11/2026: sparkles over the stamp "2011"). Each text registers its box while the scene renders; the effects,
 // rendered after the scene in the same pass (Video.tsx), read the boxes and place their pieces elsewhere. The boxes
 // are estimates on the generous side, in the scene's own coordinates (inside the camera, like the effects).

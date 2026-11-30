@@ -1,0 +1,4 @@
+{
+  "enforceVersioning": false,
+  "note": "Vedee đang thử và dựng, chưa sản xuất (chủ kênh, 30/11/2026). Khi false: đổi renderer không bắt nâng core/VERSION hay chạy vedee stamp, và đổi core không làm video đã render thành cũ (không phải vedee lock lại). Vào sản xuất thì đổi thành true. Xem docs/adr/0013-vedee-lean.md."
+}

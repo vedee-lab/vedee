@@ -65,7 +65,7 @@ describe("register", () => {
 });
 
 describe("how the three checks are held", () => {
-  test("each has its own CHECK_SINCE key: a score made on 28/11 (the approved cơm tấm) only warns, one from 29/11 is held", () => {
+  test("each has its own CHECK_SINCE key: a score made on 28/11 (an approved video) only warns, one from 29/11 is held", () => {
     const failing = {
       "music-motif": tune({ 0: [0, -1, -1, -1, -1, -1, -1, -1] }),
       "loop-closure": tune({ 7: rest }),

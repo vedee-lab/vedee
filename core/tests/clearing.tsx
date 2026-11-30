@@ -28,7 +28,7 @@ const Spill: React.FC = () => (
     <Title y={270} size={120} p={1} at={0}>
       Quán
     </Title>
-    {/* A label, as the scene draws it (cà phê trứng c07-s1: "đừng khuấy nhiều" with steam over its first letter). */}
+    {/* A label, as the scene draws it (once drawn with steam over its first letter). */}
     <Chip x={540} y={555} p={1} size={56} path="test.label">
       đừng khuấy nhiều
     </Chip>
@@ -80,7 +80,7 @@ export const VietnamCalloutsTest: React.FC = () => (
 );
 
 // The same scene on a plain background (no stripes) and a backdrop that is one long dark line across the frame: the
-// clearing's edge must not show as a step in the line (cà phê trứng c05-s3, c06-s1, c06-s2: a window and a shelf cut
+// clearing's edge must not show as a step in the line (a window and a shelf were cut
 // in two by a pale box).
 const softArt = {
   "backdrop-test-line": { viewBox: "0 0 1080 1920", inner: '<rect y="120" width="1080" height="20" fill="#1A1A1A"/>' },
@@ -90,7 +90,7 @@ export const ClearingSoftTest: React.FC = () => {
   return <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-line" } }} />;
 };
 
-// The scene of cà phê trứng c05-s2, as the video has it: callouts with the right-hand label circled. The ring must
+// A scene as a channel video had it: callouts with the right-hand label circled. The ring must
 // stay clear of the frame's edge (it came within 36 px of it).
 const ringWords = "Vàng tươi xốp như bông hết mùi tanh".split(" ").map((w, i) => ({ w, start: i * 0.3, end: i * 0.3 + 0.28 }));
 const ringScript = {
@@ -115,7 +115,7 @@ const ringTimeline = {
 } as unknown as Timeline;
 export const RingEdgeTest: React.FC = () => <VedeeVideo script={ringScript} storyboard={ringBoard} timeline={ringTimeline} channel={channel} />;
 
-// Nước mắm c03-s1: a cross-section of a fermenting vat with four named parts; each label must stand beside the part it
+// A cross-section of a fermenting vat with four named parts; each label must stand beside the part it
 // names, with a line to it (the "pin" sits high inside the vat, where the old fixed slots put its label at a corner).
 const vat = {
   "test-vat": {
@@ -143,7 +143,7 @@ export const CalloutPartsTest: React.FC = () => {
   return <VedeeVideo script={script} storyboard={partsBoard} timeline={timeline} channel={channel} />;
 };
 
-// The map of the whole country with three pins close together on the south coast (nước mắm c07-s1, outro-s3): their
+// The map of the whole country with three pins close together on the south coast (29/11/2026): their
 // names must not cover one another.
 export const MapLabelsTest: React.FC = () => (
   <VedeeVideo
@@ -162,7 +162,7 @@ export const MapLabelsTest: React.FC = () => (
   />
 );
 
-// Nước mắm c07-s1 as the director saw it (29/11/2026): four pins and two icons on the map of the whole country. A name
+// A map scene as the director saw it (29/11/2026): four pins and two icons on the map of the whole country. A name
 // stood over Phú Quốc, names over the coast, the barrel's icon was pushed onto Cà Mau's cape and the jar floated far
 // from its dot (the sample art fills its whole 400-unit box, the most an icon can take). Core's layout keeps names off islands and pins, and icons on the sea.
 const mapArt = {
@@ -211,7 +211,7 @@ export const MapCrowdedTest: React.FC = () => {
   );
 };
 
-// A balance with long notes, the right one circled, under a title long enough for two lines (nước mắm: the ring of the
+// A balance with long notes, the right one circled, under a title long enough for two lines (the ring of the
 // right note covered the left note, and a note touched the frame's edge): all of it stays in the frame, apart.
 export const BalanceRingTest: React.FC = () => (
   <VedeeVideo
@@ -234,7 +234,7 @@ export const BalanceRingTest: React.FC = () => (
   />
 );
 
-// Hu tiếu c05-s1 (30/11/2026): a spot scene with a focus at zoom 1.5 on the centre. The bounds moved the camera up to keep
+// 30/11/2026: a spot scene with a focus at zoom 1.5 on the centre. The bounds moved the camera up to keep
 // the picture above the captions and carried it onto the title, which a title keeps in the margins. Now the title is among
 // the boxes the camera keeps in view, so the zoom is cut and picture and title stay apart.
 export const FocusSpotTest: React.FC = () => (
@@ -258,7 +258,7 @@ export const FocusSpotTest: React.FC = () => (
   />
 );
 
-// Nước mắm hook-s1: a versus scene with a focus move on the right at zoom 1.4 carried the labels of the left picture
+// 29/11/2026: a versus scene with a focus move on the right at zoom 1.4 carried the labels of the left picture
 // out past the left edge, and the ring of the right note covered the left note.
 export const FocusLabelsTest: React.FC = () => (
   <VedeeVideo
@@ -288,7 +288,7 @@ export const FocusLabelsTest: React.FC = () => (
   />
 );
 
-// Nước mắm c06-s1: a stamp with three chips, the last one cued on the last words of the scene, under the "soft" feel
+// A stamp with three chips, the last one cued on the last words of the scene, under the "soft" feel
 // (18 frames to settle). The first scene is cut right after its last word, so the chip had not finished appearing when
 // the scene ended; its cue is now moved early enough to settle two frames before the cut. The composition is the first
 // scene alone, so its last frame is the frame before the cut.
@@ -319,5 +319,20 @@ export const ClearingTest: React.FC = () => {
   registerSvgArt(art);
   return (
   <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-green" } }} />
+  );
+};
+
+// Issue #154 (30/11/2026): a chapter backdrop drew a shelf over the north of the map. A map scene over a backdrop
+// of solid green (the busiest there is): no pixel of it may land anywhere in the map's box, land and islands included.
+export const MapBackdropTest: React.FC = () => {
+  registerSvgArt(art);
+  return (
+    <VedeeVideo
+      script={script}
+      storyboard={vietnamBoard("map", { view: "vietnam", markers: [{ name: "Hà Nội", lon: 105.85, lat: 21.03, at: "một" }] })}
+      timeline={timeline}
+      channel={channel}
+      stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-green" } }}
+    />
   );
 };

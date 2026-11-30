@@ -37,7 +37,7 @@ describe("wordTimes: when each word is said, from the text alone", () => {
 });
 
 describe("cue-gap", () => {
-  test("cà phê trứng c05-s1, hủ tiếu c06-s1: a long beat under one picture that appears at once fails", () => {
+  test("a long beat under one picture that appears at once fails", () => {
     // 24 words at 4 a second: 6 s with nothing after the scene starts.
     const p = gaps([stamp(["b1"], {})], story(beatOf("b1", words(24))));
     assert.equal(p.length, 1);
@@ -68,19 +68,19 @@ describe("cue-gap", () => {
   });
 });
 
-describe("the real storyboards (vedee-studio, core/tests/fixtures/studio)", () => {
+describe("whole storyboards (synthetic, core/tests/fixtures/synthetic)", () => {
   const studio = (id) => {
-    const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/studio", id, f), "utf8"));
+    const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "core/tests/fixtures/synthetic", id, f), "utf8"));
     return gaps(read("6-storyboard.json").scenes, read("4-script.json"), channel);
   };
-  test("bánh mì c04-s2: two theories said over one picture for about five seconds fails", () => {
-    assert.match(studio("2026-11-banh-mi").join("\n"), /scene c04-s2: about 5\.\ds with nothing new/);
+  test("two claims said over one lineup for about five seconds fails", () => {
+    assert.match(studio("alpha").join("\n"), /scene c04-s2: about 5\.\ds with nothing new/);
   });
-  test("cà phê trứng c05-s1 and hủ tiếu c06-s1, the stretches the director flagged, fail", () => {
-    assert.match(studio("2026-11-ca-phe-trung").join("\n"), /scene c05-s1: about [5-9]\.\ds with nothing new/);
-    assert.match(studio("2026-11-hu-tieu").join("\n"), /scene c06-s1: about [5-9]\.\ds with nothing new/);
+  test("two more long stretches under one stamp fail", () => {
+    assert.match(studio("beta").join("\n"), /scene c05-s1: about [5-9]\.\ds with nothing new/);
+    assert.match(studio("gamma").join("\n"), /scene c06-s1: about [5-9]\.\ds with nothing new/);
   });
-  test("phở passes", () => {
-    assert.deepEqual(studio("2026-11-pho"), []);
+  test("a storyboard with cues spread through its scenes passes", () => {
+    assert.deepEqual(studio("delta"), []);
   });
 });

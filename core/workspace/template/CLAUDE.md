@@ -61,9 +61,10 @@ at once.
   it keeps the approved video's fingerprint, and refuses when more than Vedee changed since the render: then lock
   on the machine that has the video, or re-render. In `vedee status`, `○` means the video is not on this machine,
   not that it is out of date.
-- This workspace does not tag. It moves to a new Vedee tag when Vedee releases one, in its own pull request:
-  `npm install`, then `vedee check` every project (`vedee migrate <project>` when check says the project was made
-  for an older core release).
+- This workspace does not tag. It moves to a newer Vedee in its own pull request: `npm install`, then `vedee check`
+  every project (`vedee migrate <project>` when check says the project was made for an older core release). Until
+  Vedee is in production it releases no tags: pin a commit of Vedee's `main` (`github:vedee-lab/vedee#<sha>`), and
+  a new Vedee leaves rendered videos current (no `vedee lock` needed; Vedee's `core/production.json`).
 - Each video gets its own branch (`video/<project>`), merged into `main` after each of the owner's gates, so that
   `main` always shows every video where it stands and an agent that starts from `main` finds it.
 - Each session works in its own git worktree, never in a checkout another session may be using.
@@ -83,6 +84,6 @@ at once.
   file names, channel ids, art names, JSON keys and enum values (a voice's `region` is `north`, `central` or
   `south`), git branch names and commit subjects. Vietnamese is for what a person reads: titles, descriptions,
   notes, display names, voice names, the script. A project id is the date and the keyword without accents
-  (`2026-11-ca-phe-trung`): the keyword is the owner's own word.
+  (`2026-11-che-dau`): the keyword is the owner's own word.
 - Rendered videos (`projects/*/out/`) are not kept in git: download them after each approval. Keep `media/` and
   `art/`: the voice cannot be re-synthesised identically.

@@ -1,5 +1,5 @@
 // How captions are cut into phrases (core/renderer/phrases.mjs): one rule for the video and its .srt. The cut never
-// falls after a word that leans on the next one when another cut exists (law L-002; bánh mì c05-s2, 27/11/2026),
+// falls after a word that leans on the next one when another cut exists (law L-002, 27/11/2026),
 // which the caption-split check then only has to catch where no other cut exists.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -9,7 +9,7 @@ import { captionPhrases as srtPhrases } from "../pipeline/captions.mjs";
 const cut = (text) => captionPhrases(text.split(" ").map((w) => ({ w }))).map((p) => p.map((x) => x.w).join(" "));
 
 describe("caption phrases", () => {
-  test("cà phê trứng outro-s1: \"nước ngoài\" is not cut in two, and a phrase does not open with a trailing particle", () => {
+  test("\"nước ngoài\" is not cut in two, and a phrase does not open with a trailing particle", () => {
     // main cut "…nước" | "ngoài gọi là tiramisu dạng lỏng."
     for (const text of ["Một trang ẩm thực nước ngoài gọi là tiramisu dạng lỏng.", "Trên một trang ẩm thực nước ngoài gọi là tiramisu dạng lỏng.", "Có trang ẩm thực nước ngoài gọi là tiramisu dạng lỏng."]) {
       const phrases = cut(text);
@@ -26,7 +26,7 @@ describe("caption phrases", () => {
     }
   });
 
-  test("cà phê trứng outro-s2: the syllables of one word are never cut apart", () => {
+  test("the syllables of one word are never cut apart", () => {
     assert.ok(bound("phô", "mai") && bound("Cà", "phê,") && bound("cô", "la") && !bound("phô", "bò") && !bound("mai", undefined));
     // Six words and a seventh: the even cut would fall between "phô" and "mai".
     for (const text of ["Nó dùng nhiều phô mai kem tươi nhé", "Họ trộn trứng với phô mai rồi đánh bông lên", "Nó có vị ngọt béo như phô mai kem tươi mới làm xong"]) {
@@ -36,7 +36,7 @@ describe("caption phrases", () => {
     }
   });
 
-  test("bánh mì c05-s2: \"vẫn chưa\" stays with \"được xác minh.\"", () => {
+  test("\"vẫn chưa\" stays with \"được xác minh.\"", () => {
     assert.deepEqual(cut("Nguồn gốc của chiếc bánh này đến nay vẫn chưa được xác minh."), ["Nguồn gốc của chiếc bánh", "này đến nay", "vẫn chưa được xác minh."]);
   });
 

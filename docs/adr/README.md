@@ -19,12 +19,13 @@ nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "v
 | [0004](0004-keep-l010-l011.md) | Giữ nguyên L-010 và L-011 cho hình động | Đã duyệt |
 | [0005](0005-defer-render-infra.md) | Hoãn hạ tầng render và lưu trữ; không render đám mây chia đoạn | Đã duyệt |
 | [0006](0006-layout-checkpoints.md) | Điểm kiểm tra bố cục của Q1 suy từ các hàm thời gian của renderer | Đã duyệt |
-| [0007](0007-lanes-and-merge-turns.md) | Làn theo quyền sở hữu file và lượt gộp | Đã duyệt |
+| [0007](0007-lanes-and-merge-turns.md) | Làn theo quyền sở hữu file và lượt gộp | Thay bởi 0013 |
 | [0008](0008-provider-registry-and-router.md) | Provider registry và router thay cho vệ tinh | Đã duyệt |
 | [0009](0009-asset-kinds-and-one-work-order.md) | Một danh mục loại tài sản và một phiếu giao việc chung cho mọi hình và tiếng | Đã duyệt |
 | [0010](0010-agent-contracts.md) | Một phong bì đầu vào, một phong bì đầu ra và một sổ cho mọi tác nhân | Đã duyệt |
 | [0011](0011-channel-code-fingerprint-by-use.md) | Vân tay mã kênh của một video chỉ tính phần kênh mà video đó dùng | Đã chọn |
 | [0012](0012-map-sovereignty-picture.md) | Hình nước của core đủ đảo xa, Hoàng Sa và Trường Sa theo thực thể, tên "Biển Đông" cố định | Đề xuất |
+| [0013](0013-vedee-lean.md) | Vedee tinh gọn: một lead một đợt, tạm tắt quản lý phiên bản cho tới khi sản xuất | Đề xuất |
 
 ## Mẫu
 

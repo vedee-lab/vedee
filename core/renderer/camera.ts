@@ -1,6 +1,6 @@
 import laws from "../laws.json";
 
-// The camera has bounds (law L-008, nước mắm hook-s1 29/11/2026: a focus zoom of 1.4 on the right carried the cup of
+// The camera has bounds (law L-008, 29/11/2026: a focus zoom of 1.4 on the right carried the cup of
 // the left picture and its label past the frame's edge). A scene says where its named pictures sit at rest, as a pure
 // function of its props (the same numbers it places them by); the camera then never zooms or moves so far that any of
 // those boxes leaves the safe area. One pass, no measuring: a frame stays a function of its number.
@@ -11,7 +11,7 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 export const artBox = (x: number, y: number, scale: number, pad = 0): Box => ({ left: x - 200 * scale - pad, top: y - 200 * scale - pad, right: x + 200 * scale + pad, bottom: y + 200 * scale + pad });
 
 /**
- * The box of a title line the camera must keep in view as well as the pictures (hu-tieu c05-s1, 30/11/2026: a clamp that
+ * The box of a title line the camera must keep in view as well as the pictures (30/11/2026: a clamp that
  * moved the picture up carried it onto the title, which a title keeps in the margins instead of following). Centred at 540;
  * the width is the text's estimate (about 0.6 of the size per character), never wider than the side margins allow.
  */

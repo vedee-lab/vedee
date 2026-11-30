@@ -3,7 +3,7 @@ import path from "node:path";
 import { channelCodeFingerprint, stringsIn } from "./channel-code.mjs";
 import { WORKSPACE, channelPath } from "../pipeline/paths.mjs";
 import { loadCatalog, loadLaws, projectVoice } from "../pipeline/phases.mjs";
-import { readStamp, renderStillCurrent } from "../pipeline/stamp.mjs";
+import { enforceVersioning, readStamp, renderStillCurrent } from "../pipeline/stamp.mjs";
 import { CORE_VERSION, GATE_AFTER, PARALLEL, PHASES, PHASE_OF_GATE, load, projectDir, read, setPhase, sha, shaFile, shaOf, write } from "./context.mjs";
 
 // ------------------------------------------------------------------ lock: what each phase was built from
@@ -138,9 +138,11 @@ const record = (id, phase) => {
 /**
  * Whether one recorded input still holds. The core version is the exception to "equal or changed": a render
  * recorded under an older core is still current when no version since then changed the picture (the stamp's
- * `picture`, core/pipeline/stamp.mjs).
+ * `picture`, core/pipeline/stamp.mjs), and always while versioning is suspended (core/production.json).
  */
-const inputHolds = (key, recorded, now) => recorded === now || (key === "core" && renderStillCurrent(recorded, readStamp()));
+const VERSIONING = enforceVersioning();
+const inputHolds = (key, recorded, now, enforced = VERSIONING) =>
+  recorded === now || (key === "core" && (!enforced || renderStillCurrent(recorded, readStamp())));
 
 /** Names of the inputs that changed since the phase last ran. Empty when up to date or never recorded. */
 const staleInputs = (id, phase) => {

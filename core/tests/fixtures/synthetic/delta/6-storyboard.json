@@ -1,0 +1,123 @@
+{
+  "scenes": [
+    {
+      "id": "hook-s1",
+      "type": "versus",
+      "beats": [
+        "hook-b1",
+        "hook-b2"
+      ],
+      "props": {
+        "title": "Thật và giả",
+        "subtitle": "Một câu hỏi",
+        "tagline": "Hai phía",
+        "left": {
+          "art": "stall-in-morning",
+          "tag": "Quầy",
+          "note": "Sáng"
+        },
+        "right": {
+          "art": "basket-of-wrapped-sweets",
+          "at": "câu hỏi thật",
+          "tag": "Rổ",
+          "note": "Đầy"
+        }
+      },
+      "marks": [
+        {
+          "target": "left.tag",
+          "style": "circle",
+          "at": "món giả"
+        }
+      ]
+    },
+    {
+      "id": "c01-s1",
+      "type": "lineup",
+      "beats": [
+        "c01-b1",
+        "c01-b2"
+      ],
+      "props": {
+        "arrows": false,
+        "items": [
+          {
+            "art": "small-stall",
+            "label": "Quầy nhỏ",
+            "at": "quầy nhỏ"
+          },
+          {
+            "art": "banana-leaf-wrapping",
+            "label": "Lá chuối",
+            "at": "lá chuối khô"
+          },
+          {
+            "art": "bamboo-basket",
+            "label": "Rổ tre",
+            "at": "rổ tre"
+          }
+        ]
+      },
+      "marks": [
+        {
+          "target": "items.1.label",
+          "style": "circle",
+          "at": "buộc một sợi lạt"
+        }
+      ]
+    },
+    {
+      "id": "c02-s1",
+      "type": "stamp",
+      "beats": [
+        "c02-b1"
+      ],
+      "props": {
+        "word": "Gói nhỏ",
+        "chips": [
+          {
+            "text": "Hỏi giá",
+            "at": "hỏi giá"
+          }
+        ],
+        "at": "đứng quanh quầy"
+      },
+      "marks": [
+        {
+          "target": "word",
+          "style": "underline",
+          "at": "trẻ con thích"
+        }
+      ]
+    },
+    {
+      "id": "c02-s2",
+      "type": "stamp",
+      "beats": [
+        "c02-b2"
+      ],
+      "props": {
+        "word": "Mưa",
+        "chips": [
+          {
+            "text": "Dọn sớm",
+            "at": "dọn sớm"
+          }
+        ],
+        "at": "trời mưa"
+      }
+    },
+    {
+      "id": "outro-s1",
+      "type": "spot",
+      "beats": [
+        "outro-b1"
+      ],
+      "props": {
+        "art": "wrapped-sweet-close-up",
+        "word": "Gói nào?",
+        "at": "Bạn nhớ"
+      }
+    }
+  ]
+}

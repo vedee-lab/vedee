@@ -16,6 +16,13 @@ import { fingerprintBytes } from "./bytes.mjs";
 
 export const STAMP_FILE = corePath("renderer.stamp.json");
 
+// While Vedee is in trial and build, not production (owner's decision 30/11/2026, ADR 0013), all of the above is
+// suspended by one flag in core/production.json: `"enforceVersioning": false`. Then npm test does not require a new
+// core/VERSION or stamp for a renderer change, and a change of core does not make a rendered video out of date (no
+// `vedee lock` after an upgrade). Turning it back on is one line: set it to true. A missing file means on.
+export const PRODUCTION_FILE = corePath("production.json");
+export const enforceVersioning = (file = PRODUCTION_FILE) => !fs.existsSync(file) || JSON.parse(fs.readFileSync(file, "utf8")).enforceVersioning !== false;
+
 const filesUnder = (dir) =>
   fs
     .readdirSync(dir, { withFileTypes: true })
@@ -86,3 +93,6 @@ export const judgeStamp = (stamp, version, now) => {
 
 /** What is wrong with the recorded stamp, or null when the current version names the current renderer. */
 export const stampProblem = () => judgeStamp(readStamp(), coreVersion(), rendererFingerprint());
+
+/** stampProblem() when versioning is enforced (core/production.json), else null: what npm test holds the repository to. */
+export const versioningProblem = (enforced = enforceVersioning()) => (enforced ? stampProblem() : null);

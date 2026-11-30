@@ -13,11 +13,7 @@
 
 /** The capabilities a request can need. */
 export const CAPABILITIES = ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"];
-/** The kinds of output, and the file formats an image may come in. */
-export const OUTPUTS = ["text", "json", "svg", "image"];
-export const FORMATS = ["png", "jpg", "webp", "svg"];
 export const ACCESS = ["subscription", "api"];
-export const INTERFACES = ["cli", "http", "host"];
 
 /**
  * For each provider and access: the interface, how it is found, and what it may do.

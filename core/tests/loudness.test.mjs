@@ -7,7 +7,7 @@ import { LIMITER_TRIES, limiterArgs, limitToCeiling, needsLimiter, PEAK_CEILING_
 
 test("the limiter runs only for a peak above the ceiling", () => {
   assert.equal(PEAK_CEILING_DB, -1);
-  assert.ok(needsLimiter(-0.1), "bánh mì's −0.1 dBFS");
+  assert.ok(needsLimiter(-0.1), "a real mix's −0.1 dBFS");
   assert.ok(!needsLimiter(-1));
   assert.ok(!needsLimiter(-6));
   assert.ok(!needsLimiter(null), "no sound measured, nothing to limit");

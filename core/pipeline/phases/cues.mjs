@@ -4,7 +4,10 @@
 
 // ------------------------------------------------------------------ 5. storyboard (+ illustrations)
 
-export const normWord = (w) => w.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+// One normalisation for cues everywhere: the renderer's schedule (G1) owns it.
+import { norm as normWord } from "../../renderer/schedule.mjs";
+
+export { normWord };
 export { isCueKey, isArtKey } from "../../renderer/hedges.mjs";
 
 export const walk = (node, fn) => {

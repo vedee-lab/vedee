@@ -144,6 +144,9 @@ Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ g
 - **Tái lập:** Claude, tìm kiếm web và giọng đọc không tất định, nên quy tắc là sinh một lần rồi đóng
   băng. `project.lock.json` giữ dấu vân tay của đầu vào từng pha và của nội dung đã duyệt. Dựng lại từ
   cùng dữ liệu cho cùng hình và tiếng.
+- **Phiên bản core** là một đầu vào của dấu vân tay render, nhưng trong lúc thử và dựng (chưa sản xuất) nó được tạm
+  tắt bằng một cờ, `core/production.json`: đổi renderer không bắt nâng `core/VERSION`, core mới không làm video đã
+  render thành cũ, không có tag; studio ghim một commit của `main` ([ADR 0013](docs/adr/0013-vedee-lean.md)).
 
 ## Chưa có
 

@@ -1,5 +1,5 @@
 /* global process */
-// core/renderer/camera.ts, boundView (law L-008; nước mắm hook-s1, 29/11/2026): whatever the camera is asked for, every box a
+// core/renderer/camera.ts, boundView (law L-008, 29/11/2026): whatever the camera is asked for, every box a
 // scene names stays inside the safe area. The scenes' real `boxes` are used, bundled from the renderer, so a scene that stops
 // naming its title or pictures turns this red. Reviewer's round on #151: when the scale was cut exactly to `fit`, rounding put
 // min above max by 1e-14 and the view did not move at all.

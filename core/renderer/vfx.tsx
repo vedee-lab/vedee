@@ -108,7 +108,7 @@ const Steam: React.FC<{ x: number; y: number; from: number }> = ({ x, y, from })
   if (on <= 0) return null;
   return (
     // The fade is multiplied into each wisp, not set on the group: no SVG opacity inside another (see Svg in parts.tsx).
-    // Drawn through the scene's clip (Video.tsx): no wisp reaches a text or the caption band (cà phê trứng c01-s1).
+    // Drawn through the scene's clip (Video.tsx): no wisp reaches a text or the caption band (steam over a title).
     <g clipPath={clip ? `url(#${clip})` : undefined}>
       {[-90, 0, 90].map((dx, i) => {
         const t = ((frame + i * 19) % 56) / 56;
@@ -133,7 +133,7 @@ const STAR = "M0,-26 C3,-8 8,-3 26,0 C8,3 3,8 0,26 C-3,8 -8,3 -26,0 C-8,-3 -3,-8
 
 /**
  * Where sparkle `i` goes: a random point around the target, drawn again (up to 12 times) while the star, at its
- * largest, would touch one of the scene's texts (zones.ts; law L-005, bánh mì c06-s2). null when no point is clear.
+ * largest, would touch one of the scene's texts (zones.ts; law L-005, 28/11/2026). null when no point is clear.
  */
 const sparkleAt = (x: number, y: number, seed: string, i: number, zones: readonly Zone[]) => {
   const scale = 1.3 + random(`${seed}-s${i}`) * 1.3;
@@ -224,7 +224,7 @@ const Spotlight: React.FC<{ x: number; y: number; from: number }> = ({ x, y, fro
         // Tall enough to leave the scene's title, above the target, in the light.
         background: `radial-gradient(ellipse 520px 760px at ${x}px ${y - 120}px, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 68%, rgba(0,0,0,0.5) 100%)`,
         // The dark never reaches the caption band (y 1250–1420) or the question pill below it: it fades out above
-        // the scene area's foot (y 1180), so the caption reads on plain paper (law L-004; bánh mì c02-s1, 28/11/2026).
+        // the scene area's foot (y 1180), so the caption reads on plain paper (law L-004, 28/11/2026).
         maskImage: `linear-gradient(to bottom, #000 0px, #000 ${local(SPOT_FADE_FROM)}px, transparent ${local(SPOT_FADE_TO)}px)`,
       }}
     />

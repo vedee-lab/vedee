@@ -36,10 +36,13 @@ const tokens = (t) => [...t.normalize("NFC").matchAll(/[\p{L}\p{N}]+/gu)].map((m
 const unitAt = (ts, i) => UNITS.some((u) => u.split(" ").every((t, k) => ts[i + k]?.w === t));
 const isYear = (w) => /^(1\d{3}|20\d{2})$/.test(w);
 
-/** Index in `ts` of the first token that starts a number: a digit token, or number words directly followed by a unit. */
+/**
+ * Index in `ts` of the first token that starts a number: a token that starts with a digit ("80", "3km"), or number
+ * words directly followed by a unit. A name with a digit inside ("B12", "H5N1") is a name, not a number (#152).
+ */
 const firstNumber = (ts) =>
   ts.findIndex((x, i) => {
-    if (/\d/.test(x.w)) return true;
+    if (/^\p{N}/u.test(x.w)) return true;
     if (!NUMBER_WORDS.includes(x.w) || (i > 0 && NUMBER_WORDS.includes(ts[i - 1].w))) return false;
     let j = i;
     while (j + 1 < ts.length && NUMBER_WORDS.includes(ts[j + 1].w)) j++;

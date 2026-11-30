@@ -1,0 +1,300 @@
+{
+  "scenes": [
+    {
+      "id": "hook-s1",
+      "type": "versus",
+      "beats": [
+        "hook-b1",
+        "hook-b2"
+      ],
+      "props": {
+        "title": "Xưa → nay",
+        "subtitle": "Hai trăm năm",
+        "tagline": "Hai thanh khác nhau",
+        "left": {
+          "art": "long-bar-on-paper",
+          "tag": "Quà người buôn",
+          "note": "Xưa"
+        },
+        "right": {
+          "art": "hand-holding-short-bar",
+          "at": "hộp quà",
+          "tag": "Quà bây giờ",
+          "note": "Nay"
+        }
+      },
+      "effects": [
+        {
+          "type": "sparkle",
+          "target": "top",
+          "at": "quà của người"
+        }
+      ]
+    },
+    {
+      "id": "c01-s1",
+      "type": "spot",
+      "beats": [
+        "c01-b1"
+      ],
+      "props": {
+        "art": "old-ledger-page",
+        "word": "Sổ ghi",
+        "at": "Sổ ghi chép"
+      }
+    },
+    {
+      "id": "c01-s2",
+      "type": "spot",
+      "beats": [
+        "c01-b2"
+      ],
+      "props": {
+        "art": "old-ledger-page",
+        "word": "Chợ đêm",
+        "at": "kẹo chợ đêm"
+      }
+    },
+    {
+      "id": "c02-s1",
+      "type": "callouts",
+      "beats": [
+        "c02-b1"
+      ],
+      "props": {
+        "art": "long-bar-on-paper",
+        "callouts": [
+          {
+            "text": "Bài vè",
+            "at": "Một bài vè cũ"
+          },
+          {
+            "text": "Bến sông",
+            "at": "bến sông"
+          },
+          {
+            "text": "Rao to",
+            "at": "rao to"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c02-s2",
+      "type": "spot",
+      "beats": [
+        "c02-b2"
+      ],
+      "props": {
+        "art": "long-bar-on-paper",
+        "word": "Chưa vào mâm",
+        "at": "Lúc đó"
+      }
+    },
+    {
+      "id": "c03-s1",
+      "type": "spot",
+      "beats": [
+        "c03-b1"
+      ],
+      "props": {
+        "art": "newspaper-with-ad",
+        "word": "Quảng cáo",
+        "at": "quảng cáo"
+      }
+    },
+    {
+      "id": "c03-s2",
+      "type": "lineup",
+      "beats": [
+        "c03-b2",
+        "c03-b3"
+      ],
+      "props": {
+        "title": "Ra phố",
+        "arrows": false,
+        "items": [
+          {
+            "art": "street-cart-with-bars",
+            "label": "Gánh rong",
+            "at": "Gánh rong"
+          },
+          {
+            "art": "long-bar-on-paper",
+            "label": "Quá dài để cầm",
+            "at": "Thanh dài"
+          },
+          {
+            "art": "hand-holding-short-bar",
+            "label": "Ngắn vừa tay",
+            "at": "thanh ngắn"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c04-s1",
+      "type": "versus",
+      "beats": [
+        "c04-b1"
+      ],
+      "props": {
+        "title": "Nhỏ và dẻo",
+        "subtitle": "So với thanh xưa",
+        "tagline": "Hai thanh, hai kiểu ruột",
+        "left": {
+          "art": "bar-cross-section-dense",
+          "tag": "Thanh xưa",
+          "note": "Cứng hơn"
+        },
+        "right": {
+          "art": "bar-cross-section-chewy",
+          "at": "dẻo hơn",
+          "tag": "Thanh nay",
+          "note": "Dẻo hơn"
+        }
+      }
+    },
+    {
+      "id": "c04-s2",
+      "type": "lineup",
+      "beats": [
+        "c04-b2",
+        "c04-b3"
+      ],
+      "props": {
+        "arrows": false,
+        "items": [
+          {
+            "art": "honey-jar-with-question-mark",
+            "label": "Nghe đồn: mật mía",
+            "at": "phải thêm mật mía"
+          },
+          {
+            "art": "stirring-hands-and-stove",
+            "label": "Khuấy, kéo, đổ",
+            "at": "mặt kẹo bóng lên"
+          }
+        ]
+      },
+      "marks": [
+        {
+          "target": "items.0.label",
+          "style": "strike",
+          "at": "mà không đứt"
+        }
+      ]
+    },
+    {
+      "id": "c05-s1",
+      "type": "spot",
+      "beats": [
+        "c05-b1"
+      ],
+      "props": {
+        "art": "bar-cross-section-chewy",
+        "word": "Khoảng 1960",
+        "at": "năm 1960"
+      }
+    },
+    {
+      "id": "c05-s2",
+      "type": "callouts",
+      "beats": [
+        "c05-b2",
+        "c05-b3"
+      ],
+      "props": {
+        "art": "bar-split-with-fillings",
+        "callouts": [
+          {
+            "text": "Lạc",
+            "at": "kẹp lạc"
+          },
+          {
+            "text": "Dừa sấy",
+            "at": "dừa sấy"
+          },
+          {
+            "text": "Mè",
+            "at": "rắc mè"
+          },
+          {
+            "text": "Chưa xác minh",
+            "at": "đến nay"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c06-s1",
+      "type": "journey",
+      "beats": [
+        "c06-b1"
+      ],
+      "props": {
+        "art": "long-bar-on-paper",
+        "path": "arc",
+        "title": "Đi xa",
+        "at": "Theo chân",
+        "until": "đất lạ",
+        "from": {
+          "label": "Quê nhà",
+          "at": "Theo chân"
+        },
+        "to": {
+          "label": "Nơi xa",
+          "at": "đất lạ"
+        }
+      }
+    },
+    {
+      "id": "c06-s2",
+      "type": "spot",
+      "beats": [
+        "c06-b2"
+      ],
+      "props": {
+        "art": "open-dictionary-book",
+        "word": "Từ điển",
+        "at": "từ điển"
+      }
+    },
+    {
+      "id": "outro-s1",
+      "type": "lineup",
+      "beats": [
+        "outro-b1",
+        "outro-b2"
+      ],
+      "props": {
+        "title": "Đổi tên, đổi dáng",
+        "arrows": true,
+        "items": [
+          {
+            "art": "long-bar-on-paper",
+            "label": "Thanh dài",
+            "at": "thanh dài"
+          },
+          {
+            "art": "hand-holding-short-bar",
+            "label": "Thanh ngắn",
+            "at": "thanh ngắn"
+          }
+        ]
+      }
+    },
+    {
+      "id": "outro-s2",
+      "type": "spot",
+      "beats": [
+        "outro-b3"
+      ],
+      "props": {
+        "art": "hand-holding-bar-before-stall",
+        "word": "Nhân gì?",
+        "at": "Bạn thích"
+      }
+    }
+  ]
+}

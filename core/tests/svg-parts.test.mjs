@@ -1,6 +1,6 @@
 /* global process */
 // core/renderer/svg-parts.ts: the box of a tagged part of an illustration, worked out from its SVG data alone
-// (nước mắm c03-s1, c05-s1). Run on node with jsdom standing in for the DOMParser the renderer's browser has.
+// (29/11/2026: labels far from the parts they named). Run on node with jsdom standing in for the DOMParser the renderer's browser has.
 import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";

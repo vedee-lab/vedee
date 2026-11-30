@@ -26,7 +26,7 @@ export const Svg: React.FC<{ opacity?: number; children: React.ReactNode }> = ({
  * The halo of the page colour around large text (structural check "text-halo", law L-005): a stroke of the paper
  * colour around every letter, then glows that fade out to about half a letter's height. A chapter's backdrop drawn
  * behind the text (poles, leaves, a washing line) fades out before it reaches the letters instead of running behind
- * and between them (bánh mì and hủ tiếu, 27/11/2026: seven such notes from the director, Q4, O16).
+ * and between them (27/11/2026: seven such notes from the director, Q4, O16).
  */
 export const textHalo = (size: number): React.CSSProperties => ({
   WebkitTextStroke: `${Math.max(10, Math.round(size * 0.3))}px ${C.paper}`,
@@ -73,13 +73,13 @@ export const Title: React.FC<{
     zone(camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k, false, size * 0.3 * k);
   }
   // A clearing behind the letters: the chapter's backdrop (lamp posts, washing lines, clouds) never runs behind a
-  // title, whatever the illustrator drew there (bánh mì Q trial, rounds 1 to 3: hook-s1, c04-s1, c04-s2, c06-s1,
-  // outro-s2, outro-s3; cơm tấm's hook). The title only registers it: the scene wrapper draws it (Video.tsx) with
+  // title, whatever the illustrator drew there (Q trial, rounds 1 to 3: six scenes of one
+  // video and the hook of another). The title only registers it: the scene wrapper draws it (Video.tsx) with
   // the video's own paper, under the scene's pictures and lined up with the frame whatever the camera does. Whole
   // pixels: a gradient box at a fractional position rasterised differently between renders.
   // An ellipse, solid over the whole text and its halo and fading out smoothly to the edge of the box: a fade along
-  // a straight edge showed as a pale rectangle across a window or a shelf of the backdrop (cà phê trứng c05-s3,
-  // c06-s1, c06-s2).
+  // a straight edge showed as a pale rectangle across a window or a shelf of the backdrop (three scenes of
+  // one video).
   const shown = split ? ease(frame, at, 10) : Math.min(1, p * 1.5);
   if (shown > 0) {
     const k = 1 / camera.scale;
