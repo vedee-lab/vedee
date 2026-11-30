@@ -1,6 +1,6 @@
 // Chrome draws an SVG element with opacity that sits inside another element with opacity on separate compositor
 // layers, and a frame drawn that way does not always come out the same: neighbouring pixels (the question pill's
-// border, 2026-11-ca-phe-trung, 27/11/2026) changed from one render to the next. So no illustration keeps an
+// border, a channel's video, 27/11/2026) changed from one render to the next. So no illustration keeps an
 // opacity inside another. The scenes fade whole drawings with CSS opacity on their <svg> (Svg in scenes/parts.tsx),
 // which Chrome does not separate; inside an illustration, nested opacities are flattened here once, when the
 // illustration is registered.

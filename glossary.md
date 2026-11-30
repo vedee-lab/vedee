@@ -289,7 +289,7 @@ viết tiếng Việt. Không trộn hai thứ tiếng trong cùng một loại 
 | Khoá và giá trị enum trong JSON | tiếng Anh | `"region": "north"`, `"status": "done"` |
 | Lệnh, cờ, tên CI, nhánh git, tiêu đề commit | tiếng Anh | `vedee init --channel`, `rename-template-channel` |
 | Tên hiển thị, mô tả, ghi chú, kịch bản, tài liệu | tiếng Việt | `"name": "Kênh mẫu"`, `"note": "giọng miền Bắc"` |
-| Mã dự án | ngày + từ khoá bỏ dấu (ngoại lệ) | `2026-11-ca-phe-trung` |
+| Mã dự án | ngày + từ khoá bỏ dấu (ngoại lệ) | `2026-11-che-dau` |
 
 Mã dự án là ngoại lệ duy nhất: từ khoá là chữ của chủ kênh, không dịch. Minh hoạ đã vẽ trong các video đã khoá giữ
 tên cũ (đổi tên thì phải dựng lại video).

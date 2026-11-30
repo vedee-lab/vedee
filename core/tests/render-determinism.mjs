@@ -6,7 +6,7 @@
 //
 // Nothing may be drawn on a compositor layer of its own, either. Chrome promotes an element to its own layer for a 3D
 // transform (GSAP writes one mid-tween unless force3D is off) or for an SVG opacity inside another one, and a frame
-// drawn from several layers does not always come out the same: 2026-11-ca-phe-trung's last chapter differed from
+// drawn from several layers does not always come out the same: a channel video's last chapter differed from
 // one render to the next only when the machine was busy (27/11/2026), which a test cannot count on. The layers are
 // counted instead, through Chrome's DevTools protocol, which finds the cause on every run.
 import crypto from "node:crypto";

@@ -2,12 +2,12 @@
 
 Một video là một thư mục `projects/<id>/` trong workspace. Trang này đi qua từng file của một dự án, theo thứ tự
 12 pha, và nói: pha nào ghi nó, ai làm, ai nghiệm thu, cổng duyệt nào của bạn đi sau. Ví dụ là
-`2026-11-ca-phe-trung` trong workspace của chủ kênh, một video đi trọn 12 pha. Cấu trúc chung ở
+`2026-11-che-dau` trong workspace của chủ kênh, một video đi trọn 12 pha. Cấu trúc chung ở
 [blueprint.md](../blueprint.md), từ vựng ở [glossary.md](../glossary.md); mọi chỗ dưới đây đều theo mã trong
 `core/cli/vedee.mjs`, `core/pipeline/phases.mjs` và `core/schemas/`.
 
 ```
-projects/2026-11-ca-phe-trung/
+projects/2026-11-che-dau/
   project.json  project.lock.json  index.tsx
   1-brief.json  2-angles.json  3-research.json  3-verification.json  owner-notes.json
   4-script.json  5-direction.json  6-storyboard.json  6-art-brief.json
@@ -21,7 +21,7 @@ projects/2026-11-ca-phe-trung/
 
 ## Lúc tạo: `vedee new`
 
-`vedee new "cà phê trứng"` đặt mã dự án là tháng hiện tại cộng từ khoá bỏ dấu (`2026-11-ca-phe-trung`), tạo các
+`vedee new "chè đậu"` đặt mã dự án là tháng hiện tại cộng từ khoá bỏ dấu (`2026-11-che-dau`), tạo các
 thư mục `art/`, `scenes/`, `media/`, `out/`, và hai file:
 
 - `project.json`: `id`, `title`, `keyword`, `channel` (kênh đầu tiên trong `channels/` nếu không ghi
@@ -104,7 +104,7 @@ Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `vo
   không đọc lại. `vedee check` từ chối chương khớp dưới 90%.
 - **`out/`**: `vedee render` chạy `vedee check` trước, rồi dựng `out/<id>.mp4`, ghi `out/<id>.publish.txt` (bài
   đăng, kèm nguồn của những dữ kiện kịch bản dùng) và `out/<id>.srt`, rồi in âm lượng và đỉnh của bản phối. Nếu
-  định hướng có giấy, shader vẽ một lần ra `media/paper-<kiểu>-<seed>.png` (cà phê trứng: `paper-paper-810.png`)
+  định hướng có giấy, shader vẽ một lần ra `media/paper-<kiểu>-<seed>.png` (chè đậu: `paper-paper-810.png`)
   và từ đó ảnh này đi cùng dự án.
 - **`review.json`**: Đạo diễn xem mỗi cảnh một khung hình (và một khung giữa mỗi chuyển cảnh có chuyển động), trả
   lỗi chặn về Dựng cảnh (`fix: "storyboard"`) hoặc Hoạ sĩ (`fix: "art"`), dựng lại, xem lần nữa. File giữ các lần
@@ -121,7 +121,7 @@ Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `vo
 Mỗi pha có `status` (`pending`, `awaiting_approval`, `done`, `failed`, `skipped`), thời điểm `at`, `note` khi
 hỏng hoặc duyệt kèm lỗi đã biết, và `usage` (lượt token và lượt tìm kiếm) cho pha gọi Claude. `decisions.angle` là
 góc bạn chọn. `core` là phiên bản Vedee lúc tạo dự án và không đổi khi nâng cấp: `vedee check` chỉ báo khi khác
-số chính hoặc số phụ (cà phê trứng ghi `0.2.11`, vẫn qua với Vedee 0.2.16). `vedee status` đọc file này và in
+số chính hoặc số phụ (chè đậu ghi `0.2.11`, vẫn qua với Vedee 0.2.16). `vedee status` đọc file này và in
 `~` cho pha đã xong mà đầu vào đã đổi.
 
 ## `project.lock.json`: dấu vân tay

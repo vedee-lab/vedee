@@ -168,7 +168,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   names, JSON keys and enum values (a voice's `region` is `north`, `central` or `south`), CLI commands and flags,
   CI workflow and job names, git branch names, and commit subjects. Vietnamese is for what a person reads: titles,
   descriptions, notes, display names (`name`), voice names, the script, the glossary and the docs. One exception: a
-  project id is the date and the keyword as typed, without accents (`2026-11-ca-phe-trung`), because the keyword
+  project id is the date and the keyword as typed, without accents (`2026-11-che-dau`), because the keyword
   is the owner's own word. `glossary.md` pairs each English term with the Vietnamese one used in prose.
 - After a change, `npx tsc && npx eslint core`, `npm test`. `npm test` (`core/tests/checks.test.mjs`) feeds every law's machine check cases that must pass and
   cases that must fail; when you add or change a check, add its cases there in the same change.
@@ -179,7 +179,7 @@ The owner decided (27/11/2026): merge small changes into `main` without asking, 
   `gsap`, run `npm run test:render`: Remotion does not officially support GSAP plugins, and that test proves every
   test composition still renders identically, still moves, and is drawn in one compositor layer.
 - A frame must be a pure function of its number, and Chrome breaks that when it draws part of a frame on a
-  compositor layer of its own: the pixels around that layer can then differ between renders (2026-11-ca-phe-trung,
+  compositor layer of its own: the pixels around that layer can then differ between renders (a channel's video,
   27/11/2026). Chrome does that for a 3D transform, and for an SVG element with `opacity` inside another one.
   So fade a drawing with `<Svg opacity>` (CSS opacity on the `<svg>`), never with `opacity` on a `<g>` that holds
   illustrations or shapes with their own opacity; illustrations' own nested opacities are flattened when they are

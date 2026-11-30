@@ -83,6 +83,6 @@ at once.
   file names, channel ids, art names, JSON keys and enum values (a voice's `region` is `north`, `central` or
   `south`), git branch names and commit subjects. Vietnamese is for what a person reads: titles, descriptions,
   notes, display names, voice names, the script. A project id is the date and the keyword without accents
-  (`2026-11-ca-phe-trung`): the keyword is the owner's own word.
+  (`2026-11-che-dau`): the keyword is the owner's own word.
 - Rendered videos (`projects/*/out/`) are not kept in git: download them after each approval. Keep `media/` and
   `art/`: the voice cannot be re-synthesised identically.
