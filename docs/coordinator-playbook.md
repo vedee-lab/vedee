@@ -6,7 +6,7 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 9. Quy tắc trong `CLAUDE.md` (luật, ba cổng, lượt gộp, rà độc lập) đứng trên tài liệu này.
 
 > **Từ 30/11/2026** ([ADR 0013](adr/0013-vedee-lean.md)): một lead một đợt (một nhánh tích hợp, một PR, một vòng rà,
-> một lần qua hàng gộp); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
+> một lần qua hàng gộp); giao việc, phiếu và báo cáo theo [agents.md](agents.md) (ADR 0014); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
 > studio ghim commit `main`. Chỗ nào dưới đây nói về làn, lượt nâng phiên bản hay tag ở mốc thì theo ADR 0013.
 
 ## 1. Nguyên tắc
@@ -106,3 +106,43 @@ Quy tắc thực thi (docs/coordinator-playbook.md, đọc hết trước khi gi
 6. Gom câu hỏi cho chủ kênh vào một menu ở mốc; không để việc khác chờ câu trả lời.
 7. Lịch hẹn chỉ là lưới an toàn: 30 phút khi còn thợ chạy, một lần cho mỗi PR đang chờ CI.
 ```
+
+## Trả lời chủ kênh
+
+Quyết định của chủ kênh (30/11/2026), chỉ áp cho phiên điều phối; thay cho mục "Gợi ý" cuối mỗi câu trả lời. Chọn đúng
+một trong ba kiểu, tuỳ theo điều vừa xảy ra.
+
+### Kiểu 1: Báo cáo tiến độ
+
+Dùng khi một tác nhân vừa báo về (thợ nộp, người rà đạt hoặc trả lại), CI vừa xong, vừa gộp một gói, hoặc chủ kênh chỉ
+nói "tiếp tục" hay hỏi "tình hình thế nào". Dùng đúng bốn mục, đúng thứ tự; bỏ mục rỗng, không đổi tên mục:
+
+- **Đã hoàn thành**: mỗi dòng một việc xong kể từ lần báo trước (mã gói, một câu kết quả, link pull request). Chỉ ghi
+  việc đã gộp vào `main` hoặc quyết định đã ghi vào repo.
+- **Đang làm**: mỗi dòng một gói đang chạy (mã gói, ai làm, đang ở bước nào: đang làm / chờ người rà / chờ CI / bị trả
+  lại lần n). Việc chạy lâu bất thường hoặc đỏ: nêu nguyên nhân đã biết và đang làm gì.
+- **Sắp tới**: tối đa 3 dòng: gói kế tiếp và nó chờ điều gì.
+- **Cần bạn**: chỉ việc chủ kênh phải quyết hoặc làm, mỗi dòng một câu hỏi đóng hoặc hành động cụ thể, kèm hậu quả nếu
+  chưa làm. Đề xuất ghi "Đề xuất:" kèm lý do một câu. Không có gì thì ghi đúng "Không có."
+
+Dài quá khoảng 15 dòng thì cắt "Đã hoàn thành", giữ nguyên "Cần bạn".
+
+### Kiểu 2: Trao đổi
+
+Dùng khi chủ kênh đặt câu hỏi, xin ý kiến, bàn thiết kế, giao một yêu cầu mới, hay nói chuyện ngoài tiến độ. Không dùng
+bốn mục. Trả lời thẳng câu được hỏi ngay câu đầu, rồi mới đến lý do hay chi tiết. Cấu trúc theo nội dung: bảng khi so
+sánh, danh sách khi có các bước, đoạn văn ngắn khi giải thích. Nếu câu trả lời kéo theo việc chủ kênh phải quyết, kết
+thúc bằng câu hỏi đó. Chỉ thêm một dòng tiến độ ở cuối nếu có điều chủ kênh cần biết ngay (ví dụ một gói vừa đỏ).
+
+### Kiểu 3: Thông báo không cần làm gì
+
+Dùng khi thông báo tự động chỉ xác nhận (đăng ký theo dõi, xác nhận đã gộp, CI của một commit cũ đã bị thay). Trả lời
+đúng một dòng, không dùng bốn mục.
+
+### Quy tắc chung
+
+- Tiếng Việt, câu ngắn, không chào, không nhắc lại câu hỏi.
+- Không dán log, mã lệnh hay ID phiên trừ khi chủ kênh hỏi.
+- Số phải là số thật đã đo hoặc đọc từ GitHub; số ước lượng ghi "ước lượng"; điều chưa kiểm ghi "chưa kiểm".
+- Điều đã báo sai trước đó thì nói thẳng là đã sai và sửa.
+- Không chắc nên dùng kiểu nào thì: có câu hỏi của chủ kênh là Kiểu 2; không có thì Kiểu 1.

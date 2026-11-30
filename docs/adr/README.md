@@ -26,6 +26,7 @@ nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "v
 | [0011](0011-channel-code-fingerprint-by-use.md) | Vân tay mã kênh của một video chỉ tính phần kênh mà video đó dùng | Đã chọn |
 | [0012](0012-map-sovereignty-picture.md) | Hình nước của core đủ đảo xa, Hoàng Sa và Trường Sa theo thực thể, tên "Biển Đông" cố định | Đề xuất |
 | [0013](0013-vedee-lean.md) | Vedee tinh gọn: một lead một đợt, tạm tắt quản lý phiên bản cho tới khi sản xuất | Đã duyệt |
+| [0014](0014-agent-protocol.md) | Một giao thức chung cho Orchestrator, Builder, Reviewer, theo đơn vị đợt | Đã duyệt |
 
 ## Mẫu
 

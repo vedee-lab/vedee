@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const SKIP = new Set(["node_modules", ".git", "out", "dist", "build"]);
+const SKIP = new Set(["node_modules", ".git", "out", "dist"]);
 const IDS = ["2026-11-banh-mi", "2026-11-ca-phe-trung", "2026-11-hu-tieu", "2026-11-pho", "2026-11-com-tam", "2026-11-nuoc-mam"];
 // Documents that may name a project id because they record a decision or a state of work, not its data. Add to this
 // list only with the owner's say-so; fixtures and tests never belong here.

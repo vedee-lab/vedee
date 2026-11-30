@@ -4,7 +4,7 @@
 
 Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày; cập nhật theo
 `main` ngày 29/11/2026. Giai đoạn 0, N, Q, P0, P1, P0b và C xong (Q: tag v0.2.36; hợp đồng W1–W3: tag v0.2.43).
-Đang làm: P2 (nước mắm), H1 máy thật, H2–H3, đợt `lean-1` (Vedee tinh gọn, ADR 0013).
+Đang làm: P2 (nước mắm), H1 máy thật, H2–H3, đợt `map-labels` (gói đầu tiên theo [agents.md](agents.md)). Đợt `lean-1` xong (#162).
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của Q, H, C nằm ở
 [host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); chuẩn hoá hợp đồng của tác nhân (làn X) nằm ở
@@ -27,6 +27,9 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](adr/0013-vedee-lean.md), thay làn theo
   từ `origin/main` (ví dụ `lean-1`), gom mọi phần lên đó (có thể dùng tác nhân phụ), mở **một** pull request, qua
   **một** vòng rà độc lập khi diff chạm bản đồ, luật, `CHECK_SINCE`, lock/stamp, schema hợp đồng hay prompt vai, rồi
   đi hàng gộp **một** lần. Lỗi nhẹ người rà nêu thành issue.
+- **Giao thức tác nhân** ([agents.md](agents.md), ADR 0014, 30/11/2026): mỗi đợt một file gói `build/packages/<đợt>.yaml`,
+  phiếu giao việc tám mục, báo cáo có dòng đầu cố định, `npm run owns` kiểm phạm vi. Cột "Nhánh" của bảng "Đợt" trỏ
+  tới file gói khi có.
 - **Điều phối** không viết code sản phẩm: chia đợt, trao đợt, mang PR "cần chủ kênh" tới chủ kênh.
 - **Không nâng phiên bản theo từng thay đổi.** `core/production.json` `"enforceVersioning": false`: đổi renderer không
   cần nâng `core/VERSION` hay `vedee stamp`, core mới không làm video đã render thành cũ. Lead nâng `core/VERSION` một
@@ -38,13 +41,13 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](adr/0013-vedee-lean.md), thay làn theo
 
 | Đợt | Nhánh | Việc | Trạng thái |
 |---|---|---|---|
-| lean-1 | `lean-1` | A: gom `no-studio-data` (mẫu thử giả, test chặn dữ liệu studio), `g1-schedule-clean` (G1: lịch khung thuần; `.srt` và mốc dùng chung), `map-backdrop` (#154 điểm 1: cảnh `map` dọn nền chương trên đất và đảo, có ca `test:render` và đột biến); B: cờ `core/production.json`; C: ADR 0013, bỏ mã chết, viết lại quy trình; D: #152 "Vitamin B12" | Xong: #162 gộp 30/11 (`main` 604cea0) |
+| lean-1 | `lean-1` | A: gom `no-studio-data` (mẫu thử giả, test chặn dữ liệu studio), `g1-schedule-clean` (G1: lịch khung thuần; `.srt` và mốc dùng chung), `map-backdrop` (#154 điểm 1: cảnh `map` dọn nền chương trên đất và đảo, có ca `test:render` và đột biến); B: cờ `core/production.json`; C: ADR 0013, bỏ mã chết, viết lại quy trình; D: #152 "Vitamin B12" | Xong (#162, `main` 604cea0) |
 | lean-2 | `lean-2` | 1: chín đề xuất ADR 0013 chủ kênh duyệt (nhãn anh em một cỡ thành bảo đảm của renderer; `caption-split` giữ; sổ, hợp đồng, vai gọn lại; `origin` của luật trung tính); 2: năm điểm rà #162 (`videoSrt`, một định nghĩa "con số", bật lại phiên bản); 3: G2, G3 (`tableau` vào core); 4: #154 điểm 2 (tên ghim gần nhau, đường nối không cắt tên khác); 5: thư viện chuyển động D | Đang làm |
+| map-labels | [`build/packages/map-labels.yaml`](../build/packages/map-labels.yaml) | #154 điểm 2: đường nối tên–ghim trên bản đồ không chạy qua tên khác, tên không chồng nhau khi bản đồ chật; cần cho P2 | Làm trong đợt lean-2 (#154 điểm 2) |
 
 Việc còn mở từ các làn cũ, chưa giao vào đợt nào: N3 sổ nộp việc (schema `submission`), N4 storyboard tự áp ghi chú
 đạo diễn đã lưu; K-c `vedee metrics` trước mỗi lần đạo diễn xem (nhánh `claude/review-metrics`); H1 trên máy thật;
-H2–H3 provider ảnh (PR 7, PR 8); P2 nước mắm tới cổng video (studio); #154 điểm 2 (nhãn ghim gần nhau chồng lên
-nhau, đợt lean-2); phần còn lại của #152. K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản.
+H2–H3 provider ảnh (PR 7, PR 8); P2 nước mắm tới cổng video (studio); phần còn lại của #152; #154 phần lề phải cho nhãn; G4, G5. K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản.
 
 Kế hoạch hợp đồng ([contracts-plan.md](contracts-plan.md)) thêm vào chuỗi việc của các làn khác: P · L1 (luật L-016, chủ kênh gộp), B5p (P2,
 trước 12/12) → B0 (P3, sau bài kiểm tra Q); K · K1 → K3; M · M3 → M1. Phần W3 (H1a, P5–P11, K4, K5, H1b, M2) làm ở H2, trước G3.
