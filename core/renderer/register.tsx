@@ -13,6 +13,7 @@ import {
 import { coreScenes } from "./scenes/core";
 import { Field, VietnamBackdrop } from "./vietnam/art";
 import { MapScene } from "./vietnam/MapScene";
+import { coreSceneClashes } from "./core-owned";
 import { mapNameClashes } from "./vietnam/owned";
 import { PaperSheet } from "./paper";
 import { ArtSheet, sheetSize } from "./sheet";
@@ -85,6 +86,9 @@ export const createRoot = (input: {
   if (clashes.length) {
     throw new Error(`${clashes.join(", ")} would replace core's map of Vietnam [law L-001]; the country is drawn only by core's map scene and "vietnam" art. Rename it.`);
   }
+  // `tableau` is core's scene (G3): a channel or project that wrote its own under that name must rename it.
+  const owned = [...coreSceneClashes(keys(input.channelExt.scenes)).map((c) => `the channel's ${c}`), ...coreSceneClashes(keys(input.projectExt.scenes)).map((c) => `the project's ${c}`)];
+  if (owned.length) throw new Error(`${owned.join(", ")} would replace a scene core draws itself; rename yours (core's own does what the pilots' did).`);
   applyTheme(input.channel.theme, input.channelExt.fontUrl);
   applyFeel(input.channel.vfx.feel);
   registerExtension({

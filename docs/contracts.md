@@ -188,7 +188,7 @@ Một file là nguồn duy nhất cho "ai làm, ai nhận" (`docs/contracts-plan
 
 | Khoá | Nội dung |
 |---|---|
-| `agents` | 8 agent: `lead` (người giao việc, hoặc `null`) và `acceptance` (khoá `acceptance` của `5-direction.json` mà agent đó nghiệm thu) |
+| `agents` | 8 agent: chỉ `lead` (người giao việc, hoặc `null`). Khoá `acceptance` đã bỏ (30/11/2026, ADR 0013 mục 5): chỉ test đọc nó; tiêu chí nghiệm thu lấy từ `criteria` của `calls` và `acceptance` của `5-direction.json` |
 | `calls` | 15 call: `agent`, `role`, `item`, `phase`, `schema` (của câu trả lời, hoặc `null`), `criteria` (khoá tiêu chí, hoặc `null`) |
 | `phases` | 12 pha: `fileSchema` (schema của file dự án, hoặc `null`) và `validateOnRun` (chỉ `sound` đặt `false`) |
 
@@ -345,7 +345,7 @@ giao việc có khối `asset`:
   đạo diễn là `instruction`; `previous` mang phán quyết); ngược lại là `generate` với `images: []`. `references` chưa
   bao giờ có, và `composition` luôn `null`.
 - Prompt của phiếu là `rasterOrderPrompt` (`:1931`) = `rasterPrompt` (`:1919`) kèm ghi chú
-  đạo diễn đang đứng; `RASTER_FORBIDDEN` (`:1917`) liệt kê điều ảnh không được có. `rasterItems`
+  đạo diễn đang đứng; `RASTER_FORBIDDEN` (`:1917`) liệt kê điều ảnh không được có, và `rasterPrompt` dựng câu cấm từ chính danh sách đó. `rasterItems`
   (`:1937`) là danh sách ảnh `medium: raster` của `6-art-brief.json`.
 - Sổ đặt chỗ `work/image-requests.json` (`IMAGE_REQUESTS`, `:1922`; schema ở 5.9): lần đầu hỏi, ghi chú và
   số lần trả của từng ảnh, và số lần sửa hỏng (`rejected`).
@@ -379,7 +379,7 @@ một lần sửa hỏng được đếm (`rejected`) và sau `MAX_REJECTED_EDIT
 
 ### 5.8. `core/kinds.json`
 
-Danh mục loại hình, một nguồn cho tên, khung và chữ mẫu cố định. `phases.mjs` đọc nó qua `KINDS` (`:28`) và
+Danh mục loại hình, một nguồn cho tên, khung và chữ mẫu cố định. Từ 30/11/2026 (ADR 0013 mục 5) file chỉ giữ trường mã đọc (`name`, `namePrefix`, `canvas.viewBox`, `description`, `usedIn`); các cột "Ai đặt", "medium", "Máy kiểm" dưới đây là tài liệu. `phases.mjs` đọc nó qua `KINDS` (`:28`) và
 `fillKind` (`:30`); `BACKDROP_PREFIX` và tên `background-tile` lấy từ đây; `orderedArt` (`:2016`) dựng
 danh sách hình `art()` vẽ và `reviewArt` xét.
 

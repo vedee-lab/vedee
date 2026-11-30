@@ -4,7 +4,7 @@ import { useGsapTimeline } from "@remotion/gsap";
 import { gsap } from "./gsap";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { Chip } from "../chrome";
+import { Chip, siblingSize } from "../chrome";
 import { useMarks } from "../marks";
 import { Art } from "../registry";
 import { Svg, Title } from "../scenes/parts";
@@ -73,6 +73,8 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
     { dependencies: [d, start, end, fps] },
   );
   const trail = evolvePath(t, d);
+  // The two end labels are siblings: one size, the size at which the longer fits (ADR 0013; was check label-size-even).
+  const endSize = siblingSize([p.from.label, p.to.label], 40, 968, [mark("from.label"), mark("to.label")]);
   return (
     <AbsoluteFill>
       {p.title ? (
@@ -93,10 +95,10 @@ export const Journey: React.FC<{ art: string; path: JourneyPath; from: End; to: 
           </g>
         </g>
       </Svg>
-      <Chip x={ax} y={ay + LABEL_DROP} p={pop(frame, cue(p.from.at, 6))} tone="paper" size={40} path={"from.label"} mark={mark("from.label")}>
+      <Chip x={ax} y={ay + LABEL_DROP} p={pop(frame, cue(p.from.at, 6))} tone="paper" size={endSize} path={"from.label"} mark={mark("from.label")}>
         {p.from.label}
       </Chip>
-      <Chip x={bx} y={by + LABEL_DROP} p={pop(frame, cue(p.to.at, end))} tone="paper" size={40} path={"to.label"} mark={mark("to.label")}>
+      <Chip x={bx} y={by + LABEL_DROP} p={pop(frame, cue(p.to.at, end))} tone="paper" size={endSize} path={"to.label"} mark={mark("to.label")}>
         {p.to.label}
       </Chip>
     </AbsoluteFill>

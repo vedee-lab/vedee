@@ -896,6 +896,242 @@
           }
         }
       }
+    },
+    "tableau": {
+      "use": "Things that live through several steps of one scene: a plate gets its pieces from a heap, they slide apart, one vanishes and leaves a dashed slot, a single piece comes in as the rest leave. Each step starts on a phrase of the narration (at) and says which things (who) stand in which layout and arrive how (move). Show a count as that many things; a counted number needs its claim (tally and claim). Every thing is drawn by code (token) or is a vector illustration (art), never a painting. Set motion to none: the things move, not the camera. No focus move.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cast",
+          "steps"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 14
+          },
+          "anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "heroY": {
+                "type": "number"
+              },
+              "labelY": {
+                "type": "number"
+              },
+              "scale": {
+                "type": "number"
+              },
+              "gap": {
+                "type": "number"
+              },
+              "closeGap": {
+                "type": "number"
+              },
+              "heap": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "y",
+                  "s"
+                ],
+                "properties": {
+                  "y": {
+                    "type": "number"
+                  },
+                  "s": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          },
+          "cast": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 24
+                },
+                "art": {
+                  "type": "string"
+                },
+                "token": {
+                  "enum": [
+                    "pellet",
+                    "coin",
+                    "block",
+                    "person",
+                    "dot"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40
+                },
+                "tally": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40
+                },
+                "claim": {
+                  "type": "string"
+                },
+                "container": {
+                  "type": "boolean"
+                },
+                "ground": {
+                  "type": "boolean"
+                },
+                "size": {
+                  "type": "number",
+                  "minimum": 20,
+                  "maximum": 400
+                }
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "who"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "who": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "layout": {
+                  "enum": [
+                    "hero",
+                    "row",
+                    "rows",
+                    "grid",
+                    "pile",
+                    "stack"
+                  ]
+                },
+                "move": {
+                  "enum": [
+                    "pop",
+                    "slide",
+                    "drop",
+                    "fade",
+                    "recolor",
+                    "vanish"
+                  ]
+                },
+                "in": {
+                  "type": "string"
+                },
+                "split": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14
+                },
+                "scale": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 4
+                },
+                "pose": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y",
+                    "s"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "s": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "frames": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 60
+                },
+                "delay": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "stagger": {
+                  "type": "boolean"
+                },
+                "out": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "accent": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40
+                    },
+                    "claim": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "labels": {
+                  "type": "array",
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 20
+                  }
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "figures": {
+        "cast[].tally": "cast[].claim"
+      }
     }
   },
   "art": {
@@ -1003,5 +1239,21 @@
     "snappy": "things arrive at once, exact, no overshoot; brisk, for figures, news, technology",
     "soft": "things ease in slowly with no overshoot; calm, for history, memory, serious topics"
   },
-  "focus": "a focus move: the camera closes in on one point of the scene (target, as for effects) to zoom 1.2–2 as a phrase is spoken, over about a second, then holds; for the one detail the narration is pointing at. At most two in a video; it replaces the scene's slow camera move"
+  "focus": "a focus move: the camera closes in on one point of the scene (target, as for effects) to zoom 1.2–2 as a phrase is spoken, over about a second, then holds; for the one detail the narration is pointing at. At most two in a video; it replaces the scene's slow camera move",
+  "tableauLayouts": {
+    "hero": "1 to 5 things in a row, large, at the hero line (where the eye lands first)",
+    "row": "1 to 14 things in one row, spaced apart",
+    "rows": "up to 3 rows of up to 14 (split: things per row); for two groups to compare",
+    "grid": "1 to 40 things filling the area; for counts",
+    "pile": "1 to 24 things heaped from the bottom, or in a container (in)",
+    "stack": "1 to 20 things one above the other"
+  },
+  "tableauMoves": {
+    "pop": "grows in from a small size (the first step: out of a heap)",
+    "slide": "moves from where it stood to its place in the new layout, or in from the side",
+    "drop": "falls in from above and stops without bouncing",
+    "fade": "appears or changes place by fading in; for something that does not move",
+    "recolor": "stays in its place and takes the accent colour",
+    "vanish": "fades out and leaves a dashed slot (accent.count of them, the last of who); the others close up"
+  }
 }

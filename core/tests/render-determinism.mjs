@@ -10,6 +10,7 @@
 // one render to the next only when the machine was busy (27/11/2026), which a test cannot count on. The layers are
 // counted instead, through Chrome's DevTools protocol, which finds the cause on every run.
 import crypto from "node:crypto";
+import { unevenSiblings } from "../renderer/siblings.mjs";
 import zlib from "node:zlib";
 import fs from "node:fs";
 import os from "node:os";
@@ -112,6 +113,8 @@ const CASES = [
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
   // 29/11/2026: no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
   { id: "MapIslands", frames: [20, 60], moving: [20, 60], what: "the map's names and icons against the islands", mapIslands: true },
+  // Issue #154: close pins on the south coast: no two names overlap and no line from a pin to its name crosses another name.
+  { id: "MapClose", frames: [20, 60], moving: [20, 60], what: "close map pins, their names and lines", mapClose: true },
   // Issue #154 (L-001): no pixel of the chapter's backdrop (solid green here) lands in the map's box, over the land or the islands.
   { id: "MapBackdrop", frames: [40, 70], moving: [40, 70], what: "a map scene over a busy backdrop", mapBackdrop: true },
   // Icons the sea has no room for are left out and reported, never drawn on land.
@@ -133,6 +136,19 @@ const CASES = [
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
   { id: "Odometer", frames: [8, 14, 21, 30, 50], moving: [8, 14, 30], what: "the odometer's digits" },
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
+  // G3: the tableau: pop from a heap, slide, vanish with a ghost, a jar between its two halves, a solo as the rest leave;
+  // and 40 tokens at once. Everything is a 2D move and an <svg> opacity, so none of it may leave the one layer.
+  { id: "Tableau", frames: [20, 40, 90, 135, 190, 215, 250], moving: [20, 90, 190], what: "the tableau's actors, ghost and labels" },
+  { id: "TableauCrowd", frames: [20, 50, 90, 140], moving: [20, 50, 110], what: "forty tokens in a grid and in rows" },
+  // Stage D (29/11/2026): the motion library's presets (core/renderer/fx), each drawn in one layer and the same on every render.
+  { id: "FxFollowDepth", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50], what: "follow-through and depth tint" },
+  { id: "FxAmbient", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "ambient steam, smoke and sparkles" },
+  { id: "FxCastShadow", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "cast shadows following height and the sun" },
+  { id: "FxParallax", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "parallax layers under a slow camera" },
+  { id: "FxAnticipationSquash", frames: [8, 25, 45, 65, 85], moving: [8, 25, 45], what: "anticipation, stretch and squash" },
+  { id: "FxImpactPuff", frames: [15, 30, 50, 65, 85], moving: [15, 30, 50, 65, 85], what: "impact puffs of dust" },
+  { id: "FxTrailFollow", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50, 70, 85], what: "a bead chain following its leader" },
+  { id: "FxWaterReflection", frames: [10, 30, 50, 70, 85], moving: [30, 50, 70], what: "a rippling water reflection" },
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
   { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },
@@ -324,6 +340,15 @@ for (const c of mine) {
       break;
     }
   }
+  // Sibling labels in one size (ADR 0013; was check label-size-even): at the case's last frame, the labels the renderer
+  // drew, grouped by core/renderer/siblings.mjs, must share one font size.
+  {
+    const last = Math.max(...c.frames);
+    await evaluate(`window.remotion_setFrame(${last}, ${JSON.stringify(composition.id)}, 1)`);
+    await waitUntil("window.remotion_renderReady === true");
+    const drawn = await evaluate(`[...document.querySelectorAll('[data-role="label"][data-path]')].map((e) => ({ path: e.getAttribute("data-path"), text: e.textContent, size: parseFloat(getComputedStyle(e).fontSize) }))`);
+    for (const { small, big } of unevenSiblings(drawn)) problems.push(`${c.id}: frame ${last}: sibling labels in two sizes: "${small.text}" (${small.path}) at ${small.size}px beside "${big.text}" (${big.path}) at ${big.size}px`);
+  }
   if (c.labels) {
     for (let f = 0; f <= Math.max(...c.frames); f++) {
       await evaluate(`window.remotion_setFrame(${f}, ${JSON.stringify(composition.id)}, 1)`);
@@ -458,6 +483,36 @@ for (const c of mine) {
     }
     for (const [n, b] of rects.icons.map(([n, r]) => [n, sceneBox(r)])) if (terrain.land(b)) problems.push(`${c.id}: the icon ${n} stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
     void proj;
+  }
+  if (c.mapClose) {
+    await shot(composition, c.frames.at(-1));
+    const drawn = await evaluate(`(() => {
+      const names = [...document.querySelectorAll('[data-path^="markers."]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; });
+      // The lines of moved names are the <line> elements with a 4 px stroke inside the map (the icons' tethers are 3 px).
+      const lines = [...document.querySelectorAll("svg line")].filter((l) => l.getAttribute("stroke-width") === "4").map((l) => {
+        const m = l.getScreenCTM();
+        const pt = (x, y) => { const q = new DOMPoint(x, y).matrixTransform(m); return [q.x, q.y]; };
+        return [...pt(+l.getAttribute("x1"), +l.getAttribute("y1")), ...pt(+l.getAttribute("x2"), +l.getAttribute("y2"))];
+      });
+      return { names, lines };
+    })()`);
+    if (drawn.names.length !== 3) problems.push(`${c.id}: ${drawn.names.length} marker names on the page, 3 wanted`);
+    if (!drawn.lines.length) problems.push(`${c.id}: no line is drawn from a moved name to its pin, so the check proves nothing`);
+    const hitsBox = ([x1, y1, x2, y2], [, l, t, r, b]) => {
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [[x1 - x2, x1 - l], [x2 - x1, r - x1], [y1 - y2, y1 - t], [y2 - y1, b - y1]]) {
+        if (p === 0) { if (q < 0) return false; } else { const k = q / p; if (p < 0) t0 = Math.max(t0, k); else t1 = Math.min(t1, k); if (t0 > t1) return false; }
+      }
+      return true;
+    };
+    for (const [i, a] of drawn.names.entries()) {
+      for (const b of drawn.names.slice(i + 1)) if (a[1] < b[3] && a[3] > b[1] && a[2] < b[4] && a[4] > b[2]) problems.push(`${c.id}: ${a[0]} and ${b[0]} cover one another`);
+    }
+    // A line ends inside its own name's box; it must touch no other name's box.
+    for (const ln of drawn.lines) for (const n of drawn.names) {
+      const own = ln[2] >= n[1] - 1 && ln[2] <= n[3] + 1 && ln[3] >= n[2] - 1 && ln[3] <= n[4] + 1;
+      if (!own && hitsBox(ln, n)) problems.push(`${c.id}: a line from a pin crosses the name ${n[0]}`);
+    }
   }
   if (c.mapLabels) {
     await shot(composition, c.frames.at(-1));

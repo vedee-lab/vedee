@@ -174,6 +174,8 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
   const row = Math.min(190, (1180 - top) / bars.length);
   // The ghosts' label ("năm ngoái") is written once, under the first ghost.
   const labelledGhost = p.wasLabel ? bars.findIndex((b) => b.was !== undefined) : -1;
+  // Sibling labels in one size: the size at which the longest of them fits (ADR 0013; was check label-size-even).
+  const labelSize = Math.min(...bars.map((b) => fitOneLine(b.label, 46, b.change === undefined ? 900 : 900 - PILL_ROOM, 700)));
   return (
     <AbsoluteFill>
       {p.title ? (
@@ -188,7 +190,6 @@ export const Compare: React.FC<{ title?: string; unit?: string; scale?: Scale; h
         const grow = tween(frame, [growAt, growAt + 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
         const y = top + i * row;
         const hot = p.highlight === i;
-        const labelSize = fitOneLine(b.label, 46, b.change === undefined ? 900 : 900 - PILL_ROOM, 700);
         const width = Math.max(8, (b.value / max) * BAR_MAX * grow);
         // Inner width, like the bar's: both have a 4px border around it.
         const ghostWidth = ghost ? Math.max(8, ((b.was ?? 0) / max) * BAR_MAX) : 0;

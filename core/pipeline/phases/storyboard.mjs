@@ -7,6 +7,7 @@ import { corePath } from "../paths.mjs";
 import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
+import { checkTableau } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
 import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextClaims, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
 import { KINDS, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
@@ -251,10 +252,11 @@ const checkContainerPairs = (sc, knownArt) => {
  *   file); null, or an illustration not in it, skips the existence half of check "callout-part"
  * @param {((codePoint: number) => boolean)|null} o.glyphs  what the channel font draws (channelGlyphs); null skips
  *   check "font-glyphs"
+ * @param {Set<string>|null} o.rasterNames  this video's raster pictures, for check "tableau" (its things are vector); null skips that part
  * @param {object|null} o.pace  the channel's speech and pacing ({ speech, pacing, format }, as in channel.json); null
  *   skips check "cue-gap"
  */
-export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, svgParts = null, glyphs = null, pace = null } = {}) {
+export function checkStoryboard(sb, script, catalog, validateProps, { knownArt = null, pairArt = knownArt, strictTypes = false, claims = null, artParts = null, svgParts = null, glyphs = null, pace = null, rasterNames = null } = {}) {
   const problems = [];
   const beat = new Map();
   for (const ch of script.chapters) for (const b of ch.beats) beat.set(b.id, { chapter: ch.id, text: b.text, claimIds: b.claimIds ?? [] });
@@ -324,7 +326,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
     }
     // Law L-009 (check "distinct-art-in-scene"): things that are named separately get separate pictures.
-    const named = [...(Array.isArray(sc.props?.items) ? sc.props.items : []), sc.props?.left, sc.props?.right].map((x) => x?.art).filter(Boolean);
+    const named = [...(Array.isArray(sc.props?.items) ? sc.props.items : []), ...(sc.type === "tableau" && Array.isArray(sc.props?.cast) ? sc.props.cast : []), sc.props?.left, sc.props?.right].map((x) => x?.art).filter(Boolean);
     const repeated = named.filter((a, i) => named.indexOf(a) !== i);
     if (repeated.length) problems.push(`scene ${sc.id}: illustration "${repeated[0]}" is used for more than one item [law L-009]; give each item its own illustration`);
     // Check "art-parts-named" (law L-009): a callouts scene names several things on one picture, so each label must
@@ -334,6 +336,11 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     if (sc.type === "callouts") problems.push(...checkCalloutPartTags(sc, svgParts));
     // Check "container-pair": a container's own art name is the base of its two pictures, so only the pair must exist.
     problems.push(...checkContainerPairs(sc, pairArt));
+    // check "tableau": a tableau scene's things, steps and cues (phases/tableau.mjs).
+    problems.push(...checkTableau(sc, texts, { rasterNames }));
+    // A step's accent that carries a claim is a figure like any other (law L-002): the claim must be one the scene cites.
+    const accented = sc.type === "tableau" && Array.isArray(sc.props?.steps) ? sc.props.steps.filter((st) => st?.accent?.claim) : [];
+    if (accented.length) problems.push(...checkFigures({ ...sc, props: { steps: accented } }, { figures: { "steps[].accent.count": "steps[].accent.claim" } }, known.map((id) => beat.get(id)), claims));
     const containerArt = new Set(containersOf(sc).map((c) => c.art));
     walk(sc.props, (k, v) => {
       if (isCueKey(k) && !hasCue(texts, v)) problems.push(`scene ${sc.id}: cue "${v}" is not a phrase in the text of its beats`);
@@ -575,6 +582,11 @@ How to build it:
   one (law L-002).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
+- A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
+  two groups, one is picked out): use it for a process or a change in what is held, never for one picture. Each step
+  starts on a phrase of the narration and says which things stand in which layout and arrive how; set the scene's
+  motion to "none" and give it no focus. Layouts: ${JSON.stringify(catalog.tableauLayouts)}. Moves: ${JSON.stringify(catalog.tableauMoves)}.
+  Its things are code-drawn tokens or vector illustrations, asked for in newArt like any picture.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
   picture of each thing that is named. Show one illustration in at most ${ART_SCENES} scenes, and never in two scenes
   one after the other: when the scene changes, the picture changes.
@@ -608,7 +620,7 @@ How to build it:
   by its path in propsJson ("title", "left.note", array items by position from 0 such as "chips.1.text"), a
   style, and an "at" cue spoken after that text has appeared. Leave "marks" empty otherwise.
 - Ask for the illustrations this video needs. List each in newArt with an English kebab-case name ("egg-coffee-cup",
-  never unaccented Vietnamese such as "ca-phe-trung"; a proper name keeps its own spelling) and a description an
+  never unaccented Vietnamese such as "nha-go"; a proper name keeps its own spelling) and a description an
   illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
   recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a

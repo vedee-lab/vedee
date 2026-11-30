@@ -15,8 +15,9 @@ import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pi
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
-import { hedgeStoryboard, hedgeText, kindOf } from "../renderer/hedges.mjs";
+import { hasNumber, hedgeStoryboard, hedgeText, kindOf, startsNumber } from "../renderer/hedges.mjs";
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkTableau } from "../pipeline/phases/tableau.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -646,6 +647,102 @@ describe("core-map (law L-001)", () => {
   });
 });
 
+describe("tableau (a scene of things that live through steps)", () => {
+  // b4: "Từ gánh rong trên phố, phở dần vào quán và có biển hiệu riêng." (words 1 "gánh", 5 "phở dần", 11 "biển hiệu")
+  const good = () => ({
+    cast: [{ name: "a", art: "a" }, { name: "dots", token: "dot", count: 6 }],
+    steps: [
+      { at: "gánh", who: ["a"], layout: "hero", move: "pop", labels: ["Một gánh"] },
+      { at: "phở dần", who: ["dots"], layout: "row", move: "slide", accent: { count: 2 } },
+      { at: "biển hiệu", who: ["dots"], move: "vanish", layout: "row", accent: { count: 1 } },
+    ],
+  });
+  const run = (props, extra = { motion: "none" }, opts = {}) =>
+    checkStoryboard({ scenes: [scene("c1-s1", "tableau", ["b4"], props, extra)] }, script, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam"]), ...opts }).filter(
+      (p) => !p.includes("must cover the script") && !p.includes("cover the script's") && !MEANING_CHECKS.includes(checkOf(p)),
+    );
+  const tagged = (props, extra, opts) => run(props, extra, opts).filter((p) => checkOf(p) === "tableau");
+  const edit = (f) => {
+    const p = good();
+    f(p);
+    return p;
+  };
+
+  test("a tableau that follows the rules has no problem at all, from any check", () => {
+    assert.deepEqual(run(good()), []);
+  });
+  test("two steps on the same phrase are one moment, and are allowed", () => {
+    assert.deepEqual(tagged(edit((p) => p.steps.splice(1, 0, { at: "gánh", who: ["dots"], layout: "row", move: "fade" }))), []);
+  });
+  test("a name that is not in the cast is caught, in who and in out", () => {
+    assert.match(tagged(edit((p) => (p.steps[0].who = ["nobody"]))).join(), /step 0 \(gánh\) names "nobody", which is not in the cast \[check tableau\]/);
+    assert.match(tagged(edit((p) => (p.steps[2].out = ["ghost"]))).join(), /names "ghost", which is not in the cast/);
+  });
+  test("more things than the layout holds are caught, with the layout's limit", () => {
+    assert.match(tagged(edit((p) => { p.steps[0] = { at: "gánh", who: ["dots"], layout: "hero", move: "pop" }; })).join(), /layout "hero" holds 1 to 5 actors, not 6/);
+  });
+  test("more than 40 things on screen at once are caught", () => {
+    const p = { cast: [{ name: "x", token: "dot", count: 30 }, { name: "y", token: "coin", count: 20 }], steps: [{ at: "gánh", who: ["x"], layout: "grid", move: "pop" }, { at: "phở dần", who: ["y"], layout: "grid", move: "pop" }] };
+    assert.match(tagged(p).join(), /50 things on screen at once; at most 40/);
+  });
+  test("a count together with a tally is caught; a tally needs its claim", () => {
+    assert.match(tagged(edit((p) => Object.assign(p.cast[1], { tally: 3 }))).join(), /has both count and tally/);
+    assert.match(tagged(edit((p) => { delete p.cast[1].count; p.cast[1].tally = 3; })).join(), /tally of 3 but no claim/);
+  });
+  test("a count that is a number the narration says is a tally, not decoration", () => {
+    const text = script.chapters[0].beats.find((b) => b.id === "b3");
+    assert.ok(text.text.includes("13"));
+    const sb = { scenes: [scene("c1-s1", "tableau", ["b3"], { cast: [{ name: "d", token: "dot", count: 13 }], steps: [{ at: "13", who: ["d"], layout: "row", move: "pop" }] }, { motion: "none" })] };
+    assert.match(checkStoryboard(sb, script, catalog, validateProps, {}).join(), /count of 13, a number the narration says/);
+  });
+  test("an accent that is more than the things the step shows is caught", () => {
+    assert.match(tagged(edit((p) => (p.steps[1].accent.count = 9))).join(), /accent.count 9 is more than the 6 things/);
+  });
+  test("an accent that is a number the narration says needs its claim, and the claim must hold (law L-002)", () => {
+    const sb = (accent) => ({ scenes: [scene("c1-s1", "tableau", ["b3"], { cast: [{ name: "d", token: "dot", count: 40 }], steps: [{ at: "quán", who: ["d"], layout: "grid", move: "pop", accent }] }, { motion: "none" })] });
+    const tagged3 = (accent, list = claims) => checkStoryboard(sb(accent), script, catalog, validateProps, { claims: list }).filter((p) => /accent|figure/.test(p));
+    assert.match(tagged3({ count: 13 }).join(), /accent.count 13 is a number the narration says; give the accent its claim/);
+    assert.deepEqual(tagged3({ count: 13, claim: "c3" }), []);
+    assert.match(tagged3({ count: 13, claim: "c9" }).join(), /claim c9 is not cited by the beats of this scene \(c3\) \[law L-002\]/);
+  });
+  test("a digit in a label is caught", () => {
+    assert.match(tagged(edit((p) => (p.steps[0].labels = ["2 gánh"]))).join(), /label "2 gánh" has a digit/);
+  });
+  test("steps out of the order of the words are caught, and so are steps too close together", () => {
+    assert.match(tagged(edit((p) => { p.steps[1].at = "biển hiệu"; p.steps[2].at = "phở dần"; })).join(), /step 2 \("phở dần"\) comes before step 1/);
+    assert.match(tagged(edit((p) => (p.steps[1].at = "rong"))).join(), /start only 1 word\(s\) apart/);
+  });
+  test("a focus move and a camera move are caught", () => {
+    assert.match(tagged(good(), { motion: "none", focus: { target: "center", zoom: 1.4 } }).join(), /no focus move/);
+    assert.match(tagged(good(), { motion: "push-in" }).join(), /sets motion "none" \(it has "push-in"\)/);
+    assert.match(tagged(good(), {}).join(), /\(it has "no motion"\)/);
+  });
+  test("a raster picture is caught: a tableau's things are vector or drawn by code", () => {
+    assert.match(tagged(good(), { motion: "none" }, { rasterNames: new Set(["a"]) }).join(), /art "a" is a raster picture/);
+    assert.deepEqual(tagged(good(), { motion: "none" }, { rasterNames: new Set(["b"]) }), []);
+  });
+  test("a container without art, a step in something that is not a container, and a thing with art and token are caught", () => {
+    assert.match(tagged(edit((p) => p.cast.push({ name: "jar", container: true }))).join(), /is a container and needs art/);
+    assert.match(tagged(edit((p) => (p.steps[1].in = "a"))).join(), /"in" is "a", which is not a container/);
+    assert.match(tagged(edit((p) => (p.cast[0].token = "dot"))).join(), /both art and token/);
+  });
+  test("two things on one picture are caught (law L-009)", () => {
+    const p = edit((q) => q.cast.push({ name: "twin", art: "a" }));
+    assert.match(run(p).join(), /illustration "a" is used for more than one item \[law L-009\]/);
+  });
+  test("a thing outside the safe area is caught", () => {
+    assert.match(tagged(edit((p) => p.steps.push({ at: "biển hiệu", who: ["a"], pose: { x: 1060, y: 760, s: 1 }, move: "slide" }))).join(), /"a" stands outside the safe area/);
+  });
+  test("only a scene of type tableau is looked at", () => {
+    assert.deepEqual(checkTableau({ id: "x", type: "spot", props: { cast: [{ name: "a" }] } }, []), []);
+  });
+  test("the check warns, not blocks, on a project made before it", () => {
+    const p = tagged(good(), {})[0];
+    assert.equal(splitBySince([p], "2026-11-29").problems.length, 0);
+    assert.equal(splitBySince([p], "2026-11-30").problems.length, 1);
+  });
+});
+
 describe("container-pair (a tableau container is two pictures)", () => {
   const tableau = (cast, art) => {
     const sb = { scenes: [scene("c1-s1", "tableau", ["b1"], { cast })] };
@@ -856,6 +953,18 @@ describe("text-claims and claim-hedge (law L-002)", () => {
     assert.equal(hedgeText("Cúm H5N1", "partly"), "Cúm H5N1");
     assert.equal(hedgeText("Vitamin B12 2 mg", "partly"), "Vitamin B12 khoảng 2 mg");
     assert.equal(hedgeText("3km", "partly"), "Khoảng 3km", "a token that starts with a digit is still a number");
+  });
+  test("one definition of a number for the hedges and the figure checks: a name with a digit needs no claim, a number still does", () => {
+    // figuresIn and the hedges share startsNumber (core/renderer/hedges.mjs).
+    assert.deepEqual(figuresIn("Vitamin B12, cúm H5N1"), []);
+    assert.deepEqual(figuresIn("3km").map((f) => f.value), [3]);
+    assert.deepEqual(figuresIn("2 xu").map((f) => f.value), [2]);
+    assert.deepEqual(figuresIn("COVID-19").map((f) => f.value), [19]);
+    for (const t of ["Vitamin B12", "3km", "2 xu", "B12 và 3km", "x"]) assert.equal(figuresIn(t).length > 0 || hasNumber(t), hasNumber(t), `${t}: figuresIn and the hedges agree`);
+    assert.deepEqual(textClaims(stamp(["b1"], "Vitamin B12")), [], "a name with a digit is not held to a claim");
+    assert.match(textClaims(stamp(["b1"], "3km")).join(), /word "3km" shows a number but names no claim/);
+    assert.match(textClaims(stamp(["b1"], "Vitamin B12 2 mg")).join(), /shows a number but names no claim/);
+    assert.ok(startsNumber("3km", 0) && !startsNumber("B12", 1) && !startsNumber("H5N1", 1) && startsNumber("a 2", 2));
   });
   test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
     const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };

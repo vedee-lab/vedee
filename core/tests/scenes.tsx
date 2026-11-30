@@ -59,7 +59,7 @@ const compare = {
   wasLabel: "năm ngoái",
   bars: [
     { label: "Quán", value: 795, was: 600, change: 32.5, claim: "c1" },
-    { label: "Xe gánh", value: 120, was: 150, change: -20, claim: "c1" },
+    { label: "Xe gánh bán dạo trên các con phố nhỏ của thành phố", value: 120, was: 150, change: -20, claim: "c1" },
   ],
 };
 export const GhostTest: React.FC = () => (

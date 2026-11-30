@@ -4,7 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { checkLayout, LABEL_SIZE_SPREAD } from "../pipeline/layout.mjs";
+import { checkLayout } from "../pipeline/layout.mjs";
+import { labelGroup, unevenSiblings } from "../renderer/siblings.mjs";
 import { CHECK_SINCE, checkMusic, classifyReview, MELODY_NOTES, metricsNote } from "../pipeline/phases.mjs";
 
 const note = (id, severity, fix, text = `${id} note`) => ({ id, ok: severity === "none", severity, fix, note: text });
@@ -74,41 +75,43 @@ describe("the music brief asks only for what the synthesiser plays", () => {
   });
 });
 
-describe("label-size-even", () => {
-  const label = (t, h, extra = {}) => ({ kind: "text", role: "label", text: t, x: 100, y: 500, w: 300, h, ink: { x: 100, y: 500, w: 300, h }, lines: 1, opacity: 1, order: 0, ...extra });
-  const scene = (boxes) => ({ id: "s1", duration: 100, late: [], checkpoints: [{ frame: 60, boxes: boxes.map((b, i) => ({ ...b, y: 300 + i * 200, ink: { ...b.ink, y: 300 + i * 200 }, order: i })) }] });
-  const found = (boxes) => checkLayout([scene(boxes)]).filter((p) => p.includes("[check label-size-even]"));
-  test("labels of one scene more than 15% apart in size fail, naming the smaller", () => {
-    assert.equal(LABEL_SIZE_SPREAD, 0.15);
-    const p = found([label("Cà phê", 60), label("Lòng đỏ trứng gà", 48)]);
-    assert.equal(p.length, 1);
-    assert.match(p[0], /label "Lòng đỏ trứng gà" is set 20% smaller than label "Cà phê" \(48 vs 60 px a line\)/);
+describe("sibling labels in one size (renderer guarantee; was check label-size-even)", () => {
+  // ADR 0013 item 3 (owner, 30/11/2026): scenes size sibling chips together (siblingSize, core/renderer/chrome.tsx), and
+  // npm run test:render reads the drawn font sizes of every test composition through the rule tested here.
+  const label = (path, text, size) => ({ path, text, size });
+  test("sibling labels in different sizes are found, naming the smaller and the larger", () => {
+    const u = unevenSiblings([label("items.0.label", "Nhà gỗ", 60), label("items.1.label", "Mái ngói đỏ ven sông", 48)]);
+    assert.equal(u.length, 1);
+    assert.equal(u[0].group, "items.label");
+    assert.equal(u[0].small.text, "Mái ngói đỏ ven sông");
+    assert.equal(u[0].big.text, "Nhà gỗ");
   });
-  test("sizes within 15%, a label on two lines of the same size, a lone label and titles pass", () => {
-    assert.deepEqual(found([label("Cà phê", 60), label("Trứng", 54)]), []);
-    assert.deepEqual(found([label("Cà phê", 60), label("Lòng đỏ trứng gà", 120, { lines: 2 })]), []);
-    assert.deepEqual(found([label("Cà phê", 60)]), []);
-    assert.deepEqual(found([label("Cà phê", 60), { ...label("Một tiêu đề", 30), role: "title" }]), []);
+  test("one size, a lone label and a label with no path pass", () => {
+    assert.deepEqual(unevenSiblings([label("items.0.label", "Nhà gỗ", 48), label("items.1.label", "Mái ngói đỏ ven sông", 48)]), []);
+    assert.deepEqual(unevenSiblings([label("items.0.label", "Nhà gỗ", 60)]), []);
+    assert.deepEqual(unevenSiblings([label(null, "VS", 83), label(undefined, "năm ngoái", 26)]), [], "fixed decorations keep sizes of their own");
+    assert.deepEqual(unevenSiblings([label("a.0.label", "x", 48), label("a.1.label", "y", 48.3)]), [], "half a pixel is rounding");
   });
   test("only siblings are compared: tags with tags, notes with notes, and never a fixed chip such as \"VS\"", () => {
-    const tag = (side, t, h) => label(t, h, { path: `${side}.tag` });
-    const note = (side, t, h) => label(t, h, { path: `${side}.note` });
-    // A versus scene: tags 55, notes 42, and the "VS" chip (no path) at 83 — as core's own scene draws it. Passes.
-    assert.deepEqual(found([tag("left", "tấm", 55), tag("right", "cơm", 55), note("left", "rẻ", 42), note("right", "đắt", 42), label("VS", 83)]), []);
-    // Tags and notes may differ in size from each other by design.
-    assert.deepEqual(found([tag("left", "tấm", 40), tag("right", "cơm", 40), note("left", "rẻ", 60), note("right", "đắt", 60)]), []);
-    // Two sibling tags apart by more than the spread (one shrunk to fit): fails, even beside the "VS" chip.
-    const p = found([tag("left", "tấm", 55), tag("right", "một cái tên rất dài", 40), label("VS", 83)]);
-    assert.equal(p.length, 1);
-    assert.match(p[0], /label "một cái tên rất dài" is set 27% smaller than label "tấm"/);
-    // A journey's two end labels (from.label, to.label) are siblings too: one shrunk beside the other fails.
-    const end = (side, t, h) => label(t, h, { path: `${side}.label` });
-    assert.deepEqual(found([end("from", "Hà Nội", 46), end("to", "Huế", 46)]), []);
-    assert.equal(found([end("from", "Hà Nội", 46), end("to", "Thành phố Hồ Chí Minh", 30)]).length, 1);
-    // Two sibling notes likewise.
-    assert.equal(found([note("left", "a", 60), note("right", "b", 40)]).length, 1);
+    const tag = (side, t, h) => label(`${side}.tag`, t, h);
+    const note = (side, t, h) => label(`${side}.note`, t, h);
+    assert.deepEqual(unevenSiblings([tag("left", "tấm", 55), tag("right", "gỗ", 55), note("left", "rẻ", 42), note("right", "đắt", 42), label(null, "VS", 83)]), []);
+    assert.deepEqual(unevenSiblings([tag("left", "tấm", 40), tag("right", "gỗ", 40), note("left", "rẻ", 60), note("right", "đắt", 60)]), [], "tags and notes may differ by design");
+    const u = unevenSiblings([tag("left", "tấm", 55), tag("right", "một cái tên rất dài", 40), label(null, "VS", 83)]);
+    assert.equal(u.length, 1);
+    assert.equal(u[0].small.text, "một cái tên rất dài");
+    // A journey's two end labels (from.label, to.label) are siblings too.
+    const end = (side, t, h) => label(`${side}.label`, t, h);
+    assert.equal(labelGroup("from.label"), labelGroup("to.label"));
+    assert.deepEqual(unevenSiblings([end("from", "Hà Nội", 46), end("to", "Huế", 46)]), []);
+    assert.equal(unevenSiblings([end("from", "Hà Nội", 46), end("to", "Thành phố Hồ Chí Minh", 30)]).length, 1);
+    assert.equal(unevenSiblings([note("left", "a", 60), note("right", "b", 40)]).length, 1);
   });
-  test("it holds new projects only", () => {
-    assert.ok(CHECK_SINCE["label-size-even"]);
+  test("the layout check leaves sibling sizes to the renderer: it no longer reports them", () => {
+    const box = (path, t, h, i) => ({ kind: "text", role: "label", path, text: t, x: 100, y: 300 + i * 200, w: 300, h, ink: { x: 100, y: 300 + i * 200, w: 300, h }, lines: 1, opacity: 1, order: i });
+    const scene = { id: "s1", duration: 100, late: [], checkpoints: [{ frame: 60, boxes: [box("items.0.label", "Nhà gỗ", 60, 0), box("items.1.label", "Mái ngói", 30, 1)] }] };
+    assert.deepEqual(checkLayout([scene]).filter((p) => /size/.test(p)), []);
+    assert.equal(CHECK_SINCE["label-size-even"], undefined);
   });
 });
+

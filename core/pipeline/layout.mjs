@@ -65,7 +65,7 @@ export const checkpoints = ({ spans: all, duration, arrive }) => {
 /**
  * Every threshold of the layout check is the `tolerance` of the base law of group "layout" (core/laws.json, L-005),
  * the one source of these numbers (docs/laws-v2.md): coverShare, coverTouch, textTouch, blockTouch, edge (pixels in
- * 1080×1920 coordinates), titleOneLine, labelSizeSpread, seenOpacity. L-006 (group "timing") reads lateFrames.
+ * 1080×1920 coordinates), titleOneLine, seenOpacity. L-006 (group "timing") reads lateFrames.
  * - text over text: text without a background is measured by its ink and may touch by `textTouch` px; a pill (label, stamp,
  *   chip) by its whole box, with `coverTouch`;
  *   lines of one title block (title, subtitle, tagline) may touch vertically by `blockTouch` of a line's height, since
@@ -79,8 +79,6 @@ const T = tolerance("layout");
 export const EDGE = T.edge;
 /** A title may take two lines only when it is longer than this many characters; never three. */
 export const TITLE_ONE_LINE = T.titleOneLine;
-/** Labels of one scene whose letter heights differ by more than this share look like a mistake (check "label-size-even"). */
-export const LABEL_SIZE_SPREAD = T.labelSizeSpread;
 
 /** A label, stamp or chip sits on a background of its own. */
 const PILL = new Set(["label", "stamp", "chip"]);
@@ -167,23 +165,8 @@ export const checkLayout = (scenes, tol = T) => {
       }
     }
     const settled = sc.checkpoints.at(-1)?.frame;
-    // check "label-size-even": sibling labels are set in one size; one label shrunk to fit beside the others reads as
-    // a mistake (the director's "text-size" notes, gói Đạo diễn). Measured once everything has appeared, from the height of a line.
-    // Only siblings are compared: labels of one group (the two tags of a versus scene, its two notes, a stamp's chips),
-    // told apart by the text's path with the side and the index taken out ("left.tag" and "right.tag" are group "tag"; a journey's "from.label" and "to.label" are group "label").
-    // A label with no path is a fixed decoration of the scene (the "VS" chip), set in a size of its own: it is only
-    // compared with other labels that have no path, never with the content labels.
-    const labels = (sc.checkpoints.at(-1)?.boxes ?? []).filter((b) => b.kind === "text" && b.role === "label" && b.opacity >= tol.seenOpacity && b.h > 0);
-    const size = (b) => (b.ink ?? b).h / Math.max(1, b.lines ?? 1);
-    const groupOf = (b) => (b.path ? b.path.split(".").filter((seg) => !/^(left|right|from|to|\d+)$/.test(seg)).join(".") : "");
-    const groups = new Map();
-    for (const b of labels) groups.set(groupOf(b), [...(groups.get(groupOf(b)) ?? []), b]);
-    for (const group of groups.values()) {
-      if (group.length < 2) continue;
-      const [small, big] = [group.reduce((a, b) => (size(b) < size(a) ? b : a)), group.reduce((a, b) => (size(b) > size(a) ? b : a))];
-      if (size(big) > size(small) * (1 + tol.labelSizeSpread))
-        problems.push(`scene ${sc.id}, frame ${settled}: label "${small.text}" is set ${Math.round((1 - size(small) / size(big)) * 100)}% smaller than label "${big.text}" (${Math.round(size(small))} vs ${Math.round(size(big))} px a line); labels of one scene share one size: shorten the long one [check label-size-even]`);
-    }
+    // Sibling labels in one size is the renderer's own guarantee now (siblingSize in core/renderer/chrome.tsx; the
+    // grouping rule in core/renderer/siblings.mjs, held by npm run test:render; ADR 0013, was check "label-size-even").
     for (const { text, frames } of found.values()) {
       if (frames.includes(settled) || frames.length >= 2) problems.push(`scene ${sc.id}, frame ${frames.join(", ")}: ${text} ${tag}`);
     }

@@ -153,14 +153,14 @@ test("the 6-art-brief.json files in the synthetic test fixtures match art-brief"
 
 // core/roles.json (brief P5, docs/contracts-plan.md §3.7): the one table of who makes and who accepts what.
 const AGENTS = {
-  strategist: { lead: "editor", acceptance: [] },
-  researcher: { lead: "editor", acceptance: [] },
-  editor: { lead: null, acceptance: [] },
-  scriptwriter: { lead: "editor", acceptance: [] },
-  director: { lead: null, acceptance: ["video"] },
-  "scene-designer": { lead: "director", acceptance: ["storyboard"] },
-  illustrator: { lead: "director", acceptance: ["art"] },
-  "sound-designer": { lead: "director", acceptance: ["music", "sound"] },
+  strategist: { lead: "editor" },
+  researcher: { lead: "editor" },
+  editor: { lead: null },
+  scriptwriter: { lead: "editor" },
+  director: { lead: null },
+  "scene-designer": { lead: "director" },
+  illustrator: { lead: "director" },
+  "sound-designer": { lead: "director" },
 };
 
 test("roles.json: the agents are those of §3.7, and every call has one of them as its agent", () => {

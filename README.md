@@ -136,6 +136,8 @@ Rules:
    Every text, illustration and decoration a scene draws carries `data-box` (`text`, `art`, `decor`): the
    `Layout` composition (`core/renderer/layout.tsx`) stages one scene alone at a frame and reports, on the browser
    console, its spans and the box of each of them, for the layout check.
+   The motion library (`MOTION_PRESETS` in `@vedee/core`, `core/renderer/fx/`; docs/animation.md, "Thư viện chuyển động (D)")
+   holds the approved effects: follow-through, depth tint, ambient, cast shadow, parallax, squash-stretch, puff, trail, reflection.
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.
@@ -601,7 +603,10 @@ stay identical.
 suspended by `core/production.json` (`"enforceVersioning": false`). A renderer change needs no new version and no
 `vedee stamp`; a new core does not make a rendered video out of date, so no `vedee lock` after an upgrade. Each batch
 of work raises `core/VERSION` once (`npm run bump`), there are no tags, and the studio pins a commit of `main`. The
-rest of this section is how releasing works in production, when the flag is `true` again.
+rest of this section is how releasing works in production, when the flag is `true` again. Turning it back on is the
+flag plus one bump and stamp, in one pull request: set `"enforceVersioning": true` and run `npm run bump -- --picture`
+(the flag alone turns `npm test` red whenever the renderer has changed since the last stamp). `--picture` makes every video
+rendered before it out of date once; then tag, and each workspace locks or re-renders its finished videos once.
 
 `core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
 just before it goes into the merge queue (no rebase: the queue tests it on the latest `main`; `CLAUDE.md`, Shipping):

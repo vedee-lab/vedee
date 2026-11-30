@@ -12,14 +12,14 @@ import { art } from "./phases/art.mjs";
 import { sound } from "./phases/sound.mjs";
 import { storyboard } from "./phases/storyboard.mjs";
 export { ROLES, artifactPath, hasArtifact, readDirection } from "./phases/shared.mjs";
-export { loadBaseLaws, loadChannelLaws, checkNames, checkText, BASE_LAW_LIMIT, nextChannelLawId, loadLaws } from "./phases/laws.mjs";
+export { loadBaseLaws, checkNames, checkText, BASE_LAW_LIMIT, nextChannelLawId, loadLaws } from "./phases/laws.mjs";
 export { ROLE_CRITERIA, criteriaFor, CRITERIA_ROLE, makeChecked, logWork } from "./phases/work.mjs";
-export { brief, angle, OWNER_NOTES_FILE, readOwnerNotes, research, checkResearch, estimateSeconds, WEAK_VERDICTS, HEDGES, isHedged, HOOK_WORDS, captionRun, checkScript, readVerification, usableClaimsOf, script, verify, reviewScript, scriptAsText, PHASE_FN } from "./phases/words.mjs";
-export { figuresIn, screenTexts } from "./phases/figures.mjs";
-export { SPOT_SHARE, ART_SCENES, CUE_GAP_SEC, wordTimes, withParts, checkStoryboard, VOICE_OVER_MUSIC_DB, checkVoiceOverMusic, checkMapNames, checkArtBrief, checkSilhouette, cleanSvg, checkSvg, svgArtNames, rasterArt, returnedScenes, scopeToReturned, storyboard } from "./phases/storyboard.mjs";
-export { channelVoices, projectVoice, directionLedger, checkDirection, direction } from "./phases/direction.mjs";
-export { BACKDROP_PREFIX, BACKDROP_VIEWBOX, artStyleOf, artFingerprint, RASTER_FORBIDDEN, rasterPrompt, readImageRequests, rasterOrderPrompt, rasterItems, rasterOrder, rasterOrders, submitCommand, orderedArt, art } from "./phases/art.mjs";
-export { MELODY_NOTES, MELODY_SCALES, VOICE_TOP_MIDI, REGISTER_LOW_SHARE, LOOP_LEAP, checkMusic, sound } from "./phases/sound.mjs";
+export { brief, angle, readOwnerNotes, research, checkResearch, HEDGES, isHedged, captionRun, checkScript, readVerification, usableClaimsOf, script, verify, reviewScript, scriptAsText, PHASE_FN } from "./phases/words.mjs";
+export { figuresIn } from "./phases/figures.mjs";
+export { CUE_GAP_SEC, wordTimes, withParts, checkStoryboard, checkVoiceOverMusic, checkMapNames, checkArtBrief, checkSilhouette, cleanSvg, checkSvg, svgArtNames, rasterArt, returnedScenes, scopeToReturned, storyboard } from "./phases/storyboard.mjs";
+export { projectVoice, checkDirection, direction } from "./phases/direction.mjs";
+export { BACKDROP_PREFIX, BACKDROP_VIEWBOX, artStyleOf, artFingerprint, rasterPrompt, readImageRequests, rasterOrderPrompt, rasterItems, rasterOrders, submitCommand, orderedArt, art } from "./phases/art.mjs";
+export { MELODY_NOTES, MELODY_SCALES, checkMusic, sound } from "./phases/sound.mjs";
 export { reviewArt, pictureTrace, picturesNamed, classifyReview, metricsNote, reviewVideo } from "./phases/review.mjs";
 export { loadCatalog };
 
@@ -52,7 +52,7 @@ export const unknownChecks = (laws, sources) =>
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "label-size-even": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "music-motif": "2026-11-29", "loop-closure": "2026-11-29", register: "2026-11-29", "file-schema": "2026-11-29", "callout-part": "2026-11-29", "text-claims": "2026-11-29" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "music-motif": "2026-11-29", "loop-closure": "2026-11-29", register: "2026-11-29", "file-schema": "2026-11-29", "callout-part": "2026-11-29", "text-claims": "2026-11-29", tableau: "2026-11-30" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;

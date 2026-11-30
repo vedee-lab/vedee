@@ -1173,6 +1173,242 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
         }
       }
     }
+  },
+  "tableau": {
+    "use": "Things that live through several steps of one scene: a plate gets its pieces from a heap, they slide apart, one vanishes and leaves a dashed slot, a single piece comes in as the rest leave. Each step starts on a phrase of the narration (at) and says which things (who) stand in which layout and arrive how (move). Show a count as that many things; a counted number needs its claim (tally and claim). Every thing is drawn by code (token) or is a vector illustration (art), never a painting. Set motion to none: the things move, not the camera. No focus move.",
+    "props": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cast",
+        "steps"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 14
+        },
+        "anchor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "heroY": {
+              "type": "number"
+            },
+            "labelY": {
+              "type": "number"
+            },
+            "scale": {
+              "type": "number"
+            },
+            "gap": {
+              "type": "number"
+            },
+            "closeGap": {
+              "type": "number"
+            },
+            "heap": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "y",
+                "s"
+              ],
+              "properties": {
+                "y": {
+                  "type": "number"
+                },
+                "s": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "cast": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "art": {
+                "type": "string"
+              },
+              "token": {
+                "enum": [
+                  "pellet",
+                  "coin",
+                  "block",
+                  "person",
+                  "dot"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "tally": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "claim": {
+                "type": "string"
+              },
+              "container": {
+                "type": "boolean"
+              },
+              "ground": {
+                "type": "boolean"
+              },
+              "size": {
+                "type": "number",
+                "minimum": 20,
+                "maximum": 400
+              }
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "at",
+              "who"
+            ],
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "who": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "layout": {
+                "enum": [
+                  "hero",
+                  "row",
+                  "rows",
+                  "grid",
+                  "pile",
+                  "stack"
+                ]
+              },
+              "move": {
+                "enum": [
+                  "pop",
+                  "slide",
+                  "drop",
+                  "fade",
+                  "recolor",
+                  "vanish"
+                ]
+              },
+              "in": {
+                "type": "string"
+              },
+              "split": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 14
+              },
+              "scale": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 4
+              },
+              "pose": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y",
+                  "s"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "s": {
+                    "type": "number"
+                  }
+                }
+              },
+              "frames": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 60
+              },
+              "delay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 60
+              },
+              "stagger": {
+                "type": "boolean"
+              },
+              "out": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "accent": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "count"
+                ],
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "claim": {
+                    "type": "string"
+                  }
+                }
+              },
+              "labels": {
+                "type": "array",
+                "maxItems": 2,
+                "items": {
+                  "type": "string",
+                  "maxLength": 20
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "figures": {
+      "cast[].tally": "cast[].claim"
+    }
   }
 }
 
@@ -1208,6 +1444,11 @@ How to build it:
   one (law L-002).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
+- A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
+  two groups, one is picked out): use it for a process or a change in what is held, never for one picture. Each step
+  starts on a phrase of the narration and says which things stand in which layout and arrive how; set the scene's
+  motion to "none" and give it no focus. Layouts: {"hero":"1 to 5 things in a row, large, at the hero line (where the eye lands first)","row":"1 to 14 things in one row, spaced apart","rows":"up to 3 rows of up to 14 (split: things per row); for two groups to compare","grid":"1 to 40 things filling the area; for counts","pile":"1 to 24 things heaped from the bottom, or in a container (in)","stack":"1 to 20 things one above the other"}. Moves: {"pop":"grows in from a small size (the first step: out of a heap)","slide":"moves from where it stood to its place in the new layout, or in from the side","drop":"falls in from above and stops without bouncing","fade":"appears or changes place by fading in; for something that does not move","recolor":"stays in its place and takes the accent colour","vanish":"fades out and leaves a dashed slot (accent.count of them, the last of who); the others close up"}.
+  Its things are code-drawn tokens or vector illustrations, asked for in newArt like any picture.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
   picture of each thing that is named. Show one illustration in at most 3 scenes, and never in two scenes
   one after the other: when the scene changes, the picture changes.
@@ -1241,7 +1482,7 @@ How to build it:
   by its path in propsJson ("title", "left.note", array items by position from 0 such as "chips.1.text"), a
   style, and an "at" cue spoken after that text has appeared. Leave "marks" empty otherwise.
 - Ask for the illustrations this video needs. List each in newArt with an English kebab-case name ("egg-coffee-cup",
-  never unaccented Vietnamese such as "ca-phe-trung"; a proper name keeps its own spelling) and a description an
+  never unaccented Vietnamese such as "nha-go"; a proper name keeps its own spelling) and a description an
   illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
   recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
   For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a

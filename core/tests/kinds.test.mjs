@@ -19,7 +19,6 @@ test("the canvas of each picture kind is the one of §3.8", () => {
   const canvas = (k) => kinds[k].canvas.viewBox;
   assert.equal(canvas("subject"), "0 0 400 400");
   assert.equal(canvas("backdrop"), "0 0 1080 1920");
-  assert.equal(kinds.backdrop.canvas.aspect, "tall");
   for (const k of ["background-tile", "morph-silhouette", "container-back", "container-front"]) assert.equal(canvas(k), "0 0 400 400");
 });
 
