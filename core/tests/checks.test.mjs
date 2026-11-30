@@ -850,6 +850,13 @@ describe("text-claims and claim-hedge (law L-002)", () => {
     for (const [t, want] of Object.entries(cases)) assert.equal(hedgeText(t, "partly"), want, t);
     assert.equal(hedgeText("Bảo Đại 1926", "supported"), "Bảo Đại 1926");
   });
+  test("a name with a digit inside is not a number (#152): \"Vitamin B12\" is left alone, a number after it is hedged", () => {
+    assert.equal(kindOf("Vitamin B12"), "statement");
+    assert.equal(hedgeText("Vitamin B12", "partly"), "Vitamin B12");
+    assert.equal(hedgeText("Cúm H5N1", "partly"), "Cúm H5N1");
+    assert.equal(hedgeText("Vitamin B12 2 mg", "partly"), "Vitamin B12 khoảng 2 mg");
+    assert.equal(hedgeText("3km", "partly"), "Khoảng 3km", "a token that starts with a digit is still a number");
+  });
   test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
     const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };
     assert.deepEqual(unknownChecks([{ check: ["claim-hedge"] }], sources), []);
