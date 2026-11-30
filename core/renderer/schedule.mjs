@@ -1,0 +1,92 @@
+// The frame schedule: script + storyboard + voice timeline -> absolute frames, and where a spoken phrase falls in a
+// scene. Plain JavaScript with no React or Remotion so that Node (the CLI, tests) and the Remotion bundle (timing.ts
+// re-exports it) run the same code; types are in schedule.d.mts.
+
+export const norm = (w) =>
+  w
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+
+// A scene changes this many frames before its first word, so the picture leads the voice slightly.
+const CUT_AHEAD = 6;
+
+/** Which word positions of a beat's text fall inside one of its highlight phrases. */
+const highlightMask = (words, phrases) => {
+  const mask = words.map(() => false);
+  const norms = words.map(norm);
+  for (const phrase of phrases) {
+    const tokens = phrase.split(/\s+/).map(norm).filter(Boolean);
+    for (let i = 0; tokens.length && i + tokens.length <= norms.length; i++) {
+      if (tokens.every((tok, k) => norms[i + k] === tok)) tokens.forEach((_, k) => (mask[i + k] = true));
+    }
+  }
+  return mask;
+};
+
+/**
+ * Join the four layers into an absolute frame schedule.
+ * Chapters and their order come from the script; a chapter's narration is one continuous take;
+ * the storyboard's scenes are cut to its words and add no silence.
+ */
+export const buildSchedule = (script, sb, tl, fps, pacing) => {
+  const beatInfo = new Map();
+  for (const ch of script.chapters) for (const b of ch.beats) beatInfo.set(b.id, { chapter: ch.id, highlights: b.highlights });
+  const timed = (beatId) => {
+    const beat = tl.beats?.[beatId];
+    if (!beat) throw new Error(`No voice for beat ${beatId}. Run: vedee voice <project>`);
+    return beat;
+  };
+
+  let t = 0;
+  const chapters = script.chapters.map((ch, ci) => {
+    const clip = tl.clips?.[ch.id];
+    if (!clip) throw new Error(`No voice for chapter ${ch.id}. Run: vedee voice <project>`);
+    const specs = sb.scenes.filter((sc) => beatInfo.get(sc.beats[0])?.chapter === ch.id);
+    if (specs.length === 0) throw new Error(`Chapter ${ch.id} has no scene in the storyboard`);
+    // Frame, relative to the chapter, of a time in the take.
+    const f = (sec) => pacing.lead + Math.round(sec * fps);
+    const duration = pacing.lead + Math.ceil(clip.duration * fps) + (ci === script.chapters.length - 1 ? pacing.tail : pacing.gap);
+    // Where each scene starts: just before its first word, but never before the previous scene's last word ends.
+    const cuts = specs.map((sc, i) => {
+      if (i === 0) return 0;
+      const prev = specs[i - 1];
+      const prevEnd = f(timed(prev.beats[prev.beats.length - 1]).end);
+      return Math.max(prevEnd, f(timed(sc.beats[0]).start) - CUT_AHEAD);
+    });
+    const scenes = specs.map((spec, i) => {
+      const words = spec.beats.flatMap((id) => {
+        const ws = timed(id).words;
+        const mask = highlightMask(ws.map((w) => w.w), beatInfo.get(id)?.highlights ?? []);
+        return ws.map((w, k) => ({
+          w: w.w,
+          norm: norm(w.w),
+          start: f(w.start) - cuts[i],
+          end: f(w.end) - cuts[i],
+          highlight: mask[k],
+        }));
+      });
+      return { spec, from: t + cuts[i], duration: (cuts[i + 1] ?? duration) - cuts[i], words };
+    });
+    const slot = { spec: ch, from: t, duration, scenes, audio: { file: clip.file, from: pacing.lead, duration: Math.ceil(clip.duration * fps) } };
+    t += duration;
+    return slot;
+  });
+  return { chapters, durationInFrames: t };
+};
+
+/** Frame (relative to the scene) at which a phrase starts being spoken. "tô#2" = 2nd match. */
+export const findCue = (slot, at) => {
+  const [phrase, nth] = at.split("#");
+  const tokens = phrase.split(/\s+/).map(norm).filter(Boolean);
+  let seen = 0;
+  for (let i = 0; i + tokens.length <= slot.words.length; i++) {
+    if (tokens.every((tok, k) => slot.words[i + k].norm === tok)) {
+      seen++;
+      if (seen === Number(nth ?? 1)) return slot.words[i].start;
+    }
+  }
+  throw new Error(
+    `Scene "${slot.spec.id}": cue "${at}" is not in its captions: ${slot.words.map((w) => w.w).join(" ")}`,
+  );
+};
