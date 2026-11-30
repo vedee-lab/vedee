@@ -7,10 +7,29 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadCatalog } from "../pipeline/phases.mjs";
-import { compareVersions, judgeStamp, nextStamp, rendererFingerprint, renderStillCurrent, stampProblem } from "../pipeline/stamp.mjs";
+import { inputHolds } from "../cli/lock.mjs";
+import { compareVersions, enforceVersioning, judgeStamp, nextStamp, rendererFingerprint, renderStillCurrent, stampProblem, versioningProblem } from "../pipeline/stamp.mjs";
 
-test("the core version names the current renderer", () => {
-  assert.equal(stampProblem(), null);
+// The version machinery is suspended while Vedee is in trial and build (core/production.json, ADR 0013). This test
+// holds the repository to the stamp exactly when the flag is on; the tests below keep the machinery itself working.
+test("the core version names the current renderer, when versioning is enforced", () => {
+  assert.equal(versioningProblem(), null);
+  assert.equal(versioningProblem(true), stampProblem(), "on, it is the stamp check itself");
+  assert.equal(versioningProblem(false), null, "off, a renderer change needs no new version");
+});
+
+test("core/production.json holds one switch, and a missing file means versioning is on", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const flag = JSON.parse(fs.readFileSync(path.join(root, "core/production.json"), "utf8"));
+  assert.equal(typeof flag.enforceVersioning, "boolean");
+  assert.equal(enforceVersioning(), flag.enforceVersioning);
+  assert.equal(enforceVersioning(path.join(os.tmpdir(), "vedee-no-such-production.json")), true);
+});
+
+test("while versioning is suspended, a new core leaves a rendered video current", () => {
+  assert.ok(inputHolds("core", "0.1.0", "0.2.99", false));
+  assert.ok(!inputHolds("core", "0.1.0", "0.2.99", true), "on, a render from long ago is out of date");
+  assert.ok(!inputHolds("script", "aaaa", "bbbb", false), "only the core version is waived");
 });
 
 test("a renderer change without a new version is caught", () => {
