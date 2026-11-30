@@ -105,6 +105,7 @@ import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
 import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, setAsideStoryboardNotes, storyboardHandMended, takeReturns } from "./returns.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
+import { checkTableauTiming } from "../pipeline/phases/tableau.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
 
 // ------------------------------------------------------------------ checks
@@ -298,6 +299,8 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
     speech += clip.duration;
     for (const b of ch.beats) if (!tl.beats?.[b.id]) problems.push(`beat ${b.id} has no voice: run vedee voice`);
   }
+  // Check "tableau" with the voice (G5): each step settles before the next is said, and within its scene.
+  problems.push(...checkTableauTiming(script, sb, tl, channel.format.fps, channel.pacing));
   // A transition needs a scene long enough to be seen in it, not one spent mostly arriving.
   const frames = loadCatalog(WORKSPACE, project.channel).transitionFrames;
   for (const sc of sceneTimes(dir, channel, script, sb, tl)) {
