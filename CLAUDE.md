@@ -130,7 +130,8 @@ This is how work reaches `main` until the owner says production starts.
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
 - In production (`core/production.json` `"enforceVersioning": true`), any change to what the renderer draws
   (`core/renderer/`, `remotion.config.ts`, a dependency version) raises `core/VERSION` and is recorded with
-  `vedee stamp`; `npm test` fails until it is, and a workspace decides for each finished project after an upgrade:
+  `vedee stamp` (`npm run bump`, with `--picture` or `--keep-picture`; README, "Releasing"); `npm test` fails until
+  it is, and a workspace decides for each finished project after an upgrade:
   `vedee lock` (keep the approved video) or re-render. While the flag is `false` (now, trial and build), none of this
   is required: see Shipping.
 - User-facing text and field values are Vietnamese; code, comments and prompts are English.

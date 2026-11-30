@@ -10,14 +10,14 @@ Vedee là một công cụ dòng lệnh: bạn đưa một từ khoá, nó nghi�
 thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Vedee theo giấy phép MIT (xem `LICENSE`); các thành phần bên thứ ba có giấy phép riêng, xem
 [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Cần có: Node.js 20.19+ (hoặc 22.13+), `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
+Cần có: Node.js 20.19+, 22.13+ hoặc 24+, `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
 bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
 
 1. Tạo thư mục làm việc và cài Vedee vào đó (bản phát hành là một tag trên GitHub):
 
    ```bash
    mkdir my-channel && cd my-channel && npm init -y
-   npm install github:vedee-lab/vedee#v0.2.27
+   npm install github:vedee-lab/vedee#v0.2.48
    ```
 
 2. Cài giọng đọc (một lần), trong thư mục làm việc:
@@ -76,7 +76,7 @@ phát hành chạy trong Ubuntu qua WSL2.
 
    Ubuntu 22.04 gọi gói âm thanh là `libasound2`, không có đuôi `t64`.
 
-3. Cài Node đúng phiên bản trong `package.json` (`engines`: 20.19+ hoặc 22.13+), ví dụ bằng nvm:
+3. Cài Node đúng phiên bản trong `package.json` (`engines`: 20.19+, 22.13+ hoặc 24+), ví dụ bằng nvm:
 
    ```bash
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
@@ -333,8 +333,8 @@ Vedee does not generate images itself. For illustrations the scene designer mark
 `art` phase uses the first image tool in `vedee.tools.json` that is installed, one image at a time, and falls
 back to a vector drawing when no tool is installed or a call fails. A painted picture has a flat background
 (no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
-as drawn ones. Routing pictures to OpenAI, Google or Antigravity through the provider router is the next step of
-lane M ([docs/providers.md](docs/providers.md)).
+as drawn ones. Routing pictures to OpenAI, Google or Antigravity through the provider router is a next step
+([docs/providers.md](docs/providers.md), section 6; order in [docs/roadmap.md](docs/roadmap.md)).
 
 Every painted picture passes the same machine checks (`core/pipeline/raster.mjs`): PNG or JPEG, the shorter side at
 least 1024 px, square, the edges the page colour, something in the middle. A picture that fails is dropped and that
@@ -414,8 +414,8 @@ To add another tool, append an entry with `detect` (exits 0 when usable) and `ru
 repository if you like:
 
 - `channels/<id>/` from the template (`core/workspace/template`): a neutral palette and editorial profile to
-  rewrite, the Lexend font (SIL Open Font License), a sound kit synthesised from code by `soundkit.py`, and the
-  an empty list of channel laws to extend (the brand rules are base laws now);
+  rewrite, the Lexend font (SIL Open Font License), a sound kit synthesised from code by `soundkit.py`, and an
+  empty list of channel laws to extend (the brand rules are base laws now);
 - empty `projects/` and `plan/`, and a `.gitignore` for the build folder and rendered videos.
 
 The new `channel.json` holds only what makes the channel its own: `id`, `name`, `editorial` and `theme`. Every
@@ -455,6 +455,9 @@ npm run vedee -- approve <project> script
 npm run vedee -- show <project> review           # the director's notes on the finished video
 npm run vedee -- approve <project> video           # only a render the director accepted; else --force --reason "<why>"
 npm run vedee -- redo <project> <phase>          # reset a phase and everything after it
+npm run vedee -- resolve <project> direction     # keep the direction after the script was reworded (checked against it)
+npm run vedee -- resolve <project> storyboard    # after mending by hand the scenes the director returned
+npm run vedee -- migrate <project>               # move a project made for an older core release to this one
 npm run vedee -- status
 npm run vedee -- lint                            # ESLint + TypeScript over the workspace's channels and projects
 npm run vedee -- plan tick                       # scheduler entry point: create due projects, advance all
@@ -540,8 +543,13 @@ phase can use them:
   about the same point (`CameraContext`), since a frame-wide title pushed in would run off both edges.
 - **Map scene**: an icon placed on a marker's pin or name is moved to the marker's lower right, and a route is
   drawn faster when needed so it reaches its marker by the scene's last spoken word.
-- **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`).
-  `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set `"motion"`.
+- **Camera**: a slow move across each scene (`push-in`, `pull-out`, `drift-left`, `drift-right`, `none`), scaling
+  it by at most L-008's `cameraScale` (5%). `vfx.motion: "auto"` alternates push-in and pull-out; a scene can set
+  `"motion"`.
+- **Camera bounds** (`core/renderer/camera.ts`, law L-008; nước mắm hook-s1, 29/11/2026): a scene states where its
+  named pictures and title lines sit at rest, from its props, and neither the slow move nor a focus zooms or moves
+  so far that any of those boxes leaves the safe area (24 px from the sides and top, above the captions). A focus can
+  therefore close in less than it asked for. One pass, no measuring, so a frame stays a function of its number.
 - **Overlay effects** on a cue: `"effects": [{ "type": "sparkle", "target": "center", "at": "di sản" }]` with
   types `steam`, `sparkle`, `burst`, `spotlight`, `shake` and targets `center`, `left`, `right`, `top`.
   A scene type can have an automatic one (a stamp landing shakes the frame).
@@ -596,27 +604,34 @@ of work raises `core/VERSION` once (`npm run bump`), there are no tags, and the 
 rest of this section is how releasing works in production, when the flag is `true` again.
 
 `core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
-when that pull request's turn to merge comes, after rebasing on `main`:
+just before it goes into the merge queue (no rebase: the queue tests it on the latest `main`; `CLAUDE.md`, Shipping):
 
 ```sh
-npm run bump                 # a change that leaves finished videos as they are
-npm run bump -- --picture    # a change outside core/renderer/ that alters videos (how the CLI builds a video's settings, the mix)
+npm run bump                     # a change that leaves finished videos as they are
+npm run bump -- --picture        # a change outside core/renderer/ that alters videos (how the CLI builds a video's settings, the mix)
+npm run bump -- --keep-picture   # a renderer change that draws the same pixels (a new export, comments)
 ```
 
 `npm run bump` (`core/cli/bump.mjs`) fetches `origin/main`, takes its `core/VERSION` plus one in the last number,
-writes it into the three files, records it with `vedee stamp` and prints the new number. Counting from `main` at
-merge time keeps two branches from taking the same number (both took 0.2.22 once). Run it again after another
-rebase: it counts from `main` again, and keeps `--picture` if the branch already said videos change. A renderer
-change moves the stamp's `picture` without being told.
+writes it into the three files, records it with `vedee stamp` and prints the new number. Counting from `main` keeps
+two branches from taking the same number (both took 0.2.22 once). Run it again if `main` moved on: it counts from
+`main` again, and keeps `--picture` or `--keep-picture` if the branch already said so. Two pull requests that both raise the
+version conflict in the queue, so they take their turn one at a time.
+
+A renderer change moves the stamp's `picture` without being told. A renderer change that draws the same pixels (a
+new export, comments; `npm run test:render` green) keeps it with `--keep-picture`: the stamp then says `keptPicture`,
+a claim that needs an independent review.
 
 A tag (`v` + the version, on a commit of `main` with green CI) is a release that workspaces install; when to tag is
 in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflow (`.github/workflows/release.yml`).
 
 ## Tests
 
-- `npm test` runs `core/tests/checks.test.mjs` with node's own test runner, in a few seconds: every machine check
-  that enforces a law (numbers-from-claims, numbers-in-text, font-glyphs, certainty-from-verdict, marks, calm-motion, morph-silhouette, focus, journeys, the direction
-  checks) gets cases that must pass and cases that must fail, plus the reading of Vietnamese numbers. Each check
+- `npm test` runs every `core/tests/**/*.test.mjs` with node's own test runner (several minutes; some cases render).
+  In `core/tests/checks.test.mjs` every machine check that enforces a law (numbers-from-claims, numbers-in-text,
+  text-claims, claim-hedge, font-glyphs, certainty-from-verdict, marks, calm-motion, morph-silhouette, focus,
+  journeys, the direction checks) gets cases that must pass and cases that must fail, plus the reading of Vietnamese
+  numbers. Each check
   was broken on purpose once to confirm a test catches it. A new or changed check gets its cases in the same
   change.
 - `npm test` also checks the base and channel laws (`laws.test.mjs`), the import rules (`imports.test.mjs`), that
@@ -626,7 +641,7 @@ in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflo
   a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the two first gates
   approved, a rendered video, `vedee check` and `vedee lint`. Run it after changing the CLI, the template or how
   the workspace is read.
-- `npm run test:render` (about 90 s) renders everything GSAP animates and a poll fading in under a rising title
+- `npm run test:render` (several minutes; CI splits it into three parallel parts) renders everything GSAP animates and a poll fading in under a rising title
   (`core/tests/outro.tsx`), and fails unless each frame is identical on repeat and in a parallel render, moves,
   and is drawn in one compositor layer (counted through Chrome's DevTools protocol). It also renders a whole
   `VedeeVideo` (`core/tests/full-video.tsx`: two chapters, transitions, the camera moving), at full size as videos
@@ -697,8 +712,9 @@ by GSAP's `utils.distribute`, then the counted ones turning to the accent; both 
 `morph` (one silhouette becomes another with GSAP MorphSVG; both illustrations must be single-path silhouettes,
 check `morph-silhouette`, asked of the illustrator and checked as the art is drawn and in `vedee check`; at most
 one per video); `map` is core's own (the map of Vietnam, law L-001). A channel adds scenes through its `index` and
-`catalog.json`, and the storyboard phase can then pick them; a scene a project registers in its own `index` is
-not in any catalog, so only a hand-made storyboard uses it.
+`catalog.json`, and the storyboard phase can then pick them. A project adds what only it needs (a scene it pilots,
+such as a `tableau`) through its own `index` and `projects/<id>/catalog.json`, which only adds names: the map's
+names stay core's (check `core-map`).
 
 Figures on screen are held to law L-002 (check `numbers-from-claims`): the catalog lists, under `figures`, each
 number property of a scene and the property naming the claim it comes from. The claim must be one the editor
@@ -717,10 +733,19 @@ loads no font file of its own is not checked; one that loads another format (`.w
 the `.ttf` or `.otf` of the same font.
 
 Law L-002 (check `certainty-from-verdict`): a claim the editor confirmed only in part (`partly`) or could not check
-(`unverified`) is never said firmly. The hook never cites one; a beat that cites one carries a hedge from `HEDGES`
-in `core/pipeline/phases/words.mjs` ("khoảng", "có lẽ", "được cho là", "người ta kể"…, matched as whole words); and its
-numbers stay off the screen: a figure on it fails, and a number in a title or label passes only when a fully
-confirmed claim the scene cites also states it.
+(`unverified`) is never said firmly. The hook never cites one, and a beat that cites one carries a hedge from `HEDGES`
+in `core/renderer/hedges.mjs`, the one table the checks and the renderer share ("khoảng", "có lẽ", "được cho là",
+"tương truyền"…, matched as whole words). On screen (owner's decision, 29/11/2026, after nước mắm c03-s2):
+
+- A text that shows a number names the fact it comes from with `claim`, on its own object or the scene's (check
+  `text-claims`): a fact the editor confirmed, cited by one of the scene's beats, that states the number, which the
+  scene's narration also says.
+- The agent never types a hedge. For a `partly` fact the renderer puts one in front of the first number
+  (`hedgeStoryboard`, structural check `claim-hedge`): "Một năm" is drawn "Khoảng một năm", a bare year gets
+  "khoảng năm"; a text already hedged there is left alone.
+- An `unverified` fact is never shown as a number, nothing from a `partly` fact is shown in the opening scene, and a
+  figure of a `stat`, `compare` or `units` scene still comes only from a fully confirmed fact. A number in a title or
+  label that names no `claim` passes only when a fully confirmed claim the scene cites states it.
 
 Law L-005 (checks `layout` and `text-halo`): large text (titles, the unit chart's figure) carries a halo of the
 paper colour, `textHalo` in `core/renderer/scenes/parts.tsx`, so a chapter's backdrop fades out before it reaches

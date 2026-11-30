@@ -79,7 +79,7 @@ Thuật ngữ theo cách các nhà cung cấp model và agent dùng ([ADR 0008](
 | **Provider registry** | danh bạ provider | Danh sách provider đã biết, cách tìm từng access, và báo cáo capability đã xác minh (`core/pipeline/providers/`). |
 | **Router** | bộ định tuyến | Chọn provider cho từng request: capability → quota → D11 → chất lượng → subscription trước api → fallback (`router.mjs`). |
 | **Routing-policy** | chính sách định tuyến | Mục `routing` trong `vedee.tools.json`: thứ tự chất lượng theo capability, ngân sách, async-submission. |
-| **Host-provider** | provider chủ nhà | Agent đang lái Vedee (Claude Code, Codex…) tự trả lời các lần hỏi qua phiếu (`VEDEE_LLM=host`, `vedee answer`). Capability của nó là tự khai. |
+| **Host-provider** | host-provider (tên cũ: chủ nhà) | Agent đang lái Vedee (Claude Code, Codex…) tự trả lời các lần hỏi qua phiếu (`VEDEE_LLM=host`, `vedee answer`). Capability của nó là tự khai. |
 | **Output** | kiểu đầu ra | `text`, `json`, `svg` hoặc `image`. |
 | **Format** | định dạng | Định dạng file ảnh: `png`, `jpg`, `webp`, `svg`. Ảnh raster chỉ nhận `png`, `jpg`. |
 | **Request / response** | yêu cầu / phản hồi | Một lần hỏi một provider và câu trả lời của nó. |
@@ -186,7 +186,8 @@ Bốn lớp dữ liệu, nối với nhau bằng mã beat.
 
 ## 6. Hình ảnh
 
-Một video có 5 compositing layer, từ dưới lên:
+Một video có 5 compositing layer, từ dưới lên. Đây là cách nhìn của bộ dựng; bảng mười lớp kỹ thuật trong
+`blueprint.md` tách lớp 1 thành nền, phông cảnh và không khí (lớp 1–3 ở đó), nên có bảy lớp hình.
 
 | # | Thuật ngữ | Tiếng Việt | Nội dung |
 |---|---|---|---|
@@ -194,7 +195,7 @@ Một video có 5 compositing layer, từ dưới lên:
 | 2 | **Scene layer** | lớp cảnh | Minh hoạ, nhãn, tiêu đề, bản đồ. |
 | 3 | **Overlay graphics** | khung chương | Nhãn chương (chapter chip) và ô câu hỏi (question pill). |
 | 4 | **Open captions** | phụ đề | In cứng vào hình. |
-| 5 | **Grain overlay** | vân giấy | Lớp hạt phủ toàn khung. |
+| 5 | **Grain overlay** | vân giấy | Lớp hạt phủ toàn khung, và giấy WebGL nếu Đạo diễn chọn. |
 
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
@@ -228,7 +229,7 @@ Một video có 3 audio track:
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
 | **VO** (voice-over), narration | giọng đọc | Sinh bằng VieNeu TTS. Kênh đưa danh sách giọng (mỗi miền một giọng), Đạo diễn chọn một giọng cho từng video. |
-| **Music bed**, BGM | nhạc nền | Vòng lặp chạy suốt video. `channels/<id>/audio/music/bed.wav`. |
+| **Music bed**, BGM | nhạc nền | Vòng lặp chạy suốt video. Bản của dự án do pha `sound` tổng hợp ở `media/kit/music/bed.wav`; bản của kênh, `channels/<id>/audio/music/bed.wav`, chỉ dùng khi dự án không có. |
 | **Sound effects** (`sfx`) | tiếng động | `pop`, `tick`, `whoosh`, `stamp`, `ding`. Phần lớn tự động theo cue và đổi chương. |
 
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
@@ -301,17 +302,17 @@ tên cũ (đổi tên thì phải dựng lại video).
 | **Roadmap** | lộ trình | Thứ tự làm việc duy nhất của Vedee, trong `docs/roadmap.md`. |
 | **Stage** (of the roadmap) | giai đoạn | Một khối việc trong lộ trình, có mã: `0`, `N`, `Q`, `P1`, `P2`, `H1`–`H5`, `G`, `C`. Khác **stage** (sân khấu) ở mục 6. |
 | **Stage gate** | cổng giai đoạn | Điều kiện để bắt đầu giai đoạn sau. Khác **approval gate** (cổng duyệt video của chủ kênh). |
-| **Lane** | làn | Một dải việc sở hữu những file nhất định; mỗi làn một phiên thợ và một pull request mở một lúc: R (renderer), P (pipeline), K (CLI), S (vedee-studio), N (tài liệu). Thay giới hạn "hai luồng code" (`docs/roadmap.md`, mục "Làn"; ADR 0007). |
+| **Lane** | làn | Cách chia việc từ 28/11/2026: mỗi làn sở hữu một số file, một phiên thợ, một pull request mở một lúc (R renderer, P pipeline, K CLI, S vedee-studio, N tài liệu; ADR 0007). Từ 29/11/2026 thay bằng chia phiên theo task (`CLAUDE.md`, mục Shipping): một điều phối, tối đa 3 phiên thợ và 1 phiên rà, hai task chạm cùng file chạy lần lượt. Tên làn còn trong lịch sử của `docs/roadmap.md`. |
 | **Coordinator** | điều phối | Phiên giữ hàng đợi gộp, trao lượt gộp, theo dõi các phiên thợ và chạy workflow Release ở mốc. Không viết code sản phẩm. |
-| **Merge turn** | lượt gộp | Lúc điều phối cho đúng một pull request được gộp: thợ rebase lên `main`, nâng `core/VERSION` nếu cần, ghi dòng trạng thái của mình, chờ Check xanh trên đúng commit đó rồi gộp (`CLAUDE.md`, mục Shipping). |
-| **Guard** | guard | Workflow `guard` gắn nhãn "cần chủ kênh" cho pull request chạm luật, `CHECK_SINCE`, workflow CI, `STRUCTURAL_CHECKS`, `eslint.config.mjs` hoặc xoá ca thử. Phiên không tự gộp pull request mang nhãn này. Chưa có workflow thì chỉ điều phối gộp. |
+| **Merge turn** | lượt gộp | Lúc một pull request vào hàng chờ gộp (merge queue, từ 28/11/2026): thợ nâng `core/VERSION` nếu cần (`npm run bump`), ghi dòng trạng thái của mình, rồi bật tự động gộp; không rebase. Hàng chờ chạy Check trên `main` cộng các pull request đứng trước và chỉ gộp khi xanh. Hai pull request cùng nâng `core/VERSION` thì lần lượt (`CLAUDE.md`, mục Shipping). |
+| **Guard** | guard | Workflow `guard` gắn nhãn "cần chủ kênh" cho pull request chạm luật, `core/channel-defaults.json`, `STRUCTURAL_CHECKS`, `.github/workflows/`, `.github/actions/`, `eslint.config.mjs` hay `core/workspace/restrictions.mjs`, đổi hay bỏ một mục của `CHECK_SINCE` (thêm mục mới thì không), hoặc xoá ca thử. Phiên không tự gộp pull request mang nhãn này; chủ kênh gộp. |
 | **Work package** | gói | Một nhóm việc nhỏ trong `docs/roadmap.md` làm cùng lúc, mỗi gói có điều kiện xong. Bốn gói của vòng chất lượng ở các dòng dưới. |
 | **Package: meaning** (Nghĩa) | gói Nghĩa | Kiểm tra chữ có nghĩa: phụ đề không cắt sau chữ phủ định hay hư từ, câu mở đầu ngắn, `spot` không quá 25%, mỗi nhãn một hình riêng. Làn P. |
 | **Package: rhythm** (Nhịp) | gói Nhịp | `cue-gap`: mỗi cảnh không quá 3,5 giây không có gì mới; mỗi chương 1–3 cảnh. Làn P. |
 | **Package: director** (Đạo diễn) | gói Đạo diễn | Đạo diễn thấy `work/metrics.json`, lỗi nhỏ loại `storyboard` đi kèm lượt làm lại, brief nhạc chỉ nhắc cái bộ tổng hợp có, `label-size-even`. Làn P. |
 | **Package: on-screen text** (Chữ trên màn) | gói Chữ trên màn | Phần renderer vẽ chữ: chia phụ đề không cắt sau chữ phủ định, nhãn anh em cùng cỡ, gạch chân và vòng khoanh đúng chỗ. Làn R. |
 | **Blind comparison** | so sánh mù | Chủ kênh xem hai đoạn khoảng 20 giây không ghi tên (một có `tableau`, một dùng mẫu cảnh thường) và chấm 1–5 theo năm câu; cổng thí điểm P1 (`docs/animation.md`). |
-| **Project scene catalog** | danh mục cảnh của dự án | `projects/<id>/catalog.json`: cảnh riêng của một dự án, `loadCatalog` đọc thêm vào danh mục core và kênh, chỉ nhận tên chưa dùng (giai đoạn P0). Chưa làm. |
+| **Project scene catalog** | danh mục cảnh của dự án | `projects/<id>/catalog.json`: cảnh riêng của một dự án, `loadCatalog` đọc thêm vào danh mục core và kênh, chỉ nhận tên chưa dùng; tên của bản đồ vẫn là của core (giai đoạn P0, `core/pipeline/catalog.mjs`). |
 | **Pilot** | thí điểm | Thử một kỹ thuật mới trong một dự án trước khi đưa lên kênh hoặc core. |
 | **Spike** | chạy thử | Việc nghiên cứu ngắn trong worktree tạm, không gộp, để trả lời một câu hỏi kỹ thuật. |
 | **Kill rule** | luật dừng | Điều kiện để dừng một hướng đã thử, ghi trước khi thử. |
