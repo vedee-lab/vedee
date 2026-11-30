@@ -10,5 +10,5 @@ export const FRAME = { width: 1080, height: 1920 } as const;
  */
 export const SAFE_AREA = { left: 60, top: 200, right: 1020, bottom: 1180 } as const;
 
-/** How close a text's letters may come to the frame's edges (the layout check, law L-015). */
+/** How close a text's letters may come to the frame's edges (the layout check, law L-005). */
 export const TEXT_EDGE = 24;

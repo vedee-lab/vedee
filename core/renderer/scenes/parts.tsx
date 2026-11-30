@@ -23,7 +23,7 @@ export const Svg: React.FC<{ opacity?: number; children: React.ReactNode }> = ({
 );
 
 /**
- * The halo of the page colour around large text (structural check "text-halo", law L-015): a stroke of the paper
+ * The halo of the page colour around large text (structural check "text-halo", law L-005): a stroke of the paper
  * colour around every letter, then glows that fade out to about half a letter's height. A chapter's backdrop drawn
  * behind the text (poles, leaves, a washing line) fades out before it reaches the letters instead of running behind
  * and between them (bánh mì and hủ tiếu, 27/11/2026: seven such notes from the director, Q4, O16).
