@@ -15,7 +15,7 @@ import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pi
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
-import { hedgeStoryboard, hedgeText, kindOf } from "../renderer/hedges.mjs";
+import { hasNumber, hedgeStoryboard, hedgeText, kindOf, startsNumber } from "../renderer/hedges.mjs";
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -856,6 +856,18 @@ describe("text-claims and claim-hedge (law L-002)", () => {
     assert.equal(hedgeText("Cúm H5N1", "partly"), "Cúm H5N1");
     assert.equal(hedgeText("Vitamin B12 2 mg", "partly"), "Vitamin B12 khoảng 2 mg");
     assert.equal(hedgeText("3km", "partly"), "Khoảng 3km", "a token that starts with a digit is still a number");
+  });
+  test("one definition of a number for the hedges and the figure checks: a name with a digit needs no claim, a number still does", () => {
+    // figuresIn and the hedges share startsNumber (core/renderer/hedges.mjs).
+    assert.deepEqual(figuresIn("Vitamin B12, cúm H5N1"), []);
+    assert.deepEqual(figuresIn("3km").map((f) => f.value), [3]);
+    assert.deepEqual(figuresIn("2 xu").map((f) => f.value), [2]);
+    assert.deepEqual(figuresIn("COVID-19").map((f) => f.value), [19]);
+    for (const t of ["Vitamin B12", "3km", "2 xu", "B12 và 3km", "x"]) assert.equal(figuresIn(t).length > 0 || hasNumber(t), hasNumber(t), `${t}: figuresIn and the hedges agree`);
+    assert.deepEqual(textClaims(stamp(["b1"], "Vitamin B12")), [], "a name with a digit is not held to a claim");
+    assert.match(textClaims(stamp(["b1"], "3km")).join(), /word "3km" shows a number but names no claim/);
+    assert.match(textClaims(stamp(["b1"], "Vitamin B12 2 mg")).join(), /shows a number but names no claim/);
+    assert.ok(startsNumber("3km", 0) && !startsNumber("B12", 1) && !startsNumber("H5N1", 1) && startsNumber("a 2", 2));
   });
   test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
     const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };

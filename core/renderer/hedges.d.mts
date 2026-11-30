@@ -11,3 +11,5 @@ export function startsHedged(text: string): boolean;
 export function hedgeText(text: string, verdict: string | undefined): string;
 export function claimedTexts(props: unknown): { path: (string | number)[]; text: string; claim: string | undefined }[];
 export function hedgeStoryboard<S extends { scenes: { props?: unknown }[] }>(storyboard: S, verdicts?: Record<string, string>): S;
+/** Whether a number starts at index `i` of an NFC text: a digit not glued to a letter or digit before it ("B12" is a name). */
+export function startsNumber(text: string, i: number): boolean;

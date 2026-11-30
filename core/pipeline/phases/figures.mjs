@@ -1,7 +1,7 @@
 // Figures on screen (law L-002): numbers in a scene's text must come from a usable claim. (split from phases.mjs; behaviour unchanged.)
 import { missingGlyphs } from "../glyphs.mjs";
 import { isWeak } from "./words.mjs";
-import { claimedTexts, hasNumber } from "../../renderer/hedges.mjs";
+import { claimedTexts, hasNumber, startsNumber } from "../../renderer/hedges.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey } from "./cues.mjs";
 
 // ------------------------------------------------------------------ figures on screen (law L-002)
@@ -11,12 +11,16 @@ const SCALE = { nghìn: 1e3, ngàn: 1e3, triệu: 1e6, tỷ: 1e9, tỉ: 1e9 };
 /**
  * The numbers in a Vietnamese text, as values: "1.234,5" → 1234.5, "5.000" → 5000, "1,2 triệu" → 1200000,
  * "70%" and "70 phần trăm" → 70 marked as a percentage. A dot followed by three digits groups thousands;
- * a comma starts the decimals. Numbers written in words are not read.
+ * a comma starts the decimals. Numbers written in words are not read, and digits glued to a letter before them are a
+ * name ("Vitamin B12"), not a number (startsNumber, core/renderer/hedges.mjs).
  */
 export const figuresIn = (text) => {
   const out = [];
   const re = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(\s*(?:%|phần trăm))?(?:\s*(nghìn|ngàn|triệu|tỷ|tỉ)(?![\p{L}]))?/gu;
-  for (const m of text.normalize("NFC").matchAll(re)) {
+  const nfc = text.normalize("NFC");
+  for (const m of nfc.matchAll(re)) {
+    // One definition of where a number starts, shared with the hedges: "B12" and "H5N1" are names, not 12 and 5.
+    if (!startsNumber(nfc, m.index)) continue;
     const value = Number(`${m[1].replace(/\./g, "")}${m[2] ? `.${m[2]}` : ""}`) * (m[4] ? SCALE[m[4]] : 1);
     out.push({ value, percent: Boolean(m[3]) });
   }

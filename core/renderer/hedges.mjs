@@ -32,7 +32,16 @@ export const UNITS = [
   "năm", "tháng", "ngày", "tuần", "thế kỷ", "thập niên", "thập kỷ", "giờ", "phút", "giây", "lần", "tuổi",
   "xu", "đồng", "hào", "km", "m", "mét", "cm", "mm", "kg", "g", "ký", "cân", "lạng", "tạ", "tấn", "lít", "ha", "hecta", "phần",
 ];
-const tokens = (t) => [...t.normalize("NFC").matchAll(/[\p{L}\p{N}]+/gu)].map((m) => ({ w: m[0].toLowerCase(), at: m.index }));
+/**
+ * Where a number starts, the one definition the hedges and the figure checks (core/pipeline/phases/figures.mjs,
+ * figuresIn) share: a digit that is not glued to a letter or digit before it. "80", "3km", "2 xu", "COVID-19" hold
+ * numbers; "B12" and "H5N1" are names (#152, review of #162). `text` is NFC.
+ */
+export const startsNumber = (text, i) => /\p{N}/u.test(text.charAt(i)) && !/[\p{L}\p{N}]/u.test(text.charAt(i - 1));
+const tokens = (t) => {
+  const text = t.normalize("NFC");
+  return [...text.matchAll(/[\p{L}\p{N}]+/gu)].map((m) => ({ w: m[0].toLowerCase(), at: m.index, digit: startsNumber(text, m.index) }));
+};
 const unitAt = (ts, i) => UNITS.some((u) => u.split(" ").every((t, k) => ts[i + k]?.w === t));
 const isYear = (w) => /^(1\d{3}|20\d{2})$/.test(w);
 
@@ -42,7 +51,7 @@ const isYear = (w) => /^(1\d{3}|20\d{2})$/.test(w);
  */
 const firstNumber = (ts) =>
   ts.findIndex((x, i) => {
-    if (/^\p{N}/u.test(x.w)) return true;
+    if (x.digit) return true;
     if (!NUMBER_WORDS.includes(x.w) || (i > 0 && NUMBER_WORDS.includes(ts[i - 1].w))) return false;
     let j = i;
     while (j + 1 < ts.length && NUMBER_WORDS.includes(ts[j + 1].w)) j++;
