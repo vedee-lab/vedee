@@ -9,7 +9,7 @@ import { makeProjection, riverPath, VietnamShape, type MapView } from "./Vietnam
 import { chipBox, tetherEnd } from "./labels";
 import { DOT_RADIUS } from "./geometry";
 import { ClearingsContext } from "../zones";
-import { droppedIcons, ICON_SCALE, layoutMap, routeBow } from "./place";
+import { droppedIcons, droppedLabels, ICON_SCALE, layoutMap, routeBow } from "./place";
 
 
 type Marker = { name: string; lon: number; lat: number; at?: string };
@@ -45,8 +45,8 @@ export const MapScene: React.FC<{
     river ? [chipBox(...proj(104.75, 21.75), river.label, 38)] : [],
   );
   const labelAt = layout.labels;
-  // An icon the sea has no room for is not drawn; the layout probe reads these notes and `vedee layout` warns of each.
-  const dropped = droppedIcons(icons, layout.icons);
+  // An icon the sea has no room for, or a name with no clear place, is not drawn; the layout probe reads these notes and `vedee layout` warns of each.
+  const dropped = [...droppedIcons(icons, layout.icons), ...droppedLabels(markers, labelAt)];
   let routeEl: React.ReactNode = null;
   if (route) {
     const [ax, ay] = proj(markers[route.from].lon, markers[route.from].lat);

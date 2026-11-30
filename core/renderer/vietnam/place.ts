@@ -186,6 +186,10 @@ export const placeIcons = (icons: Pt[], pins: Pt[], terrain: Terrain, obstacles:
 export const droppedIcons = (icons: { art: string }[], placed: PlacedIcon[]): string[] =>
   icons.flatMap((ic, i) => (placed[i].shrink ? [] : [`icon ${ic.art} has no room on the sea and is left out`]));
 
+/** The note for each name left out for want of room (labels.ts `hidden`), in the order the markers are given. */
+export const droppedLabels = (markers: { name: string }[], placed: Placed[]): string[] =>
+  markers.flatMap((m, i) => (placed[i].hidden ? [`name ${m.name} has no room and is left out`] : []));
+
 export type MapLayout = { labels: Placed[]; icons: PlacedIcon[]; pins: Pt[]; terrain: Terrain; bans: Box[] };
 
 /** The whole map scene's layout: icons first (they need only the land and the pins), then the names around them. */

@@ -21,7 +21,7 @@ for (const f of fs.readdirSync(dir).filter((f) => /^(geometry|labels|place|vietn
 const load = (n) => import(pathToFileURL(path.join(tmp, `${n}.mjs`)).href);
 const { makeProjection, viewBounds, ARCHIPELAGOS, FAR_ISLANDS, SEA_NAME, seaLabel, DOT_RADIUS } = await load("geometry");
 const { chipBox } = await load("labels");
-const { layoutMap, makeTerrain, droppedIcons, coreBoxes, routeBow, segmentClear, ICON_HALF } = await load("place");
+const { layoutMap, makeTerrain, droppedIcons, droppedLabels, coreBoxes, routeBow, segmentClear, ICON_HALF } = await load("place");
 const { VIETNAM_POLYGONS } = await load("vietnam-geo");
 
 const BOX = { x: 90, y: 230, w: 900, h: 960 };
@@ -106,6 +106,12 @@ test("map layout: every icon left out is reported, and only those", () => {
   assert.equal(notes.length, L.icons.filter((ic) => !ic.shrink).length);
   L.icons.forEach((ic, i) => assert.equal(notes.some((n) => n.includes(`icon-${i} `)), !ic.shrink));
   assert.deepEqual(droppedIcons(ICONS.map((ic) => ({ art: "x", ...ic })), layoutMap(proj, MARKERS, ICONS).icons), []);
+});
+test("map layout: a name left out for want of room is reported, and only that one", () => {
+  const markers = [{ name: "Cà Ná", lon: 108.88, lat: 11.34 }, { name: "Phan Thiết", lon: 108.1, lat: 10.93 }];
+  assert.deepEqual(droppedLabels(markers, layoutMap(proj, markers, []).labels), []);
+  const labels = [{ x: 0, y: 0, moved: false }, { x: 0, y: 0, moved: false, hidden: true }];
+  assert.deepEqual(droppedLabels(markers, labels), ["name Phan Thiết has no room and is left out"]);
 });
 test("map layout: the layout is the same every time (a frame is a function of its number)", () => {
   const pure = ({ labels, icons, pins }) => ({ labels, icons, pins });

@@ -7,13 +7,13 @@ depends: []
 owns:
   - core/renderer/vietnam/labels.ts
   - core/renderer/vietnam/MapScene.tsx
+  - core/renderer/vietnam/place.ts
   - core/tests/vietnam-labels.test.mjs
   - core/tests/map-layout.test.mjs
   - core/tests/render-determinism.mjs
   - core/tests/golden/
   - docs/roadmap.md
 reads:
-  - core/renderer/vietnam/place.ts
   - core/renderer/vietnam/VietnamMap.tsx
   - core/renderer/chrome.tsx
   - core/laws.json
