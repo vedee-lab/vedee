@@ -152,9 +152,11 @@ Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ g
 
 Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/roadmap.md).
 
-- Bố cục cảnh vẫn chọn từ 13 mẫu (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey` và cảnh
-  biến hình `morph`); đây vẫn là chỗ các video còn giống nhau nhất. Kế hoạch: cảnh `tableau`, trong đó đồ vật của đề
-  tài biến đổi theo lời đọc ([docs/animation.md](docs/animation.md)), thí điểm ở một dự án trước (P1 xong với cơm tấm; P2 nước mắm đang làm) rồi mới vào core (G).
+- Bố cục cảnh chọn từ 14 mẫu của core (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey`, cảnh
+  biến hình `morph`, và từ đợt lean-2 cảnh `tableau`, trong đó đồ vật của đề tài biến đổi theo lời đọc;
+  [docs/animation.md](docs/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Thư
+  viện chuyển động D (`core/renderer/fx/`, xuất qua `@vedee/core`) có tám hiệu ứng (chín mẫu trong `MOTION_PRESETS`); số do luật quyết đọc từ `tolerance` của L-008. Còn thiếu: tiếng
+  động theo bước của `tableau` và một cảnh `tableau` trong mẫu thử e2e (G4), kiểm tra thời gian sau khi có giọng (G5).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
   (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).
