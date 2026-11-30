@@ -1,6 +1,6 @@
 // Where the things on a map scene stand, as pure numbers (no drawing, and no land outline to draw: law L-001's
-// VietnamShape is the only place the country is drawn). Nước mắm c07-s1 and outro-s3 were returned twice by the
-// director (29/11/2026): a name stood over Phú Quốc, names over the coast, an icon on Cà Mau's cape and another
+// VietnamShape is the only place the country is drawn). Two map scenes of a channel video were returned twice by
+// the director (29/11/2026): a name stood over Phú Quốc, names over the coast, an icon on Cà Mau's cape and another
 // afloat far from its dot. So the land itself is a fact the layout knows: the outline in VIETNAM_POLYGONS, projected
 // like the picture, is tested against a box. An island (every outline but the mainland) is a hard obstacle for a
 // name and for an icon; an icon never stands on land at all; a pin is always left clear.

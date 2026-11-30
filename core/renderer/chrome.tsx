@@ -8,13 +8,13 @@ import { CameraContext, ease, pop, useScene } from "./timing";
 import { useTextZone } from "./zones";
 
 // A ring drawn around a chip's text keeps this far from the frame's edges: the safe area (frame.ts, 60) and the room
-// its hand-drawn wobble takes (cà phê trứng c05-s2: at 24 the ring reached x 1020 to 1044 of 1080).
+// its hand-drawn wobble takes (at 24 the ring reached x 1020 to 1044 of 1080).
 const RING_EDGE = 72;
 
 /**
  * The font size at which a chip's text fits on one line in its column (padding and border included), and, when it
  * is to be ringed, at which the ring (about √2 times the text plus its padding) fits inside the frame and inside its
- * column (nước mắm: the ring of the right note of a balance ran over the left note).
+ * column (the ring of the right note of a balance ran over the left note).
  */
 const chipFit = (text: string, wanted: number, maxWidth: number, ringed = false) =>
   Math.min(
@@ -59,13 +59,13 @@ export const Chip: React.FC<{
   const ringed = mark?.style === "circle";
   const size = typeof children === "string" ? chipFit(children, wanted, maxWidth, ringed) : wanted;
   // Keep the whole chip inside the side margins, whatever position a scene asked for, and a ring around its text
-  // inside the frame (cà phê trứng c03-s1, outro-s1: a ring cut off at the right edge). The widths are estimates
+  // inside the frame (a ring cut off at the right edge). The widths are estimates
   // from the text (a chip cannot be measured before it is drawn), on the generous side.
   const chars = String(children).length;
   const half = (chipExtent(String(children), size).w - 8) / 2;
   // A focus move (the camera closing in on one point) carries the scene's pictures out past the frame's edges; a label
   // follows its picture to where the camera puts it but keeps its size and stays inside the margins, like a title does
-  // (nước mắm hook-s1: at zoom 1.4 on the right the left labels stood at x < 0). Inside the counter-scaled wrapper below,
+  // (at zoom 1.4 on the right the left labels stood at x < 0). Inside the counter-scaled wrapper below,
   // x and y are positions on the screen.
   const camera = useContext(CameraContext);
   const k = camera.scale;
@@ -81,7 +81,7 @@ export const Chip: React.FC<{
   }
   // Registered before it appears, so decoration placed earlier does not sit where it will pop in; but only a label
   // that shows keeps steam off it, and illustrations are not cut for a card, which hides them anyway
-  // (a hole around a label cut the border of a speech bubble next to it: cà phê trứng c02-s1, c03-s1).
+  // (a hole around a label cut the border of a speech bubble next to it).
   const zx = k === 1 ? x : camera.x + (x - camera.x) / k;
   const zy = k === 1 ? y : camera.y + (y - camera.y) / k;
   zone(zx, zy, (half * 2 + 16) / k, (size * 1.44 + 24) / k, p <= 0, (size * 0.3) / k, true);
@@ -98,8 +98,8 @@ export const Chip: React.FC<{
         left: x,
         top: y,
         translate: "-50% -50%",
-        // Grows only the last 15% into place: popping up from a dot reads as a jump (law L-008; bánh mì Q trial,
-        // round 2: hook-s1 "Bây giờ", c04-s2, c05-s1). The fade carries the arrival.
+        // Grows only the last 15% into place: popping up from a dot reads as a jump (law L-008; Q trial,
+        // round 2). The fade carries the arrival.
         scale: 0.85 + 0.15 * Math.min(1, p),
         rotate: `${rotate}deg`,
         opacity: Math.min(1, p * 2),
@@ -165,7 +165,7 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
     >
       <div
         style={{
-          // A fade, never a growth from small (law L-008; bánh mì Q trial, round 3: c01-s1, c02-s1, c03-s1).
+          // A fade, never a growth from small (law L-008; Q trial, round 3).
           opacity: pop(frame, 2, 12),
           display: "flex",
           alignItems: "center",

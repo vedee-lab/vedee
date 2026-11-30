@@ -1,6 +1,6 @@
 /* global process */
-// P-RECOG: the director returns a picture a viewer cannot name with the sound off (P1 cơm tấm, 28/11: four identical
-// white rectangles stood for pieces of rice). The criterion reaches the director's two reviews and the illustrator's order.
+// P-RECOG: the director returns a picture a viewer cannot name with the sound off (P1, 28/11: four identical
+// white rectangles stood for pieces of food). The criterion reaches the director's two reviews and the illustrator's order.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

@@ -491,7 +491,7 @@ no XML declaration, comment or anything else before or after it.
   // Remove drawings nothing asks for any more, so an old style cannot linger.
   for (const name of svgArtNames(dir)) if (!wanted.some((a) => a.name === name)) fs.unlinkSync(path.join(artDir, `${name}.svg`));
   for (const [name, file] of Object.entries(rasterArt(dir))) if (!wanted.some((a) => a.name === name)) fs.unlinkSync(path.join(artDir, file));
-  // And their fingerprints, which the lock keeps from artHashes (hủ tiếu kept 13 of them, Q8).
+  // And their fingerprints, which the lock keeps from artHashes (one video kept 13 of them, Q8).
   for (const name of Object.keys(artHashes)) if (!wanted.some((a) => a.name === name)) delete artHashes[name];
   for (const p of paintProblems) console.log(`  note: ${p}`);
   // Who painted each raster illustration that stands: kept beside the fingerprints, for as long as the picture is current.

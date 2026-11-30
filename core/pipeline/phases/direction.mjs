@@ -78,7 +78,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   for (const b of d.backdrops) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.name)) problems.push(`backdrop name "${b.name}" must be English kebab-case ASCII`);
     // Check "backdrop-name": the art phase adds BACKDROP_PREFIX itself, so a name that already carries it comes out
-    // "backdrop-backdrop-…" (bánh mì, 28/11/2026). direction() strips it from what it writes; this catches a file edited by hand.
+    // "backdrop-backdrop-…" (28/11/2026). direction() strips it from what it writes; this catches a file edited by hand.
     if (b.name.startsWith(BACKDROP_PREFIX)) problems.push(`backdrop name "${b.name}" starts with "${BACKDROP_PREFIX}", which the art phase adds itself; write "${b.name.slice(BACKDROP_PREFIX.length)}" [check backdrop-name]`);
     for (const c of b.chapters) {
       if (!chapterIds.has(c)) problems.push(`backdrop "${b.name}" names chapter "${c}", which the script does not have (${[...chapterIds].join(", ")})`);

@@ -106,25 +106,25 @@ const CASES = [
   // lies inside the caption band on these scenes.
   { id: "VietnamSpot", frames: [30, 70], moving: [30, 70], what: "the country's picture in a spot scene", vietnam: true },
   { id: "VietnamCallouts", frames: [30, 70], moving: [30, 70], what: "the country's picture in a callouts scene", vietnam: true },
-  // Nước mắm c03-s1, c05-s1: a callouts label stands next to the named part of the picture, with a line to it.
+  // A callouts label stands next to the named part of the picture, with a line to it.
   { id: "CalloutParts", frames: [40, 85], moving: [40, 85], what: "labels beside the parts they name", calloutParts: true },
-  // Nước mắm: the names of pins close together on the map of the country stay clear of one another and of the frame's edge.
+  // The names of pins close together on the map of the country stay clear of one another and of the frame's edge.
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
-  // Nước mắm c07-s1 (29/11/2026): no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
+  // 29/11/2026: no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
   { id: "MapIslands", frames: [20, 60], moving: [20, 60], what: "the map's names and icons against the islands", mapIslands: true },
   // Issue #154 (L-001): no pixel of the chapter's backdrop (solid green here) lands in the map's box, over the land or the islands.
   { id: "MapBackdrop", frames: [40, 70], moving: [40, 70], what: "a map scene over a busy backdrop", mapBackdrop: true },
   // Icons the sea has no room for are left out and reported, never drawn on land.
   { id: "MapCrowded", frames: [20, 60], moving: [20, 60], what: "forty crowded map icons: left out and noted", mapCrowded: true },
-  // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
+  // A circled note keeps inside its own column and the frame, under a title of two lines.
   { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
-  // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
+  // The labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
   { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels and pictures under a focus move", balanceRing: true, labels: true },
-  // Hu tiếu c05-s1: under a focus at 1.5 on the centre the picture of a spot scene stays apart from its title.
+  // 30/11/2026: under a focus at 1.5 on the centre the picture of a spot scene stays apart from its title.
   { id: "FocusSpot", frames: [30, 85], moving: [30, 85], what: "a spot scene's picture and title under a focus move", focusSpot: true },
-  // Nước mắm c06-s1: everything cued near the end of a scene has finished appearing at its last frame.
+  // Everything cued near the end of a scene has finished appearing at its last frame.
   { id: "CueSettles", frames: [20, 40], moving: [20, 40], what: "a chip cued on the last words of a scene", cueSettles: true, last: true },
-  // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
+  // R-MINOR: the ring around a callout label stays clear of the frame's edge.
   { id: "RingEdge", frames: [20, 100], moving: [20, 100], what: "the ring around a callout label", ring: true },
   // R-MINOR: the old label of a morph is gone before the new one shows, even when the narration names the new one early.
   { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
@@ -530,7 +530,7 @@ for (const c of mine) {
       const label = white(300, 780, 522, 588);
       if (label) problems.push(`${c.id}: frame ${f}: the steam reaches the label (${label} sampled pixels)`);
       // A label is a card that hides what is under it: the illustration is not cut away around it (a hole there cut the
-      // border of a speech bubble next to a label, cà phê trứng c02-s1, c03-s1).
+      // border of a speech bubble next to a label).
       const card = await evaluate(`(() => { const e = document.querySelector('[data-path="test.label"]'); const r = e?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height] : null; })()`);
       if (!card) problems.push(`${c.id}: frame ${f}: the test label is not on the page`);
       else if (!magenta(png.at(Math.round(card[0] - 8), Math.round(card[1] + card[3] / 2)))) problems.push(`${c.id}: frame ${f}: the illustration is cut away around the label's card (no illustration 8 px from its edge)`);

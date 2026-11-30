@@ -1,7 +1,7 @@
 // Where the label of a callouts scene goes when it points at a named part of the picture (the storyboard says
 // WHAT it points at, the renderer decides WHERE): in free space outside the picture, as near as it can be to the
-// part, with a leader line to it (nước mắm c03-s1: "thanh chốt" stood at the lower left, away from the pin inside the
-// vat; c05-s1: "Lỗ lù" far from the tap). Pure: the same boxes always give the same places.
+// part, with a leader line to it (29/11/2026: a label stood at the lower left, away from the
+// part inside the picture it named; another far from its part). Pure: the same boxes always give the same places.
 
 export type Box = { left: number; top: number; right: number; bottom: number };
 export type Placed = { x: number; y: number };

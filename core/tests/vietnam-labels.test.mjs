@@ -69,7 +69,7 @@ for (const use of USES) {
 }
 
 // Marker names (labels.ts): each name takes a free place near its pin; before, they stood 150 px left of the pin
-// whatever was there, and the names of pins close together covered one another (nước mắm c07-s1, outro-s3:
+// whatever was there, and the names of pins close together covered one another (29/11/2026:
 // "Phú Quốc", "Phan Thiết", "Cà Ná" on the map of the whole country).
 const { chipBox, placeMarkerLabels } = await load("labels");
 const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -79,7 +79,7 @@ const PLACES = [
   { text: "Cà Ná", lon: 108.88, lat: 11.34 },
   { text: "Phan Thiết", lon: 108.1, lat: 10.93 },
 ];
-// The map icons of the same scene (nước mắm c07-s1): a name must not cover them either.
+// The map icons of the same scene: a name must not cover them either.
 const ICONS = [
   { lon: 103.4, lat: 9.3 },
   { lon: 107.9, lat: 20.1 },

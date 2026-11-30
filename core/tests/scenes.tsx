@@ -36,7 +36,7 @@ export const MorphTest: React.FC = () => (
   </Scene>
 );
 
-// The narration says the new label's word early, while the shape is still changing (cà phê trứng c02-s2): the two
+// The narration says the new label's word early, while the shape is still changing: the two
 // labels share one place and must not both be on screen.
 const earlySlot: SceneSlot = { ...slot("morph", morph), words: [{ w: "Quán", norm: "quán", start: 24, end: 30 } as SceneSlot["words"][number]] };
 export const MorphEarlyTest: React.FC = () => (

@@ -178,7 +178,7 @@ describe("numbers-in-text (law L-002)", () => {
 });
 
 describe("font-glyphs (law L-004)", () => {
-  // Hủ tiếu, 27/11/2026: 粿條 on screen, outside Lexend, drawn by the machine's fallback font.
+  // 27/11/2026: 粿條 on screen, outside Lexend, drawn by the machine's fallback font.
   const font = channelFontFile(TEMPLATE, "example");
   const draws = channelGlyphs(TEMPLATE, "example");
   const glyphProblems = (scenes, s = script) =>
@@ -192,7 +192,7 @@ describe("font-glyphs (law L-004)", () => {
     // Decomposed letters (NFD) are read as the letters they make.
     assert.deepEqual(missingGlyphs("Phở bò".normalize("NFD"), draws), []);
   });
-  test("hủ tiếu: 粿條 in a scene's title fails, naming each character", () => {
+  test("characters outside the font (粿條) in a scene's title fail, naming each character", () => {
     const p = glyphProblems([scene("s1", "stamp", ["b4"], { word: "Hủ tiếu 粿條", chips: [] })]);
     assert.equal(p.length, 1);
     assert.match(p[0], /scene s1: word "Hủ tiếu 粿條" has "粿" \(U\+7CBF\), "條" \(U\+689D\), which the channel font cannot draw \[law L-004\]/);
@@ -211,8 +211,8 @@ describe("font-glyphs (law L-004)", () => {
 });
 
 describe("certainty-from-verdict (law L-002)", () => {
-  // Bánh mì, 27/11/2026: the hook "Hơn 150 năm trước, bánh mì là đồ ăn của lính" on a "partly" claim.
-  // Phở c06: the stamp "8/2024" on a claim the editor allowed only as "năm 2024".
+  // 27/11/2026: a hook that stated a date firmly on a "partly" claim.
+  // Another video: the stamp "8/2024" on a claim the editor allowed only as "năm 2024".
   const channel = resolveChannel(JSON.parse(fs.readFileSync(path.join(TEMPLATE, "channels/example/channel.json"), "utf8")));
   const research = { claims: [{ id: "c1", text: "Bánh mì đến cùng quân Pháp năm 1859.", sourceIds: ["s1"], confidence: "high" }, { id: "c2", text: "Bánh mì được làm để nuôi lính Pháp.", sourceIds: ["s1"], confidence: "medium" }, { id: "c3", text: "Phở thành di sản quốc gia tháng 8/2024.", sourceIds: ["s1"], confidence: "high" }] };
   const verification = { claims: [{ id: "c1", verdict: "supported", note: "" }, { id: "c2", verdict: "partly", note: "chỉ nói: nuôi lính" }, { id: "c3", verdict: "unverified", note: "chỉ nói: năm 2024" }] };
@@ -275,7 +275,7 @@ describe("distinct-art-in-scene (law L-009)", () => {
 });
 
 describe("art-parts-named (law L-009)", () => {
-  // Bánh mì, 27/11/2026: c02-s1 had four labels on a baguette, c05-s2 six fillings on a loaf drawn with a few dots.
+  // 27/11/2026: one scene had four labels on a plain picture, another six labels on a picture drawn with a few dots.
   const callouts = (art, labels) => [scene("s1", "callouts", ["b4"], { art, callouts: labels.map((text) => ({ text })) })];
   const partsProblems = (scenes, artParts) =>
     checkStoryboard({ scenes }, script, catalog, validateProps, { knownArt: new Set(["a", "b", "vietnam"]), artParts })
@@ -318,7 +318,7 @@ describe("art-parts-named (law L-009)", () => {
 });
 
 describe("callout-part", () => {
-  // Nước mắm c03-s1: labels on a vat's cross-section with no way to tell which part each named.
+  // 29/11/2026: labels on a vat's cross-section with no way to tell which part each named.
   const callouts = (items) => [scene("s1", "callouts", ["b4"], { art: "a", callouts: items })];
   const partProblems = (scenes, svgParts) =>
     checkStoryboard({ scenes }, script, catalog, validateProps, { knownArt: new Set(["a", "b", "vietnam"]), svgParts })
@@ -578,7 +578,7 @@ describe("backdrop-name", () => {
   });
   test("it holds new directions only", () => {
     const p = problems("backdrop-x")[0];
-    // Dated the day after every project that exists (cơm tấm, approved, was made on 28/11 with prefixed names): a
+    // Dated the day after every project that exists (an approved one was made on 28/11 with prefixed names): a
     // project made on 28/11 only warns, one made on 29/11 is blocked.
     assert.equal(splitBySince([p], "2026-11-20").problems.length, 0);
     assert.equal(splitBySince([p], "2026-11-28").problems.length, 0);
@@ -795,7 +795,7 @@ describe("text-claims and claim-hedge (law L-002)", () => {
     assert.equal(kindOf("Năm 1913"), "year");
     assert.equal(kindOf("Nước mắm Phú Quốc"), "statement");
   });
-  test("nước mắm c03-s2: the stamp \"Một năm\" over a claim confirmed in part is drawn \"Khoảng một năm\"", () => {
+  test("the stamp \"Một năm\" over a claim confirmed in part is drawn \"Khoảng một năm\"", () => {
     const sb = { scenes: [scene("c03-s2", "stamp", ["c03-b2"], { word: "Một năm", claim: "c9", chips: [{ text: "ủ trong thùng gỗ", claim: "c10" }, { text: "không claim" }] })] };
     const out = hedgeStoryboard(sb, { c9: "partly", c10: "supported" }).scenes[0].props;
     assert.equal(out.word, "Khoảng một năm");

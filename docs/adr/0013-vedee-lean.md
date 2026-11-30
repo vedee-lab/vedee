@@ -75,3 +75,4 @@ studio `vedee lock` hoặc dựng lại từng video một lần.
 | 5 | Sổ asks/orders/kinds và hợp đồng tác nhân: sau H1 trên máy thật, bỏ những trường không pha nào đọc | Đang đóng băng (29/11); không đổi trong đợt này |
 | 6 | `core/channel-defaults.json`: chỉ giữ mặc định mà kênh mẫu hoặc studio thật dùng | "cần chủ kênh"; không đổi trong đợt này |
 | 7 | `core/roles.json`: gộp vai nếu đo 2–3 video cho thấy một vai không có sản phẩm riêng | Không đổi trong đợt này |
+| 8 | Ghi chú `origin` của các luật trong `core/laws.json` còn nêu sự cố bằng tên món và mã cảnh của video studio: viết lại trung tính ("một video của kênh, 27/11/2026") | Là tệp luật; chú thích và tên test trong mã đã viết lại trong đợt này |

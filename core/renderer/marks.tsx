@@ -85,8 +85,8 @@ const Strokes: React.FC<{ mark: Mark; size: number; stroke: string; children: Re
   const strokeWidth = Math.max(5, Math.round(size * 0.1));
   const pad = { left: size * 0.3, right: size * 0.3, top: size * 0.18, bottom: size * 0.18 };
   // A ring is drawn through the corners of its padded box, so that box must hold a chip's own padding and border
-  // (0.5 × size across, 0.22 × size and 4 px up and down): with less the ring cut through the chip's edge (bánh mì Q
-  // trial, round 2: c03-s3 "Ổ ngắn", outro-s1 "Chữ Việt"). ringHalf (chrome.tsx), roomForMark and the stamp count it.
+  // (0.5 × size across, 0.22 × size and 4 px up and down): with less the ring cut through the chip's edge (Q trial,
+  // round 2: two short chips). ringHalf (chrome.tsx), roomForMark and the stamp count it.
   const ringPad = { left: size * RING_PAD_X, right: size * RING_PAD_X, top: size * RING_PAD_Y, bottom: size * RING_PAD_Y };
   switch (mark.style) {
     case "circle":
@@ -98,7 +98,7 @@ const Strokes: React.FC<{ mark: Mark; size: number; stroke: string; children: Re
     case "underline":
       return (
         // Below the box, clear of the dots under the letters (dấu nặng: "chạy bộ"), which reach about 0.06 em below a
-        // box of line height 1.1: an underline across them read "Gà chạy bộ" as "Gà chay bô" (cà phê trứng c06-s2).
+        // box of line height 1.1: an underline across them read "Gà chạy bộ" as "Gà chay bô".
         <Underline {...shared} color={stroke} strokeWidth={strokeWidth} padding={{ top: size * 0.12 + strokeWidth / 2 }} iterations={2}>
           {children}
         </Underline>

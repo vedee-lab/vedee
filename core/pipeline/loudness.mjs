@@ -14,7 +14,7 @@ export const integratedLoudness = (files) => {
   return Number.isFinite(value) && value > -70 ? value : null;
 };
 
-/** The highest the final mix may peak (true peak, dBFS). Bánh mì peaked at −0.1 dBFS, a breath from clipping (Q8). */
+/** The highest the final mix may peak (true peak, dBFS). A channel video peaked at −0.1 dBFS, a breath from clipping (Q8). */
 export const PEAK_CEILING_DB = -1;
 
 /** Integrated loudness (LUFS) and true peak (dBFS) of a file's audio; nulls when ffmpeg reads none. */

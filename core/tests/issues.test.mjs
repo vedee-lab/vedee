@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { classifyCodeNote, codeIssuesOf, coreTasks, isCodeFault } from "../pipeline/issues.mjs";
 
 test("a note is read for the kind of fault it describes", () => {
-  // The director's own notes on bánh mì and hủ tiếu, 27/11/2026.
+  // The director's own notes on two videos, 27/11/2026.
   assert.equal(classifyCodeNote("Cột tan mọc sau chữ \"Tây\" trong tiêu đề, nét của \"â\" chạm vào nó."), "backdrop-over-text");
   assert.equal(classifyCodeNote("Lá tre nền chạm cuối tiêu đề \"Hủ tiếu Mỹ Tho\"."), "backdrop-over-text");
   assert.equal(classifyCodeNote("Đường sóng nền và cột tan chạy qua tiêu đề. Hai hình oval cùng cỡ."), "backdrop-over-text");

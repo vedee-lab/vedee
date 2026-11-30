@@ -1,5 +1,5 @@
 // The map scene's layout (core/renderer/vietnam/place.ts, labels.ts): nothing of it covers an island, an icon stands on
-// the sea, a pin always shows. Nước mắm c07-s1 and outro-s3 came back from the director twice (29/11/2026): a name over
+// the sea, a pin always shows. Two map scenes of a channel video came back from the director twice (29/11/2026): a name over
 // Phú Quốc, names over the coast, an icon on Cà Mau's cape and another afloat far from its dot.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -75,10 +75,10 @@ test("map layout: the terrain knows the mainland from the islands", () => {
   assert.ok(!terrain.land({ x0: sx - 40, y0: sy - 40, x1: sx + 40, y1: sy + 40 }));
 });
 
-test("map layout: nước mắm c07-s1 (four pins, two icons) covers no island, no pin, stands icons on the sea", () => {
+test("map layout: a scene of four pins and two icons covers no island, no pin, stands icons on the sea", () => {
   assert.deepEqual(faults(layoutMap(proj, MARKERS, ICONS), MARKERS), []);
 });
-test("map layout: nước mắm outro-s3 (the same pins, no icon)", () => {
+test("map layout: the same pins, no icon", () => {
   assert.deepEqual(faults(layoutMap(proj, MARKERS, []), MARKERS), []);
 });
 test("map layout: an icon whose coordinates are on land moves to the sea and keeps a tether when far", () => {

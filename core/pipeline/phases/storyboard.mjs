@@ -71,8 +71,8 @@ const labelsOn = (sc) => {
 };
 
 /**
- * What the words and pictures of a whole storyboard mean together (gói Nghĩa, 28/11/2026, from the bánh mì review:
- * 7 of 15 scenes were spot, one baguette stood for six things, a caption read "được xác minh." after "chưa").
+ * What the words and pictures of a whole storyboard mean together (gói Nghĩa, 28/11/2026, from a video's review:
+ * 7 of 15 scenes were spot, one picture stood for six things, a caption read "được xác minh." after "chưa").
  */
 const checkMeaning = (scenes, beat, script, artParts) => {
   const problems = [];
@@ -90,7 +90,7 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   for (const sc of scenes) {
     const texts = textOf(sc);
     // check "title-in-narration": a title says what the narration of its scene says, in its words: at least half of
-    // them are spoken in the scene ("Ra đường" over "…bánh mì ra đường…" passes; "Đổi tên, đổi dáng" over a
+    // them are spoken in the scene ("Ra đường" over "…gánh hàng ra đường…" passes; "Đổi tên, đổi dáng" over a
     // narration that says neither fails).
     // The closing call to comment ("Bình luận nhé!") may say it its own way.
     const title = typeof sc.props?.title === "string" && !sc.beats.some((id) => cta.has(id)) ? sc.props.title : "";
@@ -119,7 +119,7 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   });
   for (const [a, ids] of seen) if (a !== "vietnam" && ids.length > ART_SCENES) problems.push(`illustration "${a}" is in ${ids.length} scenes (${ids.join(", ")}); at most ${ART_SCENES} [law L-009] [check art-reuse]; give the others a picture of what they say`);
   // check "art-parts-named" (law L-009), extended to spot and lineup: a picture names one thing. The same picture
-  // under two different labels shows two things as one (bánh mì: "long-baguette-on-paper" under six words), and a
+  // under two different labels shows two things as one (once, one picture under six words), and a
   // label on this video's own picture with listed parts is one of those parts.
   const named = new Map();
   for (const sc of scenes) {
@@ -167,7 +167,7 @@ export const wordTimes = (beatsOfScene, { speech, pacing, format }, firstOfChapt
 /**
  * Check "cue-gap": something new appears at least every CUE_GAP_SEC seconds of a scene: the scene itself, an element
  * on its cue, a mark, an effect or a focus move. A picture that holds still while the voice goes on reads as a slide
- * (cà phê trứng c05-s1, hủ tiếu c06-s1: about six seconds with nothing new). Times are estimated from the word
+ * (about six seconds with nothing new, in two videos). Times are estimated from the word
  * positions of the cues (wordTimes), before any voice exists; `vedee metrics` measures the real ones after the render.
  */
 const checkCueGaps = (scenes, script, pace) => {
@@ -328,7 +328,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     const repeated = named.filter((a, i) => named.indexOf(a) !== i);
     if (repeated.length) problems.push(`scene ${sc.id}: illustration "${repeated[0]}" is used for more than one item [law L-009]; give each item its own illustration`);
     // Check "art-parts-named" (law L-009): a callouts scene names several things on one picture, so each label must
-    // be a part that picture was asked to show (bánh mì c02-s1 and c05-s2, 27/11/2026: labels pointing at nothing).
+    // be a part that picture was asked to show (27/11/2026: labels pointing at nothing).
     if (artParts && sc.type === "callouts" && sc.props?.art) problems.push(...checkCalloutParts(sc, artParts));
     // Check "callout-part": the part a label points at is tagged in the drawing.
     if (sc.type === "callouts") problems.push(...checkCalloutPartTags(sc, svgParts));

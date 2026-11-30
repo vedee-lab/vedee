@@ -1,6 +1,6 @@
 /* global process */
 // N1: a reworded (approved) script made 5-direction.json "out of date", and `vedee run` redid direction, storyboard
-// and art from scratch, throwing away hand mends (cà phê trứng, 28/11/2026). `vedee resolve <project> direction`
+// and art from scratch, throwing away hand mends (28/11/2026). `vedee resolve <project> direction`
 // keeps the direction when its checks still pass against the new words.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

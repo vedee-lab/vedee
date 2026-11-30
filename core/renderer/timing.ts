@@ -28,7 +28,7 @@ export const useScene = () => {
      * Cue frame; elements without `at` appear at `fallback`. A cue so near the end of the scene that what appears at it
      * (a pop of the video's feel, a mark's 18 frames of drawing) would still be arriving at the cut is moved earlier, to the
      * latest frame at which it settles two frames before the cut, but never before the scene's first frame: an element is
-     * always whole when its scene ends, whatever the storyboard cued (nước mắm c06-s1, a chip cued on the last word).
+     * always whole when its scene ends, whatever the storyboard cued (29/11/2026: a chip cued on the last word).
      */
     cue: (at?: string, fallback = 4) => {
       const raw = at ? findCue(slot, at) : fallback;
