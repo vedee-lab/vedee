@@ -100,6 +100,9 @@ export const checkTableau = (sc, texts, { rasterNames = null } = {}) => {
  */
 export const checkTableauTiming = (script, sb, tl, fps, pacing) => {
   if (!sb.scenes.some((sc) => sc.type === "tableau")) return [];
+  // Without a voice for every chapter and beat there is no schedule to time against; vedee check already reports
+  // each missing voice ("run vedee voice"), so this check waits for it rather than failing (review of #171).
+  if (script.chapters.some((ch) => !tl.clips?.[ch.id] || ch.beats.some((b) => !tl.beats?.[b.id]))) return [];
   const problems = [];
   const seconds = (f) => (f / fps).toFixed(1);
   for (const chapter of buildSchedule(script, sb, tl, fps, pacing).chapters) {
@@ -107,8 +110,11 @@ export const checkTableauTiming = (script, sb, tl, fps, pacing) => {
       let plan;
       try {
         plan = planOfScene(slot);
-      } catch {
-        continue;
+      } catch (e) {
+        // A cue that is not said, or props the plan refuses (a RangeError from plan.mjs): checkTableau names both
+        // before there is a voice. Anything else is a fault of Vedee and is not hidden.
+        if (e instanceof RangeError || /is not in its captions/.test(String(e?.message))) continue;
+        throw e;
       }
       const say = (m) => problems.push(`scene ${slot.spec.id}: ${m} ${TAG}`);
       const phrase = (i) => slot.spec.props.steps[i]?.at ?? `step ${i}`;

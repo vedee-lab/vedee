@@ -11,6 +11,7 @@ owns:
   - core/pipeline/phases/tableau.mjs
   - core/pipeline/phases/review.mjs
   - core/cli/vedee.mjs
+  - core/cli/frames.mjs
   - core/pipeline/test-fixtures/storyboard.json
   - core/tests/**
   - core/VERSION

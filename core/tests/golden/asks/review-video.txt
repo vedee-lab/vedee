@@ -71,7 +71,7 @@ The images are frames of the finished video, one per scene, each taken at the mo
 ]
 
 
-A tableau scene (c06-s1) plays in steps, each starting on a phrase of its narration; its strip shows every step. Judge it step by step: the things the narration names at that moment are the ones moving, each step has settled before the next begins, labels sit apart and are read in one size, and nothing ends half-way or stacked on another thing. A fault there has fix "storyboard": name the step by its phrase.
+A tableau scene (c06-s1) plays in steps, each starting on a phrase of its narration; its strip has one frame per step, in order, each taken when that step has settled. Judge it step by step: the things the narration names at that moment are the ones moving, each step has settled before the next begins, labels sit apart and are read in one size, and nothing ends half-way or stacked on another thing. A fault there has fix "storyboard": name the step by its phrase.
 
 Judge every scene against these criteria:
 - All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.

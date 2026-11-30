@@ -3,7 +3,10 @@
 // the narration leaves time between the phrases and fails when it does not.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { stripFrames } from "../cli/frames.mjs";
 import { checkTableauTiming } from "../pipeline/phases/tableau.mjs";
+import { planOfScene } from "../renderer/actors/plan.mjs";
+import { norm } from "../renderer/schedule.mjs";
 
 const fps = 30;
 const pacing = { lead: 12, gap: 18, tail: 45 };
@@ -66,5 +69,60 @@ describe("check tableau with the voice (G5)", () => {
     assert.deepEqual(checkTableauTiming(script, board(tableau(together), [{ id: "s2", type: "stamp", beats: ["b2"], props: {} }]), timelineOf(script, 0.5), fps, pacing).filter((m) => /still moving/.test(m)), []);
     assert.deepEqual(checkTableauTiming(script, { scenes: [{ id: "s1", type: "stamp", beats: ["b1"], props: {} }, { id: "s2", type: "stamp", beats: ["b2"], props: {} }] }, timelineOf(script, 0.05), fps, pacing), []);
     assert.deepEqual(checkTableauTiming(script, board(tableau([twoSteps[0], { ...twoSteps[1], at: "không có" }])), timelineOf(script, 0.05), fps, pacing), [], "checkTableau names a cue that is not said");
+  });
+
+  test("a timeline without the voice of a chapter or a beat is not timed, and does not throw (review of #171)", () => {
+    const board1 = board(tableau(twoSteps));
+    const noBeat = timelineOf(script, 0.05);
+    delete noBeat.beats.b2;
+    assert.deepEqual(checkTableauTiming(script, board1, noBeat, fps, pacing), []);
+    const noChapter = timelineOf(script, 0.05);
+    delete noChapter.clips.c1;
+    assert.deepEqual(checkTableauTiming(script, board1, noChapter, fps, pacing), []);
+  });
+
+  test("props the plan refuses are left to checkTableau; any other fault is not hidden", () => {
+    assert.deepEqual(checkTableauTiming(script, board(tableau([{ ...twoSteps[0], who: ["nobody"] }])), timelineOf(script, 0.5), fps, pacing), [], "not in the cast: a RangeError, named by checkTableau");
+    assert.throws(() => checkTableauTiming(script, board(tableau([null])), timelineOf(script, 0.5), fps, pacing), TypeError, "a fault of Vedee itself (here, reading a step that is null) is thrown, not hidden");
+  });
+});
+
+describe("the director's strip of a tableau (vedee frames, review of #171)", () => {
+  // Seven steps, as the test tableau of test:render (core/tests/tableau.tsx), cued on words of their own.
+  const segs = ["seg-a", "seg-b", "seg-c", "seg-d"];
+  const props = {
+    title: "Một đĩa",
+    cast: [
+      { name: "plate", art: "tb-plate", size: 100, ground: true },
+      ...segs.map((n) => ({ name: n, art: `tb-${n}`, size: 100 })),
+      { name: "jar", art: "tb-jar", size: 100, container: true },
+      { name: "grain", token: "pellet", count: 5 },
+      { name: "whole", art: "tb-whole", size: 100 },
+    ],
+    steps: [
+      { at: "đĩa", who: ["plate"], pose: { x: 540, y: 1060, s: 0.9 }, move: "fade" },
+      { at: "đĩa", who: segs, layout: "hero", move: "pop", labels: ["Hạt mẫu"] },
+      { at: "hạt", who: segs, layout: "row", move: "slide", labels: ["Bốn đoạn", "một hàng"] },
+      { at: "mảnh", who: segs, layout: "row", move: "vanish", accent: { count: 1 } },
+      { at: "lọ", who: ["jar"], pose: { x: 540, y: 560, s: 0.8 }, move: "pop" },
+      { at: "lọ", who: ["grain"], layout: "pile", in: "jar", move: "drop", stagger: true },
+      { at: "một", who: ["whole"], layout: "hero", scale: 0.85, move: "fade", delay: 4, frames: 10, out: [...segs.slice(0, 3), "grain", "jar"] },
+    ],
+  };
+  const words = [["đĩa", 10], ["hạt", 70], ["mảnh", 120], ["lọ", 170], ["một", 230]].map(([w, start]) => ({ w, norm: norm(w), start, end: start + 8, highlight: false }));
+  const slot = { spec: { id: "t1", type: "tableau", beats: [], props }, from: 0, duration: 260, words };
+  // What vedee layout records for it: many checkpoints, of which the last six are all late in the scene.
+  const measured = { checkpoints: [18, 44, 84, 142, 190, 194, 196, 202, 208, 214, 244].map((frame) => ({ frame })) };
+
+  test("a 7-step tableau gives 7 frames, one per step, each the frame that step has settled", () => {
+    const frames = stripFrames(measured, slot);
+    assert.equal(frames.length, 7);
+    assert.deepEqual(frames, planOfScene(slot).steps.map((st) => Math.min(st.end, slot.duration - 1)));
+    assert.ok(frames[0] < 60 && frames[2] < 120, `the early steps are in the strip: ${frames}`);
+  });
+
+  test("any other scene keeps its last six checkpoints", () => {
+    assert.deepEqual(stripFrames(measured, { ...slot, spec: { ...slot.spec, type: "stamp" } }), [194, 196, 202, 208, 214, 244]);
+    assert.deepEqual(stripFrames(measured, undefined), [194, 196, 202, 208, 214, 244]);
   });
 });

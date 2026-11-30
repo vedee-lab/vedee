@@ -66,3 +66,5 @@ export function areaOf(props: { title?: string }): Area;
 export function stepSounds(plan: Plan, kit: Set<string>, fallback: string | null | undefined, opts?: { max?: number; gap?: number; length?: number }): { frame: number; sound: string }[];
 /** The plan of a tableau scene in the video, cued on the words of its scheduled slot (renderer and `vedee check` share it). */
 export function planOfScene(slot: import("../schedule.mjs").SceneSlot): Plan;
+/** One frame per step of a tableau, relative to its scene: the frame the step has settled, kept inside the scene. */
+export function stepFrames(plan: Plan, duration: number): number[];

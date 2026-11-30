@@ -387,3 +387,9 @@ export const planOfScene = (slot) => {
   const steps = props.steps ?? [];
   return planTableau(props, steps.map((st) => (st.at ? findCue(slot, st.at) : 4)), { area: areaOf(props), anchor: { ...DEFAULT_ANCHOR, ...props.anchor } });
 };
+
+/**
+ * The frames, relative to its scene, at which the director sees a tableau step by step (`vedee frames`): one per step,
+ * the frame its actors have settled, kept inside the scene. Steps on one phrase that settle together give the same frame.
+ */
+export const stepFrames = (plan, duration) => plan.steps.map((st) => Math.max(0, Math.min(st.end, duration - 1)));

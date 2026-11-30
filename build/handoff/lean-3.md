@@ -36,3 +36,9 @@ Ghi trong mô tả pull request: `npx tsc`, `npx eslint core`, `npm test`, `npm 
 
 ## known_limits
 - Việc studio đổi tên cảnh `tableau` riêng của từng dự án làm ở vedee-studio, không làm ở kho này.
+
+## round 1 fixes (vòng rà của #171)
+- `vedee frames`: dải khung của cảnh tableau có một khung mỗi bước, là khung bước đó dừng (`stepFrames` trong plan.mjs, `stripFrames` trong frames.mjs). Trước đây dải chỉ lấy 6 điểm đo cuối, nên các bước đầu không có trong dải. Prompt nghiệm thu nói đúng như vậy. Test: tableau 7 bước cho đủ 7 khung.
+- `checkTableauTiming`: không chạy khi timeline thiếu giọng của một chương hay một nhịp, vì lúc đó `vedee check` đã báo thiếu giọng. Có test kiểm rằng nó trả `[]` và không ném lỗi.
+- Lệnh `catch` quanh `planOfScene` chỉ bỏ qua lỗi mốc không có trong lời và `RangeError` của plan (cả hai đều do `checkTableau` nêu); mọi lỗi khác được ném ra.
+- Đột biến: bỏ nhánh tableau trong `stripFrames`, hoặc bỏ phần chặn khi thiếu giọng, đều làm test đỏ.
