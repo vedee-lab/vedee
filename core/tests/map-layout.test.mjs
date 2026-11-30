@@ -20,7 +20,7 @@ for (const f of fs.readdirSync(dir).filter((f) => /^(geometry|labels|place|vietn
 }
 const load = (n) => import(pathToFileURL(path.join(tmp, `${n}.mjs`)).href);
 const { makeProjection, viewBounds, ARCHIPELAGOS, FAR_ISLANDS, SEA_NAME, seaLabel, DOT_RADIUS } = await load("geometry");
-const { chipBox } = await load("labels");
+const { chipBox, leaderSegment, segmentHitsBox } = await load("labels");
 const { layoutMap, makeTerrain, droppedIcons, coreBoxes, routeBow, segmentClear, ICON_HALF } = await load("place");
 const { VIETNAM_POLYGONS } = await load("vietnam-geo");
 
@@ -53,6 +53,16 @@ const faults = (L, markers) => {
     names.forEach((c, j) => j > i && overlap(b, c) && out.push(`${markers[i].name} and ${markers[j].name} cover one another`));
     L.icons.forEach((ic, j) => ic.shrink && overlap(b, iconBox(ic)) && out.push(`the name ${markers[i].name} covers icon ${j}`));
   });
+  // Issue #154: a line from a pin to its moved name passes through no other name and no other pin.
+  // Pins within 40 px of one another (nearly one dot), or four wide names crowded into one corner, can leave a line no
+  // way out; the sweep holds the line rule for up to three pins, and the dedicated cases for close pins with room.
+  const spread = markers.length <= 3 && L.pins.every((p, i) => L.pins.every((q, j) => i === j || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 40));
+  if (spread) L.labels.forEach((l, i) => {
+    const seg = leaderSegment({ x: L.pins[i][0], y: L.pins[i][1] }, l, markers[i].name, 40);
+    if (!seg) return;
+    names.forEach((b, j) => j !== i && segmentHitsBox(seg, b) && out.push(`the line of ${markers[i].name} crosses the name ${markers[j].name}`));
+    L.pins.forEach((p, j) => j !== i && Math.hypot(p[0] - L.pins[i][0], p[1] - L.pins[i][1]) >= 36 && segmentHitsBox(seg, pinBox(p)) && out.push(`the line of ${markers[i].name} crosses the pin of ${markers[j].name}`));
+  });
   L.icons.forEach((ic, i) => {
     if (!ic.shrink) return; // not drawn: nothing to cover
     const b = iconBox(ic);
@@ -77,6 +87,29 @@ test("map layout: the terrain knows the mainland from the islands", () => {
 
 test("map layout: a scene of four pins and two icons covers no island, no pin, stands icons on the sea", () => {
   assert.deepEqual(faults(layoutMap(proj, MARKERS, ICONS), MARKERS), []);
+});
+// Issue #154: close coastal pins (Cà Ná and Phan Thiết are about 100 km apart) used to stack their names, and a line
+// from one pin ran behind the other's name.
+const CLOSE = [
+  { name: "Cà Ná", lon: 108.88, lat: 11.35 },
+  { name: "Phan Thiết", lon: 108.1, lat: 10.93 },
+  { name: "Phú Quý", lon: 108.93, lat: 10.52 },
+];
+test("map layout: the close coastal pins are close (about 45 px apart, so the line check applies to them)", () => {
+  const L = layoutMap(proj, CLOSE, []);
+  const d = (i, j) => Math.hypot(L.pins[i][0] - L.pins[j][0], L.pins[i][1] - L.pins[j][1]);
+  assert.ok(Math.min(d(0, 1), d(0, 2), d(1, 2)) >= 40 && Math.max(d(0, 1), d(0, 2), d(1, 2)) < 100, `${d(0, 1)} ${d(0, 2)} ${d(1, 2)}`);
+});
+test("map layout: close coastal pins keep names apart and no line crosses another name or pin", () => {
+  for (const order of [CLOSE, [...CLOSE].reverse(), [CLOSE[1], CLOSE[2], CLOSE[0]]]) assert.deepEqual(faults(layoutMap(proj, order, []), order), []);
+});
+test("map layout: a line is drawn exactly when the name moved, from its pin to its chip", () => {
+  const seg = leaderSegment({ x: 500, y: 500 }, { x: 300, y: 450, moved: true }, "Cà Ná", 40);
+  assert.equal(seg.x1, 500);
+  assert.ok(seg.x2 < 500);
+  assert.equal(leaderSegment({ x: 500, y: 500 }, { x: 300, y: 450, moved: false }, "Cà Ná", 40), null);
+  assert.ok(segmentHitsBox({ x1: 0, y1: 0, x2: 100, y2: 100 }, { x0: 40, y0: 40, x1: 60, y1: 60 }));
+  assert.ok(!segmentHitsBox({ x1: 0, y1: 0, x2: 100, y2: 0 }, { x0: 40, y0: 40, x1: 60, y1: 60 }));
 });
 test("map layout: the same pins, no icon", () => {
   assert.deepEqual(faults(layoutMap(proj, MARKERS, []), MARKERS), []);

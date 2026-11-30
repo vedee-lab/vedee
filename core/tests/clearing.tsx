@@ -193,6 +193,24 @@ export const MapIslandsTest: React.FC = () => {
   );
 };
 
+// Issue #154: three pins close together on the south coast. Each name stands apart, and the line from a moved name
+// to its pin passes through no other name.
+export const MapCloseTest: React.FC = () => (
+  <VedeeVideo
+    script={script}
+    storyboard={vietnamBoard("map", {
+      view: "vietnam",
+      markers: [
+        { name: "Cà Ná", lon: 108.88, lat: 11.35, at: "một" },
+        { name: "Phan Thiết", lon: 108.1, lat: 10.93, at: "một" },
+        { name: "Phú Quý", lon: 108.93, lat: 10.52, at: "một" },
+      ],
+    })}
+    timeline={timeline}
+    channel={channel}
+  />
+);
+
 // Forty icons crowded into one corner of the sea: the ones the sea has no room for are left out, and the scene says so
 // (a `data-note` each, which `vedee layout` turns into a warning); none is ever left on land.
 export const MapCrowdedTest: React.FC = () => {

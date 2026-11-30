@@ -6,7 +6,7 @@ import { Svg } from "../scenes/parts";
 import { C, fontFamily } from "../theme";
 import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
-import { chipBox } from "./labels";
+import { chipBox, leaderSegment } from "./labels";
 import { DOT_RADIUS } from "./geometry";
 import { ClearingsContext } from "../zones";
 import { droppedIcons, ICON_SCALE, layoutMap, routeBow } from "./place";
@@ -128,13 +128,10 @@ export const MapScene: React.FC<{
           })}
           {/* A name moved off the usual place keeps a line to its pin. */}
           {markers.map((m, i) => {
-            const l = labelAt[i];
-            if (!l.moved) return null;
             const [x, y] = proj(m.lon, m.lat);
-            const b = chipBox(l.x, l.y, m.name, 40);
-            const ex = Math.min(b.x1 - 8, Math.max(b.x0 + 8, x));
-            const ey = Math.min(b.y1 - 12, Math.max(b.y0 + 12, y));
-            return <line key={`l${i}`} x1={x} y1={y} x2={ex} y2={ey} stroke={C.ink} strokeWidth={4} strokeLinecap="round" strokeOpacity={pop(frame, cue(m.at, 10) + 3)} />;
+            const seg = leaderSegment({ x, y }, labelAt[i], m.name, 40);
+            if (!seg) return null;
+            return <line key={`l${i}`} x1={seg.x1} y1={seg.y1} x2={seg.x2} y2={seg.y2} stroke={C.ink} strokeWidth={4} strokeLinecap="round" strokeOpacity={pop(frame, cue(m.at, 10) + 3)} />;
           })}
         </g>
         {framed ? <rect x={80} y={230} width={920} height={960} rx={28} fill="none" stroke={C.ink} strokeWidth={5} /> : null}

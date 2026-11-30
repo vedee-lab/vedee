@@ -18,6 +18,37 @@ const overlaps = (a: Box, b: Box, gap: number) => a.x0 < b.x1 + gap && a.x1 + ga
 const grow = (b: Box, r: number): Box => ({ x0: b.x0 - r, y0: b.y0 - r, x1: b.x1 + r, y1: b.y1 + r });
 const around = (x: number, y: number, r: number): Box => ({ x0: x - r, y0: y - r, x1: x + r, y1: y + r });
 
+export type Segment = { x1: number; y1: number; x2: number; y2: number };
+
+/**
+ * The line from a pin to its name, or null when the name stands where it always did (no line is drawn). MapScene.tsx
+ * draws exactly this and placeMarkerLabels keeps it clear of other names and pins (issue #154): one rule for both.
+ */
+export const leaderSegment = (pin: { x: number; y: number }, label: { x: number; y: number; moved: boolean }, text: string, size: number): Segment | null => {
+  if (!label.moved) return null;
+  const b = chipBox(label.x, label.y, text, size);
+  return { x1: pin.x, y1: pin.y, x2: Math.min(b.x1 - 8, Math.max(b.x0 + 8, pin.x)), y2: Math.min(b.y1 - 12, Math.max(b.y0 + 12, pin.y)) };
+};
+
+/** Does a segment pass through a box (Liang-Barsky)? */
+export const segmentHitsBox = (s: Segment, b: Box): boolean => {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = s.x2 - s.x1;
+  const dy = s.y2 - s.y1;
+  for (const [p, q] of [[-dx, s.x1 - b.x0], [dx, b.x1 - s.x1], [-dy, s.y1 - b.y0], [dy, b.y1 - s.y1]] as [number, number][]) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else {
+      const r = q / p;
+      if (p < 0) t0 = Math.max(t0, r);
+      else t1 = Math.min(t1, r);
+      if (t0 > t1) return false;
+    }
+  }
+  return true;
+};
+
 /** What is land under a picture (place.ts): does a box touch any land, or touch an island. */
 export type Terrain = { land: (b: Box) => boolean; island: (b: Box) => boolean; sea: (x: number, y: number) => boolean };
 
@@ -37,7 +68,8 @@ export const placeMarkerLabels = (
 ): Placed[] => {
   const pinBoxes = pins.map((p) => around(p.x, p.y, 24));
   const placed: Box[] = [];
-  return pins.map((p) => {
+  const lines: Segment[] = [];
+  return pins.map((p, pi) => {
     const w = chipBox(0, 0, p.text, size);
     const hw = (w.x1 - w.x0) / 2;
     const hh = (w.y1 - w.y0) / 2;
@@ -64,7 +96,18 @@ export const placeMarkerLabels = (
       const box = chipBox(cx, cy, p.text, size);
       return !placed.some((b) => overlaps(box, b, gap)) && !obstacles.some((b) => overlaps(box, b, 6)) && (!pinsToo || !pinBoxes.some((b) => overlaps(box, b, 4)));
     };
-    const hard = (c: [number, number]) => free(c, true) && !(terrain?.island(grow(chipBox(c[0], c[1], p.text, size), 8)) ?? false);
+    // Structural guarantee (issue #154): a line from a pin to its moved name never passes through another name or
+    // another pin, and a name never stands across a line already placed. `leaderSegment` is what MapScene draws.
+    const leaderOk = (c: [number, number]) => {
+      const box = grow(chipBox(c[0], c[1], p.text, size), 2);
+      if (lines.some((l) => segmentHitsBox(l, box))) return false;
+      const moved = c[0] !== oldPlace[0] || c[1] !== oldPlace[1];
+      const seg = leaderSegment(p, { x: c[0], y: c[1], moved }, p.text, size);
+      return !seg || (!placed.some((b) => segmentHitsBox(seg, grow(b, 2))) && !pins.some((q, j) => j !== pi && Math.hypot(q.x - p.x, q.y - p.y) >= 36 && segmentHitsBox(seg, around(q.x, q.y, 16))));
+    };
+    // Names and pins come before lines: only when no place keeps every line clear does a place with a crossing line win.
+    const clearOfIslands = (c: [number, number]) => free(c, true) && !(terrain?.island(grow(chipBox(c[0], c[1], p.text, size), 8)) ?? false);
+    const hard = (c: [number, number]) => clearOfIslands(c) && leaderOk(c);
     // The chip clamps itself into the frame; a candidate is tried where it will really be drawn.
     const clamp = ([cx, cy]: [number, number]): [number, number] => [Math.min(frame.x1 - hw, Math.max(frame.x0 + hw, cx)), cy];
     const options = cands.map(clamp).filter(inside);
@@ -75,10 +118,14 @@ export const placeMarkerLabels = (
     const pick =
       (coastal ? options.find((c) => hard(c) && !terrain.land(grow(chipBox(c[0], c[1], p.text, size), 4))) : undefined) ??
       options.find(hard) ??
+      options.find(clearOfIslands) ??
       (inside(oldPlace) && free(oldPlace, false) ? oldPlace : options.find((c) => free(c, true))) ??
       options[0] ??
       oldPlace;
     placed.push(chipBox(pick[0], pick[1], p.text, size));
-    return { x: pick[0], y: pick[1], moved: pick[0] !== oldPlace[0] || pick[1] !== oldPlace[1] };
+    const out = { x: pick[0], y: pick[1], moved: pick[0] !== oldPlace[0] || pick[1] !== oldPlace[1] };
+    const seg = leaderSegment(p, out, p.text, size);
+    if (seg) lines.push(seg);
+    return out;
   });
 };
