@@ -10,6 +10,7 @@
 // one render to the next only when the machine was busy (27/11/2026), which a test cannot count on. The layers are
 // counted instead, through Chrome's DevTools protocol, which finds the cause on every run.
 import crypto from "node:crypto";
+import { unevenSiblings } from "../renderer/siblings.mjs";
 import zlib from "node:zlib";
 import fs from "node:fs";
 import os from "node:os";
@@ -323,6 +324,15 @@ for (const c of mine) {
       problems.push(`${c.id}: frame ${f} is drawn from several compositor layers, which can differ between renders: ${found.slice(0, 3).join(", ")}`);
       break;
     }
+  }
+  // Sibling labels in one size (ADR 0013; was check label-size-even): at the case's last frame, the labels the renderer
+  // drew, grouped by core/renderer/siblings.mjs, must share one font size.
+  {
+    const last = Math.max(...c.frames);
+    await evaluate(`window.remotion_setFrame(${last}, ${JSON.stringify(composition.id)}, 1)`);
+    await waitUntil("window.remotion_renderReady === true");
+    const drawn = await evaluate(`[...document.querySelectorAll('[data-role="label"][data-path]')].map((e) => ({ path: e.getAttribute("data-path"), text: e.textContent, size: parseFloat(getComputedStyle(e).fontSize) }))`);
+    for (const { small, big } of unevenSiblings(drawn)) problems.push(`${c.id}: frame ${last}: sibling labels in two sizes: "${small.text}" (${small.path}) at ${small.size}px beside "${big.text}" (${big.path}) at ${big.size}px`);
   }
   if (c.labels) {
     for (let f = 0; f <= Math.max(...c.frames); f++) {

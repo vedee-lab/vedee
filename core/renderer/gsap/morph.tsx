@@ -3,7 +3,7 @@ import { useGsapTimeline } from "@remotion/gsap";
 import { gsap } from "./gsap";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { Chip } from "../chrome";
+import { Chip, siblingSize } from "../chrome";
 import { useMarks } from "../marks";
 import { Art, getSvgArt } from "../registry";
 import { Svg, Title } from "../scenes/parts";
@@ -49,6 +49,8 @@ export const Morph: React.FC<{ from: Side; to: Side; title?: string; at?: string
     { dependencies: [a?.d, b?.d, start, fps] },
   );
   const t = tween(frame, [start, start + MORPH_FRAMES], [0, 1], { motion: true, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // The two labels are siblings: one size, the size at which the longer fits (ADR 0013; was check label-size-even).
+  const endSize = siblingSize([p.from.label, p.to.label], 46, 968, [mark("from.label"), mark("to.label")]);
   return (
     <AbsoluteFill>
       {p.title ? (
@@ -78,10 +80,10 @@ export const Morph: React.FC<{ from: Side; to: Side; title?: string; at?: string
       )}
       {/* The two labels share one place: the old one is gone by the time the shape is half way (t = 0.5) and the new one
           only starts then (a new label was drawn over the old one). */}
-      <Chip x={540} y={1130} p={pop(frame, cue(p.from.at, 8)) * Math.max(0, 1 - 2 * t)} tone="paper" size={46} path={"from.label"} mark={mark("from.label")}>
+      <Chip x={540} y={1130} p={pop(frame, cue(p.from.at, 8)) * Math.max(0, 1 - 2 * t)} tone="paper" size={endSize} path={"from.label"} mark={mark("from.label")}>
         {p.from.label}
       </Chip>
-      <Chip x={540} y={1130} p={pop(frame, Math.max(cue(p.to.at, start + MORPH_FRAMES), start + MORPH_FRAMES / 2))} tone="red" size={46} path={"to.label"} mark={mark("to.label")}>
+      <Chip x={540} y={1130} p={pop(frame, Math.max(cue(p.to.at, start + MORPH_FRAMES), start + MORPH_FRAMES / 2))} tone="red" size={endSize} path={"to.label"} mark={mark("to.label")}>
         {p.to.label}
       </Chip>
     </AbsoluteFill>

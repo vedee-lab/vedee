@@ -142,7 +142,6 @@
         "blockTouch": 0.25,
         "edge": 24,
         "titleOneLine": 24,
-        "labelSizeSpread": 0.15,
         "seenOpacity": 0.5
       },
       "applies": [
