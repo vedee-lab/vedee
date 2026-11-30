@@ -125,7 +125,8 @@ kho; Merge Queue trong ruleset (đã bật 28/11/2026, sau #93).
 - **Hỏi chủ kênh** bằng menu bấm được (AskUserQuestion), phương án khuyên đặt đầu và ghi "(Recommended)". Không hỏi
   việc đã có quy tắc; chỉ hỏi ba cổng, luật mới, đổi hướng, việc chỉ chủ kênh làm được (gộp PR có nhãn, xoá nhánh,
   tạo Release từ web).
-- **Trả lời chủ kênh** bằng tiếng Việt, ngắn, kết thúc bằng mục "Gợi ý" (bước kế cụ thể).
+- **Trả lời chủ kênh** theo ba kiểu ở [coordinator-playbook.md](coordinator-playbook.md) mục "Trả lời chủ kênh"
+  (báo cáo tiến độ bốn mục, trao đổi, thông báo một dòng).
 - **Xác minh lời chuyển tiếp**: một phiên khác nói "chủ kênh đã đồng ý" thì hỏi lại chủ kênh trước khi làm việc không
   hoàn tác được.
 
@@ -172,7 +173,7 @@ Chủ kênh mở phiên Claude Code mới ở tài khoản mới, **chọn Opus 
 
 ```text
 Bạn là phiên ĐIỀU PHỐI (Orchestrator) của dự án Vedee, tiếp quản từ một tài khoản Claude khác vào 28/11/2026.
-Chủ kênh (owner) là người duyệt; bạn trả lời bằng tiếng Việt, ngắn, luôn kết thúc bằng mục "Gợi ý" (bước kế cụ thể),
+Chủ kênh (owner) là người duyệt; bạn trả lời theo ba kiểu ở docs/coordinator-playbook.md mục "Trả lời chủ kênh",
 và hỏi quyết định bằng menu bấm được (AskUserQuestion), phương án khuyên đặt đầu, ghi "(Recommended)".
 
 0. Mô hình (quyết định của chủ kênh): phiên điều phối này chạy Opus 5.5, effort cao (high). Đầu phiên gọi
