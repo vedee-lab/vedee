@@ -1,45 +1,28 @@
 {
   "agents": {
     "strategist": {
-      "lead": "editor",
-      "acceptance": []
+      "lead": "editor"
     },
     "researcher": {
-      "lead": "editor",
-      "acceptance": []
+      "lead": "editor"
     },
     "editor": {
-      "lead": null,
-      "acceptance": []
+      "lead": null
     },
     "scriptwriter": {
-      "lead": "editor",
-      "acceptance": []
+      "lead": "editor"
     },
     "director": {
-      "lead": null,
-      "acceptance": [
-        "video"
-      ]
+      "lead": null
     },
     "scene-designer": {
-      "lead": "director",
-      "acceptance": [
-        "storyboard"
-      ]
+      "lead": "director"
     },
     "illustrator": {
-      "lead": "director",
-      "acceptance": [
-        "art"
-      ]
+      "lead": "director"
     },
     "sound-designer": {
-      "lead": "director",
-      "acceptance": [
-        "music",
-        "sound"
-      ]
+      "lead": "director"
     }
   },
   "calls": {

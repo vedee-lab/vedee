@@ -245,7 +245,7 @@ hạng mục nào, cho D11) và số lần gọi.
 
 ### 3.7. `core/roles.json`
 
-| `id` | `lead` | khoá tiêu chí | khoá `acceptance` | call |
+| `id` | `lead` | khoá tiêu chí | khoá `acceptance` (tài liệu; không còn trong file) | call |
 |---|---|---|---|---|
 | `strategist` | `editor` | — | — | brief, angle.notes, angle |
 | `researcher` | `editor` | `research` | — | research.notes, research |
@@ -272,6 +272,10 @@ Mỗi call còn có `role` (`maker`/`reviewer`), `item` mặc định và schema
 | `sfx` | sound-designer | `sfx.json` | — | — | khoảng số trong `sound()` | máy | không |
 
 Sau tag G chỉ thêm loại mới vào bảng, không đổi hình dạng phiếu.
+
+Từ 30/11/2026 (ADR 0013, mục 5), `core/kinds.json` chỉ giữ những trường mã đọc: `name`, `namePrefix`, `canvas.viewBox`,
+`description`, `usedIn`. Các cột "Ai đặt", "medium", "Máy kiểm", "Nghiệm thu", "Vân tay" ở bảng trên là tài liệu, không còn
+trong file.
 
 ### 3.9. Version và tương thích
 
