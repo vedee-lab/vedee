@@ -112,6 +112,8 @@ const CASES = [
   { id: "MapLabels", frames: [20, 60], moving: [20, 60], what: "the map's marker names", mapLabels: true },
   // Nước mắm c07-s1 (29/11/2026): no name over an island or a pin, icons on the sea, as drawn (core/renderer/vietnam/place.ts).
   { id: "MapIslands", frames: [20, 60], moving: [20, 60], what: "the map's names and icons against the islands", mapIslands: true },
+  // Nước mắm outro-s3 (L-001): no pixel of the chapter's backdrop (solid green here) lands in the map's box, over the land or the islands.
+  { id: "MapBackdrop", frames: [40, 70], moving: [40, 70], what: "a map scene over a busy backdrop", mapBackdrop: true },
   // Icons the sea has no room for are left out and reported, never drawn on land.
   { id: "MapCrowded", frames: [20, 60], moving: [20, 60], what: "forty crowded map icons: left out and noted", mapCrowded: true },
   // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
@@ -418,6 +420,17 @@ for (const c of mine) {
     const placed = layoutMap(proj, [], icons).icons.filter((ic) => ic.shrink);
     for (const b of scene) if (!placed.some((ic) => Math.hypot((b.x0 + b.x1) / 2 - ic.x, (b.y0 + b.y1) / 2 - ic.y) < 3)) problems.push(`${c.id}: an icon is drawn at ${Math.round((b.x0 + b.x1) / 2)},${Math.round((b.y0 + b.y1) / 2)}, where the layout put none`);
     for (const b of scene) if (terrain.land(b)) problems.push(`${c.id}: an icon stands on land (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
+  }
+  if (c.mapBackdrop) {
+    for (const f of c.frames) {
+      const { png } = await shot(composition, f);
+      let green = 0;
+      for (let y = 230; y < 1190; y += 2) for (let x = 80; x < 1000; x += 2) {
+        const [r, g, b] = png.at(x, y);
+        if (g > 200 && r < 80 && b < 80) green++;
+      }
+      if (green) problems.push(`${c.id}: frame ${f}: ${green} pixels of the chapter's backdrop are drawn over the map's box`);
+    }
   }
   if (c.mapIslands) {
     await shot(composition, c.frames.at(-1));

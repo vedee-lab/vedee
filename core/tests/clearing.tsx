@@ -321,3 +321,18 @@ export const ClearingTest: React.FC = () => {
   <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-green" } }} />
   );
 };
+
+// Nước mắm outro-s3 (30/11/2026): a chapter backdrop drew a shelf over the north of the map. A map scene over a backdrop
+// of solid green (the busiest there is): no pixel of it may land anywhere in the map's box, land and islands included.
+export const MapBackdropTest: React.FC = () => {
+  registerSvgArt(art);
+  return (
+    <VedeeVideo
+      script={script}
+      storyboard={vietnamBoard("map", { view: "vietnam", markers: [{ name: "Hà Nội", lon: 105.85, lat: 21.03, at: "một" }] })}
+      timeline={timeline}
+      channel={channel}
+      stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-green" } }}
+    />
+  );
+};

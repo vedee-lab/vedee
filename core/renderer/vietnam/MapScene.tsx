@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext } from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Chip } from "../chrome";
 import { Art } from "../registry";
@@ -8,6 +8,7 @@ import { ease, pop, tween, useScene } from "../timing";
 import { makeProjection, riverPath, VietnamShape, type MapView } from "./VietnamMap";
 import { chipBox } from "./labels";
 import { DOT_RADIUS } from "./geometry";
+import { ClearingsContext } from "../zones";
 import { droppedIcons, ICON_SCALE, layoutMap, routeBow } from "./place";
 
 
@@ -25,6 +26,15 @@ export const MapScene: React.FC<{
   const proj = makeProjection(view, { x: 90, y: 230, w: 900, h: 960 });
   const land = ease(frame, 0, 14);
   const framed = view !== "vietnam";
+  // Structural guarantee (L-001, nước mắm outro-s3): nothing of the chapter's backdrop is drawn over the land or the
+  // islands. The scene asks for a clearing over the whole map box, which Video.tsx draws as the video's own paper
+  // under the scene's pictures; it follows the camera with the scene, so it covers the map however the camera moves.
+  // An ellipse is solid out to 0.9 of its radius, so its solid part is made to hold the box's corners (the √2 factor).
+  const clearings = useContext(ClearingsContext);
+  const SOLID = 0.9;
+  const cw = Math.round((940 * Math.SQRT2 * 1.02) / SOLID);
+  const ch = Math.round((980 * Math.SQRT2 * 1.02) / SOLID);
+  clearings?.push({ left: Math.round(540 - cw / 2), top: Math.round(710 - ch / 2), width: cw, height: ch, solid: SOLID, shown: land });
   const riverAt = river ? cue(river.at) : 0;
   // Where things stand (place.ts): icons first, moved off land to the nearest free sea, then each marker's name on
   // the first free place that covers no pin, island, archipelago, icon or other name.
