@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from "react";
 import { cancelRender, continueRender, delayRender } from "remotion";
+import type { Box } from "./camera";
 import { prepareDrawing } from "./draw";
 import { flattenNestedOpacity } from "./opacity";
 import { partBoxesOf, type ArtParts } from "./svg-parts";
@@ -32,6 +33,8 @@ export const registerExtension = (ext: Extension) => {
 
 export const getSounds = () => sounds;
 export const getSceneSfx = (type: string) => sceneSfx[type] ?? {};
+/** The boxes the camera keeps inside the frame for a scene (camera.ts): the scene component's `boxes`, if it has one. */
+export const getSceneBoxes = (type: string, props: object): Box[] | undefined => (scenes[type] as { boxes?: (p: object) => Box[] } | undefined)?.boxes?.(props);
 export const getSceneVfx = (type: string) => sceneVfx[type] ?? {};
 
 export const getScene = (type: string, sceneId: string) => {

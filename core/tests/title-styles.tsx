@@ -6,7 +6,7 @@ import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { useFontReady } from "../renderer/theme";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
-import { ArtKeepOutTest, BalanceRingTest, CalloutPartsTest, ClearingSoftTest, CUE_FRAMES, CueSettlesTest, ClearingTest, FocusLabelsTest, MapCrowdedTest, MapIslandsTest, MapLabelsTest, RingEdgeTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
+import { ArtKeepOutTest, BalanceRingTest, CalloutPartsTest, ClearingSoftTest, CUE_FRAMES, CueSettlesTest, ClearingTest, FocusLabelsTest, FocusSpotTest, MapCrowdedTest, MapIslandsTest, MapLabelsTest, RingEdgeTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
 import { FeelsTest } from "./feels";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
@@ -68,6 +68,7 @@ registerRoot(() => (
     <Composition id="MapIslands" component={gate(MapIslandsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="BalanceRing" component={gate(BalanceRingTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="FocusLabels" component={gate(FocusLabelsTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="FocusSpot" component={gate(FocusSpotTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="CueSettles" component={gate(CueSettlesTest)} durationInFrames={CUE_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Clearing" component={gate(ClearingTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={gate(FullVideoTest)} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />

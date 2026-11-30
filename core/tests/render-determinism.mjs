@@ -117,7 +117,9 @@ const CASES = [
   // Nước mắm: a circled note keeps inside its own column and the frame, under a title of two lines.
   { id: "BalanceRing", frames: [30, 80], moving: [30, 80], what: "a circled note in a balance", balanceRing: true },
   // Nước mắm hook-s1: the labels of a picture the focus move carries out of the frame stay inside it, and the ring stays apart.
-  { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels under a focus move", balanceRing: true, labels: true },
+  { id: "FocusLabels", frames: [30, 85], moving: [30, 85], what: "labels and pictures under a focus move", balanceRing: true, labels: true },
+  // Hu tiếu c05-s1: under a focus at 1.5 on the centre the picture of a spot scene stays apart from its title.
+  { id: "FocusSpot", frames: [30, 85], moving: [30, 85], what: "a spot scene's picture and title under a focus move", focusSpot: true },
   // Nước mắm c06-s1: everything cued near the end of a scene has finished appearing at its last frame.
   { id: "CueSettles", frames: [20, 40], moving: [20, 40], what: "a chip cued on the last words of a scene", cueSettles: true, last: true },
   // R-MINOR (cà phê trứng c05-s2): the ring around a callout label stays clear of the frame's edge.
@@ -349,6 +351,10 @@ for (const c of mine) {
     })()`);
     const inside = (b) => b[0] >= 20 && b[2] <= 1060;
     if (c.labels) {
+      // Camera bounds (camera.ts, L-008): under the focus move no picture is cut by the frame's edge or reaches the captions.
+      const pictures = await evaluate(`[...document.querySelectorAll('[data-box="art"]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })`);
+      if (pictures.length < 2) problems.push(`${c.id}: only ${pictures.length} pictures on the page, the camera check proves nothing`);
+      for (const [l, t, r, b] of pictures) if (l < 0 || r > 1080 || t < 0 || b > 1190) problems.push(`${c.id}: a picture is cut by the camera (${[l, t, r, b].map(Math.round)}): it must stay whole inside the frame above the captions`);
       const all = await evaluate(`[...document.querySelectorAll('[data-role="label"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("data-path"), r.left, r.top, r.right, r.bottom]; })`);
       for (const [name, l, , r, b] of all) {
         if (l < 20 || r > 1060) problems.push(`${c.id}: the label ${name} is outside the frame (${Math.round(l)} to ${Math.round(r)})`);
@@ -358,6 +364,22 @@ for (const c of mine) {
     for (const k of ["left", "right", "ring"]) if (!items[k]) problems.push(`${c.id}: no ${k} on the page`);
     else if (!inside(items[k])) problems.push(`${c.id}: the ${k} box ${items[k].map(Math.round)} is not inside the frame with a 20 px margin`);
     if (items.left && items.ring && items.left[0] < items.ring[2] && items.left[2] > items.ring[0] && items.left[1] < items.ring[3] && items.left[3] > items.ring[1]) problems.push(`${c.id}: the ring of the right note covers the left note (${items.ring.map(Math.round)} over ${items.left.map(Math.round)})`);
+  }
+  if (c.focusSpot) {
+    for (const f of c.frames) {
+      await shot(composition, f);
+      const found = await evaluate(`(() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+        const title = document.querySelector('[data-path="word"]');
+        return { title: title ? box(title) : null, pictures: [...document.querySelectorAll('[data-box="art"]')].map(box) };
+      })()`);
+      if (!found.title || !found.pictures.length) { problems.push(`${c.id}: frame ${f}: no title or no picture on the page, the check proves nothing`); continue; }
+      for (const [l, t, r, b] of found.pictures) {
+        const [tl, tt, tr, tb] = found.title;
+        // A clear gap, not mere contact: a picture's drawing reaches its box, and hu tiếu's strip (738 wide) sat on the title.
+        if (l < tr && r > tl && t < tb + 40 && b > tt) problems.push(`${c.id}: frame ${f}: the picture ${[l, t, r, b].map(Math.round)} is less than 40 px below the title ${found.title.map(Math.round)}`);
+      }
+    }
   }
   if (c.calloutParts) {
     await shot(composition, c.frames.at(-1));
