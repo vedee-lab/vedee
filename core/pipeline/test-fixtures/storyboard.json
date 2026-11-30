@@ -102,10 +102,10 @@
         "c06-b1",
         "c06-b2"
       ],
-      "propsJson": "{\"title\": \"Dữ liệu giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"luồng xử lý\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"at\": \"dữ liệu giả lập\", \"who\": [\"dots\"], \"layout\": \"rows\", \"split\": 6, \"move\": \"slide\", \"labels\": [\"hai hàng\"]}]}",
+      "propsJson": "{\"title\": \"Giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"luồng xử lý\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"at\": \"năm 1916\", \"who\": [\"dots\"], \"layout\": \"row\", \"move\": \"slide\"}, {\"at\": \"dữ liệu giả lập\", \"who\": [\"dots\"], \"layout\": \"rows\", \"split\": 6, \"move\": \"slide\", \"labels\": [\"hai hàng\"]}]}",
       "sfx": [],
       "transition": "",
-      "motion": "",
+      "motion": "none",
       "effects": [],
       "marks": [],
       "focus": []
