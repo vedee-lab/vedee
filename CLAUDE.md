@@ -69,6 +69,10 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 Vedee is in trial and build, not production (owner's decisions 30/11/2026, [ADR 0013](docs/adr/0013-vedee-lean.md)).
 This is how work reaches `main` until the owner says production starts.
 
+- **One holder of `main`** ([ADR 0015](docs/adr/0015-flow-v2.md)). While a batch is open, issue #43 names it and its
+  lead on its first line; any other session (one the owner opens included) opens draft pull requests only and does not
+  queue them until the batch closes. Coordination is event-driven, a review is a fresh session per pull request, and a
+  video gate is run by the session the owner answered in.
 - **One lead per batch.** The coordinator hands a batch of work to one lead session. The lead makes one integration
   branch from `origin/main` (e.g. `lean-1`), brings every part of the batch onto it (its own work, sub-agents',
   earlier unfinished branches), and opens **one** pull request. A lead may use sub-agents for parallel parts but owns

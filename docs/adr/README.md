@@ -27,6 +27,7 @@ nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "v
 | [0012](0012-map-sovereignty-picture.md) | Hình nước của core đủ đảo xa, Hoàng Sa và Trường Sa theo thực thể, tên "Biển Đông" cố định | Đề xuất |
 | [0013](0013-vedee-lean.md) | Vedee tinh gọn: một lead một đợt, tạm tắt quản lý phiên bản cho tới khi sản xuất | Đã duyệt |
 | [0014](0014-agent-protocol.md) | Một giao thức chung cho Orchestrator, Builder, Reviewer, theo đơn vị đợt | Đã duyệt |
+| [0015](0015-flow-v2.md) | Luồng v2: điều phối theo sự kiện, phiên rà mới, cổng chạy ở nơi chủ kênh trả lời | Đã duyệt |
 
 ## Mẫu
 

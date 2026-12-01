@@ -228,4 +228,8 @@ Khi nhận tin báo về:
 3. Sau khi gộp: làm các bước ở mục 3.
 
 Chủ kênh chỉ duyệt ba cổng của video và các pull request "cần chủ kênh"; không thêm bước nào chờ chủ kênh ngoài đó.
+Cổng chạy ở phiên nơi chủ kênh trả lời: phiên đó tự chạy `vedee approve`, ghi nguồn trong commit và đẩy lên nhánh video;
+không chuyển lời duyệt cho phiên khác chạy ([ADR 0015](adr/0015-flow-v2.md)). Phiếu giao việc có `done_when` dạng ca thử
+cụ thể (đầu vào → đầu ra, cả ca phải đỏ); việc chạm tiếng Việt có ít nhất 5 chuỗi thật. Đợt giữ một tên hay đổi schema
+nêu bước di chuyển cho workspace trong cùng đợt.
 Trả lời chủ kênh theo ba kiểu ở [coordinator-playbook.md](coordinator-playbook.md), mục "Trả lời chủ kênh".
