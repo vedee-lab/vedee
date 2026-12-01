@@ -150,13 +150,14 @@ const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => {
 const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number; oy: number; tx: number; ty: number } }> = ({ clearings, view }) => (
   <>
     {clearings.map((c, i) => {
-      // A soft ramp at each edge: a pale area with a visible edge reads as a box.
+      // A soft ramp at each edge: a pale area with a visible edge reads as a box. The first EDGE px stay clear.
+      const EDGE = 2;
       const side = (dir: string, length: number, feather: number) => {
-        const f = Math.max(1, Math.min(feather, length / 2));
-        const at = (t: number) => `${(f * t).toFixed(1)}px`;
-        const back = (t: number) => `${(length - f * t).toFixed(1)}px`;
+        const f = Math.max(1, Math.min(feather, length / 2) - EDGE);
+        const at = (t: number) => `${(EDGE + f * t).toFixed(1)}px`;
+        const back = (t: number) => `${(length - EDGE - f * t).toFixed(1)}px`;
         const steps: [number, string][] = [[0, "transparent"], [0.1, "rgba(0,0,0,0.08)"], [0.3, "rgba(0,0,0,0.28)"], [0.5, "rgba(0,0,0,0.5)"], [0.7, "rgba(0,0,0,0.72)"], [0.9, "rgba(0,0,0,0.92)"], [1, "#000"]];
-        return `linear-gradient(${dir}, ${[...steps.map(([t, col]) => `${col} ${at(t)}`), ...[...steps].reverse().map(([t, col]) => `${col} ${back(t)}`)].join(", ")})`;
+        return `linear-gradient(${dir}, transparent 0px, ${[...steps.map(([t, col]) => `${col} ${at(t)}`), ...[...steps].reverse().map(([t, col]) => `${col} ${back(t)}`)].join(", ")}, transparent ${length}px)`;
       };
       // An ellipse (the map) keeps its radial fade: smooth, not linear.
       const ellipse = (solid: number) => {
@@ -164,7 +165,25 @@ const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number
         return `radial-gradient(ellipse closest-side, #000 ${at(0)}, rgba(0,0,0,0.8) ${at(0.2)}, rgba(0,0,0,0.5) ${at(0.45)}, rgba(0,0,0,0.2) ${at(0.7)}, rgba(0,0,0,0.05) ${at(0.9)}, transparent 100%)`;
       };
       const boxed = "fadeX" in c;
-      const fade = boxed ? `${side("to right", c.width, c.fadeX)}, ${side("to bottom", c.height, c.fadeY)}` : ellipse(c.solid);
+      // Across and down are two masks, one on each of two nested boxes: one element with both masks composited
+      // ("intersect") left a one-pixel seam of paper at its left edge (#173, ClearingSoft).
+      const fade = boxed ? side("to right", c.width, c.fadeX) : ellipse(c.solid);
+      const down = boxed ? side("to bottom", c.height, c.fadeY) : null;
+      const paper = (
+        <div
+          style={{
+            position: "absolute",
+            left: -c.left,
+            top: -c.top,
+            width: 1080,
+            height: 1920,
+            transformOrigin: `${view.ox}px ${view.oy}px`,
+            transform: `scale(${1 / view.s}) translate(${-view.tx}px, ${-view.ty}px)`,
+          }}
+        >
+          <Background />
+        </div>
+      );
       return (
         <div
           key={i}
@@ -180,22 +199,9 @@ const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number
             overflow: "hidden",
             maskImage: fade,
             WebkitMaskImage: fade,
-            ...(boxed ? { maskComposite: "intersect", WebkitMaskComposite: "source-in" } : {}),
           }}
         >
-          <div
-            style={{
-              position: "absolute",
-              left: -c.left,
-              top: -c.top,
-              width: 1080,
-              height: 1920,
-              transformOrigin: `${view.ox}px ${view.oy}px`,
-              transform: `scale(${1 / view.s}) translate(${-view.tx}px, ${-view.ty}px)`,
-            }}
-          >
-            <Background />
-          </div>
+          {down ? <div style={{ position: "absolute", inset: 0, overflow: "hidden", maskImage: down, WebkitMaskImage: down }}>{paper}</div> : paper}
         </div>
       );
     })}
