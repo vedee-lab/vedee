@@ -23,6 +23,7 @@ owns:
   - core/renderer/marks.tsx
   - core/renderer/fx/**
   - core/renderer/callout-place.ts
+  - core/renderer/zones.ts          # Clearing: fadeX, fadeY (#173 a; điều phối mở rộng 01/12)
   # 5: #172 dải khung
   - core/cli/frames.mjs
   # 6: #152 (chữ trên màn), #169 (test)

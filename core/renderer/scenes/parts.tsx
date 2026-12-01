@@ -36,8 +36,9 @@ export const textHalo = (size: number): React.CSSProperties => ({
 
 /** How far a title's halo reaches beyond the box of its letters, in font sizes: its stroke (0.15) and its glows. */
 export const TITLE_HALO = 1;
-/** How far beyond the box of the letters the clearing behind a title stays solid, in font sizes. */
-const SOLID_REACH = 0.45;
+/** How far beyond the box of the letters the clearing behind a title stays solid, in font sizes: at the sides, and above and below. */
+const SOLID_ACROSS = 0.2;
+const SOLID_DOWN = 0.75;
 
 export const Title: React.FC<{
   y: number;
@@ -97,10 +98,12 @@ export const Title: React.FC<{
     const h = textHeight + 2 * TITLE_HALO * size;
     const cx = camera.x + (540 - camera.x) * k;
     const cy = camera.y + (y + textHeight / 2 - camera.y) * k;
-    // Solid to SOLID_REACH × size beyond the text's box (its stroke is 0.15), then a fade to the edge: as a share of
-    // the way from the centre to the edge along the shorter side, which is how Video.tsx reads it.
-    const solid = 1 - (TITLE_HALO - SOLID_REACH) * size / (Math.min(w, h) / 2);
-    clearings?.push({ left: Math.round(cx - (w * k) / 2), top: Math.round(cy - (h * k) / 2), width: Math.round(w * k), height: Math.round(h * k), solid, shown });
+    // Solid over the letters and their stroke (0.15 × size), and above and below them as far as their glows are strong;
+    // then a fade to the edge of the halo, long at the sides so a line of the backdrop that runs behind the title fades
+    // out instead of stopping at an edge.
+    const fadeX = Math.round((TITLE_HALO - SOLID_ACROSS) * size * k);
+    const fadeY = Math.round((TITLE_HALO - SOLID_DOWN) * size * k);
+    clearings?.push({ left: Math.round(cx - (w * k) / 2), top: Math.round(cy - (h * k) / 2), width: Math.round(w * k), height: Math.round(h * k), fadeX, fadeY, shown });
   }
   const text = (
     <div

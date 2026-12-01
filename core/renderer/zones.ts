@@ -23,7 +23,24 @@ export const inZones = (zones: readonly Zone[], x: number, y: number, margin: nu
   zones.some((z) => x + margin > z.left && x - margin < z.right && y + margin > z.top && y - margin < z.bottom);
 
 /** A clearing a title asks for: the box in the scene's coordinates and how much of it is shown (0 to 1). */
-export type Clearing = { left: number; top: number; width: number; height: number; /** Where the solid part ends, as a share (0 to 1) of the way from the centre to the edge of the ellipse. */ solid: number; shown: number };
+export type Clearing = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  shown: number;
+} & (
+  | {
+      /** An ellipse (the map, vietnam/MapScene.tsx): where its solid part ends, as a share (0 to 1) of the way from the centre to its edge. */
+      solid: number;
+    }
+  | {
+      /** A box that fades in from its left and right edges over this many px, solid inside (a title, #173). */
+      fadeX: number;
+      /** The same from its top and bottom edges. */
+      fadeY: number;
+    }
+);
 
 /**
  * The titles' clearings for the frame being drawn. A title only registers its clearing here; the scene wrapper draws
