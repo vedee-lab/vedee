@@ -173,18 +173,12 @@ export const wordTimes = (beatsOfScene, { speech, pacing, format }, firstOfChapt
  */
 const checkCueGaps = (scenes, script, pace) => {
   const beats = new Map(script.chapters.flatMap((ch) => ch.beats.map((b, i) => [b.id, { ...b, first: i === 0 }])));
-  const lastBeat = script.chapters.at(-1)?.beats.at(-1)?.id;
-  // The video's last scene stays on screen for the tail after the voice ends (pacing.tail, schedule.mjs): a last scene
-  // that held 4.3 s with no change was not caught when the tail was left out (#173).
-  const tail = (pace.pacing?.tail ?? 0) / (pace.format?.fps ?? 30);
   const problems = [];
   for (const sc of scenes) {
     const own = sc.beats.map((id) => beats.get(id)).filter(Boolean);
     if (!own.length) continue;
     const texts = own.map((b) => b.text);
-    const spoken = wordTimes(own, pace, own[0].first);
-    const { times } = spoken;
-    const end = spoken.end + (sc.beats.includes(lastBeat) ? tail : 0);
+    const { times, end } = wordTimes(own, pace, own[0].first);
     const cues = [];
     walk(sc.props, (k, v) => (k === "at" || k.endsWith("At")) && cues.push(v));
     for (const x of [...(sc.marks ?? []), ...(sc.effects ?? []), ...(sc.focus ? [sc.focus] : [])]) if (x.at) cues.push(x.at);

@@ -13,8 +13,8 @@
 
 ## changes
 - `core/pipeline/phases/storyboard.mjs`: quy tắc tableau/lineup và "mỗi bước một điều mới" trong prompt; mục
-  "Notes for this storyboard" khi có ghi chú mà chưa có storyboard; `checkCueGaps` cộng `pacing.tail` cho cảnh chứa
-  beat cuối của video; glyph check bỏ qua trường không vẽ.
+  "Notes for this storyboard" khi có ghi chú mà chưa có storyboard; glyph check bỏ qua trường không vẽ. `checkCueGaps`
+  như trên `main` (mục (e) bị điều phối bỏ, xem decisions_made).
 - `core/pipeline/scene-catalog.json`: `lineup.use` không còn nói "steps of a process"; trỏ quy trình về tableau.
 - `core/renderer/actors/plan.mjs`: `stepShowsSomething(plan, i, step)`.
 - `core/pipeline/phases/tableau.mjs`: `checkTableau` báo `step i ("…") shows nothing new`.
@@ -53,7 +53,6 @@ Xem mô tả pull request (mã thoát thật).
   (Trước khi siết HIGHLIGHT_SLACK từ 1,5 xuống 1 px, nhãn ngắn còn lệch 2,1 px.)
 - (c) bóng cố định ở (540, 1110, 300 × 22) như cũ (`core.tsx`): ShadowSmall đỏ, tâm bóng y 1122 cách đáy hình 828.
 - (d) bỏ `leaderClear` (`callout-place.ts`): `callout-place.test.mjs` đỏ 2 ca.
-- (e) bỏ đuôi trong `checkCueGaps`: `rhythm.test.mjs` đỏ 1 ca.
 - Bước trống: tắt `stepShowsSomething` trong `checkTableau`: 2 ca đỏ.
 - #152 máy quay: phép gập cũ (bỏ t khi |1 − s| ≤ 1e-6): `camera.test.mjs` ca 4 đỏ.
 - Ghi chú N4: với mã trước đợt, `vedee storyboard` hỏi với notes = [] (ca 3 của `storyboard-notes.test.mjs` đỏ theo thiết kế ca).
@@ -72,9 +71,13 @@ Xem mô tả pull request (mã thoát thật).
 - Ghi chú của chủ kênh dùng chung `work/storyboard-notes.json` với ghi chú đạo diễn; `vedee redo storyboard` vẫn bỏ
   ghi chú đã lưu như trước (viết lại từ đầu; `lock.mjs` ngoài owns). Cách đưa ghi chú vào là `vedee storyboard --note`.
 
+- Điều phối bỏ (e) (đuôi cảnh cuối trong `cue-gap`, 01/12): hồi quy studio trên 42de939 cho thấy nó chặn một video đã
+  duyệt (cảnh cuối là bản đồ với câu hỏi chốt, 4,0 s) mà không bắt được cảnh `poll` 4,3 s đạo diễn đã ghi (hai mốc và một
+  sfx). Theo CLAUDE.md (#142) không gộp; chuyển sang issue riêng. `checkCueGaps` và `rhythm.test.mjs` như trên `main`.
+
 ## open_questions
-- Hai kiểm tra đổi hướng có thể chặn video đã duyệt: "tableau" (bước không có gì mới) và "cue-gap" (đuôi của cảnh
-  cuối). Cần điều phối chạy `vedee check` trên các dự án studio trước khi gộp (ask_before của gói).
+- Kiểm tra "tableau" (bước không có gì mới) đổi hướng: hồi quy studio của điều phối trên 42de939 không thấy video nào
+  khác ngoài phần (e) đã bỏ.
 - (a) xem decisions_made.
 
 ## known_limits

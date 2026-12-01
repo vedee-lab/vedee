@@ -63,21 +63,6 @@ describe("cue-gap", () => {
     const slow = { ...even, speech: { ...even.speech, pauses: { ...even.speech.pauses, breath: { short: 1 } } } };
     assert.equal(gaps([stamp(["b1", "b2"], {})], story(beatOf("b1", words(7)), beatOf("b2", words(7, 8))), slow).length, 1);
   });
-  // #173: a last scene held 4.3 s with no change: the tail after the voice (pacing.tail) is part of its stretch.
-  test("the video's last scene counts the tail after the voice", () => {
-    const tailed = { ...even, pacing: { lead: 0, tail: 45 } };
-    // 12 words at 4 a second: 3 s from the last cue to the end of the voice, then a 1.5 s tail.
-    const two = (n) => story(beatOf("b1", words(8)), beatOf("b2", words(n, 9)));
-    const scenes = [stamp(["b1"], { at: "chữ1", chips: [{ text: "a", at: "chữ5" }] }), { ...stamp(["b2"], { at: "chữ9" }), id: "s2" }];
-    const p = gaps(scenes, two(12), tailed);
-    assert.equal(p.length, 1);
-    assert.match(p[0], /^scene s2: about 4\.5s with nothing new on screen/);
-    assert.deepEqual(gaps(scenes, two(4), tailed), [], "1 s and the tail pass");
-    assert.deepEqual(gaps(scenes, two(12), even), [], "without a tail, 3 s pass");
-    // The tail belongs to the last scene only: the same 3 s in the first scene pass.
-    const first = [{ ...stamp(["b1"], { at: "chữ1" }) }, { ...stamp(["b2"], { at: "chữ13" }), id: "s2" }];
-    assert.deepEqual(gaps(first, story(beatOf("b1", words(12)), beatOf("b2", words(4, 13))), tailed), []);
-  });
   test("without the channel's pace there is no estimate and no check", () => {
     assert.deepEqual(checkStoryboard({ scenes: [stamp(["b1"], {})] }, story(beatOf("b1", words(40))), catalog, () => [], {}).filter((p) => checkOf(p) === "cue-gap"), []);
   });

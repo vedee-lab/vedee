@@ -115,7 +115,7 @@ done:
   - "(b) nét highlight nằm đúng dưới chữ của nhãn: hộp nét lệch khỏi hộp chữ đo được ≤ 2 px ở mọi khung có nét"
   - "(c) bóng đổ của một hình nhỏ nằm sát hình: tâm bóng cách đáy hộp hình không quá một nửa chiều cao hình, ở mọi cỡ hình (ca hình nhỏ 80 px và hình lớn)"
   - "(d) đường nối nhãn callout không cắt hình hay phần hình nó không trỏ tới (theo mẫu leaderOk của bản đồ): ca hai hình cạnh nhau, nhãn của hình trái không có đường nối cắt hộp hình phải"
-  - "(e) cảnh cuối đứng yên quá ngưỡng cue-gap bị bắt: checkCueGaps tính cả đuôi pacing.tail của cảnh cuối; ca cảnh cuối 3 s từ mốc cuối + đuôi 1,5 s → lỗi cue-gap; ca 1 s + đuôi → không lỗi"
+  # (e) cảnh cuối đứng yên quá ngưỡng cue-gap: chuyển sang issue riêng (điều phối, 01/12: hồi quy studio chặn nhầm một video đã duyệt)
   # 5. #172
   - "stripFrames: lineup 4 mục có mốc, 9 điểm đo → 4 khung (mỗi mục một khung, lúc mục đó dừng); callouts 7 mốc → 7 khung; journey có at và until → khung đầu và cuối hành trình; tableau giữ như lean-3; cảnh không nhiều bước giữ 6 điểm đo cuối"
   # 6. #152, #169
