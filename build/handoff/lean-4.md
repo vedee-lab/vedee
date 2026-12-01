@@ -47,7 +47,17 @@ Xem mô tả pull request (mã thoát thật).
 
 ## measurements
 Đột biến (mỗi cái bỏ đúng bảo đảm, ca tương ứng phải đỏ):
-MUTATIONS
+- (a) cắt minh hoạ lại có lề 0,3 × cỡ chữ (`parts.tsx`): ClearingPicture đỏ, "covered by paper around the letters
+  (6820 of 13867 sampled pixels)" ở khung 40 và 70.
+- (b) bỏ `bowing={0}` và `maxRandomnessOffset` (`marks.tsx`): Highlight đỏ, dải lệch 2,9–7,4 px ở cả 4 khung.
+  (Trước khi siết HIGHLIGHT_SLACK từ 1,5 xuống 1 px, nhãn ngắn còn lệch 2,1 px.)
+- (c) bóng cố định ở (540, 1110, 300 × 22) như cũ (`core.tsx`): ShadowSmall đỏ, tâm bóng y 1122 cách đáy hình 828.
+- (d) bỏ `leaderClear` (`callout-place.ts`): `callout-place.test.mjs` đỏ 2 ca.
+- (e) bỏ đuôi trong `checkCueGaps`: `rhythm.test.mjs` đỏ 1 ca.
+- Bước trống: tắt `stepShowsSomething` trong `checkTableau`: 2 ca đỏ.
+- #152 máy quay: phép gập cũ (bỏ t khi |1 − s| ≤ 1e-6): `camera.test.mjs` ca 4 đỏ.
+- Ghi chú N4: với mã trước đợt, `vedee storyboard` hỏi với notes = [] (ca 3 của `storyboard-notes.test.mjs` đỏ theo thiết kế ca).
+- `prompts.golden.test.mjs`: ca mới khớp chuỗi quy tắc, nên xoá quy tắc rồi ghi lại golden vẫn đỏ.
 
 ## decisions_made
 - (a) Hiểu "nền phủ dãy núi sau tiêu đề" là phần cắt minh hoạ quanh tiêu đề: trước đây hình của cảnh bị khoét một ô
@@ -68,5 +78,5 @@ MUTATIONS
 - (a) xem decisions_made.
 
 ## known_limits
-- `test:e2e`: UNCHECKED_E2E
+- `test:e2e`: không chạy ở đây: máy không có VieNeu (Python `vieneu`); CI chạy.
 - Không đụng `zones.ts`, `svg-parts.ts`, `lock.mjs` (ngoài owns).
