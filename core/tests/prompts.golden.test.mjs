@@ -161,3 +161,17 @@ test("every ask carries a work order that validates, renders the same prompt and
     assert.equal(o.handIn.ticket, t.id);
   }
 });
+
+// #173: the storyboard chose a lineup for a step-by-step process. The rule that a process done in one place is a tableau,
+// and a lineup only holds separate things, is held here as well as in the golden file, so removing it from the prompt and
+// rewriting the golden (UPDATE_GOLDEN=1) still fails.
+test("the storyboard's prompt sends a process of three or more steps in one place to a tableau, not a lineup", () => {
+  const ask = files.get("storyboard.txt");
+  assert.ok(ask, "the storyboard was asked");
+  assert.match(ask, /A process of\s+three or more steps done in one place \(crack the eggs → beat them → pour them into the pan\) is a tableau/);
+  assert.match(ask, /A lineup is only for 2 to 4 separate things side by side/);
+  assert.match(ask, /each step shows something new/);
+  const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/scene-catalog.json"), "utf8"));
+  assert.doesNotMatch(catalog.scenes.lineup.use, /steps of a process/, "the lineup does not claim a process's steps");
+  assert.match(catalog.scenes.lineup.use, /that is a tableau/);
+});
