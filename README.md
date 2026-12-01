@@ -13,12 +13,17 @@ thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video
 Cần có: Node.js 20.19+, 22.13+ hoặc 24+, `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
 bằng lệnh `claude`, hoặc đặt `ANTHROPIC_API_KEY`).
 
-1. Tạo thư mục làm việc và cài Vedee vào đó (bản phát hành là một tag trên GitHub):
+1. Tạo thư mục làm việc và cài Vedee vào đó. Trong giai đoạn thử và xây (đến khi vào sản xuất) Vedee không có tag:
+   cài theo một commit của `main` (`<sha>` là mã commit, ví dụ lấy từ trang commit trên GitHub):
 
    ```bash
    mkdir my-channel && cd my-channel && npm init -y
-   npm install github:vedee-lab/vedee#v0.2.53
+   npm install github:vedee-lab/vedee#<sha>
    ```
+
+   Muốn lên một commit mới hơn thì chạy lại đúng lệnh đó với sha mới. Chỉ sửa sha trong `package.json` rồi chạy
+   `npm install` thì **không** đủ: npm giữ commit cũ đã ghi trong `package-lock.json` và không cập nhật lockfile
+   (#173). Khi đã vào sản xuất, `#<sha>` được thay bằng một tag (`#v0.2.53`), cùng cách cài.
 
 2. Cài giọng đọc (một lần), trong thư mục làm việc:
 
@@ -459,13 +464,14 @@ npm run vedee -- approve <project> video           # only a render the director 
 npm run vedee -- redo <project> <phase>          # reset a phase and everything after it
 npm run vedee -- resolve <project> direction     # keep the direction after the script was reworded (checked against it)
 npm run vedee -- resolve <project> storyboard    # after mending by hand the scenes the director returned
+npm run vedee -- storyboard <project> --note "<note>"  # your note for the storyboard ("c01-s1: dùng tableau"); applied however the phase runs
 npm run vedee -- migrate <project>               # move a project made for an older core release to this one
 npm run vedee -- status
 npm run vedee -- lint                            # ESLint + TypeScript over the workspace's channels and projects
 npm run vedee -- plan tick                       # scheduler entry point: create due projects, advance all
 ```
 
-Single phases: `brief [--ask]`, `angle`, `research`, `verify`, `script`, `direction`, `storyboard`, `art`, `sound`, `review`, `voice [--force]`, `check`, `render`, `studio`.
+Single phases: `brief [--ask]`, `angle`, `research [--note]`, `verify`, `script`, `direction`, `storyboard [--note]`, `art`, `sound`, `review`, `voice [--force]`, `check`, `render`, `studio`.
 
 Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
 
@@ -629,6 +635,10 @@ a claim that needs an independent review.
 
 A tag (`v` + the version, on a commit of `main` with green CI) is a release that workspaces install; when to tag is
 in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflow (`.github/workflows/release.yml`).
+
+Until production a workspace installs a commit of `main`: `npm install github:vedee-lab/vedee#<sha>`, run again with
+the new sha to move. Editing the sha in `package.json` and running `npm install` does not move it: npm keeps the commit
+recorded in `package-lock.json` and leaves the lockfile as it was (#173). A tag is installed the same way (`#v<version>`).
 
 ## Tests
 

@@ -133,12 +133,25 @@ const CASES = [
   { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
   // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
   { id: "Clearing", frames: [15, 40, 70], moving: [15, 40, 70], what: "the camera drifting behind a title's clearing", clearing: true },
+  // #173 (a): the scene's own picture behind a title (a mountain range) is not covered by paper around the letters,
+  // with the camera still (a tableau's "none") and drifting.
+  // #173 (b): a highlight's band lies on its label's words, a long label and a short one.
+  { id: "Highlight", frames: [20, 30, 45, 70], moving: [20, 30, 45], what: "highlight strokes on two labels", highlight: true },
+  // #173 (c): a spot scene's shadow stands at the foot of its picture, a small one (80 px) and a large one.
+  { id: "ShadowSmall", frames: [30, 70], moving: [30, 70], what: "the shadow of a small picture", shadow: true },
+  { id: "ShadowLarge", frames: [30, 70], moving: [30, 70], what: "the shadow of a large picture", shadow: true },
+  // #173 (a): a word that comes in mid-scene over a chapter's mountain range takes the range away only behind its letters and halo.
+  { id: "ClearingWord", frames: [30, 75], moving: [30, 75], what: "a word coming in over a chapter backdrop", clearingWord: true },
+  { id: "ClearingPicture", frames: [40, 70], moving: [40, 70], what: "a picture behind a title, camera still", picture: true },
+  { id: "ClearingPictureDrift", frames: [40, 70], moving: [40, 70], what: "a picture behind a title, camera drifting", picture: true },
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
   { id: "Odometer", frames: [8, 14, 21, 30, 50], moving: [8, 14, 30], what: "the odometer's digits" },
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
   // G3: the tableau: pop from a heap, slide, vanish with a ghost, a jar between its two halves, a solo as the rest leave;
   // and 40 tokens at once. Everything is a 2D move and an <svg> opacity, so none of it may leave the one layer.
   { id: "Tableau", frames: [20, 40, 90, 135, 190, 215, 250], moving: [20, 90, 190], what: "the tableau's actors, ghost and labels" },
+  // #173 (b): a batter and a filling put into a pan with an opaque front are seen once they have come to rest.
+  { id: "TableauPan", frames: [50, 100, 160, 190], moving: [50, 100, 160], what: "things put into a container with an opaque front", inside: true },
   { id: "TableauCrowd", frames: [20, 50, 90, 140], moving: [20, 50, 110], what: "forty tokens in a grid and in rows" },
   // Stage D (29/11/2026): the motion library's presets (core/renderer/fx), each drawn in one layer and the same on every render.
   { id: "FxFollowDepth", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50], what: "follow-through and depth tint" },
@@ -305,6 +318,124 @@ const checkClearing = async (composition, frames) => {
     if (g > 200 && r < 80 && b < 80) outside++;
   }
   if (!outside) problems.push(`Clearing: the test backdrop is not drawn outside the clearing (box at ${Math.round(bx)}, ${Math.round(by)}, ${Math.round(bw)} wide), so the check above proves nothing`);
+};
+
+// #173 (a): around a title, between the letters' box with their halo's stroke (0.15 of the size each side, the box the
+// illustrations are cut for) and 50 px further out, the scene's picture (blue) is drawn: no pixel there is the paper or
+// its stripes. Paper and stripes have no more blue than red; the picture under the halo's glow still has.
+const checkPictureBehindTitle = async (composition, frames) => {
+  for (const f of frames) {
+    const { png } = await shot(composition, f);
+    const box = await evaluate(`(() => { const e = document.querySelector('[data-role="title"]'); if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom, parseFloat(getComputedStyle(e).fontSize)]; })()`);
+    if (!box) {
+      problems.push(`${composition.id}: frame ${f}: no title on the page`);
+      continue;
+    }
+    const [l, t, r, b, size] = box;
+    const pad = size * 0.15 + 4;
+    let paper = 0, seen = 0;
+    for (let y = Math.round(t - pad - 50); y < b + pad + 50; y += 2)
+      for (let x = Math.round(l - pad - 50); x < r + pad + 50; x += 2) {
+        if (x >= l - pad && x <= r + pad && y >= t - pad && y <= b + pad) continue;
+        if (x < 0 || x >= 1080 || y < 0) continue;
+        seen++;
+        const [pr, , pb] = png.at(x, y);
+        if (pb <= pr + 5) paper++;
+      }
+    if (!seen) problems.push(`${composition.id}: frame ${f}: nothing measured around the title`);
+    if (paper) problems.push(`${composition.id}: frame ${f}: the picture behind the title is covered by paper around the letters (${paper} of ${seen} sampled pixels)`);
+  }
+};
+
+// #173 (b): the band of every highlight drawn on a frame against the box of its text (the span it is drawn behind): the
+// band is its line (a path, measured as drawn) widened by its stroke on each side. Within 2 px on every side.
+const checkHighlights = async (composition, frames) => {
+  let seen = 0;
+  for (const f of frames) {
+    await shot(composition, f);
+    const found = await evaluate(`[...document.querySelectorAll('[data-box="mark"][data-name="highlight"]')].flatMap((m) => {
+      const text = m.querySelector(":scope > span > span");
+      const paths = [...m.querySelectorAll(":scope > span > svg path")];
+      if (!text || !paths.length) return [];
+      const t = text.getBoundingClientRect();
+      return paths.map((p) => { const r = p.getBoundingClientRect(); const half = (parseFloat(p.getAttribute("stroke-width")) * p.getScreenCTM().d) / 2; return { name: m.dataset.for, text: [t.left, t.top, t.right, t.bottom], band: [r.left, r.top - half, r.right, r.bottom + half] }; });
+    })`);
+    for (const h of found) {
+      seen++;
+      const off = Math.max(...h.text.map((v, i) => Math.abs(v - h.band[i])));
+      if (off > 2) problems.push(`${composition.id}: frame ${f}: the highlight on ${h.name} stands ${off.toFixed(1)} px off its text (text ${h.text.map(Math.round).join(",")}, band ${h.band.map(Math.round).join(",")})`);
+    }
+  }
+  if (!seen) problems.push(`${composition.id}: no highlight was measured`);
+};
+
+// #173 (c): the centre of the shadow is under the picture as drawn (its painted box, not its square): no further below
+// its bottom than half its height, and within its width.
+const checkShadow = async (composition, frames) => {
+  for (const f of frames) {
+    await shot(composition, f);
+    const m = await evaluate(`(() => { const s = document.querySelector("[data-shadow]"); const a = document.querySelector('[data-box="art"]'); if (!s || !a) return null; const r = s.getBoundingClientRect(); const b = a.getBoundingClientRect(); return { shadow: [(r.left + r.right) / 2, (r.top + r.bottom) / 2], art: [b.left, b.top, b.right, b.bottom] }; })()`);
+    if (!m) {
+      problems.push(`${composition.id}: frame ${f}: no shadow or no picture on the page`);
+      continue;
+    }
+    const [cx, cy] = m.shadow;
+    const [l, t, r, b] = m.art;
+    const h = b - t;
+    if (Math.abs(cy - b) > h / 2 || cx < l || cx > r) problems.push(`${composition.id}: frame ${f}: the shadow's centre (${cx.toFixed(0)}, ${cy.toFixed(0)}) is not at the foot of the picture (${[l, t, r, b].map(Math.round).join(",")}, ${Math.round(h)} px high)`);
+  }
+};
+
+// #173 (b): at the frame each has come to rest in the pan, at least half of the batter (yellow) and of the filling
+// (green) shows: their pixels counted inside the box each draws (both fill their whole square). The filling then lies
+// over the batter, as it does in a pan; the front of the pan must not hide either.
+const checkInside = async (composition, atRest) => {
+  const colours = { "tb-batter": ([r, g, b]) => r > 220 && g > 170 && g < 215 && b < 90, "tb-filling": ([r, g, b]) => r < 80 && g > 140 && b < 110 };
+  for (const [f, name] of Object.entries(atRest)) {
+    const { png } = await shot(composition, Number(f));
+    const boxes = await evaluate(`Object.fromEntries([...document.querySelectorAll('[data-box="art"]')].map((e) => [e.dataset.name, (({ left, top, right, bottom }) => [left, top, right, bottom])(e.getBoundingClientRect())]))`);
+    const is = colours[name];
+    {
+      const b = boxes[name];
+      if (!b) {
+        problems.push(`${composition.id}: frame ${f}: ${name} is not on the page`);
+        continue;
+      }
+      let seen = 0, all = 0;
+      for (let y = Math.ceil(b[1]) + 1; y < b[3] - 1; y += 2) for (let x = Math.ceil(b[0]) + 1; x < b[2] - 1; x += 2) {
+        if (x < 0 || x >= 1080 || y < 0 || y >= 1920) continue;
+        all++;
+        if (is(png.at(x, y))) seen++;
+      }
+      if (!all || seen / all < 0.5) problems.push(`${composition.id}: frame ${f}: only ${Math.round((100 * seen) / Math.max(all, 1))}% of ${name} shows; the container's front hides it`);
+      else console.log(`${composition.id}: frame ${f}: ${Math.round((100 * seen) / all)}% of ${name} shows`);
+    }
+  }
+};
+
+// #173 (a): the chapter's backdrop (a green band across the frame) outside the word's letters and halo (its box and
+// TITLE_HALO = 1 font size around it, and 4 px) is the same before the word comes in and after: no pixel of the band
+// there turns to paper. Inside, behind the letters, the clearing still takes it away (the case "Clearing" holds that).
+const checkClearingWord = async (composition, before, after) => {
+  const green = ([r, g, b]) => g > 200 && r < 90 && b < 90;
+  const late = await shot(composition, after);
+  const box = await evaluate(`(() => { const e = document.querySelector('[data-role="title"]'); if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom, parseFloat(getComputedStyle(e).fontSize)]; })()`);
+  if (!box) return problems.push(`${composition.id}: frame ${after}: no word on the page`);
+  if (!late.boxes.length) problems.push(`${composition.id}: frame ${after}: no clearing behind the word`);
+  const early = await shot(composition, before);
+  if (early.boxes.length) problems.push(`${composition.id}: frame ${before}: a clearing before the word has come in`);
+  const [l, t, r, b, size] = box;
+  const pad = size + 4;
+  let was = 0, lost = 0;
+  for (let y = 200; y < 560; y += 2)
+    for (let x = 0; x < 1080; x += 2) {
+      if (x >= l - pad && x <= r + pad && y >= t - pad && y <= b + pad) continue;
+      if (!green(early.png.at(x, y))) continue;
+      was++;
+      if (!green(late.png.at(x, y))) lost++;
+    }
+  if (!was) problems.push(`${composition.id}: the test backdrop is not drawn outside the word, so this check proves nothing`);
+  if (lost) problems.push(`${composition.id}: ${lost} of ${was} sampled pixels of the backdrop outside the word and its halo were taken away when the word came in (frame ${before} to ${after})`);
 };
 
 for (const c of mine) {
@@ -600,6 +731,11 @@ for (const c of mine) {
     }
   }
   if (c.clearing) await checkClearing(composition, c.frames);
+  if (c.picture) await checkPictureBehindTitle(composition, c.frames);
+  if (c.highlight) await checkHighlights(composition, c.frames);
+  if (c.shadow) await checkShadow(composition, c.frames);
+  if (c.clearingWord) await checkClearingWord(composition, 30, 75);
+  if (c.inside) await checkInside(composition, { 100: "tb-batter", 190: "tb-filling" });
   console.log(`${c.id}: ${Math.round((Date.now() - started) / 1000)} s`);
 }
 await browser.close({ silent: true });

@@ -1,0 +1,135 @@
+# Work package (one batch, ADR 0013). How to fill and use it: docs/agents.md, sections 4 and 9.
+# Public repository: never write a studio project id here; name the video by its roadmap stage (needed_by).
+id: lean-4
+goal: "Video kế tiếp chạy trơn trên Vedee: storyboard tự chọn tableau cho quy trình từng bước, không có bước tableau trống, ghi chú của chủ kênh tới được storyboard, năm lỗi hình của #173 không thể xảy ra nữa, dải khung đủ bước cho mọi cảnh nhiều bước (#172), phần còn lại của #152 và #169, README ghi cách cài theo commit."
+needed_by: "video kế tiếp đo lean-4 (sau G4–G5, trước bước nhân vật)"
+branch: lean-4
+depends: [lean-3]
+owns:
+  # 1, 3: storyboard tự chọn tableau; ghi chú của chủ kênh tới storyboard (N4)
+  - core/pipeline/phases/storyboard.mjs
+  - core/pipeline/phases/work.mjs
+  - core/pipeline/scene-catalog.json
+  - core/cli/returns.mjs
+  - core/cli/vedee.mjs
+  # 2: không có bước tableau trống
+  - core/pipeline/phases/tableau.mjs
+  - core/renderer/actors/plan.mjs
+  # 4: lỗi hình #173
+  - core/renderer/Video.tsx
+  - core/renderer/scenes/parts.tsx
+  - core/renderer/scenes/core.tsx
+  - core/renderer/scenes/tableau.tsx
+  - core/renderer/marks.tsx
+  - core/renderer/fx/**
+  - core/renderer/callout-place.ts
+  - core/renderer/zones.ts          # Clearing: fadeX, fadeY (#173 a; điều phối mở rộng 01/12)
+  # 5: #172 dải khung
+  - core/cli/frames.mjs
+  # 6: #152 (chữ trên màn), #169 (test)
+  - core/renderer/hedges.mjs
+  - core/renderer/hedges.d.mts
+  - core/pipeline/phases/figures.mjs
+  - core/pipeline/test-fixtures/**
+  - core/tests/**
+  # tài liệu và một lần nâng phiên bản cuối đợt
+  - README.md
+  - docs/animation.md
+  - docs/roadmap.md
+  - blueprint.md
+  - core/VERSION
+  - core/renderer.stamp.json
+  - package.json
+  - package-lock.json
+reads:
+  - CLAUDE.md
+  - docs/agents.md
+  - docs/adr/0015-flow-v2.md
+  - core/renderer/schedule.mjs
+  - core/renderer/siblings.mjs
+  - core/renderer/vietnam/labels.ts
+  - core/pipeline/catalog.mjs
+  - core/pipeline/metrics.mjs
+out_of_scope:
+  - core/laws.json, mọi channels/*/laws.json (luật, tolerance)
+  - core/channel-defaults.json (ví dụ pacing.tail)
+  - core/production.json
+  - STRUCTURAL_CHECKS trong core/pipeline/phases.mjs; sửa hay xoá một mục CHECK_SINCE (thêm mục mới thì được)
+  - core/tests/guard.test.mjs; bỏ hay nới một ca thử có sẵn
+  - core/renderer/vietnam/** (chỉ thêm ca thử trong core/tests/vietnam-labels.test.mjs)
+  - core/renderer/vfx.tsx và `?? 0.05` trong core/renderer/camera.ts (#152): đưa số drift vào tolerance của L-008 chờ chủ kênh
+  - "#152: danh từ đếm không phải đơn vị (\"ba chén\"); đổi tên hedges.mjs thành screen-text.mjs"
+  - "#154: lề phải cho nhãn (issue riêng)"
+  - việc đổi tên hay di chuyển ở vedee-studio
+adr: null
+review: required          # storyboard prompt (a role's prompt) changes; tests of the map labels
+context:
+  - path: "https://github.com/vedee-lab/vedee/issues/173"
+    why: "lỗi tìm ra khi làm video mới trên 0e1ea6f: tableau, bước trống, ghi chú chủ kênh, năm lỗi hình, README"
+  - path: "https://github.com/vedee-lab/vedee/issues/172"
+    why: "dải khung 6 điểm cuối cắt cảnh nhiều bước"
+  - path: "https://github.com/vedee-lab/vedee/issues/152"
+    why: "phần còn lại sau rà #150, #151 (chỉ các mục trong done; Vitamin B12 đã xong ở lean-1)"
+  - path: "https://github.com/vedee-lab/vedee/issues/169"
+    why: "ca thử còn thiếu của tên ghim bản đồ"
+  - path: "core/pipeline/phases/storyboard.mjs"
+    why: "prompt storyboard (base); checkCueGaps (cue-gap) không tính đuôi pacing.tail của cảnh cuối"
+  - path: "core/pipeline/scene-catalog.json"
+    why: "lineup.use đang nói 'For steps of a process', giành chỗ của tableau"
+  - path: "core/cli/returns.mjs"
+    why: "savedStoryboardNotes chỉ được vedee run áp; vedee storyboard và vedee redo bỏ qua (N4)"
+  - path: "core/pipeline/phases/tableau.mjs"
+    why: "checkTableau không từ chối bước không mang gì mới"
+  - path: "core/cli/frames.mjs"
+    why: "stripFrames: tableau theo bước, cảnh khác lấy 6 điểm đo cuối"
+  - path: "core/renderer/vietnam/labels.ts"
+    why: "leaderOk là mẫu cho đường nối nhãn không cắt hình khác (callout-place.ts)"
+env:
+  - "Linux cho test:render; Python và giọng VieNeu cho test:e2e (thiếu thì báo, CI chạy e2e)"
+ask_before:
+  - "đổi luật, tolerance, CHECK_SINCE có sẵn, STRUCTURAL_CHECKS, channel-defaults (guard gắn nhãn cần chủ kênh)"
+  - "thêm trường vào một schema (core/schemas/, project.schema.json) hay một lệnh CLI mới; một tuỳ chọn cho lệnh có sẵn thì được"
+  - "một kiểm tra mới hay kiểm tra đổi hướng có thể chặn video đã duyệt: báo để điều phối chạy hồi quy studio trước khi gộp"
+  - "đặt quy ước mới; ghi ngoài owns; số đo trái giả định thiết kế; câu cần xem hoặc nghe"
+verify:
+  - npm ci
+  - npx tsc
+  - npx eslint core
+  - npm test
+  - npm run owns -- --package lean-4 --base origin/main
+extra_checks:
+  - npm run test:render
+  - npm run test:e2e
+done:
+  # 1. storyboard tự chọn tableau
+  - "golden core/tests/golden/asks/storyboard.txt có quy tắc: quy trình từ 3 bước trở lên trên cùng một chỗ (đập trứng → đánh → đổ vào chảo) dùng tableau; lineup chỉ cho 2–4 thứ riêng rẽ; scene-catalog lineup.use không còn nói 'steps of a process'"
+  - "một ca trong prompts.golden.test.mjs: bỏ quy tắc trên thì golden đỏ"
+  # 2. không có bước tableau trống
+  - "checkTableau (tên kiểm tra 'tableau' sẵn có): cast [{name:'pan',art:'pan',container:true}], steps [{at:'cái chảo',who:['pan'],layout:'hero'},{at:'bột mì',who:['pan']}] → một lỗi 'step 1 … shows nothing new'; hôm nay trả []"
+  - "ca phải qua (mỗi ca một bước mang một điều mới): thêm diễn viên mới; đổi layout; đổi pose hay in; có accent; có vanish; có labels → không lỗi"
+  - "mẫu thử e2e (cảnh tableau c06-s1) vẫn qua checkTableau lần hỏi đầu"
+  # 3. ghi chú của chủ kênh tới storyboard (N4)
+  - "work/storyboard-notes.json = ['ch1-s1: dùng tableau'] rồi chạy pha storyboard trực tiếp (vedee storyboard hay vedee redo storyboard, không qua vedee run) → prompt của phiếu chứa ghi chú đó; hôm nay không chứa"
+  - "chủ kênh có một cách ghi ghi chú cho storyboard bằng một tuỳ chọn của lệnh có sẵn (không lệnh mới), ghi vào cùng tệp ghi chú; ca thử: ghi rồi đọc lại đúng chuỗi, kể cả chuỗi tiếng Việt có dấu"
+  # 4. năm lỗi hình #173: mỗi lỗi một bảo đảm trong renderer và một ca dựng lại cảnh (synthetic) trong test:render hoặc layout.test.mjs, đột biến bỏ bảo đảm thì ca đỏ
+  - "(a) nền chương không che hình nền của tiêu đề (dãy núi sau tiêu đề): ca Clearing/Title có hình sau tiêu đề, đo pixel vùng hình không bị nền phủ"
+  - "(b) nét highlight nằm đúng dưới chữ của nhãn: hộp nét lệch khỏi hộp chữ đo được ≤ 2 px ở mọi khung có nét"
+  - "(c) bóng đổ của một hình nhỏ nằm sát hình: tâm bóng cách đáy hộp hình không quá một nửa chiều cao hình, ở mọi cỡ hình (ca hình nhỏ 80 px và hình lớn)"
+  - "(d) đường nối nhãn callout không cắt hình hay phần hình nó không trỏ tới (theo mẫu leaderOk của bản đồ): ca hai hình cạnh nhau, nhãn của hình trái không có đường nối cắt hộp hình phải"
+  # (e) cảnh cuối đứng yên quá ngưỡng cue-gap: chuyển sang issue riêng (điều phối, 01/12: hồi quy studio chặn nhầm một video đã duyệt)
+  # 5. #172
+  - "stripFrames: lineup 4 mục có mốc, 9 điểm đo → 4 khung (mỗi mục một khung, lúc mục đó dừng); callouts 7 mốc → 7 khung; journey có at và until → khung đầu và cuối hành trình; tableau giữ như lean-3; cảnh không nhiều bước giữ 6 điểm đo cuối"
+  # 6. #152, #169
+  - "Video.tsx: ox của máy quay liên tục quanh s = 1 (s = 1, 1 ± 1e-5, tx ≠ 0) không nhảy; một ca: mọi hộp của mọi cảnh thử lúc đứng yên nằm trong SAFE"
+  - "text-claims bỏ qua trường cảnh khai mà không vẽ: tableau cast {name:'lo 2', token:'dot'} không claim → không lỗi text-claims; chữ vẽ lên màn có số mà không claim vẫn lỗi"
+  - "vietnam-labels.test.mjs: với bộ ghim cả nước (PLACES), đủ số tên được đặt, mọi tên nằm trong khung cả x và y, trên dải phụ đề; ca chỉ thêm, không bỏ khẳng định cũ"
+  # 7. tài liệu
+  - "README: Quick start cài theo commit (npm install github:vedee-lab/vedee#<sha>), ghi rằng đổi sha trong package.json rồi npm install không cập nhật lockfile; mục Releasing nói như vậy"
+  - "roadmap: dòng lean-4 và phần 'Việc còn mở' cập nhật; blueprint đúng nếu vai hay lớp đổi"
+  - "core/VERSION nâng một lần cuối đợt (npm run bump)"
+  - "không file nào ngoài owns bị đổi"
+human_gate: null
+max_returns: 1
+round: 1
+prior_review: null
+status: assigned

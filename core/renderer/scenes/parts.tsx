@@ -34,6 +34,12 @@ export const textHalo = (size: number): React.CSSProperties => ({
   textShadow: [0.25, 0.45, 0.7, 0.7, 0.7].map((r) => `0 0 ${Math.round(size * r)}px ${C.paper}`).join(", "),
 });
 
+/** How far a title's halo reaches beyond the box of its letters, in font sizes: its stroke (0.15) and its glows. */
+export const TITLE_HALO = 1;
+/** How far beyond the box of the letters the clearing behind a title stays solid, in font sizes: at the sides, and above and below. */
+const SOLID_ACROSS = 0.2;
+const SOLID_DOWN = 0.75;
+
 export const Title: React.FC<{
   y: number;
   size: number;
@@ -70,26 +76,34 @@ export const Title: React.FC<{
   if (typeof children === "string") {
     // In the scene's coordinates: a title scaled back against a focus move covers less of the scene than it seems.
     const k = 1 / camera.scale;
-    zone(camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k, false, size * 0.3 * k);
+    const [zx, zy, zw, zh] = [camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k];
+    // The scene's own picture behind a title (a mountain range, #173) is cut only under the letters and their halo's
+    // stroke: a margin around them cut a box of paper out of the picture. Decoration (steam, sparkles) keeps the
+    // margin too: it is registered again as a card, which illustrations are not cut for and decoration is (zones.ts).
+    zone(zx, zy, zw, zh, false);
+    zone(zx, zy, zw, zh, false, size * 0.3 * k, true);
   }
   // A clearing behind the letters: the chapter's backdrop (lamp posts, washing lines, clouds) never runs behind a
-  // title, whatever the illustrator drew there (Q trial, rounds 1 to 3: six scenes of one
-  // video and the hook of another). The title only registers it: the scene wrapper draws it (Video.tsx) with
-  // the video's own paper, under the scene's pictures and lined up with the frame whatever the camera does. Whole
-  // pixels: a gradient box at a fractional position rasterised differently between renders.
-  // An ellipse, solid over the whole text and its halo and fading out smoothly to the edge of the box: a fade along
-  // a straight edge showed as a pale rectangle across a window or a shelf of the backdrop (three scenes of
-  // one video).
+  // title, whatever the illustrator drew there (Q trial, rounds 1 to 3: six scenes of one video and the hook of
+  // another). The title only registers it: the scene wrapper draws it (Video.tsx) with the video's own paper, under the
+  // scene's pictures and lined up with the frame whatever the camera does. Whole pixels: a gradient box at a fractional
+  // position rasterised differently between renders.
+  // It reaches only as far as the letters' halo (TITLE_HALO): solid over the text and its stroke, fading out over the
+  // glows, and it comes in and goes with the letters. A wider clearing took a band of a chapter's mountain range away
+  // around a word the moment it appeared (#173).
   const shown = split ? ease(frame, at, 10) : Math.min(1, p * 1.5);
   if (shown > 0) {
     const k = 1 / camera.scale;
-    const w = widest + size * 3.6;
-    const h = textHeight + size * 2.8;
+    const w = widest + 2 * TITLE_HALO * size;
+    const h = textHeight + 2 * TITLE_HALO * size;
     const cx = camera.x + (540 - camera.x) * k;
     const cy = camera.y + (y + textHeight / 2 - camera.y) * k;
-    // The text's corner, with its halo, must lie inside the solid part.
-    const solid = Math.min(0.85, Math.hypot((widest / 2 + size * 0.4) / (w / 2), (textHeight / 2 + size * 0.4) / (h / 2)) + 0.02);
-    clearings?.push({ left: Math.round(cx - (w * k) / 2), top: Math.round(cy - (h * k) / 2), width: Math.round(w * k), height: Math.round(h * k), solid, shown });
+    // Solid over the letters and their stroke (0.15 × size), and above and below them as far as their glows are strong;
+    // then a fade to the edge of the halo, long at the sides so a line of the backdrop that runs behind the title fades
+    // out instead of stopping at an edge.
+    const fadeX = Math.round((TITLE_HALO - SOLID_ACROSS) * size * k);
+    const fadeY = Math.round((TITLE_HALO - SOLID_DOWN) * size * k);
+    clearings?.push({ left: Math.round(cx - (w * k) / 2), top: Math.round(cy - (h * k) / 2), width: Math.round(w * k), height: Math.round(h * k), fadeX, fadeY, shown });
   }
   const text = (
     <div

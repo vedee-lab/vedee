@@ -320,7 +320,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextFigures(sc, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextClaims(sc, known.map((id) => beat.get(id)), claims, { opening: sc.beats.includes(firstBeatId) }));
-    if (glyphs) for (const t of screenTexts(sc.props)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
+    if (glyphs) for (const t of screenTexts(sc.props, sc.type)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);
@@ -548,7 +548,7 @@ export async function storyboard({ workspace, dir, channel, validateProps, notes
 
   const previous = notes.length && fs.existsSync(path.join(dir, "6-storyboard.json")) ? read(path.join(dir, "6-storyboard.json")) : null;
   const base = `${workOrder(dir, "storyboard", { deliverable: "the storyboard for the whole video, and the list of illustrations it needs", purpose: "it decides what the viewer sees while each sentence is spoken" })}
-${previous ? `The director reviewed the finished video and returned these scenes. Change what the notes ask for and leave the other scenes as they are (keep their ids, types and illustration names):\n${notes.map((n) => `- ${n}`).join("\n")}\n\nThe storyboard that was reviewed:\n${JSON.stringify(previous, null, 2)}\n\nThe illustrations it used (list every one you still use in newArt, with its description unchanged unless a note asks for a change):\n${JSON.stringify(read(path.join(dir, "6-art-brief.json")).art, null, 2)}\n\n` : ""}Turn this narration script into a storyboard: decide, scene by scene, what is on screen while each beat is spoken.
+${notes.length && !previous ? `Notes for this storyboard (from the owner or the director). Follow them; a note that starts with a scene id is about the scene with that id:\n${notes.map((n) => `- ${n}`).join("\n")}\n\n` : ""}${previous ? `The director reviewed the finished video and returned these scenes. Change what the notes ask for and leave the other scenes as they are (keep their ids, types and illustration names):\n${notes.map((n) => `- ${n}`).join("\n")}\n\nThe storyboard that was reviewed:\n${JSON.stringify(previous, null, 2)}\n\nThe illustrations it used (list every one you still use in newArt, with its description unchanged unless a note asks for a change):\n${JSON.stringify(read(path.join(dir, "6-art-brief.json")).art, null, 2)}\n\n` : ""}Turn this narration script into a storyboard: decide, scene by scene, what is on screen while each beat is spoken.
 
 Script, by chapter (each beat's "visual" is the scriptwriter's wish; follow its intent, but you choose how to stage it):
 ${JSON.stringify(s.chapters.map((ch) => ({ id: ch.id, label: ch.label, question: ch.question, beats: ch.beats.map((b) => ({ id: b.id, text: b.text, highlights: b.highlights, visual: b.visual, claims: b.claimIds ?? [] })) })), null, 2)}
@@ -583,9 +583,13 @@ How to build it:
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
 - A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
-  two groups, one is picked out): use it for a process or a change in what is held, never for one picture. Each step
-  starts on a phrase of the narration and says which things stand in which layout and arrive how; set the scene's
-  motion to "none" and give it no focus. Layouts: ${JSON.stringify(catalog.tableauLayouts)}. Moves: ${JSON.stringify(catalog.tableauMoves)}.
+  two groups, one is picked out): use it for a process or a change in what is held, never for one picture. A process of
+  three or more steps done in one place (crack the eggs → beat them → pour them into the pan) is a tableau: the things
+  stay on screen and change from one step to the next. A lineup is only for 2 to 4 separate things side by side
+  (variants, a before/after), never for the steps of a process. Each step starts on a phrase of the narration and
+  says which things stand in which layout and arrive how, and each step shows something new (a thing arrives, leaves,
+  changes layout, pose or place, or is marked): an ingredient poured into the pan is a thing of its own, so the step
+  that names it brings it in (check "tableau"). Set the scene's motion to "none" and give it no focus. Layouts: ${JSON.stringify(catalog.tableauLayouts)}. Moves: ${JSON.stringify(catalog.tableauMoves)}.
   Its things are code-drawn tokens or vector illustrations, asked for in newArt like any picture.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
   picture of each thing that is named. Show one illustration in at most ${ART_SCENES} scenes, and never in two scenes

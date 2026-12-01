@@ -9,7 +9,7 @@ import { WORKSPACE, corePath } from "../pipeline/paths.mjs";
 import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
 import { loadCatalog, pictureTrace, readDirection, splitBySince } from "../pipeline/phases.mjs";
 import { planOfScene, stepFrames } from "../renderer/actors/plan.mjs";
-import { buildSchedule } from "../renderer/schedule.mjs";
+import { buildSchedule, findCue } from "../renderer/schedule.mjs";
 import { commands } from "./commands.mjs";
 import { CORE_VERSION, coreAliasOverride, coreRequire, fail, load, projectDir, read, write } from "./context.mjs";
 
@@ -17,21 +17,50 @@ import { CORE_VERSION, coreAliasOverride, coreRequire, fail, load, projectDir, r
 const STRIP_FRAMES = 6;
 
 /**
- * The frames, relative to the scene, of a scene's strip for the director. A tableau gives one per step, the frame
- * that step has settled (as many as it has steps: review of #171, the last checkpoints left its early steps out);
- * any other scene its last STRIP_FRAMES checkpoints of the layout check (Q+2).
+ * The frame, relative to its scene, at which each step of a scene with several steps begins, as the scene cues it
+ * (scenes/core.tsx, gsap/journey.tsx): a lineup's items, a callouts scene's labels. Null for a scene of another type,
+ * or one whose cues are not in its captions.
+ */
+const stepCues = (slot) => {
+  const at = (phrase, fallback) => Math.min(phrase ? findCue(slot, phrase) : fallback, slot.duration - 1);
+  const props = slot.spec.props ?? {};
+  if (slot.spec.type === "lineup" && Array.isArray(props.items)) return props.items.slice(0, 4).map((it, i) => at(it.at, 8 + i * 8));
+  if (slot.spec.type === "callouts" && Array.isArray(props.callouts)) return props.callouts.map((c, i) => at(c.at, 10 + i * 6));
+  return null;
+};
+
+/**
+ * The frames, relative to the scene, of a scene's strip for the director (#172: the last checkpoints cut the early steps
+ * of a scene with many). A tableau gives one per step, the frame that step has settled (review of #171). A lineup or a
+ * callouts scene gives one per item or label: the last checkpoint of the layout check before the next one begins, when
+ * that one has come to rest (or a little after its cue, when no checkpoint falls there). A journey gives the frame it
+ * sets off and the frame it arrives. Any other scene gives its last STRIP_FRAMES checkpoints (Q+2).
  * @param {{ checkpoints?: { frame: number }[] }} measured  the scene in work/layout.json
  * @param {object | undefined} slot  the scene's slot in the video's schedule
+ * @param {number} fps  the video's frames per second
  */
-export const stripFrames = (measured, slot) => {
-  if (slot?.spec.type === "tableau") {
-    try {
-      return stepFrames(planOfScene(slot), slot.duration);
-    } catch (e) {
-      if (!(e instanceof RangeError || /is not in its captions/.test(String(e?.message)))) throw e;
+export const stripFrames = (measured, slot, fps = 30) => {
+  const checks = (measured.checkpoints ?? []).map((c) => c.frame);
+  try {
+    if (slot?.spec.type === "tableau") return stepFrames(planOfScene(slot), slot.duration);
+    if (slot?.spec.type === "journey") {
+      const p = slot.spec.props ?? {};
+      const start = p.at ? findCue(slot, p.at) : 12;
+      const end = Math.max(start + fps, p.until ? findCue(slot, p.until) : start + 3 * fps);
+      return [...new Set([start, end].map((f) => Math.max(0, Math.min(f, slot.duration - 1))))];
     }
+    const cues = slot ? stepCues(slot) : null;
+    if (cues?.length) {
+      return cues.map((c, i) => {
+        const next = cues.slice(i + 1).find((x) => x > c) ?? slot.duration;
+        const rest = checks.filter((f) => f >= c && f < next);
+        return rest.length ? rest.at(-1) : Math.min(c + 15, slot.duration - 1);
+      });
+    }
+  } catch (e) {
+    if (!(e instanceof RangeError || /is not in its captions/.test(String(e?.message)))) throw e;
   }
-  return (measured.checkpoints ?? []).map((c) => c.frame).slice(-STRIP_FRAMES);
+  return checks.slice(-STRIP_FRAMES);
 };
 /** Frames cut along each motion for the director (P0b): its start, its end, and evenly between. */
 const MOTION_STEPS = 4;
@@ -181,9 +210,9 @@ export const frameCommands = {
       const from = new Map(sceneTimes(dir, channel, script, sb, tl).map((sc) => [sc.id, sc.from]));
       const slots = new Map(buildSchedule(script, sb, tl, fps, channel.pacing).chapters.flatMap((c) => c.scenes).map((sl) => [sl.spec.id, sl]));
       for (const m of read(layoutFile).scenes ?? []) {
-        const steps = stripFrames(m, slots.get(m.id));
-        // A strip of fewer than three frames shows no change, except a tableau's, which is one frame per step.
-        if (!steps.length || (steps.length < 3 && slots.get(m.id)?.spec.type !== "tableau") || !from.has(m.id)) continue;
+        const steps = stripFrames(m, slots.get(m.id), fps);
+        // A strip of fewer than three frames shows no change, except one made by step (a tableau, a lineup, callouts, a journey).
+        if (!steps.length || (steps.length < 3 && !["tableau", "lineup", "callouts", "journey"].includes(slots.get(m.id)?.spec.type)) || !from.has(m.id)) continue;
         const base = path.join(tmp, `s_${m.id.replace(/[^a-z0-9-]/g, "")}`);
         steps.forEach((f, i) => labelled(((from.get(m.id) + f) / fps).toFixed(3), `${m.id.replace(/[^a-z0-9-]/g, "")} ${i + 1}`, `${base}_${i + 1}.png`, 360));
         spawnSync("ffmpeg", ["-v", "error", "-y", "-i", `${base}_%d.png`, "-vf", `tile=${steps.length}x1:padding=6`, path.join(tmp, `strip_${String(strips.length + 1).padStart(2, "0")}.png`)]);

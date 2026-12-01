@@ -103,7 +103,7 @@ import { frameCommands, settledFrames, sceneTimes } from "./frames.mjs";
 import { recordSubmission, submissionProblems, SUBMISSION_VERSION } from "../pipeline/providers/ledger.mjs";
 import { dropStaleMetrics, metricsInputs } from "./metrics-inputs.mjs";
 import { fileSchemaProblems, schemaProblems } from "./since.mjs";
-import { dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, setAsideStoryboardNotes, storyboardHandMended, takeReturns } from "./returns.mjs";
+import { addStoryboardNotes, dropStoryboardNotes, refusedOpen, returnStoryboardScenes, reviewArtRounds, savedStoryboardNotes, setAsideStoryboardNotes, storyboardHandMended, takeReturns } from "./returns.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { checkTableauTiming } from "../pipeline/phases/tableau.mjs";
 import { approvalOf, inputsOf, outputHash, outputOf, readLock, record, recordApproval, resetFrom, phasesToReset, saveLock, staleInputs, videoGateProblems } from "./lock.mjs";
@@ -1495,7 +1495,30 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     console.log(`\n${usableClaimsOf(dir).length} claims are usable after the editor's source check.`);
   },
   direction: (id) => runPhase(id, "direction"),
-  storyboard: (id) => runPhase(id, "storyboard"),
+  /**
+   * `vedee storyboard <project> [--note "<note>"]...`: each --note is the owner's note for the storyboard ("c01-s1: dùng
+   * tableau"), saved with the director's in work/storyboard-notes.json. The phase applies the saved notes however it is
+   * run (#173, N4): on a storyboard that exists they return the scenes they name, on a first draft they are part of the
+   * ask. Before the direction is done the notes are only saved, for the run that reaches the storyboard.
+   */
+  storyboard: async (id, ...args) => {
+    const given = args.flatMap((a, i) => (args[i - 1] === "--note" ? [a] : []));
+    const { dir, project } = load(id);
+    if (given.length) {
+      const all = addStoryboardNotes(dir, given);
+      console.log(`${id}: ${all.length} note(s) for the storyboard saved in work/storyboard-notes.json`);
+      if (!["done", "skipped"].includes(project.phases.direction?.status)) {
+        console.log(`  they are applied when the storyboard runs: vedee run ${id}`);
+        return true;
+      }
+    }
+    if (savedStoryboardNotes(dir).length && storyboardHandMended(dir)) {
+      setAsideStoryboardNotes(dir);
+      console.log(`${id}: 6-storyboard.json was mended by hand after the saved notes were written; they are set aside in work/storyboard-notes-stale.json`);
+    }
+    const notes = savedStoryboardNotes(dir);
+    return runPhase(id, "storyboard", notes.length ? { notes } : {});
+  },
   /** The art phase on its own. The sheet of illustrations is rebuilt from the art/ folder as it now is, so it never lags behind a picture drawn again (it was only built in the director's review rounds). */
   async art(id) {
     if (!(await runPhase(id, "art"))) return false;
@@ -1674,6 +1697,8 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
           );
         return ok;
       }
+      // Notes saved before there is a storyboard (the owner's, vedee storyboard --note) go into its first draft.
+      if (saved.length) return runPhase(id, "storyboard", { notes: saved });
     }
     if (PHASE_FN[phase]) return runPhase(id, phase);
     if (phase === "voice") {
@@ -1786,6 +1811,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee show <project> angle|script|direction|art|review   print a result (art: an HTML sheet; review: the director's notes)
   vedee approve <project> angle --pick <id> | script | video
   vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
+  vedee storyboard <project> --note "<note>"  the owner's note for the storyboard ("c01-s1: dùng tableau"), saved and applied
   vedee redo <project> <phase>              reset a phase and everything after it
   vedee resolve <project> direction         keep the direction after the script was reworded: check it against the script, mark done
   vedee resolve <project> storyboard        after mending by hand the scenes the director returned: check, drop the saved notes, mark done

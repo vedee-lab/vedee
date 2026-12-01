@@ -126,3 +126,39 @@ describe("the director's strip of a tableau (vedee frames, review of #171)", () 
     assert.deepEqual(stripFrames(measured, undefined), [194, 196, 202, 208, 214, 244]);
   });
 });
+
+// #172: every scene with several steps shows each step in the director's strip, not only its last moments.
+describe("vedee frames: a strip by step for lineup, callouts and journey (#172)", () => {
+  const said = ["một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười", "đi", "đến"];
+  const words = said.map((w, i) => ({ w, norm: norm(w), start: 10 + i * 20, end: 18 + i * 20, highlight: false }));
+  const slot = (type, props) => ({ spec: { id: "x1", type, beats: [], props }, from: 0, duration: 260, words });
+  const checks = (frames) => ({ checkpoints: frames.map((frame) => ({ frame })) });
+
+  test("a lineup of 4 cued items and 9 checkpoints gives 4 frames, each where that item has come to rest", () => {
+    const items = ["một", "ba", "năm", "bảy"].map((at, i) => ({ art: `a${i}`, label: `m${i}`, at }));
+    // Cues at 10, 50, 90, 130; the layout check measured the scene 9 times.
+    const measured = checks([22, 30, 62, 70, 102, 110, 142, 150, 240]);
+    assert.deepEqual(stripFrames(measured, slot("lineup", { items })), [30, 70, 110, 240]);
+  });
+
+  test("a callouts scene with 7 cued labels gives 7 frames", () => {
+    const callouts = said.slice(0, 7).map((at, i) => ({ text: `n${i}`, at }));
+    const frames = stripFrames(checks([25, 45, 65, 85, 105, 125, 145, 250]), slot("callouts", { art: "x", callouts }));
+    assert.equal(frames.length, 7);
+    assert.deepEqual(frames, [25, 45, 65, 85, 105, 125, 250]);
+  });
+
+  test("a journey with at and until gives the frame it sets off and the frame it arrives", () => {
+    // "đi" at 10 + 10 × 20 = 210, "đến" at 230; a journey lasts at least a second (gsap/journey.tsx), so it arrives at 240.
+    const frames = stripFrames(checks([5, 100, 200, 210, 220, 230, 240, 250]), slot("journey", { art: "x", at: "đi", until: "đến" }), 30);
+    assert.deepEqual(frames, [210, 240]);
+    assert.deepEqual(stripFrames(checks([5]), { ...slot("journey", { art: "x", at: "một", until: "mười" }), duration: 300 }, 30), [10, 190]);
+  });
+
+  test("a step with no checkpoint before the next is seen a little after its cue; a tableau and other scenes are as before", () => {
+    const items = ["một", "hai"].map((at, i) => ({ art: `a${i}`, label: `m${i}`, at }));
+    assert.deepEqual(stripFrames(checks([200]), slot("lineup", { items })), [25, 200]);
+    const many = checks([18, 44, 84, 142, 190, 194, 196, 202, 208, 214, 244]);
+    assert.deepEqual(stripFrames(many, slot("stamp", { word: "x" })), [194, 196, 202, 208, 214, 244]);
+  });
+});

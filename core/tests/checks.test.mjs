@@ -736,6 +736,38 @@ describe("tableau (a scene of things that live through steps)", () => {
   test("only a scene of type tableau is looked at", () => {
     assert.deepEqual(checkTableau({ id: "x", type: "spot", props: { cast: [{ name: "a" }] } }, []), []);
   });
+  // #173: a step whose phrase names only a material that is not cast showed an empty pan.
+  describe("every step shows something new (#173)", () => {
+    const texts = ["Đặt cái chảo lên bếp rồi đổ bột mì vào và trộn đều tay cho mịn"];
+    const pan = { name: "pan", art: "pan", container: true };
+    const empty = (cast, steps) => checkTableau({ id: "c1-s1", type: "tableau", motion: "none", props: { cast, steps } }, texts).filter((p) => /shows nothing new/.test(p));
+    const first = { at: "cái chảo", who: ["pan"], layout: "hero" };
+    test("a step that names only what already stands where it stands is caught", () => {
+      const p = empty([pan], [first, { at: "bột mì", who: ["pan"] }]);
+      assert.equal(p.length, 1);
+      assert.match(p[0], /^scene c1-s1: step 1 \("bột mì"\) shows nothing new.*\[check tableau\]$/);
+      assert.equal(empty([pan], [first, { at: "bột mì", who: ["pan"], layout: "hero" }]).length, 1, "the same layout again is the same picture");
+    });
+    test("a step that brings one new thing passes", () => {
+      const flour = { name: "flour", art: "flour" };
+      assert.deepEqual(empty([pan, flour], [first, { at: "bột mì", who: ["flour"], in: "pan" }]), [], "a new actor");
+      assert.deepEqual(empty([pan], [first, { at: "bột mì", who: ["pan"], layout: "grid" }]), [], "another layout");
+      // hero and row put one thing in the same slot at the default anchor: the same picture, still caught.
+      assert.equal(empty([pan], [first, { at: "bột mì", who: ["pan"], layout: "row" }]).length, 1);
+      assert.deepEqual(empty([pan], [first, { at: "bột mì", who: ["pan"], pose: { x: 300, y: 760, s: 1 } }]), [], "a pose");
+      assert.deepEqual(empty([pan, { name: "dot", token: "dot" }], [{ at: "cái chảo", who: ["pan", "dot"], layout: "hero" }, { at: "bột mì", who: ["dot"], in: "pan", layout: "pile" }]), [], "into a container");
+      assert.deepEqual(empty([pan], [first, { at: "bột mì", who: ["pan"], accent: { count: 1 } }]), [], "an accent");
+      assert.deepEqual(empty([pan], [first, { at: "bột mì", who: ["pan"], move: "vanish" }]), [], "a vanish");
+      assert.deepEqual(empty([pan], [first, { at: "bột mì", who: ["pan"], labels: ["bột mì"] }]), [], "labels");
+    });
+    test("the e2e fixture's tableau (c06-s1) passes on its first ask", () => {
+      const sb = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/test-fixtures/storyboard.json"), "utf8"));
+      const sc = sb.scenes.find((x) => x.id === "c06-s1");
+      const fx = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/test-fixtures/script.json"), "utf8"));
+      const said = fx.chapters.flatMap((c) => c.beats).filter((b) => sc.beats.includes(b.id)).map((b) => b.text);
+      assert.deepEqual(checkTableau({ id: sc.id, type: sc.type, props: JSON.parse(sc.propsJson), ...(sc.motion ? { motion: sc.motion } : {}) }, said), []);
+    });
+  });
   test("the check warns, not blocks, on a project made before it", () => {
     const p = tagged(good(), {})[0];
     assert.equal(splitBySince([p], "2026-11-29").problems.length, 0);
@@ -869,6 +901,14 @@ describe("text-claims and claim-hedge (law L-002)", () => {
   });
   test("a number the claim does not state fails", () => {
     assert.match(textClaims(stamp(["b1"], "Năm 1914", [], "c1")).join(), /shows 1914, which claim c1 .* does not state/);
+  });
+  // #152: a field a scene declares but does not draw is not text on screen.
+  test("a tableau's cast name, token, layout and note hold no number on screen; a label it draws still does", () => {
+    const tableau = (steps) => [scene("s1", "tableau", ["b1"], { cast: [{ name: "lo 2", token: "dot" }, { name: "mẻ 3", art: "x" }], steps }, { motion: "none" })];
+    const fig = (scenes) => problemsOf(scenes).filter((p) => ["text-claims", "numbers-in-text"].includes(checkOf(p)));
+    assert.deepEqual(fig(tableau([{ at: "phở", who: ["lo 2"], layout: "row", note: "đợi 2 giây rồi mới hiện" }])), []);
+    assert.match(fig([scene("s1", "stamp", ["b1"], { word: "Lò 2", chips: [] })]).join(), /word "Lò 2" shows a number but names no claim/, "a word drawn on screen with a number still needs its claim");
+    assert.match(fig([scene("s1", "map", ["b1"], { view: "vietnam", markers: [{ name: "Lò 2", lon: 106, lat: 21, at: "phở" }] })]).join(), /markers\.0\.name "Lò 2" shows a number/, "a map marker's name is drawn");
   });
   test("a text that names a claim confirmed only in part may show its number: the renderer hedges it", () => {
     const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));

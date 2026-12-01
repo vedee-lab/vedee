@@ -3,7 +3,7 @@
 // without one are untouched. The plan (core/renderer/actors/plan.mjs) is what the renderer draws from, so the check
 // asks the plan: a layout that holds too many things, a name that is not in the cast, or a thing outside the safe area
 // is whatever the plan finds. Messages name the scene, the step and what to change.
-import { areaOf, boxesAt, DEFAULT_ANCHOR, edges, LAYOUT_MAX, MAX_ON_SCREEN, planOfScene, planTableau, SAFE, settledFrames } from "../../renderer/actors/plan.mjs";
+import { areaOf, boxesAt, DEFAULT_ANCHOR, edges, LAYOUT_MAX, MAX_ON_SCREEN, planOfScene, planTableau, SAFE, settledFrames, stepShowsSomething } from "../../renderer/actors/plan.mjs";
 import { buildSchedule } from "../../renderer/schedule.mjs";
 import { cueIndex, hasCue } from "./cues.mjs";
 import { figuresIn } from "./figures.mjs";
@@ -72,6 +72,10 @@ export const checkTableau = (sc, texts, { rasterNames = null } = {}) => {
   if (problems.length === 0 || problems.every((p) => !/not in the cast|is not a container|unknown layout/.test(p))) {
     try {
       const plan = planTableau(props, steps.map((_, i) => 60 + i * 120), { area: areaOf(props), anchor: { ...DEFAULT_ANCHOR, ...props.anchor } });
+      // Every step shows something new; a step whose phrase names only what is not in the cast changes nothing (#173).
+      for (const [i, st] of steps.entries())
+        if (!stepShowsSomething(plan, i, st))
+          say(`step ${i} ("${st.at ?? "no cue"}") shows nothing new: its things stand where they stood; bring in the thing its phrase names (add it to the cast and to "who"), or change a layout, pose, "in", labels or accent`);
       for (const f of settledFrames(plan)) {
         const boxes = boxesAt(plan, f);
         if (boxes.length > MAX_ON_SCREEN) say(`${boxes.length} things on screen at once; at most ${MAX_ON_SCREEN}`);

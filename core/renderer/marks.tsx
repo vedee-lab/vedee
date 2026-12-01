@@ -26,6 +26,8 @@ const DRAW_FRAMES = 18;
 // Opacity of the marker stroke behind a highlighted text, as two hex digits (0x59 ≈ 35%). The direction check
 // verifies that ink stays readable on the accent at this strength over the card colour.
 export const HIGHLIGHT_ALPHA = "59";
+/** Most a highlight's band may stand off its text's box, in px (#173: the test measures 2). */
+export const HIGHLIGHT_SLACK = 1;
 
 /**
  * A seed for anything random that must come out the same on every render (a mark's strokes, a scene's scatter):
@@ -116,8 +118,11 @@ const Strokes: React.FC<{ mark: Mark; size: number; stroke: string; children: Re
         </Box>
       );
     case "highlight":
+      // A marker stroke as thick as the text's box, so any wander of its line moves the whole band off the words: it
+      // sat visibly off a long label (#173). No bowing, and the line's random offset is kept so that the band stays
+      // within HIGHLIGHT_SLACK px of the text's box at any roughness (roughjs moves a point by at most offset × roughness).
       return (
-        <Highlight {...shared} color={`${C.red}${HIGHLIGHT_ALPHA}`} iterations={2}>
+        <Highlight {...shared} bowing={0} maxRandomnessOffset={HIGHLIGHT_SLACK / Math.max(roughness, 1)} color={`${C.red}${HIGHLIGHT_ALPHA}`} iterations={2}>
           {children}
         </Highlight>
       );

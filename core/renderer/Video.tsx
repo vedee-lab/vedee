@@ -21,6 +21,18 @@ const oneOf = <T extends string>(names: readonly T[], value: string, what: strin
   return value as T;
 };
 
+/** Below this distance of the scale from 1, a focus's shift is kept as a shift instead of being folded into its point. */
+const FOLD_MIN = 1e-3;
+/**
+ * A focus is a scale about one point, so whatever shift the bounds asked for is folded into that point (o + t/(1 − s)):
+ * the labels and titles that follow the camera (CameraContext) then need no second number. Near s = 1 the point runs off
+ * to infinity, so there the shift stays a shift: either way a point p of the scene is drawn at o + s(p − o) + t, so the
+ * picture never jumps as the scale passes 1 (#152: the shift was dropped at s ≈ 1, a jump of up to 74 px). With every
+ * box of a scene inside SAFE at rest (camera.test.mjs) the shift near s = 1 is a fraction of a pixel.
+ */
+export const foldFocus = (view: View): View =>
+  Math.abs(1 - view.s) >= FOLD_MIN ? { ...view, ox: view.ox + view.tx / (1 - view.s), oy: view.oy + view.ty / (1 - view.s), tx: 0, ty: 0 } : view;
+
 /**
  * The picture of one scene: its content, camera move, effects and the way it arrives.
  * It stays mounted for `leave.frames` after the scene ends, while the next scene arrives over it: fading out,
@@ -61,9 +73,7 @@ export const SceneVisual: React.FC<{
     ? { s: focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom), ox: fx, oy: fy, tx: 0, ty: 0 }
     : (({ scale, x }) => ({ s: scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration));
   let view = boundView(want, boxes);
-  // A focus is a scale about one point, so whatever shift the bounds asked for is folded into that point (o + t/(1 − s)):
-  // the labels and titles that follow the camera (CameraContext) then need no second number.
-  if (focus) view = Math.abs(1 - view.s) > 1e-6 ? { ...view, ox: view.ox + view.tx / (1 - view.s), oy: view.oy + view.ty / (1 - view.s), tx: 0, ty: 0 } : { ...view, tx: 0, ty: 0 };
+  if (focus) view = foldFocus(view);
   const zoom = focus ? view.s : 1;
   const origin = focus ? `${(view.ox / 1080) * 100}% ${(view.oy / 1920) * 100}%` : "50% 42%";
   const camera: React.CSSProperties =
@@ -133,33 +143,65 @@ const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => {
 /**
  * What the titles ask to be cleared of the chapter's backdrop (scenes/parts.tsx): the video's own paper, drawn lined
  * up with the frame (the camera's move undone inside), under the scene's pictures (z-index below them, in the same
- * stacking context) and over the stage. The solid part covers the whole of the text; only the margin around it fades.
+ * stacking context) and over the stage. The solid part covers the whole of the text and its stroke; from there it fades
+ * out over the reach of the letters' glows (`fadeX` at the sides, `fadeY` above and below), so it never takes more of the
+ * backdrop than the halo does (#173). The map's clearing (vietnam/MapScene.tsx) is an ellipse that fades from `solid`.
  */
 const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number; oy: number; tx: number; ty: number } }> = ({ clearings, view }) => (
   <>
     {clearings.map((c, i) => {
-      // Smooth, not linear: a pale area with a visible edge reads as a box.
-      const at = (t: number) => `${((c.solid + (1 - c.solid) * t) * 100).toFixed(1)}%`;
-      const fade = `radial-gradient(ellipse closest-side, #000 ${at(0)}, rgba(0,0,0,0.8) ${at(0.2)}, rgba(0,0,0,0.5) ${at(0.45)}, rgba(0,0,0,0.2) ${at(0.7)}, rgba(0,0,0,0.05) ${at(0.9)}, transparent 100%)`;
+      // A soft ramp at each edge: a pale area with a visible edge reads as a box. The first EDGE px stay clear.
+      const EDGE = 2;
+      const side = (dir: string, length: number, feather: number) => {
+        const f = Math.max(1, Math.min(feather, length / 2) - EDGE);
+        const at = (t: number) => `${(EDGE + f * t).toFixed(1)}px`;
+        const back = (t: number) => `${(length - EDGE - f * t).toFixed(1)}px`;
+        const steps: [number, string][] = [[0, "transparent"], [0.1, "rgba(0,0,0,0.08)"], [0.3, "rgba(0,0,0,0.28)"], [0.5, "rgba(0,0,0,0.5)"], [0.7, "rgba(0,0,0,0.72)"], [0.9, "rgba(0,0,0,0.92)"], [1, "#000"]];
+        return `linear-gradient(${dir}, transparent 0px, ${[...steps.map(([t, col]) => `${col} ${at(t)}`), ...[...steps].reverse().map(([t, col]) => `${col} ${back(t)}`)].join(", ")}, transparent ${length}px)`;
+      };
+      // An ellipse (the map) keeps its radial fade: smooth, not linear.
+      const ellipse = (solid: number) => {
+        const at = (t: number) => `${((solid + (1 - solid) * t) * 100).toFixed(1)}%`;
+        return `radial-gradient(ellipse closest-side, #000 ${at(0)}, rgba(0,0,0,0.8) ${at(0.2)}, rgba(0,0,0,0.5) ${at(0.45)}, rgba(0,0,0,0.2) ${at(0.7)}, rgba(0,0,0,0.05) ${at(0.9)}, transparent 100%)`;
+      };
+      const boxed = "fadeX" in c;
+      // Across and down are two masks, one on each of two nested boxes: one element with both masks composited
+      // ("intersect") left a one-pixel seam of paper at its left edge (#173, ClearingSoft).
+      const fade = boxed ? side("to right", c.width, c.fadeX) : ellipse(c.solid);
+      const down = boxed ? side("to bottom", c.height, c.fadeY) : null;
+      const paper = (
+        <div
+          style={{
+            position: "absolute",
+            left: -c.left,
+            top: -c.top,
+            width: 1080,
+            height: 1920,
+            transformOrigin: `${view.ox}px ${view.oy}px`,
+            transform: `scale(${1 / view.s}) translate(${-view.tx}px, ${-view.ty}px)`,
+          }}
+        >
+          <Background />
+        </div>
+      );
       return (
         <div
           key={i}
           data-clearing=""
-          style={{ position: "absolute", left: c.left, top: c.top, width: c.width, height: c.height, zIndex: -1, opacity: c.shown, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}
+          style={{
+            position: "absolute",
+            left: c.left,
+            top: c.top,
+            width: c.width,
+            height: c.height,
+            zIndex: -1,
+            opacity: c.shown,
+            overflow: "hidden",
+            maskImage: fade,
+            WebkitMaskImage: fade,
+          }}
         >
-          <div
-            style={{
-              position: "absolute",
-              left: -c.left,
-              top: -c.top,
-              width: 1080,
-              height: 1920,
-              transformOrigin: `${view.ox}px ${view.oy}px`,
-              transform: `scale(${1 / view.s}) translate(${-view.tx}px, ${-view.ty}px)`,
-            }}
-          >
-            <Background />
-          </div>
+          {down ? <div style={{ position: "absolute", inset: 0, overflow: "hidden", maskImage: down, WebkitMaskImage: down }}>{paper}</div> : paper}
         </div>
       );
     })}

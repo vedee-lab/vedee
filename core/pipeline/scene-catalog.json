@@ -228,7 +228,7 @@
       }
     },
     "lineup": {
-      "use": "2 to 4 illustrations side by side, each with a label, appearing in order. For steps of a process (set arrows true), variants, a before/after, a short timeline.",
+      "use": "2 to 4 separate things side by side, each an illustration with a label, appearing in order: variants, a before/after, a short timeline (set arrows true for one that leads to the next). Never for a process done step by step in one place (crack the eggs, beat them, pour them into the pan): that is a tableau.",
       "props": {
         "type": "object",
         "additionalProperties": false,

@@ -308,6 +308,21 @@ export const planTableau = (props, cues, { area = SAFE, inner = {}, fps = 30, an
   return { actors, steps: planSteps, ghosts, labels: labels.map((l) => ({ step: l.step, labels: l.labels, y: l.y, tone: l.tone, start: l.start, inFrames: l.inFrames, outStart: l.outStart, outFrames: l.outFrames })), settled: planSteps.map((s) => s.end) };
 };
 
+const SAME = 0.5;
+const moved = (t) => ["x", "y"].some((k) => Math.abs(t.from[k] - t.to[k]) > SAME) || Math.abs(t.from.s - t.to.s) > 0.001 || Math.abs(t.from.o - t.to.o) > 0.001;
+/**
+ * Whether step `i` of a plan changes what is on screen: an actor comes in, leaves, or moves to another slot, pose or
+ * scale; a vanish leaves a ghost; the step brings labels or marks things (accent). A step that only names things already
+ * standing where they stand shows the same picture as the step before (an empty pan for "bột mì", #173), and check
+ * "tableau" refuses it. The first step always shows something: it brings the first things in.
+ */
+export const stepShowsSomething = (plan, i, step = {}) =>
+  i === 0 ||
+  plan.actors.some((a) => a.tracks.some((t) => t.step === i && moved(t))) ||
+  plan.ghosts.some((g) => g.step === i) ||
+  plan.labels.some((l) => l.step === i) ||
+  (step.accent?.count ?? 0) > 0;
+
 /** The frames, relative to the scene, at which a step has finished moving: where the layout check measures. */
 export const settledFrames = (plan) => [...new Set(plan.settled)].sort((a, b) => a - b);
 

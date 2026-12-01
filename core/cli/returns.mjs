@@ -135,6 +135,22 @@ export const savedStoryboardNotes = (dir) => {
 };
 
 /**
+ * The owner's own notes for the storyboard (`vedee storyboard <project> --note "<note>"`), added to the same file as the
+ * director's (#173, N4): the storyboard phase reads them however it is run, a first draft included. Notes already saved
+ * keep the fingerprint of the storyboard they were written about; the first note records it.
+ * @returns {string[]} every note now saved
+ */
+export const addStoryboardNotes = (dir, notes) => {
+  // Notes about a storyboard that was mended by hand since are set aside (as `vedee run` would); the new ones are about the mend.
+  if (storyboardHandMended(dir)) setAsideStoryboardNotes(dir);
+  const had = fs.existsSync(path.join(dir, STORYBOARD_NOTES));
+  const all = [...savedStoryboardNotes(dir), ...notes.filter((n) => typeof n === "string" && n.trim()).map((n) => n.trim())];
+  if (had) writeJson(path.join(dir, STORYBOARD_NOTES), all);
+  else saveStoryboardNotes(dir, all);
+  return all;
+};
+
+/**
  * Returns the scenes of the storyboard to the scene designer: the director's notes are saved first, so that if the
  * redo fails (or is interrupted) the next run applies the same notes to the same scenes, then `redo(notes)` runs.
  * @returns {Promise<boolean>} what `redo` returns

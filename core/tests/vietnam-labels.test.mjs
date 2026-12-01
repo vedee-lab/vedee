@@ -136,3 +136,23 @@ test("map: a name that has to move keeps clear of its own pin", () => {
   const box = chipBox(out[0].x, out[0].y, "Phan Thiết", 40);
   assert.ok(!overlap(box, { x0: pin.x - 18, y0: pin.y - 18, x1: pin.x + 18, y1: pin.y + 18 }), "covers its own pin");
 });
+
+// #169 (review of #167): on the map of the whole country with its test pins (PLACES) every name is placed, and every
+// name stands inside the frame across and down, above the caption band, so a later change cannot silently lose or push
+// out a name of the country's map. Added; the assertions above stay as they were.
+test("map: every name of the country's pins is placed, inside the frame across and down, above the captions", () => {
+  const proj = makeProjection("vietnam", { x: 90, y: 230, w: 900, h: 960 });
+  const pins = PLACES.map((p) => {
+    const [x, y] = proj(p.lon, p.lat);
+    return { x, y, text: p.text };
+  });
+  const sea = ARCHIPELAGOS.flatMap((a) => a.dots.map(([dx, dy]) => proj(a.lon + dx, a.lat + dy)).map(([x, y]) => ({ x0: x - 8, y0: y - 8, x1: x + 8, y1: y + 8 })));
+  const out = placeMarkerLabels(pins, 40, sea);
+  assert.equal(out.length, pins.length, "a name was left out");
+  out.forEach((o, i) => {
+    assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), `${pins[i].text} has no place`);
+    const b = chipBox(o.x, o.y, pins[i].text, 40);
+    assert.ok(b.x0 >= 56 && b.x1 <= 1024, `${pins[i].text} leaves the frame across (${Math.round(b.x0)} to ${Math.round(b.x1)})`);
+    assert.ok(b.y0 >= 200 && b.y1 <= 1190, `${pins[i].text} leaves the frame down (${Math.round(b.y0)} to ${Math.round(b.y1)}); the captions start at 1190`);
+  });
+});
