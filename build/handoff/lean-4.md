@@ -22,15 +22,25 @@
   storyboard đã sửa tay thì cất sang `-stale`).
 - `core/cli/vedee.mjs`: `vedee storyboard <dự án> [--note "…"]...`; trước khi `direction` xong chỉ lưu ghi chú;
   `vedee storyboard` áp ghi chú đã lưu; `vedee run` áp ghi chú đã lưu cả khi chưa có `6-storyboard.json`.
-- `core/renderer/scenes/parts.tsx` (a): minh hoạ sau tiêu đề chỉ bị cắt dưới chữ và nét viền halo; lề 0,3 × cỡ chữ
-  chỉ còn giữ cho trang trí (đăng ký lại dưới dạng `card`, minh hoạ không cắt cho card, trang trí có tránh).
+- `core/renderer/scenes/parts.tsx`, `core/renderer/Video.tsx`, `core/renderer/zones.ts` (a, lượt của điều phối): phần
+  dọn phông chương sau một tiêu đề hay `word` chỉ tới quầng sáng của chữ (`TITLE_HALO` = 1 × cỡ chữ quanh hộp chữ), đặc
+  0,2 × cỡ chữ hai bên và 0,75 × cỡ chữ trên dưới, rồi mờ dần theo `fadeX`/`fadeY` (px, trường mới của `Clearing`;
+  bản đồ giữ elip `solid`); hiện và mờ cùng chữ. Hai mặt nạ (ngang, dọc) nằm trên hai hộp lồng nhau: một phần tử mang
+  cả hai mặt nạ ghép `intersect` để lại một đường giấy 1 px ở mép trái (ClearingSoft đỏ 21 mức). Thêm: minh hoạ của
+  cảnh sau tiêu đề chỉ bị cắt dưới chữ và nét viền halo; lề 0,3 × cỡ chữ chỉ còn cho trang trí (đăng ký lại dưới dạng
+  `card`).
+- `core/renderer/scenes/tableau.tsx` (b "chảo rỗng", lượt của điều phối): `liftIntoView` nâng thứ đặt `in` một vật
+  chứa cho tới khi `IN_VISIBLE` = 60% chiều cao vẽ của nó nằm trên mép trên của phần `front` (hộp vẽ thật qua
+  `drawnBox`); lượng nâng tăng theo chuyển động vào, không nhảy. Hằng số hình học của renderer, không phải tolerance.
+  `drawnBox` chuyển từ `core.tsx` sang đây (core.tsx nhập lại).
 - `core/renderer/marks.tsx` (b): highlight `bowing 0`, `maxRandomnessOffset = HIGHLIGHT_SLACK / roughness`
   (HIGHLIGHT_SLACK = 1 px).
 - `core/renderer/fx/motion.ts` + `core/renderer/scenes/core.tsx` (c): `groundShadow(box)`; bóng của cảnh `spot` lấy từ
   hộp hình vẽ thật (`partBoxesOf` của `svg-parts.ts`), không từ ô 400×400.
 - `core/renderer/callout-place.ts` + `core/renderer/scenes/core.tsx` (d): `placeCallouts(..., others)` loại chỗ đặt
   có đường nối cắt phần hình khác (trừ phần chứa phần của chính nó), cắt nhãn khác, hay nhãn đứng trên đường đã vẽ;
-  không chỗ nào sạch thì mới nhận chỗ có đường cắt. Cảnh vẽ đúng đường đó (`leaderOf`).
+  không chỗ nào sạch thì mới nhận chỗ có đường cắt (đường lui tier 2–3 vẫn còn; lỗi nhẹ của vòng rà, #178). Cảnh vẽ
+  đúng đường đó (`leaderOf`).
 - `core/cli/frames.mjs` (#172): `stripFrames(measured, slot, fps)` theo bước.
 - `core/renderer/Video.tsx` (#152): `foldFocus` — gần s = 1 (|1 − s| < 1e-3) giữ dịch chuyển là dịch chuyển, xa hơn
   thì gập vào tâm; một điểm của cảnh luôn được vẽ ở o + s(p − o) + t.
@@ -38,8 +48,8 @@
   `claimedTexts(props, type)`, `screenTexts(props, type)`.
 - Test: `checks.test.mjs`, `storyboard-notes.test.mjs` (mới), `prompts.golden.test.mjs` + golden `storyboard.txt`,
   `rhythm.test.mjs`, `tableau-timing.test.mjs`, `callout-place.test.mjs` (mới), `camera.test.mjs`,
-  `vietnam-labels.test.mjs`, `render-determinism.mjs` + `clearing.tsx` + `title-styles.tsx` (ca ClearingPicture,
-  ClearingPictureDrift, Highlight, ShadowSmall, ShadowLarge).
+  `vietnam-labels.test.mjs`, `render-determinism.mjs` + `clearing.tsx` + `tableau.tsx` + `title-styles.tsx` (ca
+  ClearingWord, ClearingPicture, ClearingPictureDrift, Highlight, ShadowSmall, ShadowLarge, TableauPan).
 - README (cài theo commit, `--note`), `docs/roadmap.md`.
 
 ## verify
@@ -59,10 +69,14 @@ Xem mô tả pull request (mã thoát thật).
 - `prompts.golden.test.mjs`: ca mới khớp chuỗi quy tắc, nên xoá quy tắc rồi ghi lại golden vẫn đỏ.
 
 ## decisions_made
-- (a) Hiểu "nền phủ dãy núi sau tiêu đề" là phần cắt minh hoạ quanh tiêu đề: trước đây hình của cảnh bị khoét một ô
-  bằng hộp chữ cộng lề 0,3 × cỡ chữ, lộ nền giấy giữa dãy núi. Ca ArtKeepOut có sẵn bắt hộp chữ phải sạch minh hoạ,
-  nên giữ phần cắt dưới hộp chữ và viền halo, chỉ bỏ lề. Nếu ý của chủ kênh là phông cảnh (backdrop) bị dọn sau tiêu
-  đề thì đó là thiết kế có chủ ý (ca Clearing) và cần quyết định riêng.
+- (a) Lượt đầu hiểu sai lỗi (cắt minh hoạ quanh tiêu đề). Điều phối đọc ghi chú gốc của đạo diễn: phông chương (dãy núi)
+  bị xoá thành một hộp khi chữ của cảnh `spot` hiện ra giữa cảnh. Điều phối quyết: giữ thiết kế Q (phông không chạy sau
+  chữ), nhưng chỉ dọn tới quầng sáng, hiện cùng chữ. ClearingSoft (ca có sẵn) cần phần đặc 0,7 × cỡ chữ phía trên và
+  mép mờ ≥ 80 px hai bên, nên hai trục có độ mờ riêng: điều phối mở rộng owns thêm `zones.ts` (`fadeX`, `fadeY`). Phần
+  bỏ lề cắt minh hoạ quanh tiêu đề được giữ vì ArtKeepOut và các ca có sẵn vẫn xanh.
+- (b) Lượt đầu chỉ chặn bước "không có gì mới" (vẫn giữ). Lỗi chặn thật của video là thứ đặt vào chảo dừng sau phần
+  `front` đục; `liftIntoView` (renderer) bảo đảm 60% của nó lộ ra trên mép chảo. Chọn nâng lên vì không kiểm soát được
+  họa sĩ vẽ `front` thế nào; vẽ đè lên chảo sẽ mất cảm giác "ở trong".
 - (c) Lỗi bóng ở cảnh `spot` (bóng cố định ở y 1110). `castShadow` của thư viện chuyển động không đổi: lúc đứng yên
   bóng đã ở chân vật (+12 px).
 - Đổi layout `hero` → `row` của một vật ở neo mặc định cho cùng một chỗ đứng, nên vẫn bị báo là "không có gì mới".
@@ -83,3 +97,4 @@ Xem mô tả pull request (mã thoát thật).
 ## known_limits
 - `test:e2e`: không chạy ở đây: máy không có VieNeu (Python `vieneu`); CI chạy.
 - Không đụng `zones.ts`, `svg-parts.ts`, `lock.mjs` (ngoài owns).
+- Commit 34cfa14 (bỏ (e)) ghi nhầm dòng `Claude-Session` là phiên điều phối; đã đẩy nên không sửa lịch sử.
