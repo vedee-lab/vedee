@@ -5,6 +5,9 @@ làn bận, kiểm song song, và chỉ đi tuần tự ở chỗ bắt buộc. 
 và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch hợp đồng ở [contracts-plan.md](contracts-plan.md) mục
 9. Quy tắc trong `CLAUDE.md` (luật, ba cổng, lượt gộp, rà độc lập) đứng trên tài liệu này.
 
+> **Từ 01/12/2026** ([ADR 0015](adr/0015-flow-v2.md)): điều phối theo sự kiện, không lịch hẹn 30 phút; phiên rà mới cho mỗi
+> PR; cổng chạy ở phiên nơi chủ kênh trả lời; issue #43 ghi ai đang giữ `main`.
+>
 > **Từ 30/11/2026** ([ADR 0013](adr/0013-vedee-lean.md)): một lead một đợt (một nhánh tích hợp, một PR, một vòng rà,
 > một lần qua hàng gộp); giao việc, phiếu và báo cáo theo [agents.md](agents.md) (ADR 0014); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
 > studio ghim commit `main`. Chỗ nào dưới đây nói về làn, lượt nâng phiên bản hay tag ở mốc thì theo ADR 0013.
@@ -20,8 +23,8 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 3. **Đường găng trước.** Thứ chặn một cổng video hay một mốc (12/12, 19/12) được giao trước và gộp trước. Lỗi Vedee
    tìm ra khi làm video thì mở ngay một làn sửa; làn video làm tiếp các bước không bị chặn.
 4. **Sự kiện kéo việc, lịch hẹn chỉ là lưới an toàn.** Tin của thợ, kết quả CI, lời người rà đến thì xử lý ngay trong
-   lượt đó. Lịch hẹn (`send_later`) chỉ để không quên: mỗi 30 phút khi còn thợ chạy, và một lần cho mỗi PR đang chờ
-   CI. Lịch hẹn đến mà việc đã xong thì bỏ qua.
+   lượt đó. Không đặt lịch hẹn khi chờ thứ tự báo (thợ, PR đã `subscribe_pr_activity`, CI); lịch hẹn chỉ cho thứ không
+   tự báo, tối thiểu 2 giờ ([ADR 0015](adr/0015-flow-v2.md)).
 5. **Kiểm bằng chứng, không làm lại.** Điều phối không viết code sản phẩm. Kiểm việc của thợ bằng diff, bằng mẫu (mười
    trích dẫn, vài con số), và bằng chạy thật những gì thợ không chạy được (studio, render). Không tin lời "đã xong" khi
    chưa thấy SHA, diff và kết quả kiểm.
@@ -66,10 +69,11 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 
 ## 4. Tài nguyên
 
-- **Mô hình.** Điều phối: Opus, effort high. Thợ và người rà: `create_session` với `sonnet`, `medium`; kiểm lại bằng
-  `get_session`. Một phiên thợ cho một làn; dùng lại phiên đó cho việc kế của làn (giữ ngữ cảnh), mở phiên mới khi
-  phiên cũ đầy ngữ cảnh hoặc dừng vì giới hạn.
-- **Phiên rảnh không tốn gì.** Không đóng phiên thợ chỉ vì rảnh; báo nó "có thể dừng" và nhắn lại khi có việc.
+- **Mô hình.** Điều phối: Opus. Lead của đợt: Opus. Thợ nhỏ, thợ video và người rà: `sonnet`, `medium`; kiểm lại
+  bằng `get_session`.
+- **Ngữ cảnh là chi phí** ([ADR 0015](adr/0015-flow-v2.md)). Mỗi lần một phiên thức dậy nó đọc lại cả ngữ cảnh: điều
+  phối thức theo sự kiện, không theo lịch; quá 300k token hoặc khi đóng đợt thì ghi trạng thái vào issue #43 và để
+  phiên điều phối mới tiếp. Người rà là phiên mới cho mỗi PR, đóng ngay khi gửi kết luận. Thợ đóng khi xong việc.
 - **Lệnh dài chạy nền** (`run_in_background`): hồi quy studio, `vedee layout`, render. Trong lúc đó xử lý tin khác.
 - **Phút Actions.** vedee công khai nên CI không tính phút; vedee-studio riêng tư nên CI của nó phải gọn (giới hạn 10
   phút, huỷ lần chạy cũ khi có commit mới).
