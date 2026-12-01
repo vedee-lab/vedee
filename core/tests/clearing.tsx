@@ -354,3 +354,60 @@ export const MapBackdropTest: React.FC = () => {
     />
   );
 };
+
+// #173 (a): a title in front of the scene's own picture (a mountain range behind it, as a channel video had it), over
+// a chapter backdrop. The clearing takes the backdrop away from behind the letters; the scene's picture stays whole
+// around the title: it is cut only under the letters and their halo's stroke, not in a box of paper around them.
+const mountains = {
+  "test-mountains": { viewBox: "0 0 400 400", inner: '<path d="M0 400 L0 120 L80 0 L160 100 L240 10 L320 90 L400 0 L400 400 Z" fill="#2244CC"/>' },
+};
+const MountainScene: React.FC<{ title: string }> = ({ title }) => (
+  <>
+    <Svg>
+      <Art name="test-mountains" x={540} y={420} scale={2.2} />
+    </Svg>
+    <Title y={300} size={120} p={1} at={0}>
+      {title}
+    </Title>
+  </>
+);
+registerExtension({ scenes: { mountains: MountainScene } });
+export const ClearingPictureTest: React.FC<{ motion?: string }> = ({ motion = "none" }) => {
+  registerSvgArt({ ...art, ...mountains });
+  const board = { scenes: [{ id: "s1", type: "mountains", beats: ["a-b1"], motion, props: { title: "Núi" } }] } as unknown as Storyboard;
+  return <VedeeVideo script={script} storyboard={board} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-green" } }} />;
+};
+
+// #173 (b): a highlight stroke on a label's text, a long one and a short one, as a channel video had it (the stroke sat
+// off the words). The stroke's box is the text's box, within 2 px, on every frame it is drawn.
+const highlightBoard = {
+  scenes: [
+    {
+      id: "s1",
+      type: "stamp",
+      beats: ["a-b1"],
+      props: { word: "Nước mắm", at: "một", chips: [{ text: "nguyên chất cốt nhĩ đầu mùa", at: "một" }, { text: "cá cơm", at: "bát" }] },
+      marks: [
+        { target: "chips.0.text", style: "highlight", at: "bát" },
+        { target: "chips.1.text", style: "highlight", at: "phở" },
+      ],
+    },
+  ],
+} as unknown as Storyboard;
+export const HighlightTest: React.FC = () => <VedeeVideo script={script} storyboard={highlightBoard} timeline={timeline} channel={channel} />;
+
+// #173 (c): a spot scene's picture, small (a dipping bowl 80 px across, drawn in the middle of its square) and large:
+// the shadow stands at its foot.
+const bowls = {
+  "test-bowl-small": { viewBox: "0 0 400 400", inner: '<ellipse cx="200" cy="200" rx="27" ry="18" fill="#7A4A21"/>' },
+  "test-bowl-large": { viewBox: "0 0 400 400", inner: '<rect x="20" y="40" width="360" height="330" rx="40" fill="#7A4A21"/>' },
+};
+const spotBoard = (name: string) => ({ scenes: [{ id: "s1", type: "spot", beats: ["a-b1"], props: { art: name, word: "Chén", at: "một" } }] }) as unknown as Storyboard;
+export const ShadowSmallTest: React.FC = () => {
+  registerSvgArt(bowls);
+  return <VedeeVideo script={script} storyboard={spotBoard("test-bowl-small")} timeline={timeline} channel={channel} />;
+};
+export const ShadowLargeTest: React.FC = () => {
+  registerSvgArt(bowls);
+  return <VedeeVideo script={script} storyboard={spotBoard("test-bowl-large")} timeline={timeline} channel={channel} />;
+};

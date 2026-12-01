@@ -137,6 +137,18 @@ export const castShadow = (x: number, height: number, maxHeight: number, width: 
   const near = 1 - clamp01(height / maxHeight); // 1 on the floor, 0 at the top of a hop
   return { cx: x + sun * height * 0.9, cy: floorY + 12, rx: width * (0.55 + 0.45 * near), ry: width * 0.16 * (0.6 + 0.4 * near), opacity: 0.12 + 0.2 * near };
 };
+/**
+ * The flat shadow under a picture standing still, from the box it draws (not the square it is drawn in): centred under
+ * it, its centre at most a quarter of the picture's height below the picture's bottom (10 px for most), as wide as half
+ * the picture. A spot scene's shadow at a fixed place stood far below a small dipping bowl drawn in the middle of its
+ * square (#173); from the drawn box it stays at the picture's foot whatever its size.
+ */
+export const groundShadow = (box: { left: number; top: number; right: number; bottom: number }) => {
+  const w = box.right - box.left;
+  const h = box.bottom - box.top;
+  const rx = Math.max(6, w * 0.5);
+  return { cx: (box.left + box.right) / 2, cy: box.bottom + Math.min(10, h * 0.25), rx, ry: Math.max(3, rx * 0.075) };
+};
 /** A long shadow of something standing on the floor: a four-point polygon, foot fixed, tip leaning with the sun. */
 export const longShadow = (left: number, right: number, floorY: number, length: number, drop: number, sun: number): [number, number][] => [
   [left, floorY + 12],

@@ -70,7 +70,12 @@ export const Title: React.FC<{
   if (typeof children === "string") {
     // In the scene's coordinates: a title scaled back against a focus move covers less of the scene than it seems.
     const k = 1 / camera.scale;
-    zone(camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k, false, size * 0.3 * k);
+    const [zx, zy, zw, zh] = [camera.x + (540 - camera.x) * k, camera.y + (y + textHeight / 2 - camera.y) * k, (widest + size * 0.3) * k, (textHeight + size * 0.3) * k];
+    // The scene's own picture behind a title (a mountain range, #173) is cut only under the letters and their halo's
+    // stroke: a margin around them cut a box of paper out of the picture. Decoration (steam, sparkles) keeps the
+    // margin too: it is registered again as a card, which illustrations are not cut for and decoration is (zones.ts).
+    zone(zx, zy, zw, zh, false);
+    zone(zx, zy, zw, zh, false, size * 0.3 * k, true);
   }
   // A clearing behind the letters: the chapter's backdrop (lamp posts, washing lines, clouds) never runs behind a
   // title, whatever the illustrator drew there (Q trial, rounds 1 to 3: six scenes of one

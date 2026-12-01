@@ -3,9 +3,11 @@ import { evolvePath } from "@remotion/paths";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { artBox, titleBox } from "../camera";
 import { Chip, chipExtent, siblingSize } from "../chrome";
-import { edgeToward, placeCallouts, type Box } from "../callout-place";
+import { leaderOf, placeCallouts, type Box } from "../callout-place";
 import { useMarks } from "../marks";
-import { Art, DrawContext, getArtParts } from "../registry";
+import { Art, DrawContext, getArtParts, getSvgArt } from "../registry";
+import { groundShadow } from "../fx/motion";
+import { partBoxesOf } from "../svg-parts";
 import { C } from "../theme";
 import { drawIn, ease, pop, span, useScene } from "../timing";
 import { Journey } from "../gsap/journey";
@@ -118,18 +120,32 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
 };
 
 
+/**
+ * The box an illustration draws inside its 400-unit square (centred on 0), from its shapes (svg-parts.ts): a small
+ * picture drawn in the middle of its square has a small box. The whole square for a raster picture, a picture drawn by
+ * code, or a shape whose box cannot be worked out.
+ */
+const drawnBox = (name: string): Box => {
+  const src = getSvgArt(name);
+  return (src && partBoxesOf(src.viewBox, `<g data-part="drawn">${src.inner}</g>`)?.picture) || { left: -200, top: -200, right: 200, bottom: 200 };
+};
+
+const SPOT_ART = { x: 540, y: 800, scale: 1.5 };
 export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) => {
   const frame = useCurrentFrame();
   const { cue } = useScene();
   const mark = useMarks();
+  // The shadow stands at the foot of what is drawn (#173: under a small bowl it stood at the foot of its square).
+  const b = drawnBox(p.art);
+  const shadow = groundShadow({ left: SPOT_ART.x + b.left * SPOT_ART.scale, right: SPOT_ART.x + b.right * SPOT_ART.scale, top: SPOT_ART.y + b.top * SPOT_ART.scale, bottom: SPOT_ART.y + b.bottom * SPOT_ART.scale });
   return (
     <AbsoluteFill>
       <Title y={330} size={130} p={pop(frame, cue(p.at))} at={cue(p.at)} path={"word"} mark={mark("word")}>
         {p.word}
       </Title>
       <Svg opacity={ease(frame, 0, 10)}>
-        <ellipse cx={540} cy={1110} rx={300} ry={22} fill="rgba(59,42,29,0.12)" />
-        <Art name={p.art} x={540} y={800} scale={1.5} draw={drawIn(frame, 0)} />
+        <ellipse data-shadow="" cx={shadow.cx} cy={shadow.cy} rx={shadow.rx} ry={shadow.ry} fill="rgba(59,42,29,0.12)" />
+        <Art name={p.art} x={SPOT_ART.x} y={SPOT_ART.y} scale={SPOT_ART.scale} draw={drawIn(frame, 0)} />
       </Svg>
     </AbsoluteFill>
   );
@@ -248,7 +264,7 @@ export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: st
   const partBoxes = p.callouts.map((c) => (c.part && boxes?.parts[c.part] ? toScene(boxes.parts[c.part]) : null));
   const sizes = p.callouts.map((c) => chipExtent(c.text, size));
   const fixed = slots.flatMap((s, i) => (partBoxes[i] ? [] : [{ left: s.x - sizes[i].w / 2, right: s.x + sizes[i].w / 2, top: s.y - sizes[i].h / 2, bottom: s.y + sizes[i].h / 2 }]));
-  const places = boxes ? placeCallouts(sizes, partBoxes, toScene(boxes.picture), fixed, slots) : slots;
+  const places = boxes ? placeCallouts(sizes, partBoxes, toScene(boxes.picture), fixed, slots, Object.values(boxes.parts).map(toScene)) : slots;
   return (
     <AbsoluteFill>
       <Svg opacity={enter}>
@@ -264,8 +280,9 @@ export const Callouts: React.FC<{ art: string; callouts: { text: string; at?: st
           const t = pop(frame, cue(c.at, 10 + i * 6));
           if (t <= 0) return null;
           const chip = { left: places[i].x - sizes[i].w / 2, right: places[i].x + sizes[i].w / 2, top: places[i].y - sizes[i].h / 2, bottom: places[i].y + sizes[i].h / 2 };
-          const tx = (part.left + part.right) / 2, ty = (part.top + part.bottom) / 2;
-          const from = edgeToward(chip, tx, ty);
+          // The line placeCallouts kept clear of the parts it does not point at.
+          const { x1, y1, x2: tx, y2: ty } = leaderOf(chip, part);
+          const from = { x: x1, y: y1 };
           const k = Math.min(1, t);
           return (
             <g key={i}>

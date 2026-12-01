@@ -133,6 +133,15 @@ const CASES = [
   { id: "MorphEarly", frames: [10, 30, 45, 62, 85], moving: [10, 45, 85], what: "the morph's labels", labels: true },
   // R-MINOR: the clearing behind a title shows the video's own paper, lined up with the frame while the camera drifts.
   { id: "Clearing", frames: [15, 40, 70], moving: [15, 40, 70], what: "the camera drifting behind a title's clearing", clearing: true },
+  // #173 (a): the scene's own picture behind a title (a mountain range) is not covered by paper around the letters,
+  // with the camera still (a tableau's "none") and drifting.
+  // #173 (b): a highlight's band lies on its label's words, a long label and a short one.
+  { id: "Highlight", frames: [20, 30, 45, 70], moving: [20, 30, 45], what: "highlight strokes on two labels", highlight: true },
+  // #173 (c): a spot scene's shadow stands at the foot of its picture, a small one (80 px) and a large one.
+  { id: "ShadowSmall", frames: [30, 70], moving: [30, 70], what: "the shadow of a small picture", shadow: true },
+  { id: "ShadowLarge", frames: [30, 70], moving: [30, 70], what: "the shadow of a large picture", shadow: true },
+  { id: "ClearingPicture", frames: [40, 70], moving: [40, 70], what: "a picture behind a title, camera still", picture: true },
+  { id: "ClearingPictureDrift", frames: [40, 70], moving: [40, 70], what: "a picture behind a title, camera drifting", picture: true },
   // Not GSAP, but clipped and faded digits and dashed ghosts are drawn on every frame and must stay in one layer too.
   { id: "Odometer", frames: [8, 14, 21, 30, 50], moving: [8, 14, 30], what: "the odometer's digits" },
   { id: "Ghost", frames: [12, 20, 28, 40, 70], moving: [12, 28, 70], what: "the bars growing past their ghosts" },
@@ -305,6 +314,72 @@ const checkClearing = async (composition, frames) => {
     if (g > 200 && r < 80 && b < 80) outside++;
   }
   if (!outside) problems.push(`Clearing: the test backdrop is not drawn outside the clearing (box at ${Math.round(bx)}, ${Math.round(by)}, ${Math.round(bw)} wide), so the check above proves nothing`);
+};
+
+// #173 (a): around a title, between the letters' box with their halo's stroke (0.15 of the size each side, the box the
+// illustrations are cut for) and 50 px further out, the scene's picture (blue) is drawn: no pixel there is the paper or
+// its stripes. Paper and stripes have no more blue than red; the picture under the halo's glow still has.
+const checkPictureBehindTitle = async (composition, frames) => {
+  for (const f of frames) {
+    const { png } = await shot(composition, f);
+    const box = await evaluate(`(() => { const e = document.querySelector('[data-role="title"]'); if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom, parseFloat(getComputedStyle(e).fontSize)]; })()`);
+    if (!box) {
+      problems.push(`${composition.id}: frame ${f}: no title on the page`);
+      continue;
+    }
+    const [l, t, r, b, size] = box;
+    const pad = size * 0.15 + 4;
+    let paper = 0, seen = 0;
+    for (let y = Math.round(t - pad - 50); y < b + pad + 50; y += 2)
+      for (let x = Math.round(l - pad - 50); x < r + pad + 50; x += 2) {
+        if (x >= l - pad && x <= r + pad && y >= t - pad && y <= b + pad) continue;
+        if (x < 0 || x >= 1080 || y < 0) continue;
+        seen++;
+        const [pr, , pb] = png.at(x, y);
+        if (pb <= pr + 5) paper++;
+      }
+    if (!seen) problems.push(`${composition.id}: frame ${f}: nothing measured around the title`);
+    if (paper) problems.push(`${composition.id}: frame ${f}: the picture behind the title is covered by paper around the letters (${paper} of ${seen} sampled pixels)`);
+  }
+};
+
+// #173 (b): the band of every highlight drawn on a frame against the box of its text (the span it is drawn behind): the
+// band is its line (a path, measured as drawn) widened by its stroke on each side. Within 2 px on every side.
+const checkHighlights = async (composition, frames) => {
+  let seen = 0;
+  for (const f of frames) {
+    await shot(composition, f);
+    const found = await evaluate(`[...document.querySelectorAll('[data-box="mark"][data-name="highlight"]')].flatMap((m) => {
+      const text = m.querySelector(":scope > span > span");
+      const paths = [...m.querySelectorAll(":scope > span > svg path")];
+      if (!text || !paths.length) return [];
+      const t = text.getBoundingClientRect();
+      return paths.map((p) => { const r = p.getBoundingClientRect(); const half = (parseFloat(p.getAttribute("stroke-width")) * p.getScreenCTM().d) / 2; return { name: m.dataset.for, text: [t.left, t.top, t.right, t.bottom], band: [r.left, r.top - half, r.right, r.bottom + half] }; });
+    })`);
+    for (const h of found) {
+      seen++;
+      const off = Math.max(...h.text.map((v, i) => Math.abs(v - h.band[i])));
+      if (off > 2) problems.push(`${composition.id}: frame ${f}: the highlight on ${h.name} stands ${off.toFixed(1)} px off its text (text ${h.text.map(Math.round).join(",")}, band ${h.band.map(Math.round).join(",")})`);
+    }
+  }
+  if (!seen) problems.push(`${composition.id}: no highlight was measured`);
+};
+
+// #173 (c): the centre of the shadow is under the picture as drawn (its painted box, not its square): no further below
+// its bottom than half its height, and within its width.
+const checkShadow = async (composition, frames) => {
+  for (const f of frames) {
+    await shot(composition, f);
+    const m = await evaluate(`(() => { const s = document.querySelector("[data-shadow]"); const a = document.querySelector('[data-box="art"]'); if (!s || !a) return null; const r = s.getBoundingClientRect(); const b = a.getBoundingClientRect(); return { shadow: [(r.left + r.right) / 2, (r.top + r.bottom) / 2], art: [b.left, b.top, b.right, b.bottom] }; })()`);
+    if (!m) {
+      problems.push(`${composition.id}: frame ${f}: no shadow or no picture on the page`);
+      continue;
+    }
+    const [cx, cy] = m.shadow;
+    const [l, t, r, b] = m.art;
+    const h = b - t;
+    if (Math.abs(cy - b) > h / 2 || cx < l || cx > r) problems.push(`${composition.id}: frame ${f}: the shadow's centre (${cx.toFixed(0)}, ${cy.toFixed(0)}) is not at the foot of the picture (${[l, t, r, b].map(Math.round).join(",")}, ${Math.round(h)} px high)`);
+  }
 };
 
 for (const c of mine) {
@@ -600,6 +675,9 @@ for (const c of mine) {
     }
   }
   if (c.clearing) await checkClearing(composition, c.frames);
+  if (c.picture) await checkPictureBehindTitle(composition, c.frames);
+  if (c.highlight) await checkHighlights(composition, c.frames);
+  if (c.shadow) await checkShadow(composition, c.frames);
   console.log(`${c.id}: ${Math.round((Date.now() - started) / 1000)} s`);
 }
 await browser.close({ silent: true });
