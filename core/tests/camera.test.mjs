@@ -20,10 +20,10 @@ const entry = path.join(dir, `entry-${process.pid}.ts`);
 const out = path.join(dir, `camera-${process.pid}.mjs`);
 fs.writeFileSync(
   entry,
-  `export { coreScenes } from ${JSON.stringify(path.join(ROOT, "core/renderer/scenes/core.tsx"))};\nexport { boundView, SAFE } from ${JSON.stringify(path.join(ROOT, "core/renderer/camera.ts"))};\n`,
+  `export { coreScenes } from ${JSON.stringify(path.join(ROOT, "core/renderer/scenes/core.tsx"))};\nexport { boundView, SAFE } from ${JSON.stringify(path.join(ROOT, "core/renderer/camera.ts"))};\nexport { foldFocus } from ${JSON.stringify(path.join(ROOT, "core/renderer/Video.tsx"))};\n`,
 );
-await build({ entryPoints: [entry], bundle: true, platform: "node", format: "esm", outfile: out, packages: "external", loader: { ".json": "json" }, logLevel: "silent" });
-const { coreScenes, boundView, SAFE } = await import(pathToFileURL(out).href);
+await build({ entryPoints: [entry], bundle: true, platform: "node", format: "esm", outfile: out, packages: "external", loader: { ".json": "json", ".png": "dataurl", ".ttf": "dataurl", ".svg": "text", ".wav": "dataurl" }, logLevel: "silent" });
+const { coreScenes, boundView, foldFocus, SAFE } = await import(pathToFileURL(out).href);
 
 const side = (art) => ({ art, tag: "Xưa", note: "ghi chú" });
 const SCENES = {
@@ -79,4 +79,37 @@ test("a view that already keeps the boxes inside comes back unchanged, and no bo
   const want = { s: 1, ox: 540, oy: 780, tx: 0, ty: 0 };
   assert.deepEqual(boundView(want, undefined), want);
   assert.deepEqual(boundView(want, []), want);
+});
+
+// #152: where a focus's shift is folded into its point (Video.tsx, foldFocus), a point of the scene is drawn where the
+// unfolded view draws it, on both sides of s = 1 and at it: the picture never jumps as the scale passes 1.
+test("a focus draws every point where its view does, around s = 1 and with a shift", () => {
+  const draw = (v, p) => [put(p[0], v.ox, v.s, v.tx), put(p[1], v.oy, v.s, v.ty)];
+  const points = [[60, 200], [540, 806], [1020, 1180], [300, 900]];
+  for (const t of [-74, -3, 0.4, 12, 74]) {
+    let before = null;
+    for (const s of [1 - 1e-2, 1 - 1e-3, 1 - 1e-4, 1 - 1e-5, 1, 1 + 1e-5, 1 + 1e-4, 1 + 1e-3, 1 + 1e-2]) {
+      const view = { s, ox: 700, oy: 860, tx: t, ty: -t / 2 };
+      const folded = foldFocus(view);
+      assert.ok(Number.isFinite(folded.ox) && Number.isFinite(folded.oy), `s ${s}: the point stays finite`);
+      const at = points.map((p) => draw(folded, p));
+      points.forEach((p, i) => {
+        const want = draw(view, p);
+        assert.ok(Math.hypot(at[i][0] - want[0], at[i][1] - want[1]) < 1e-3, `t ${t}, s ${s}: point ${p} drawn at ${at[i]}, not ${want}`);
+      });
+      // From one scale to the next (at most 1e-2 apart) no point moves more than a step of the scale itself can.
+      if (before) at.forEach((q, i) => assert.ok(Math.hypot(q[0] - before[i][0], q[1] - before[i][1]) < 25, `t ${t}, s ${s}: a jump`));
+      before = at;
+    }
+  }
+});
+
+test("at rest every box of every test scene lies inside the safe area, so a focus starts with no shift", () => {
+  for (const [name, props] of Object.entries(SCENES)) {
+    for (const b of coreScenes[KEY(name)].boxes(props)) {
+      assert.ok(b.left >= SAFE.left && b.right <= SAFE.right && b.top >= SAFE.top && b.bottom <= SAFE.bottom, `${name}: box ${[b.left, b.top, b.right, b.bottom].map(Math.round)} is outside ${JSON.stringify(SAFE)}`);
+    }
+    const v = boundView({ s: 1, ox: 540, oy: 806, tx: 0, ty: 0 }, coreScenes[KEY(name)].boxes(props));
+    assert.deepEqual([v.tx, v.ty], [0, 0], `${name}: the bounds shift the view at rest`);
+  }
 });

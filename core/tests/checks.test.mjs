@@ -902,6 +902,14 @@ describe("text-claims and claim-hedge (law L-002)", () => {
   test("a number the claim does not state fails", () => {
     assert.match(textClaims(stamp(["b1"], "Năm 1914", [], "c1")).join(), /shows 1914, which claim c1 .* does not state/);
   });
+  // #152: a field a scene declares but does not draw is not text on screen.
+  test("a tableau's cast name, token, layout and note hold no number on screen; a label it draws still does", () => {
+    const tableau = (steps) => [scene("s1", "tableau", ["b1"], { cast: [{ name: "lo 2", token: "dot" }, { name: "mẻ 3", art: "x" }], steps }, { motion: "none" })];
+    const fig = (scenes) => problemsOf(scenes).filter((p) => ["text-claims", "numbers-in-text"].includes(checkOf(p)));
+    assert.deepEqual(fig(tableau([{ at: "phở", who: ["lo 2"], layout: "row", note: "đợi 2 giây rồi mới hiện" }])), []);
+    assert.match(fig([scene("s1", "stamp", ["b1"], { word: "Lò 2", chips: [] })]).join(), /word "Lò 2" shows a number but names no claim/, "a word drawn on screen with a number still needs its claim");
+    assert.match(fig([scene("s1", "map", ["b1"], { view: "vietnam", markers: [{ name: "Lò 2", lon: 106, lat: 21, at: "phở" }] })]).join(), /markers\.0\.name "Lò 2" shows a number/, "a map marker's name is drawn");
+  });
   test("a text that names a claim confirmed only in part may show its number: the renderer hedges it", () => {
     const weak = claims.map((c) => (c.id === "c2" ? { ...c, editor: { verdict: "partly", note: "" } } : c));
     const s = stamp(["b2"], "70% người trẻ", [], "c2");

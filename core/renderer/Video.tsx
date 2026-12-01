@@ -21,6 +21,18 @@ const oneOf = <T extends string>(names: readonly T[], value: string, what: strin
   return value as T;
 };
 
+/** Below this distance of the scale from 1, a focus's shift is kept as a shift instead of being folded into its point. */
+const FOLD_MIN = 1e-3;
+/**
+ * A focus is a scale about one point, so whatever shift the bounds asked for is folded into that point (o + t/(1 − s)):
+ * the labels and titles that follow the camera (CameraContext) then need no second number. Near s = 1 the point runs off
+ * to infinity, so there the shift stays a shift: either way a point p of the scene is drawn at o + s(p − o) + t, so the
+ * picture never jumps as the scale passes 1 (#152: the shift was dropped at s ≈ 1, a jump of up to 74 px). With every
+ * box of a scene inside SAFE at rest (camera.test.mjs) the shift near s = 1 is a fraction of a pixel.
+ */
+export const foldFocus = (view: View): View =>
+  Math.abs(1 - view.s) >= FOLD_MIN ? { ...view, ox: view.ox + view.tx / (1 - view.s), oy: view.oy + view.ty / (1 - view.s), tx: 0, ty: 0 } : view;
+
 /**
  * The picture of one scene: its content, camera move, effects and the way it arrives.
  * It stays mounted for `leave.frames` after the scene ends, while the next scene arrives over it: fading out,
@@ -61,9 +73,7 @@ export const SceneVisual: React.FC<{
     ? { s: focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom), ox: fx, oy: fy, tx: 0, ty: 0 }
     : (({ scale, x }) => ({ s: scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration));
   let view = boundView(want, boxes);
-  // A focus is a scale about one point, so whatever shift the bounds asked for is folded into that point (o + t/(1 − s)):
-  // the labels and titles that follow the camera (CameraContext) then need no second number.
-  if (focus) view = Math.abs(1 - view.s) > 1e-6 ? { ...view, ox: view.ox + view.tx / (1 - view.s), oy: view.oy + view.ty / (1 - view.s), tx: 0, ty: 0 } : { ...view, tx: 0, ty: 0 };
+  if (focus) view = foldFocus(view);
   const zoom = focus ? view.s : 1;
   const origin = focus ? `${(view.ox / 1080) * 100}% ${(view.oy / 1920) * 100}%` : "50% 42%";
   const camera: React.CSSProperties =

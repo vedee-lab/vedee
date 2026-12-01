@@ -326,7 +326,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextFigures(sc, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextClaims(sc, known.map((id) => beat.get(id)), claims, { opening: sc.beats.includes(firstBeatId) }));
-    if (glyphs) for (const t of screenTexts(sc.props)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
+    if (glyphs) for (const t of screenTexts(sc.props, sc.type)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);
       if (s.at && !hasCue(texts, s.at)) problems.push(`scene ${sc.id}: sound cue "${s.at}" is not a phrase in the text of its beats`);

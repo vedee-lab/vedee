@@ -45,11 +45,14 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](adr/0013-vedee-lean.md), thay làn theo
 | lean-2 | `lean-2` | 1: chín đề xuất ADR 0013 chủ kênh duyệt (nhãn anh em một cỡ thành bảo đảm của renderer; `caption-split` giữ; sổ, hợp đồng, vai gọn lại; `origin` của luật trung tính); 2: năm điểm rà #162 (`videoSrt`, một định nghĩa "con số", bật lại phiên bản); 3: G2, G3 (`tableau` vào core); 4: #154 điểm 2 (tên ghim gần nhau, đường nối không cắt tên khác); 5: thư viện chuyển động D | Xong (#168) |
 | map-labels | [`build/packages/map-labels.yaml`](../build/packages/map-labels.yaml) | #154 điểm 2: đường nối tên–ghim trên bản đồ không chạy qua tên khác, tên không chồng nhau khi bản đồ chật; cần cho P2 | Làm trong đợt lean-2 (#154 điểm 2) |
 | lean-3 | [`build/packages/lean-3.yaml`](../build/packages/lean-3.yaml) | #170: nhãn `tableau` một cỡ (đo ở khung có nhãn); G4: tiếng động theo bước, cảnh `tableau` trong mẫu thử e2e, lời dặn đạo diễn; G5: `vedee check` kiểm thời gian các bước khi có giọng | Xong (#171, `main` 0e1ea6f) |
-| lean-4 | [`build/packages/lean-4.yaml`](../build/packages/lean-4.yaml) | #173: storyboard tự chọn `tableau`, không bước tableau trống, ghi chú của chủ kênh tới storyboard (N4), năm lỗi hình; #172 dải khung theo bước; phần còn lại của #152, #169; README cài theo commit | Đã giao lead (01/12) |
+| lean-4 | [`build/packages/lean-4.yaml`](../build/packages/lean-4.yaml) | #173: storyboard tự chọn `tableau`, không bước tableau trống, ghi chú của chủ kênh tới storyboard (N4), năm lỗi hình; #172 dải khung theo bước; phần còn lại của #152, #169; README cài theo commit | Đã nộp, chờ rà (01/12, PR nháp `lean-4`) |
 
-Việc còn mở từ các làn cũ, chưa giao vào đợt nào: N3 sổ nộp việc (schema `submission`), N4 storyboard tự áp ghi chú
-đạo diễn đã lưu; K-c `vedee metrics` trước mỗi lần đạo diễn xem (nhánh `claude/review-metrics`); H1 trên máy thật;
-H2–H3 provider ảnh (PR 7, PR 8); P2 nước mắm tới cổng video (studio); phần còn lại của #152; #154 phần lề phải cho nhãn. K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản.
+Việc còn mở từ các làn cũ, chưa giao vào đợt nào: N3 sổ nộp việc (schema `submission`); K-c `vedee metrics` trước mỗi
+lần đạo diễn xem (nhánh `claude/review-metrics`); H1 trên máy thật; H2–H3 provider ảnh (PR 7, PR 8); P2 nước mắm tới
+cổng video (studio); #152 còn: số `drift` vào `tolerance` của L-008 (chờ chủ kênh), danh từ đếm không phải đơn vị ("ba
+chén"), đổi tên `hedges.mjs`, hộp `lineup` 4 có tính chuyển động lúc vào không; #169 còn: hai đường nối tên–ghim cắt
+nhau; #154 phần lề phải cho nhãn. K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản. N4 (storyboard áp ghi chú
+đã lưu, cả của chủ kênh: `vedee storyboard <dự án> --note`) làm trong lean-4.
 
 Kế hoạch hợp đồng ([contracts-plan.md](contracts-plan.md)) thêm vào chuỗi việc của các làn khác: P · L1 (luật L-016, chủ kênh gộp), B5p (P2,
 trước 12/12) → B0 (P3, sau bài kiểm tra Q); K · K1 → K3; M · M3 → M1. Phần W3 (H1a, P5–P11, K4, K5, H1b, M2) làm ở H2, trước G3.

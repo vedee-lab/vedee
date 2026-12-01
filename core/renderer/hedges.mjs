@@ -113,11 +113,21 @@ export const hedgeText = (text, verdict) => {
 };
 
 /**
+ * The fields a scene type declares in its props but does not draw as text, by the list they sit in (#152): a tableau's
+ * cast names are identifiers its steps use ("lo 2"), its tokens, layouts and moves are names from a list, `in` names a
+ * container of the cast, and a step's `note` is for the people making the video. They hold no number shown on screen.
+ */
+export const UNDRAWN = { tableau: { cast: ["name", "token"], steps: ["layout", "move", "in", "note"] } };
+/** Whether the string at `at` + `key` in a scene of type `type` is drawn on screen as text (cue, art and claim keys never are). */
+export const isDrawn = (type, at, key) => !isCueKey(key) && !isArtKey(key) && key !== "claim" && !(at.length === 2 && typeof at[1] === "number" && UNDRAWN[type]?.[at[0]]?.includes(key));
+
+/**
  * Every text a scene's props put on screen, with the claim it answers to: the `claim` of the nearest object around
  * it (a text inherits its parent's). `path` is the keys and indexes down to it. The checks (figures.mjs) and the
- * renderer (hedgeStoryboard) both walk through this one function.
+ * renderer (hedgeStoryboard) both walk through this one function. `type` is the scene's type: the fields it does not
+ * draw (UNDRAWN) are left out.
  */
-export const claimedTexts = (props) => {
+export const claimedTexts = (props, type) => {
   const out = [];
   const visit = (node, at, claim) => {
     if (Array.isArray(node)) return node.forEach((n, i) => visit(n, [...at, i], claim));
@@ -125,7 +135,7 @@ export const claimedTexts = (props) => {
     const own = typeof node.claim === "string" ? node.claim : claim;
     for (const [k, v] of Object.entries(node)) {
       if (typeof v === "string") {
-        if (!isCueKey(k) && !isArtKey(k) && k !== "claim" && v.trim()) out.push({ path: [...at, k], text: v, claim: own });
+        if (isDrawn(type, at, k) && v.trim()) out.push({ path: [...at, k], text: v, claim: own });
       } else visit(v, [...at, k], own);
     }
   };
@@ -145,7 +155,7 @@ export const hedgeStoryboard = (storyboard, verdicts) => ({
     if (!sc.props) return sc;
     const props = JSON.parse(JSON.stringify(sc.props));
     let changed = false;
-    for (const { path, text, claim } of claimedTexts(sc.props)) {
+    for (const { path, text, claim } of claimedTexts(sc.props, sc.type)) {
       const verdict = claim === undefined ? undefined : verdicts?.[claim];
       const hedged = verdict ? hedgeText(text, verdict) : text;
       if (hedged === text) continue;

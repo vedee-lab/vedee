@@ -1,8 +1,8 @@
 // Figures on screen (law L-002): numbers in a scene's text must come from a usable claim. (split from phases.mjs; behaviour unchanged.)
 import { missingGlyphs } from "../glyphs.mjs";
 import { isWeak } from "./words.mjs";
-import { claimedTexts, hasNumber, startsNumber } from "../../renderer/hedges.mjs";
-import { cueIndex, hasCue, isArtKey, isCueKey } from "./cues.mjs";
+import { claimedTexts, hasNumber, isDrawn, startsNumber } from "../../renderer/hedges.mjs";
+import { cueIndex, hasCue } from "./cues.mjs";
 
 // ------------------------------------------------------------------ figures on screen (law L-002)
 
@@ -75,14 +75,14 @@ export const checkFigures = (sc, entry, sceneBeats, claims) => {
  * The texts a scene puts on screen, with their paths in its props: every string prop except cues, art names and
  * claim ids (those name things; they are not drawn).
  */
-export const screenTexts = (props) => {
+export const screenTexts = (props, type) => {
   const out = [];
   const visit = (node, at) => {
     if (Array.isArray(node)) return node.forEach((n, i) => visit(n, [...at, i]));
     if (!node || typeof node !== "object") return;
     for (const [k, v] of Object.entries(node)) {
       if (typeof v === "string") {
-        if (!isCueKey(k) && !isArtKey(k) && k !== "claim" && v.trim()) out.push({ path: [...at, k].join("."), text: v });
+        if (isDrawn(type, at, k) && v.trim()) out.push({ path: [...at, k].join("."), text: v });
       } else visit(v, [...at, k]);
     }
   };
@@ -91,7 +91,7 @@ export const screenTexts = (props) => {
 };
 
 /** `screenTexts` with the claim each text answers to: the `claim` of the nearest object around it (the renderer's walk, hedges.mjs). */
-export const screenTextsWithClaim = (props) => claimedTexts(props).map((t) => ({ ...t, path: t.path.join(".") }));
+export const screenTextsWithClaim = (props, type) => claimedTexts(props, type).map((t) => ({ ...t, path: t.path.join(".") }));
 
 /**
  * Law L-002 (check "text-claims"): a number written on screen names the fact it comes from (`claim`, on the text's
@@ -108,7 +108,7 @@ export const checkTextClaims = (sc, sceneBeats, claims, { opening = false } = {}
   // A number written in words ("Một năm") is held to a claim only where a beat of the scene cites a weak one: elsewhere
   // "mỗi năm" and "một bát" are ordinary words.
   const weakHere = [...cited].some((cid) => isWeak(claims?.find((c) => c.id === cid)?.editor?.verdict));
-  for (const { path: at, text, claim: id } of screenTextsWithClaim(sc.props)) {
+  for (const { path: at, text, claim: id } of screenTextsWithClaim(sc.props, sc.type)) {
     const numbers = figuresIn(text);
     if (!numbers.length && !(weakHere && hasNumber(text))) continue;
     const where = `scene ${sc.id}: ${at} "${text}"`;
@@ -139,7 +139,7 @@ export const checkTextFigures = (sc, sceneBeats, claims) => {
   const cited = [...new Set(sceneBeats.flatMap((b) => b.claimIds ?? []))];
   const sources = cited.map((id) => claims?.find((c) => c.id === id)).filter(Boolean);
   const tag = "[law L-002] [check numbers-in-text]";
-  for (const { path: at, text, claim: own } of screenTextsWithClaim(sc.props)) {
+  for (const { path: at, text, claim: own } of screenTextsWithClaim(sc.props, sc.type)) {
     // A text that names its claim is judged by "text-claims", and its hedge is the renderer's.
     if (own !== undefined) continue;
     for (const f of figuresIn(text)) {

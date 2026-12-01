@@ -1,0 +1,72 @@
+# Handoff lean-4
+
+## summary
+Đợt lean-4 (issue #173, #172, phần còn lại của #152 và #169) làm xong bảy việc:
+- Prompt storyboard dạy chọn `tableau` cho một quy trình từ ba bước trên cùng một chỗ; `lineup` chỉ cho 2–4 thứ riêng rẽ.
+- Kiểm tra "tableau" từ chối một bước không mang gì mới lên màn (bước trống của #173).
+- Ghi chú cho storyboard (của đạo diễn hay của chủ kênh) tới được phiếu hỏi dù pha chạy bằng `vedee storyboard` hay
+  `vedee run`, kể cả bản storyboard đầu tiên; chủ kênh ghi ghi chú bằng `vedee storyboard <dự án> --note "<ghi chú>"`.
+- Năm lỗi hình của #173, mỗi lỗi một bảo đảm trong renderer hoặc kiểm tra, có ca dựng lại cảnh (dữ liệu giả).
+- `vedee frames`: dải khung theo bước cho `lineup`, `callouts`, `journey` (#172).
+- #152: máy quay của cảnh có tiêu điểm không nhảy quanh s = 1; `text-claims` bỏ qua trường cảnh khai mà không vẽ.
+- #169: ca thử tên ghim cả nước. README ghi cách cài theo commit.
+
+## changes
+- `core/pipeline/phases/storyboard.mjs`: quy tắc tableau/lineup và "mỗi bước một điều mới" trong prompt; mục
+  "Notes for this storyboard" khi có ghi chú mà chưa có storyboard; `checkCueGaps` cộng `pacing.tail` cho cảnh chứa
+  beat cuối của video; glyph check bỏ qua trường không vẽ.
+- `core/pipeline/scene-catalog.json`: `lineup.use` không còn nói "steps of a process"; trỏ quy trình về tableau.
+- `core/renderer/actors/plan.mjs`: `stepShowsSomething(plan, i, step)`.
+- `core/pipeline/phases/tableau.mjs`: `checkTableau` báo `step i ("…") shows nothing new`.
+- `core/cli/returns.mjs`: `addStoryboardNotes` (thêm vào cùng `work/storyboard-notes.json`; ghi chú cũ của một
+  storyboard đã sửa tay thì cất sang `-stale`).
+- `core/cli/vedee.mjs`: `vedee storyboard <dự án> [--note "…"]...`; trước khi `direction` xong chỉ lưu ghi chú;
+  `vedee storyboard` áp ghi chú đã lưu; `vedee run` áp ghi chú đã lưu cả khi chưa có `6-storyboard.json`.
+- `core/renderer/scenes/parts.tsx` (a): minh hoạ sau tiêu đề chỉ bị cắt dưới chữ và nét viền halo; lề 0,3 × cỡ chữ
+  chỉ còn giữ cho trang trí (đăng ký lại dưới dạng `card`, minh hoạ không cắt cho card, trang trí có tránh).
+- `core/renderer/marks.tsx` (b): highlight `bowing 0`, `maxRandomnessOffset = HIGHLIGHT_SLACK / roughness`
+  (HIGHLIGHT_SLACK = 1 px).
+- `core/renderer/fx/motion.ts` + `core/renderer/scenes/core.tsx` (c): `groundShadow(box)`; bóng của cảnh `spot` lấy từ
+  hộp hình vẽ thật (`partBoxesOf` của `svg-parts.ts`), không từ ô 400×400.
+- `core/renderer/callout-place.ts` + `core/renderer/scenes/core.tsx` (d): `placeCallouts(..., others)` loại chỗ đặt
+  có đường nối cắt phần hình khác (trừ phần chứa phần của chính nó), cắt nhãn khác, hay nhãn đứng trên đường đã vẽ;
+  không chỗ nào sạch thì mới nhận chỗ có đường cắt. Cảnh vẽ đúng đường đó (`leaderOf`).
+- `core/cli/frames.mjs` (#172): `stripFrames(measured, slot, fps)` theo bước.
+- `core/renderer/Video.tsx` (#152): `foldFocus` — gần s = 1 (|1 − s| < 1e-3) giữ dịch chuyển là dịch chuyển, xa hơn
+  thì gập vào tâm; một điểm của cảnh luôn được vẽ ở o + s(p − o) + t.
+- `core/renderer/hedges.mjs`, `hedges.d.mts`, `core/pipeline/phases/figures.mjs` (#152): `UNDRAWN`, `isDrawn`;
+  `claimedTexts(props, type)`, `screenTexts(props, type)`.
+- Test: `checks.test.mjs`, `storyboard-notes.test.mjs` (mới), `prompts.golden.test.mjs` + golden `storyboard.txt`,
+  `rhythm.test.mjs`, `tableau-timing.test.mjs`, `callout-place.test.mjs` (mới), `camera.test.mjs`,
+  `vietnam-labels.test.mjs`, `render-determinism.mjs` + `clearing.tsx` + `title-styles.tsx` (ca ClearingPicture,
+  ClearingPictureDrift, Highlight, ShadowSmall, ShadowLarge).
+- README (cài theo commit, `--note`), `docs/roadmap.md`.
+
+## verify
+Xem mô tả pull request (mã thoát thật).
+
+## measurements
+Đột biến (mỗi cái bỏ đúng bảo đảm, ca tương ứng phải đỏ):
+MUTATIONS
+
+## decisions_made
+- (a) Hiểu "nền phủ dãy núi sau tiêu đề" là phần cắt minh hoạ quanh tiêu đề: trước đây hình của cảnh bị khoét một ô
+  bằng hộp chữ cộng lề 0,3 × cỡ chữ, lộ nền giấy giữa dãy núi. Ca ArtKeepOut có sẵn bắt hộp chữ phải sạch minh hoạ,
+  nên giữ phần cắt dưới hộp chữ và viền halo, chỉ bỏ lề. Nếu ý của chủ kênh là phông cảnh (backdrop) bị dọn sau tiêu
+  đề thì đó là thiết kế có chủ ý (ca Clearing) và cần quyết định riêng.
+- (c) Lỗi bóng ở cảnh `spot` (bóng cố định ở y 1110). `castShadow` của thư viện chuyển động không đổi: lúc đứng yên
+  bóng đã ở chân vật (+12 px).
+- Đổi layout `hero` → `row` của một vật ở neo mặc định cho cùng một chỗ đứng, nên vẫn bị báo là "không có gì mới".
+- #152 máy quay: giá trị `ox` không thể liên tục khi t ≠ 0 (o + t/(1 − s) chạy ra vô cực); điều bảo đảm là ảnh vẽ ra
+  liên tục (mọi điểm của cảnh), và mọi hộp của cảnh thử nằm trong SAFE lúc đứng yên nên t → 0 ở s = 1.
+- Ghi chú của chủ kênh dùng chung `work/storyboard-notes.json` với ghi chú đạo diễn; `vedee redo storyboard` vẫn bỏ
+  ghi chú đã lưu như trước (viết lại từ đầu; `lock.mjs` ngoài owns). Cách đưa ghi chú vào là `vedee storyboard --note`.
+
+## open_questions
+- Hai kiểm tra đổi hướng có thể chặn video đã duyệt: "tableau" (bước không có gì mới) và "cue-gap" (đuôi của cảnh
+  cuối). Cần điều phối chạy `vedee check` trên các dự án studio trước khi gộp (ask_before của gói).
+- (a) xem decisions_made.
+
+## known_limits
+- `test:e2e`: UNCHECKED_E2E
+- Không đụng `zones.ts`, `svg-parts.ts`, `lock.mjs` (ngoài owns).
