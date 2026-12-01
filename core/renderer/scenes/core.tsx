@@ -5,9 +5,8 @@ import { artBox, titleBox } from "../camera";
 import { Chip, chipExtent, siblingSize } from "../chrome";
 import { leaderOf, placeCallouts, type Box } from "../callout-place";
 import { useMarks } from "../marks";
-import { Art, DrawContext, getArtParts, getSvgArt } from "../registry";
+import { Art, DrawContext, getArtParts } from "../registry";
 import { groundShadow } from "../fx/motion";
-import { partBoxesOf } from "../svg-parts";
 import { C } from "../theme";
 import { drawIn, ease, pop, span, useScene } from "../timing";
 import { Journey } from "../gsap/journey";
@@ -15,7 +14,7 @@ import { Morph } from "../gsap/morph";
 import { Units } from "../gsap/units";
 import { Compare, Stat } from "./data";
 import { Stamp, Svg, Title } from "./parts";
-import { Tableau } from "./tableau";
+import { drawnBox, Tableau } from "./tableau";
 
 // Scenes every channel gets. They know nothing about any topic: illustrations come in by name.
 
@@ -119,16 +118,6 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
   );
 };
 
-
-/**
- * The box an illustration draws inside its 400-unit square (centred on 0), from its shapes (svg-parts.ts): a small
- * picture drawn in the middle of its square has a small box. The whole square for a raster picture, a picture drawn by
- * code, or a shape whose box cannot be worked out.
- */
-const drawnBox = (name: string): Box => {
-  const src = getSvgArt(name);
-  return (src && partBoxesOf(src.viewBox, `<g data-part="drawn">${src.inner}</g>`)?.picture) || { left: -200, top: -200, right: 200, bottom: 200 };
-};
 
 const SPOT_ART = { x: 540, y: 800, scale: 1.5 };
 export const Spot: React.FC<{ art: string; word: string; at?: string }> = (p) => {

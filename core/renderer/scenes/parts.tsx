@@ -34,6 +34,11 @@ export const textHalo = (size: number): React.CSSProperties => ({
   textShadow: [0.25, 0.45, 0.7, 0.7, 0.7].map((r) => `0 0 ${Math.round(size * r)}px ${C.paper}`).join(", "),
 });
 
+/** How far a title's halo reaches beyond the box of its letters, in font sizes: its stroke (0.15) and its glows. */
+export const TITLE_HALO = 1;
+/** How far beyond the box of the letters the clearing behind a title stays solid, in font sizes. */
+const SOLID_REACH = 0.45;
+
 export const Title: React.FC<{
   y: number;
   size: number;
@@ -78,22 +83,23 @@ export const Title: React.FC<{
     zone(zx, zy, zw, zh, false, size * 0.3 * k, true);
   }
   // A clearing behind the letters: the chapter's backdrop (lamp posts, washing lines, clouds) never runs behind a
-  // title, whatever the illustrator drew there (Q trial, rounds 1 to 3: six scenes of one
-  // video and the hook of another). The title only registers it: the scene wrapper draws it (Video.tsx) with
-  // the video's own paper, under the scene's pictures and lined up with the frame whatever the camera does. Whole
-  // pixels: a gradient box at a fractional position rasterised differently between renders.
-  // An ellipse, solid over the whole text and its halo and fading out smoothly to the edge of the box: a fade along
-  // a straight edge showed as a pale rectangle across a window or a shelf of the backdrop (three scenes of
-  // one video).
+  // title, whatever the illustrator drew there (Q trial, rounds 1 to 3: six scenes of one video and the hook of
+  // another). The title only registers it: the scene wrapper draws it (Video.tsx) with the video's own paper, under the
+  // scene's pictures and lined up with the frame whatever the camera does. Whole pixels: a gradient box at a fractional
+  // position rasterised differently between renders.
+  // It reaches only as far as the letters' halo (TITLE_HALO): solid over the text and its stroke, fading out over the
+  // glows, and it comes in and goes with the letters. A wider clearing took a band of a chapter's mountain range away
+  // around a word the moment it appeared (#173).
   const shown = split ? ease(frame, at, 10) : Math.min(1, p * 1.5);
   if (shown > 0) {
     const k = 1 / camera.scale;
-    const w = widest + size * 3.6;
-    const h = textHeight + size * 2.8;
+    const w = widest + 2 * TITLE_HALO * size;
+    const h = textHeight + 2 * TITLE_HALO * size;
     const cx = camera.x + (540 - camera.x) * k;
     const cy = camera.y + (y + textHeight / 2 - camera.y) * k;
-    // The text's corner, with its halo, must lie inside the solid part.
-    const solid = Math.min(0.85, Math.hypot((widest / 2 + size * 0.4) / (w / 2), (textHeight / 2 + size * 0.4) / (h / 2)) + 0.02);
+    // Solid to SOLID_REACH × size beyond the text's box (its stroke is 0.15), then a fade to the edge: as a share of
+    // the way from the centre to the edge along the shorter side, which is how Video.tsx reads it.
+    const solid = 1 - (TITLE_HALO - SOLID_REACH) * size / (Math.min(w, h) / 2);
     clearings?.push({ left: Math.round(cx - (w * k) / 2), top: Math.round(cy - (h * k) / 2), width: Math.round(w * k), height: Math.round(h * k), solid, shown });
   }
   const text = (

@@ -411,3 +411,14 @@ export const ShadowLargeTest: React.FC = () => {
   registerSvgArt(bowls);
   return <VedeeVideo script={script} storyboard={spotBoard("test-bowl-large")} timeline={timeline} channel={channel} />;
 };
+
+// #173 (a), as the director saw it: a spot scene whose word comes in on a cue in the middle of the scene, over a chapter
+// backdrop whose mountain range (a green band here, the whole width, so the backdrop's slow drift leaves it as it is)
+// runs behind the word. The clearing takes the backdrop away only behind the letters and their halo, and comes in with
+// them: outside that, the band is the same before and after the word.
+const ridge = { "backdrop-test-ridge": { viewBox: "0 0 1080 1920", inner: '<rect x="-200" y="250" width="1480" height="260" fill="#00FF00"/>' } };
+export const ClearingWordTest: React.FC = () => {
+  registerSvgArt({ ...art, ...bowls, ...ridge });
+  const board = { scenes: [{ id: "s1", type: "spot", beats: ["a-b1"], props: { art: "test-bowl-small", word: "Cuốn", at: "nóng" } }] } as unknown as Storyboard;
+  return <VedeeVideo script={script} storyboard={board} timeline={timeline} channel={channel} stage={{ ambience: "none", amount: 0, backdrops: { a: "backdrop-test-ridge" } }} />;
+};

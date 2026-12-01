@@ -143,19 +143,40 @@ const ArtClip: React.FC<{ id: string; zones: Zone[] }> = ({ id, zones }) => {
 /**
  * What the titles ask to be cleared of the chapter's backdrop (scenes/parts.tsx): the video's own paper, drawn lined
  * up with the frame (the camera's move undone inside), under the scene's pictures (z-index below them, in the same
- * stacking context) and over the stage. The solid part covers the whole of the text; only the margin around it fades.
+ * stacking context) and over the stage. The solid part covers the whole of the text and its stroke; from there it fades
+ * out over the reach of the letters' glows, by the same number of pixels on every side (`solid` is the share of the way
+ * from the centre to the edge, along the shorter side), so it never takes more of the backdrop than the halo does (#173).
  */
 const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number; oy: number; tx: number; ty: number } }> = ({ clearings, view }) => (
   <>
     {clearings.map((c, i) => {
+      const feather = Math.max(1, (1 - c.solid) * (Math.min(c.width, c.height) / 2));
       // Smooth, not linear: a pale area with a visible edge reads as a box.
-      const at = (t: number) => `${((c.solid + (1 - c.solid) * t) * 100).toFixed(1)}%`;
-      const fade = `radial-gradient(ellipse closest-side, #000 ${at(0)}, rgba(0,0,0,0.8) ${at(0.2)}, rgba(0,0,0,0.5) ${at(0.45)}, rgba(0,0,0,0.2) ${at(0.7)}, rgba(0,0,0,0.05) ${at(0.9)}, transparent 100%)`;
+      const side = (dir: string, length: number) => {
+        const at = (t: number) => `${(feather * t).toFixed(1)}px`;
+        const back = (t: number) => `${(length - feather * t).toFixed(1)}px`;
+        const steps: [number, string][] = [[0, "transparent"], [0.1, "rgba(0,0,0,0.05)"], [0.3, "rgba(0,0,0,0.2)"], [0.55, "rgba(0,0,0,0.5)"], [0.8, "rgba(0,0,0,0.8)"], [1, "#000"]];
+        return `linear-gradient(${dir}, ${[...steps.map(([t, col]) => `${col} ${at(t)}`), ...[...steps].reverse().map(([t, col]) => `${col} ${back(t)}`)].join(", ")})`;
+      };
+      const fade = `${side("to right", c.width)}, ${side("to bottom", c.height)}`;
       return (
         <div
           key={i}
           data-clearing=""
-          style={{ position: "absolute", left: c.left, top: c.top, width: c.width, height: c.height, zIndex: -1, opacity: c.shown, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}
+          style={{
+            position: "absolute",
+            left: c.left,
+            top: c.top,
+            width: c.width,
+            height: c.height,
+            zIndex: -1,
+            opacity: c.shown,
+            overflow: "hidden",
+            maskImage: fade,
+            WebkitMaskImage: fade,
+            maskComposite: "intersect",
+            WebkitMaskComposite: "source-in",
+          }}
         >
           <div
             style={{

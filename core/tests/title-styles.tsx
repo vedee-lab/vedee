@@ -6,7 +6,7 @@ import { AbsoluteFill, Composition, registerRoot } from "remotion";
 import { useFontReady } from "../renderer/theme";
 import { TITLE_STYLES, TitleStyleContext } from "../renderer/gsap/titles";
 import { Title } from "../renderer/scenes/parts";
-import { ArtKeepOutTest, BalanceRingTest, CalloutPartsTest, ClearingPictureTest, ClearingSoftTest, CUE_FRAMES, CueSettlesTest, ClearingTest, FocusLabelsTest, FocusSpotTest, HighlightTest, MapBackdropTest, MapCloseTest, MapCrowdedTest, MapIslandsTest, MapLabelsTest, RingEdgeTest, ShadowLargeTest, ShadowSmallTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
+import { ArtKeepOutTest, BalanceRingTest, CalloutPartsTest, ClearingPictureTest, ClearingWordTest, ClearingSoftTest, CUE_FRAMES, CueSettlesTest, ClearingTest, FocusLabelsTest, FocusSpotTest, HighlightTest, MapBackdropTest, MapCloseTest, MapCrowdedTest, MapIslandsTest, MapLabelsTest, RingEdgeTest, ShadowLargeTest, ShadowSmallTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
 import { FeelsTest } from "./feels";
 import { FX_FRAMES } from "./fx-common";
 import { FxAmbient } from "./fx-ambient";
@@ -20,7 +20,7 @@ import { FxWaterReflection } from "./fx-water-reflection";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
 import { OutroTest } from "./outro";
-import { TableauCrowdTest, TableauTest } from "./tableau";
+import { TableauCrowdTest, TableauPanTest, TableauTest } from "./tableau";
 import { FocusTest, GhostTest, MorphEarlyTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
 
 const ClearingPictureStill: React.FC = () => <ClearingPictureTest motion="none" />;
@@ -88,10 +88,12 @@ registerRoot(() => (
     <Composition id="Clearing" component={gate(ClearingTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="ShadowSmall" component={gate(ShadowSmallTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="ShadowLarge" component={gate(ShadowLargeTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
+    <Composition id="ClearingWord" component={gate(ClearingWordTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Highlight" component={gate(HighlightTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="ClearingPicture" component={gate(ClearingPictureStill)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="ClearingPictureDrift" component={gate(ClearingPictureDrift)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Tableau" component={gate(TableauTest)} durationInFrames={260} fps={30} width={1080} height={1920} />
+    <Composition id="TableauPan" component={gate(TableauPanTest)} durationInFrames={200} fps={30} width={1080} height={1920} />
     <Composition id="TableauCrowd" component={gate(TableauCrowdTest)} durationInFrames={160} fps={30} width={1080} height={1920} />
     <Composition id="FxFollowDepth" component={gate(FxFollowDepth)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxAmbient" component={gate(FxAmbient)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />

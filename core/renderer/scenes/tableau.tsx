@@ -3,7 +3,8 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { boxesAt, ghostsAt, labelsAt, type PlacedBox, type TableauProps } from "../actors/plan.mjs";
 import { planOfScene } from "../actors/scene-plan";
 import { Chip, siblingSize } from "../chrome";
-import { Art } from "../registry";
+import { Art, getSvgArt } from "../registry";
+import { partBoxesOf } from "../svg-parts";
 import { C } from "../theme";
 import { feelEase, pop, span, useScene } from "../timing";
 import { Svg, Title } from "./parts";
@@ -39,6 +40,50 @@ const Token: React.FC<{ kind: string; accent: boolean }> = ({ kind, accent }) =>
   return <ellipse rx={38} ry={32} fill={fill} {...line} />;
 };
 
+type Box = { left: number; top: number; right: number; bottom: number };
+const drawn = new Map<string, Box>();
+/**
+ * The box an illustration draws inside its 400-unit square (centred on 0), from its shapes (svg-parts.ts): a small
+ * picture drawn in the middle of its square has a small box. The whole square for a raster picture, a picture drawn by
+ * code, or a shape whose box cannot be worked out.
+ */
+export const drawnBox = (name: string): Box => {
+  const src = getSvgArt(name);
+  const key = src ? `${name}:${src.inner.length}:${src.viewBox}` : name;
+  if (!drawn.has(key)) drawn.set(key, (src && partBoxesOf(src.viewBox, `<g data-part="drawn">${src.inner}</g>`)?.picture) || { left: -200, top: -200, right: 200, bottom: 200 });
+  return drawn.get(key)!;
+};
+
+/**
+ * Least share of the height of a thing put `in` a container that shows above the top of the container's front once it
+ * has come in (#173: a batter and a filling dropped into a pan settled behind its opaque front, and the pan looked
+ * empty). A geometric constant of the renderer, not a law's tolerance.
+ */
+export const IN_VISIBLE = 0.6;
+/** A token's drawn box at scale 1 (Token: 84 across, centred). */
+const TOKEN_BOX: Box = { left: -42, top: -42, right: 42, bottom: 42 };
+
+/**
+ * Where a thing put in a container is drawn: lifted, if it must be, until IN_VISIBLE of its drawn height stands above
+ * the top of what the container's front draws, whatever the illustrator drew as the front. The lift grows with the
+ * move into the container, so nothing jumps. Pure: the boxes of the frame give the same places on every render.
+ */
+export const liftIntoView = (boxes: PlacedBox[]): PlacedBox[] =>
+  boxes.map((b) => {
+    if (!b.in || b.container) return b;
+    const holder = boxes.find((c) => c.container && c.name === b.in && c.art);
+    if (!holder) return b;
+    const front = drawnBox(`${holder.art}-front`);
+    const own = b.art ? drawnBox(b.art) : TOKEN_BOX;
+    const frontTop = holder.y + front.top * holder.s;
+    const [fl, fr] = [holder.x + front.left * holder.s, holder.x + front.right * holder.s];
+    const [top, bottom, left, right] = [b.y + own.top * b.s, b.y + own.bottom * b.s, b.x + own.left * b.s, b.x + own.right * b.s];
+    if (right <= fl || left >= fr) return b;
+    const lift = bottom - frontTop - (1 - IN_VISIBLE) * (bottom - top);
+    if (lift <= 0) return b;
+    return { ...b, y: b.y - lift * (b.moving ? b.t : 1) };
+  });
+
 /** Where an actor is drawn among the others: the ground, the back of a container, what is in it, its front, the rest. */
 const rankOf = (b: PlacedBox, part: "back" | "front" | "whole") => {
   if (b.layer === "ground") return 0;
@@ -57,7 +102,7 @@ export const Tableau: React.FC<Props> = (props) => {
   for (const g of plan.ghosts) span(g.start, g.start + g.fadeFrames);
   for (const l of plan.labels) span(l.start, l.start + l.inFrames);
 
-  const items = boxesAt(plan, frame, feelEase).flatMap((b, order) => {
+  const items = liftIntoView(boxesAt(plan, frame, feelEase)).flatMap((b, order) => {
     const draw = (part: "back" | "front" | "whole") => {
       const rank = rankOf(b, part);
       const name = part === "whole" ? b.art : `${b.art}-${part}`;

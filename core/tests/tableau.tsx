@@ -68,3 +68,28 @@ const crowd = slot(
   [["đĩa", 10], ["hạt", 100]],
 );
 export const TableauCrowdTest: React.FC = () => <Scene slot={crowd} />;
+
+// #173 (b): a large pan with an opaque, dark body (400 across), and a batter (260) then a filling (170) put in it. Each
+// must still be seen once it has come to rest: the front of the pan covered them both and the pan looked empty.
+registerSvgArt({
+  "tb-pan-back": { viewBox: "0 0 400 400", inner: '<ellipse cx="200" cy="170" rx="190" ry="40" fill="#2A1E15"/>' },
+  "tb-pan-front": { viewBox: "0 0 400 400", inner: '<path d="M10 170 Q200 230 390 170 L360 380 L40 380 Z" fill="#3B2A1D"/>' },
+  "tb-batter": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#F2C230"/>' },
+  "tb-filling": { viewBox: "0 0 400 400", inner: '<rect x="0" y="0" width="400" height="400" fill="#2FA84F"/>' },
+});
+const pan = slot(
+  {
+    cast: [
+      { name: "pan", art: "tb-pan", size: 400, container: true },
+      { name: "batter", art: "tb-batter", size: 260 },
+      { name: "filling", art: "tb-filling", size: 170 },
+    ],
+    steps: [
+      { at: "chảo", who: ["pan"], pose: { x: 540, y: 760, s: 1 }, move: "pop" },
+      { at: "bột", who: ["batter"], in: "pan", layout: "hero", move: "drop" },
+      { at: "nhân", who: ["filling"], in: "pan", layout: "hero", move: "drop" },
+    ],
+  },
+  [["chảo", 10], ["bột", 60], ["nhân", 120]],
+);
+export const TableauPanTest: React.FC = () => <Scene slot={pan} />;
