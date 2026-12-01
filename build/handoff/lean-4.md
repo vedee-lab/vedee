@@ -53,11 +53,19 @@
 - README (cài theo commit, `--note`), `docs/roadmap.md`.
 
 ## verify
-Xem mô tả pull request (mã thoát thật).
+Trên 23c7fde (mã cuối; các commit sau chỉ đổi handoff): `npx tsc`=0, `npx eslint core`=0, `npm test`=0 (692/692; ca (e)
+đã bỏ), `npm run owns -- --package lean-4 --base origin/main`=0, `npm run test:render`=0 (Linux, mọi ca, kể cả ClearingSoft,
+ClearingWord, TableauPan, Highlight, ShadowSmall, ShadowLarge, ClearingPicture). `npm run test:e2e`: không có VieNeu ở đây.
 
 ## measurements
 Đột biến (mỗi cái bỏ đúng bảo đảm, ca tương ứng phải đỏ):
-- (a) cắt minh hoạ lại có lề 0,3 × cỡ chữ (`parts.tsx`): ClearingPicture đỏ, "covered by paper around the letters
+- (a, phông chương) đưa tầm dọn về cỡ hộp cũ (`TITLE_HALO` 1,8 × cỡ chữ): ClearingWord đỏ, "2908 of 30736 sampled pixels
+  of the backdrop outside the word and its halo were taken away when the word came in (frame 30 to 75)". Trên mã thật
+  ClearingWord, Clearing, ClearingSoft xanh; ClearingSoft ở khung 40 và 70: bước lớn nhất 10 mức (ngưỡng 16), mép mờ
+  83–88 px (cần ≥ 80), giữa vùng dọn sáng 228 (cần ≥ 200).
+- (b chảo rỗng) bỏ `liftIntoView` (`tableau.tsx`): TableauPan đỏ, "only 28% of tb-batter shows" (khung 100), "only 35% of
+  tb-filling shows" (khung 190). Trên mã thật: 77% và 70%.
+- (a, minh hoạ sau tiêu đề) cắt minh hoạ lại có lề 0,3 × cỡ chữ (`parts.tsx`): ClearingPicture đỏ, "covered by paper around the letters
   (6820 of 13867 sampled pixels)" ở khung 40 và 70.
 - (b) bỏ `bowing={0}` và `maxRandomnessOffset` (`marks.tsx`): Highlight đỏ, dải lệch 2,9–7,4 px ở cả 4 khung.
   (Trước khi siết HIGHLIGHT_SLACK từ 1,5 xuống 1 px, nhãn ngắn còn lệch 2,1 px.)
