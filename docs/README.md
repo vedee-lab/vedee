@@ -50,7 +50,7 @@ Các trang `reference/` tách từ `README.md` giữ nguyên tiếng Anh (viết
 | [reference/raster-images.md](reference/raster-images.md) | Công cụ tạo ảnh, nộp ảnh từ ngoài, Antigravity CLI |
 | [reference/reproducibility.md](reference/reproducibility.md) | Vân tay, khoá, vì sao dựng lại ra đúng một video |
 | [reference/releasing.md](reference/releasing.md) | Nâng version, `vedee stamp`, tag (cho sản xuất) |
-| [reference/contracts.md](reference/contracts.md) | Hợp đồng giữa Vedee và các tác nhân: 15 call, phiếu, `next --json`, `submit`, router. Ảnh chụp ở core 0.2.36, đối chiếu code khi cần |
+| [reference/contracts.md](reference/contracts.md) | Hợp đồng giữa Vedee và các tác nhân: 15 call, phiếu, `next --json`, `submit`, router. Đối chiếu với code ở core 0.2.57 (04/12/2026) |
 | [laws-v2.md](laws-v2.md) | Bảng luật cũ (16) → mới (9), ngưỡng, ví dụ. Nằm ở gốc `docs/` vì `core/laws.json` trỏ tới |
 
 ### Kế hoạch (`plan/`)
