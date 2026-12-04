@@ -4,7 +4,7 @@ Read `blueprint.md` for the structure on one page, `README.md` for how it runs, 
 project's vocabulary (Vietnamese). Keep `blueprint.md` true: when a phase, role or layer changes, update it in
 the same change.
 
-`docs/README.md` maps all documentation. `docs/roadmap.md` is the one order of work: before starting a piece of work,
+`docs/README.md` maps all documentation. `docs/plan/roadmap.md` is the one order of work: before starting a piece of work,
 check where it sits there; when a stage of it starts or finishes, update its status table in the same pull request.
 Record an architecture decision (one that chooses between directions, is hard to undo, or spans several parts) as an
 ADR in `docs/adr/`.

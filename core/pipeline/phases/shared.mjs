@@ -5,9 +5,9 @@ import { corePath } from "../paths.mjs";
 
 
 const FILES = { brief: "1-brief.json", angle: "2-angles.json", research: "3-research.json", verify: "3-verification.json", script: "4-script.json" };
-/** core/roles.json: who makes and who accepts each call, its answer schema and its criteria key (docs/contracts-plan.md §3.7). */
+/** core/roles.json: who makes and who accepts each call, its answer schema and its criteria key (docs/archive/contracts-plan.md §3.7). */
 export const ROLES = JSON.parse(fs.readFileSync(corePath("roles.json"), "utf8"));
-/** core/kinds.json (docs/contracts-plan.md 3.8): the kinds of illustration, their names and canvases, and the fixed texts of the backdrop and the tile. */
+/** core/kinds.json (docs/archive/contracts-plan.md 3.8): the kinds of illustration, their names and canvases, and the fixed texts of the backdrop and the tile. */
 export const KINDS = JSON.parse(fs.readFileSync(corePath("kinds.json"), "utf8")).kinds;
 /** The fixed description of a kind with the video's own words and colours filled into its {placeholders}. */
 export const fillKind = (kind, values) => KINDS[kind].description.replace(/\{(\w+)\}/g, (_, key) => values[key]);

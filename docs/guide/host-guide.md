@@ -5,9 +5,9 @@ Trạng thái: xong (28/11/2026). Khớp với `main` sau #46 (phiếu, phát l�
 
 Trang này viết cho agent có shell (Claude Code, Codex, Gemini CLI, Antigravity…) **đang lái một video từ đầu tới cổng
 duyệt video**: nó trả lời mọi lần hỏi cho Vedee bằng chính model của nó. Đây là host-provider
-([glossary.md](../glossary.md), mục "Provider và router"). Agent chỉ nộp ảnh raster hoặc không có shell thì đọc
-[provider-guide.md](provider-guide.md). Kế hoạch và lý do ở [host-mode.md](host-mode.md) mục 6; Vedee chọn provider
-thế nào ở [providers.md](providers.md). Đọc hết một lần trước khi làm.
+([glossary.md](../../glossary.md), mục "Provider và router"). Agent chỉ nộp ảnh raster hoặc không có shell thì đọc
+[provider-guide.md](provider-guide.md). Kế hoạch và lý do ở [host-mode.md](../plan/host-mode.md) mục 6; Vedee chọn provider
+thế nào ở [providers.md](../plan/providers.md). Đọc hết một lần trước khi làm.
 
 ## 1. Những điều không bao giờ làm
 
@@ -37,7 +37,7 @@ Không chọn gì thì Vedee tự gọi Claude (CLI rồi API) như trước và
 `vedee.tools.json`. Khi chọn host, **lệnh `vedee run` không tự gọi model nào**: mỗi lần hỏi thành một phiếu chờ bạn.
 
 Nếu workspace bật router (có `providers` hoặc chính sách điều phối trong `vedee.tools.json`, và không ép `VEDEE_LLM`),
-router chọn provider cho từng lần hỏi ([providers.md](providers.md)) và chỉ giao cho host những lần nó chọn host. Khi đó
+router chọn provider cho từng lần hỏi ([providers.md](../plan/providers.md)) và chỉ giao cho host những lần nó chọn host. Khi đó
 bạn chỉ nhận phiếu của các lần hỏi ấy; phần còn lại do provider khác trả lời và ghi vào `work/asks.json`.
 
 ## 3. Vòng làm việc
@@ -139,6 +139,6 @@ Mọi trạng thái nằm trên đĩa. Phiên mới, hoặc sau khi mất ngữ 
 
 ## 9. Việc của người đọc kế tiếp
 
-Còn chưa có trong trang này, theo [host-mode.md](host-mode.md) mục 6.4: ngân sách (token hoặc chi phí) cho mỗi video,
+Còn chưa có trong trang này, theo [host-mode.md](../plan/host-mode.md) mục 6.4: ngân sách (token hoặc chi phí) cho mỗi video,
 chạy không người trông (`plan tick` bỏ qua host), và kiểm tra URL của research là mở được. Khi một mục có, sửa trang
 này trong cùng thay đổi.

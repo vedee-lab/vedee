@@ -51,9 +51,9 @@ Không gắn ngày: mỗi chặng xong khi các cổng trong roadmap.md đạt.
 - Video do AI sinh toàn phần thay cho hình dựng bằng code: không kiểm và không tái lập được.
 - Render đám mây chia video thành đoạn (Lambda, Cloud Run): phá giả định "4 luồng thì ra cùng file".
 - Lấy số kỹ thuật đã xây làm mục tiêu; chỉ số đo việc dùng và kết quả.
-- Nới luật L-002 hay L-008 để giống video mẫu (chủ kênh chốt ngày 27/11/2026, [ADR 0004](adr/0004-keep-l010-l011.md)).
+- Nới luật L-002 hay L-008 để giống video mẫu (chủ kênh chốt ngày 27/11/2026, [ADR 0004](../adr/0004-keep-l010-l011.md)).
 
 ## Liên quan
 
 [roadmap.md](roadmap.md) · [metrics.md](metrics.md) · [animation.md](animation.md) · [host-mode.md](host-mode.md) ·
-[adr/](adr/README.md)
+[adr/](../adr/README.md)

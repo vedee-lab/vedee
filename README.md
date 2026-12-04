@@ -141,7 +141,7 @@ Rules:
    Every text, illustration and decoration a scene draws carries `data-box` (`text`, `art`, `decor`): the
    `Layout` composition (`core/renderer/layout.tsx`) stages one scene alone at a frame and reports, on the browser
    console, its spans and the box of each of them, for the layout check.
-   The motion library (`MOTION_PRESETS` in `@vedee/core`, `core/renderer/fx/`; docs/animation.md, "Thư viện chuyển động (D)")
+   The motion library (`MOTION_PRESETS` in `@vedee/core`, `core/renderer/fx/`; docs/plan/animation.md, "Thư viện chuyển động (D)")
    holds the approved effects: follow-through, depth tint, ambient, cast shadow, parallax, squash-stretch, puff, trail, reflection.
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
@@ -186,7 +186,7 @@ plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
 ```
 
 One project folder, file by file and phase by phase, with who makes and accepts each file and what the lock
-records: [docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md) (Vietnamese).
+records: [docs/guide/project-anatomy.md](docs/guide/project-anatomy.md) (Vietnamese).
 
 ## The pipeline
 
@@ -341,7 +341,7 @@ Vedee does not generate images itself. For illustrations the scene designer mark
 back to a vector drawing when no tool is installed or a call fails. A painted picture has a flat background
 (no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
 as drawn ones. Routing pictures to OpenAI, Google or Antigravity through the provider router is a next step
-([docs/providers.md](docs/providers.md), section 6; order in [docs/roadmap.md](docs/roadmap.md)).
+([docs/plan/providers.md](docs/plan/providers.md), section 6; order in [docs/plan/roadmap.md](docs/plan/roadmap.md)).
 
 Every painted picture passes the same machine checks (`core/pipeline/raster.mjs`): PNG or JPEG, the shorter side at
 least 1024 px, square, the edges the page colour, something in the middle. A picture that fails is dropped and that
@@ -350,7 +350,7 @@ illustration is drawn as vector. Who painted each one is kept in `art/manifest.j
 #### Async submission: pictures painted outside Vedee
 
 A model that Vedee cannot call directly (an assistant in a chat, an agent on another machine) can paint the raster
-illustrations and hand them in (docs/providers.md, section 5). The older entry in `vedee.tools.json` turns this on
+illustrations and hand them in (docs/plan/providers.md, section 5). The older entry in `vedee.tools.json` turns this on
 and is read as an async-submission painter (`waitMinutes` is its timeout):
 
 ```json
@@ -358,7 +358,7 @@ and is read as an async-submission painter (`waitMinutes` is its timeout):
 ```
 
 Then the `art` phase draws the vector illustrations and waits (`…` in `vedee status`). The painter reads what to
-paint and hands each picture in, following [docs/provider-guide.md](docs/provider-guide.md):
+paint and hands each picture in, following [docs/guide/provider-guide.md](docs/guide/provider-guide.md):
 
 ```bash
 npm run vedee -- next <project> --json     # "orders" with handIn.via "submit": the request (prompt, style, page colour, laws) and the submit command
@@ -475,7 +475,7 @@ Single phases: `brief [--ask]`, `angle`, `research [--note]`, `verify`, `script`
 
 Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
 
-Host mode ([docs/host-mode.md](docs/host-mode.md)): with `VEDEE_LLM=host`, or `"llm": "host"` in the workspace's
+Host mode ([docs/plan/host-mode.md](docs/plan/host-mode.md)): with `VEDEE_LLM=host`, or `"llm": "host"` in the workspace's
 `vedee.tools.json`, the agent driving Vedee answers every ask itself. An ask it has not answered becomes a ticket,
 `projects/<id>/work/asks/<ticket>.json`, and its line of work waits (the phase shows `waiting`, not failed).
 `vedee next <project> --json` lists the tickets under `orders` (those with `handIn.via: "answer"`), each with what it `expects`; `vedee answer <project>
@@ -488,8 +488,8 @@ from the test fixtures.
 Vedee keeps what is made and whether it passes; model providers (Anthropic, OpenAI, Google, Antigravity) decide how.
 `doctor` lists each provider with its access (subscription or API), interface and the capabilities a probe has
 verified on this machine (`--probe [<provider>]` runs the probes; nothing is called without it); `next` gives any
-agent the work a project waits for. See [docs/providers.md](docs/providers.md) for the registry and the router
-([ADR 0008](docs/adr/0008-provider-registry-and-router.md)), and [docs/provider-guide.md](docs/provider-guide.md)
+agent the work a project waits for. See [docs/plan/providers.md](docs/plan/providers.md) for the registry and the router
+([ADR 0008](docs/adr/0008-provider-registry-and-router.md)), and [docs/guide/provider-guide.md](docs/guide/provider-guide.md)
 for the guide an agent follows to hand work in (it ships with Vedee, and `vedee next --json` gives its path).
 
 ## Four data layers, one spine
@@ -785,8 +785,8 @@ illustration by the centre of a 400×400 box.
 
 - The `api` backend has not been run live yet (the `cli` backend has).
 
-What comes next, and in what order, is in [docs/roadmap.md](docs/roadmap.md) (in Vietnamese); the direction behind
-it is in [docs/vision.md](docs/vision.md), and every document is listed in [docs/README.md](docs/README.md).
+What comes next, and in what order, is in [docs/plan/roadmap.md](docs/plan/roadmap.md) (in Vietnamese); the direction behind
+it is in [docs/plan/vision.md](docs/plan/vision.md), and every document is listed in [docs/README.md](docs/README.md).
 
 ## License
 

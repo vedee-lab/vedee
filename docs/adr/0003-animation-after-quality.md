@@ -7,7 +7,7 @@ Ngày: 27/11/2026
 
 Lỗi đạo diễn bắt được ở 4 video đều là lỗi khung tĩnh: đồ trang trí đè tiêu đề, nhãn không có hình riêng, tiêu đề ngắt
 dòng, chữ quá nhỏ. Không lỗi nào là "hình quá đứng". `vedee check` báo đạt trong khi đạo diễn bắt được 4 lỗi chặn ở
-bánh mì. Vòng chất lượng Q ([host-mode.md](../host-mode.md) mục 5) nhắm đúng các lỗi đó.
+bánh mì. Vòng chất lượng Q ([host-mode.md](../plan/host-mode.md) mục 5) nhắm đúng các lỗi đó.
 
 Thêm vật chuyển động khi máy chưa kiểm được bố cục sẽ sinh thêm đúng loại lỗi chồng lấn. Bản demo đầu tiên đã đặt
 vật đè lên dải phụ đề.

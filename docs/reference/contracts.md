@@ -5,7 +5,7 @@ P6 phiếu giao việc, P7 `makeChecked`, K5 sổ và `next --json` v2, P8 `kind
 qua router). Mọi chỗ dẫn `file:dòng` trong tài liệu này đúng ở commit đó; sang commit khác, số dòng sẽ lệch, tìm theo tên
 hàm.
 
-Tài liệu này mô tả cái **đang có**. Cái sẽ làm nằm ở [contracts-plan.md](contracts-plan.md); nếu hai tài liệu khác nhau
+Tài liệu này mô tả cái **đang có**. Cái sẽ làm nằm ở [contracts-plan.md](../archive/contracts-plan.md); nếu hai tài liệu khác nhau
 về hiện trạng thì tài liệu này đúng. Mục 9 ghi chỗ bản kiểm kê cũ (`520b471`) và kế hoạch §2 đã đổi.
 
 ## 1. Cách đọc
@@ -184,7 +184,7 @@ Sau đó, với 7 pha có schema cho file (`brief`, `angle`, `research`, `verify
 
 ### 5.1. `core/roles.json`
 
-Một file là nguồn duy nhất cho "ai làm, ai nhận" (`docs/contracts-plan.md` §3.7). Ba khoá:
+Một file là nguồn duy nhất cho "ai làm, ai nhận" (`docs/archive/contracts-plan.md` §3.7). Ba khoá:
 
 | Khoá | Nội dung |
 |---|---|
@@ -315,7 +315,7 @@ mô tả. Version là `NEXT_VERSION` = 2 (`:137`); v1 có `asks` và `items[].re
 |---|---|
 | `version` | 2 |
 | `project`, `channel`, `core` | id dự án, id kênh, `core/VERSION` |
-| `guide` | đường dẫn `docs/satellite-guide.md` |
+| `guide` | đường dẫn `docs/guide/provider-guide.md` |
 | `finished` | không còn việc nào |
 | `items[]` | việc của pha chưa xong, hoặc một việc cho mỗi dòng song song (`PARALLEL`, `context.mjs:19`) |
 | `orders[]` | mọi việc đang chờ một lần nộp |
@@ -528,7 +528,7 @@ Cái hợp đồng cần mà hiện không có:
 - **Router** nhận ra call đọc web bằng regex trên tên (`router.mjs:37`); sổ `work/asks.json` ghi tên call.
 - **Test X1** ghim đúng 15 tên theo đúng thứ tự (`core/tests/contracts.test.mjs:74`) và enum `call` của
   `work-order` phải khớp (`:254` và các test lân cận). Đổi hay thêm một tên là đổi các test này, và theo nguyên
-  tắc I10 của [contracts-plan.md](contracts-plan.md) §4 thì phải có lý do ghi trong PR.
+  tắc I10 của [contracts-plan.md](../archive/contracts-plan.md) §4 thì phải có lý do ghi trong PR.
 
 ## 9. So với bản kiểm kê đầu (`520b471`) và kế hoạch §2
 

@@ -1,4 +1,4 @@
-// Work orders (docs/contracts-plan.md 3.1 to 3.3, brief P6): the one envelope in which Vedee hands a piece of work to
+// Work orders (docs/archive/contracts-plan.md 3.1 to 3.3, brief P6): the one envelope in which Vedee hands a piece of work to
 // an agent. `buildOrder` gathers what the work depends on into a work-order v1 (core/schemas/work-order.schema.json);
 // `renderOrder` gives back the prompt, which the order carries byte for byte as `instructions`. The order adds data
 // beside the prompt and never changes it: the fingerprint, the ticket id and the answer all stay what `ask` makes them

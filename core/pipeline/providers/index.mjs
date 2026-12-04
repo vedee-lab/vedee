@@ -1,6 +1,6 @@
 /* global process */
 // The provider registry as one report: what the workspace allows, what this machine has, and which capabilities a
-// probe has verified (docs/providers.md). `vedee doctor` prints it; the router (router.mjs) chooses from it.
+// probe has verified (docs/plan/providers.md). `vedee doctor` prints it; the router (router.mjs) chooses from it.
 import { readToolsConfig } from "./config.mjs";
 import { detectProviders } from "./detect.mjs";
 import { PROBE_STALE_DAYS, probeEntry, readProbeCache, writeProbeCache } from "./probe.mjs";

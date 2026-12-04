@@ -1,4 +1,4 @@
-// The command line around provider `host` (docs/host-mode.md 6.3, 6.4.1): a run stops at a ticket without failing,
+// The command line around provider `host` (docs/plan/host-mode.md 6.3, 6.4.1): a run stops at a ticket without failing,
 // `vedee next --json` lists it, `vedee answer` checks and stores the answer, the next run replays it; a second vedee
 // on a busy project is refused; `doctor` counts the host as a way to answer.
 /* global process */

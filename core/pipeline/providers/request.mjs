@@ -1,5 +1,5 @@
 /* global Buffer */
-// What every provider adapter shares (docs/providers.md): the shape of a request and of its response, images as
+// What every provider adapter shares (docs/plan/providers.md): the shape of a request and of its response, images as
 // base64, and the prompt line that bounds web searches. A request is what `ask()` receives:
 //   { call, system, user, schema?, search?, effort?, images? }
 // and a response is what it returns:

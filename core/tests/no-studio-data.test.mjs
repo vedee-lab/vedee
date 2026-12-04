@@ -14,10 +14,10 @@ const IDS = ["2026-11-banh-mi", "2026-11-ca-phe-trung", "2026-11-hu-tieu", "2026
 // list only with the owner's say-so; fixtures and tests never belong here.
 const MAY_NAME_IDS = new Set([
   "core/tests/no-studio-data.test.mjs", // this file lists the ids
-  "docs/roadmap.md", // status rows (S, P2)
-  "docs/handoff.md", // who holds which video branch
-  "docs/host-mode.md", // the incident that led to host mode
-  "docs/contracts-plan.md", // where a draft of one video's tableau lives, in the studio repository
+  "docs/plan/roadmap.md", // status rows (S, P2)
+  "docs/archive/handoff.md", // who holds which video branch
+  "docs/plan/host-mode.md", // the incident that led to host mode
+  "docs/archive/contracts-plan.md", // where a draft of one video's tableau lives, in the studio repository
 ]);
 const TEXT = /\.(mjs|js|ts|tsx|json|md|yml|yaml|py|txt|svg|srt|html|css)$/;
 

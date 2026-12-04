@@ -1,6 +1,6 @@
 # Lộ trình
 
-> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](laws-v2.md). Giữ nguyên để đọc lịch sử.
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
 
 Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày; cập nhật theo
 `main` ngày 29/11/2026. Giai đoạn 0, N, Q, P0, P1, P0b và C xong (Q: tag v0.2.36; hợp đồng W1–W3: tag v0.2.43).
@@ -8,7 +8,7 @@ Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung 
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của Q, H, C nằm ở
 [host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); chuẩn hoá hợp đồng của tác nhân (làn X) nằm ở
-[contracts-plan.md](contracts-plan.md); mục tiêu và chỉ số
+[contracts-plan.md](../archive/contracts-plan.md); mục tiêu và chỉ số
 nằm ở [vision.md](vision.md) và [metrics.md](metrics.md). Khi một giai đoạn bắt đầu hoặc xong, cập nhật bảng trạng
 thái dưới đây trong cùng pull request. Bảng này chỉ giữ việc còn mở; việc đã xong và lịch sử nằm trong git và các
 pull request.
@@ -21,9 +21,9 @@ và đạt cổng P2 để mở G; H1 chạy trọn một video qua provider `ho
 
 ## Cách làm việc
 
-Từ 30/11/2026 (chủ kênh; [ADR 0013](adr/0013-vedee-lean.md), thay làn theo file của ADR 0007 và quy tắc 29/11):
+Từ 30/11/2026 (chủ kênh; [ADR 0013](../adr/0013-vedee-lean.md), thay làn theo file của ADR 0007 và quy tắc 29/11):
 
-- **Một nhánh, một pull request** cho mỗi việc, đi hàng gộp một lần. Không có vai cố định (điều phối, lead, rà) và không có file gói; từ 04/12/2026 theo [ADR 0016](adr/0016-drop-agent-protocol.md). PR "cần chủ kênh" vẫn chờ chủ kênh.
+- **Một nhánh, một pull request** cho mỗi việc, đi hàng gộp một lần. Không có vai cố định (điều phối, lead, rà) và không có file gói; từ 04/12/2026 theo [ADR 0016](../adr/0016-drop-agent-protocol.md). PR "cần chủ kênh" vẫn chờ chủ kênh.
 - **Không nâng phiên bản theo từng thay đổi.** `core/production.json` `"enforceVersioning": false`: đổi renderer không
   cần nâng `core/VERSION` hay `vedee stamp`, core mới không làm video đã render thành cũ. Lead nâng `core/VERSION` một
   lần ở cuối đợt. Vẫn giữ `npm run test:render` (khung là hàm thuần của số khung).
@@ -47,10 +47,10 @@ chén"), đổi tên `hedges.mjs`, hộp `lineup` 4 có tính chuyển động l
 nhau; lề phải cho nhãn (#175); cảnh cuối đứng yên sau lời (#177); đường nối callout khi không có chỗ sạch (#178). K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản. N4 (storyboard áp ghi chú
 đã lưu, cả của chủ kênh: `vedee storyboard <dự án> --note`) làm trong lean-4.
 
-Kế hoạch hợp đồng ([contracts-plan.md](contracts-plan.md)) thêm vào chuỗi việc của các làn khác: P · L1 (luật L-016, chủ kênh gộp), B5p (P2,
+Kế hoạch hợp đồng ([contracts-plan.md](../archive/contracts-plan.md)) thêm vào chuỗi việc của các làn khác: P · L1 (luật L-016, chủ kênh gộp), B5p (P2,
 trước 12/12) → B0 (P3, sau bài kiểm tra Q); K · K1 → K3; M · M3 → M1. Phần W3 (H1a, P5–P11, K4, K5, H1b, M2) làm ở H2, trước G3.
 
-Tăng tốc, làm ngay, trước W1 (chủ kênh, 28/11/2026; chi tiết ở [handoff.md](handoff.md) mục 3a):
+Tăng tốc, làm ngay, trước W1 (chủ kênh, 28/11/2026; chi tiết ở [handoff.md](../archive/handoff.md) mục 3a):
 Merge Queue và bỏ qua job nặng cho PR tài liệu (làn R, chủ kênh gộp; xong 28/11: #93, #97, hàng chờ đã bật);
 render tất định giữa các máy, cùng commit ra cùng mp4 (làn R, rà độc lập, trước tag mốc Q nếu kịp); CI cho vedee-studio (làn S, chủ kênh gộp).
 
@@ -132,7 +132,7 @@ S1–S3, P0 và P0b xong; kết quả ở [animation.md](animation.md#chạy-th�
 | Hạng mục | Làm khi |
 |---|---|
 | ADR hoạt hình có nhân vật (cử động, nhép miệng, cốt truyện): mở rộng Vedee hay làm pipeline riêng, có nới L-011 cho kênh đó không | Sau G (chủ kênh, 28/11/2026) |
-| Git LFS | Kho vedee-studio vượt khoảng 500 MB, hoặc có file vượt 50 MB. Khi đó chỉ áp cho file mới ([ADR 0005](adr/0005-defer-render-infra.md)) |
+| Git LFS | Kho vedee-studio vượt khoảng 500 MB, hoặc có file vượt 50 MB. Khi đó chỉ áp cho file mới ([ADR 0005](../adr/0005-defer-render-infra.md)) |
 | Máy chủ render | Tổng thời gian render vượt khoảng 2 giờ mỗi tuần. Trước đó phải chứng minh Linux và Windows render ra giống nhau |
 | H5 (đo và chọn mặc định) | Đã bỏ. H4, hướng dẫn chủ nhà, xong ở #79 |
 | Container chạy `plan tick` theo lịch | Sau H1 (khoá dự án) và H3 (ngân sách). Trước đó dùng Task Scheduler của Windows |
@@ -173,8 +173,8 @@ Các quyết định đã chốt mà việc còn mở dựa vào. Câu hỏi đ�
 | — | Render tất định (cùng commit ra cùng mp4 ở mọi số luồng, thời gian render khoảng +55%): làn R chuẩn bị trên nhánh `claude/r-deterministic-render`, có rà độc lập, gộp cùng các sửa renderer khác vào tag sau để `picture` chỉ dời một lần (chủ kênh, 28/11/2026) | R |
 | — | P1 cơm tấm làm ngay, nhánh video ghim commit của `main` (có P2) thay vì đợi tag; P0b nghiệm thu trên lần đạo diễn xem cơm tấm P1 vì mp4 hủ tiếu không có trên cloud (chủ kênh, 28/11/2026) | P1, P0b |
 | — | Luật có `applies: script` vào prompt của `script` và `review-script` (#95); CI cho vedee-studio (studio#52); video đã duyệt cất bằng workflow `video-release` của studio (chủ kênh, 28/11/2026) | P, S |
-| — | W1 và W2 của kế hoạch hợp đồng xong 28/11 (K1, P2, X2, X5; P3, K3, M3, X4, M1); W3 bắt đầu ngay thay vì sau 19/12, đúng thứ tự của [contracts-plan.md](contracts-plan.md) mục 6 (H1a → P5 → X6 → P6 …; song song H1b, M2, P10, K4, P11). Provider ảnh (PR 7) là M2 + P10 trong đó (chủ kênh, 28/11/2026) | H, P, K, M, X |
-| — | Phiên điều phối cũ dừng; chỉ phiên điều phối hiện tại giao việc và gộp vào vedee. Quy tắc thực thi ở [coordinator-playbook.md](coordinator-playbook.md) (chủ kênh, 28/11/2026) | Mọi làn |
+| — | W1 và W2 của kế hoạch hợp đồng xong 28/11 (K1, P2, X2, X5; P3, K3, M3, X4, M1); W3 bắt đầu ngay thay vì sau 19/12, đúng thứ tự của [contracts-plan.md](../archive/contracts-plan.md) mục 6 (H1a → P5 → X6 → P6 …; song song H1b, M2, P10, K4, P11). Provider ảnh (PR 7) là M2 + P10 trong đó (chủ kênh, 28/11/2026) | H, P, K, M, X |
+| — | Phiên điều phối cũ dừng; chỉ phiên điều phối hiện tại giao việc và gộp vào vedee. Quy tắc thực thi ở [coordinator-playbook.md](../archive/coordinator-playbook.md) (chủ kênh, 28/11/2026) | Mọi làn |
 | — | 29/11/2026: chưa sản xuất dự án mới sau nước mắm; ưu tiên chuẩn hoá hạ tầng. G vẫn chờ cổng P2. Hiệu ứng D (follow-through + depth-tint, ambient, cast-shadow, parallax, rồi thêm theo ưu tiên kỹ thuật) làm trước thành clip demo trên nhánh thử, vào core sau G. Thử nghiệm continuous motion (`spike/continuous-motion`) chủ kênh xem và đóng: "khá ổn". Đợt hạ tầng (N3, N4, K-a `dirHash` (xong), K-b `stamp`, K-c `metrics`, rà tài liệu) rồi tag v0.2.44 và studio lock một lần | P, K, R, S |
 | — | Quy tắc thường trực (28/11, nhắc 29/11): phiên tự cài thư viện thiếu, không cần báo chủ kênh; phiên treo thì điều phối mở phiên mới cùng làn | Mọi làn |
 | — | 30/11/2026, Vedee tinh gọn (ADR 0013): một lead một đợt, một PR, một vòng rà; tạm tắt quản lý phiên bản (`core/production.json`), nâng `core/VERSION` một lần mỗi đợt; không tag tới khi sản xuất, studio ghim commit `main`; tinh gọn trước, hiệu ứng D sau; dựng lại video cũ có thể khác đi | Mọi việc |

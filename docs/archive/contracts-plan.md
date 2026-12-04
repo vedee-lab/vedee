@@ -1,12 +1,14 @@
 # Kế hoạch chuẩn hoá hợp đồng của các tác nhân
 
-> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](laws-v2.md). Giữ nguyên để đọc lịch sử.
+> **Lưu trữ (04/12/2026).** Kế hoạch này đã thực hiện; hiện trạng ở [../reference/contracts.md](../reference/contracts.md), quyết định ở [ADR 0009](../adr/0009-asset-kinds-and-one-work-order.md) và [ADR 0010](../adr/0010-agent-contracts.md). Giữ để đọc lịch sử, không cập nhật.
+
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
 
 Trạng thái: đã duyệt (28/11/2026, chủ kênh). Phiên Claude điều phối giao việc cho các phiên Claude thợ theo brief ở
 mục 9.
 
-Kế hoạch này xếp việc chuẩn hoá vào [roadmap.md](roadmap.md) mà không dời mục tiêu 19/12 (cổng Q, cổng P1, H1). Nó thực
-hiện hướng của [ADR 0009](adr/0009-asset-kinds-and-one-work-order.md) và của ADR 0010 sẽ viết (Đ2). Hội đồng 4 chuyên
+Kế hoạch này xếp việc chuẩn hoá vào [roadmap.md](../plan/roadmap.md) mà không dời mục tiêu 19/12 (cổng Q, cổng P1, H1). Nó thực
+hiện hướng của [ADR 0009](../adr/0009-asset-kinds-and-one-work-order.md) và của ADR 0010 sẽ viết (Đ2). Hội đồng 4 chuyên
 gia lập bản đầu; bất đồng của hội đồng và cách xử lý nằm trong lịch sử git của file này.
 
 Mốc đối chiếu: `origin/main` 8328e3c (28/11, sau #73 và #74, core 0.2.35). Khi dẫn chỗ trong code, tài liệu ghi tên
@@ -239,7 +241,7 @@ lại một lần), không bằng `if/then` trong schema, vì schema trả lời
 
 ### 3.6. Một sổ duy nhất
 
-Sổ là `work/asks.json`, đúng tên [host-mode.md](host-mode.md) đã hứa cho H3. Mỗi mục là một bản ghi `submission` v1.
+Sổ là `work/asks.json`, đúng tên [host-mode.md](../plan/host-mode.md) đã hứa cho H3. Mỗi mục là một bản ghi `submission` v1.
 Không tạo `orders.json` hay `submissions.json`. Suy ra từ sổ: `manifest.provenance`, `history` của router (ai đã làm
 hạng mục nào, cho D11) và số lần gọi.
 
@@ -281,7 +283,7 @@ trong file.
 
 | Thứ | Quy tắc |
 |---|---|
-| Phong bì (`work-order`, `submission`, `next --json`, ticket, answer) | `version` là số nguyên. Không còn bên đọc nào ngoài Vedee: đổi version thì đổi bên ghi, bên đọc, test và `docs/host-guide.md` trong cùng PR. Bên đọc coi bản không có `version` là 1. Trong v1 chỉ được thêm trường tuỳ chọn |
+| Phong bì (`work-order`, `submission`, `next --json`, ticket, answer) | `version` là số nguyên. Không còn bên đọc nào ngoài Vedee: đổi version thì đổi bên ghi, bên đọc, test và `docs/guide/host-guide.md` trong cùng PR. Bên đọc coi bản không có `version` là 1. Trong v1 chỉ được thêm trường tuỳ chọn |
 | File dự án | Kỷ nguyên theo `project.core` major.minor. Tới tag G chỉ thêm trường. Trường bắt buộc thêm sau ghi vào `core/schemas/since.json` (K4), thay regex `addedLater` |
 | Schema trả lời | Là một phần của prompt. Không thêm `if/then`, `allOf`, `oneOf`. Muốn đổi thì cập nhật golden và có review độc lập |
 | Tên `call` | Đóng băng |
@@ -317,7 +319,7 @@ Mọi việc do một trong hai người làm:
 
 | Làn | Sở hữu thêm trong kế hoạch này | Việc |
 |---|---|---|
-| X · Hợp đồng (mới) | File mới: `core/tests/contracts.test.mjs`, `fingerprints.test.mjs`, `prompts.golden.test.mjs`, `core/tests/golden/`, `docs/contracts.md`. Sau H1: `core/schemas/` trừ `tools.schema.json` và `image-request.schema.json` | X1, X3, X2, X5, X4, X6 |
+| X · Hợp đồng (mới) | File mới: `core/tests/contracts.test.mjs`, `fingerprints.test.mjs`, `prompts.golden.test.mjs`, `core/tests/golden/`, `docs/reference/contracts.md`. Sau H1: `core/schemas/` trừ `tools.schema.json` và `image-request.schema.json` | X1, X3, X2, X5, X4, X6 |
 | P · Pipeline | như roadmap | P1, P2, P3, P5–P11 |
 | K · CLI | như roadmap | K1, K3, K4, K5 |
 | H · Chủ nhà | như roadmap | H1a, H1b |
@@ -361,7 +363,7 @@ Brief đầy đủ của mỗi việc ở mục 9. "Review" là review độc l�
 | X1 | `core/tests/contracts.test.mjs` | X | Thợ | W0 | — | S | — | Xong (#82, 28/11) Một file; Check xanh; có lần đỏ cố ý |
 | X3 | `core/tests/fingerprints.test.mjs` | X | Thợ | W0 | X1 | S | — | Xong (#84, 28/11) Đổi một ký tự mẫu BACKDROP thì đỏ |
 | K1 | `version: 1` vào `next --json`, ticket, câu trả lời của chủ nhà; bên đọc nhận bản không có `version` | K | Thợ | W1 | `host-cli` gộp | S | — | Xong (#91, 28/11) Ticket id e2e không đổi |
-| X2 | `docs/contracts.md`: kiểm kê hợp đồng trên `main` | X | Thợ | W1 | K1, X1 | M | — | Xong (#94, 28/11) 15 call; mọi trích dẫn đúng tại SHA |
+| X2 | `docs/reference/contracts.md`: kiểm kê hợp đồng trên `main` | X | Thợ | W1 | K1, X1 | M | — | Xong (#94, 28/11) 15 call; mọi trích dẫn đúng tại SHA |
 | P2 | B5p: hợp đồng vật chứa `-back`/`-front`, check `container-pair` | P | Thợ | W1 | `director-pack` gộp | S | có | Xong (#92, 28/11) Bản nháp `tableau` của cơm tấm qua `vedee check`; gộp trước 12/12 |
 | X5 | Golden prompt cho 15 call | X | Thợ | W1 | K1, `director-pack` gộp | S | — | Xong (#96, 28/11) Đổi một chữ `ROLE_CRITERIA` thì đỏ |
 | P3 | Gói B0: hoạ sĩ sửa trên SVG cũ; chặn tiền tố backdrop thừa; phán quyết nhất quán; prompt raster dùng chung | P (+K một dòng) | Thợ | W2 | X3, X5 | M | có | Xong (#106, 28/11) Golden lượt đầu không đổi; vân tay 4 video không đổi; check và metrics không có lỗi chặn mới |
@@ -401,14 +403,14 @@ Brief <id> · <title>
 Lane <lane>. Branch claude/<lane>-<topic>.
 Worktree: git worktree add ../vedee-<topic> -b claude/<lane>-<topic> origin/main
 Start when: <condition on main>
-Read first: CLAUDE.md, blueprint.md, docs/contracts-plan.md (sections named in the brief)
+Read first: CLAUDE.md, blueprint.md, docs/archive/contracts-plan.md (sections named in the brief)
 Goal: <one sentence>
 Context: <what is true on main, by function name; check it before starting>
 Do: <numbered steps>
 May change: <files>
 Must not change: everything else, and always: laws (except L1), CHECK_SINCE existing keys, STRUCTURAL_CHECKS,
   .github/workflows/, core/renderer/, any role's prompt text (except P3, P9), core/VERSION (except at your merge turn)
-Invariants: <I… of docs/contracts-plan.md §4>
+Invariants: <I… of docs/archive/contracts-plan.md §4>
 Checks: npx tsc && npx eslint core && npm test
         npm run test:e2e when core/cli, core/pipeline or core/workspace changed
         vedee check and vedee metrics on the vedee-studio projects when a prompt or a check changed
@@ -437,7 +439,7 @@ Cần review độc lập: đổi prompt của một vai (cả khi chỉ golden 
 phiên Claude khác, chỉ đọc diff và brief, không đọc kết luận của người làm. Lời giao:
 
 ```text
-Read only the diff of PR #<n> and brief <id> in docs/contracts-plan.md §9. Answer "mergeable", or list concrete
+Read only the diff of PR #<n> and brief <id> in docs/archive/contracts-plan.md §9. Answer "mergeable", or list concrete
 faults (file:line, why, a failing case). Check: (1) git diff --name-only is a subset of the brief's "May change";
 (2) the brief's invariants hold; (3) new checks have cases that must pass and cases that must fail; (4) no test was
 removed, skipped or weakened; (5) run the brief's "Done when" yourself. For a prompt or check change, also run
@@ -479,7 +481,7 @@ Do:
      "rule": "Minh hoạ không chứa chữ, số, biển hiệu hay logo. Mọi chữ trên màn hình do Vedee dàn.",
      "why": "Chữ do mô hình vẽ hay sai chính tả, sai dấu tiếng Việt, và đưa vào video những con số không có nguồn (L-010).",
      "applies": ["art"], "check": null,
-     "origin": "2026-11-28, chủ kênh duyệt khi chuẩn hoá phiếu giao việc cho hình (docs/contracts-plan.md, Q6). Hình vector đã bị checkSvg cấm <text>; hình raster chưa có máy kiểm." }
+     "origin": "2026-11-28, chủ kênh duyệt khi chuẩn hoá phiếu giao việc cho hình (docs/archive/contracts-plan.md, Q6). Hình vector đã bị checkSvg cấm <text>; hình raster chưa có máy kiểm." }
 2. If a test pins the set of base laws, add L-016 there (additions only).
 3. blueprint.md: the count of base laws goes from 11 to 12. Search README.md, glossary.md and docs/ for other counts.
 4. In the pull request, say plainly that L-016 has no machine check ("check": null).
@@ -503,7 +505,7 @@ Context (verified on main 8328e3c):
 - core/pipeline/test-fixtures/<call>.json: 12 canned answers (angle, art, brief, direction, research, review-art,
   review-script, review-video, script, sound, storyboard, verification), read by ask() when VEDEE_LLM_FIXTURES is
   set. README.md there is not a fixture.
-- CALL_ANSWER_SCHEMA: the table "Bảng gốc" in docs/contracts-plan.md §2 (15 calls, null for the three .notes calls).
+- CALL_ANSWER_SCHEMA: the table "Bảng gốc" in docs/archive/contracts-plan.md §2 (15 calls, null for the three .notes calls).
 Do (tests):
 1. Every schema parses, compiles, and has $id === its basename.
 2. The sorted list of schema ids equals a pinned array.
@@ -577,17 +579,17 @@ Brief P2 · Container pairs for tableau (B5p)
 Lane P. Branch claude/p-container-pair. Start when: feat/director-pack has merged. Must merge before 12/12.
 Goal: an object of a tableau scene that is a container is drawn as two illustrations, <name>-back and <name>-front,
   and the machine refuses a storyboard that names one without the other.
-Context: docs/animation.md (section "Hình": containers are two files, vector only); checkStoryboard and its knownArt;
+Context: docs/plan/animation.md (section "Hình": containers are two files, vector only); checkStoryboard and its knownArt;
   artUsage (sizes per scene type, USED_SIZE); CHECK_SINCE for checks that warn on older projects; the draft tableau
   of 2026-11-com-tam is in vedee-studio projects/2026-11-com-tam/work/tableau-draft.json.
 Do:
 1. A cast entry marked `container: true` requires both <art>-back and <art>-front in knownArt (6-art-brief newArt or
    shared art); check "container-pair", with a new CHECK_SINCE key dated the merge day.
 2. artUsage gives tableau objects a size, and tells the illustrator which file is the back and which the front.
-3. Record the contract in docs/animation.md, section "Hình".
+3. Record the contract in docs/plan/animation.md, section "Hình".
 4. Cases in core/tests/checks.test.mjs: one that must pass, one that must fail (a front without a back).
 May change: core/pipeline/phases.mjs (checkStoryboard, artUsage, CHECK_SINCE: one new key), core/tests/checks.test.mjs,
-  docs/animation.md.
+  docs/plan/animation.md.
 Invariants: I3, I11.
 Done when: the com-tam tableau draft passes `vedee check`; the four finished videos show no new blocking fault;
   independent review "mergeable".
@@ -596,9 +598,9 @@ Done when: the com-tam tableau draft passes `vedee check`; the four finished vid
 ### X2 · The contract inventory
 
 ```text
-Brief X2 · docs/contracts.md, the agent contract inventory
+Brief X2 · docs/reference/contracts.md, the agent contract inventory
 Lane X. Branch claude/x-contracts-doc. Start when: K1 and X1 have merged.
-Goal: write docs/contracts.md in Vietnamese (the docs' style: short sentences, tables, English names in backticks),
+Goal: write docs/reference/contracts.md in Vietnamese (the docs' style: short sentences, tables, English names in backticks),
   describing every contract between Vedee and an agent as it is on main at commit <sha> (name the sha at the top).
 Do:
 1. One row per call (the 15 frozen names): phase; agent; role (maker or reviewer); where the prompt is built (function,
@@ -607,11 +609,11 @@ Do:
    validates the answer; who accepts it.
 2. Tables for: next --json, host ticket and answer, vedee answer, vedee submit and manifest.provenance,
    image-request v1, vedee.tools.json, the router (needsOf, route, CALL_ROLES).
-3. Sections "Chỗ trùng" and "Chỗ trống": take the lists from docs/contracts-plan.md §2, check every item against the
+3. Sections "Chỗ trùng" and "Chỗ trống": take the lists from docs/archive/contracts-plan.md §2, check every item against the
    code, drop or correct what is no longer true.
 4. State that the 15 call names are frozen and why.
-Describe what is, not plans (docs/contracts-plan.md has those).
-May change: docs/contracts.md (new), docs/README.md (one line).
+Describe what is, not plans (docs/archive/contracts-plan.md has those).
+May change: docs/reference/contracts.md (new), docs/README.md (one line).
 Done when: every citation is right at <sha> (the coordinator checks a sample of ten); 15 calls present.
 ```
 
@@ -648,7 +650,7 @@ Do not merge while a vedee-studio project is half-way through a run by the host.
 Goal: a returned illustration is corrected, not redrawn from nothing; the backdrop name bug cannot recur.
 Context: art() and its drawBatch; reviewArt; classifyReview; direction() and its prompt (the example name of a
   backdrop already carries "backdrop-"); BACKDROP_PREFIX; rasterRequests, rasterPrompt and `vedee submit`
-  (promptHash). Evidence: docs/contracts-plan.md §2 "Số liệu từ vedee-studio".
+  (promptHash). Evidence: docs/archive/contracts-plan.md §2 "Số liệu từ vedee-studio".
 Do:
 1. B0a. When the director returned an item, the illustrator's item carries `current` (the old SVG after cleanSvg) and
    the instruction to change only what the note asks; add at most two sibling SVGs of the same scene as references.
@@ -691,9 +693,9 @@ Lane M. Branch claude/m-request-fields. Start when: K1 has merged.
 Do:
 1. image-request.schema.json: add optional `usedIn` (array of strings); `version` stays 1.
 2. PHASE_INFO.sound.acceptor becomes "machine"; its deliverable says "số đo; tai chủ kênh ở cổng 3" (decision Q5).
-3. docs/satellite-guide.md: say the same.
+3. docs/guide/provider-guide.md: say the same.
 May change: core/schemas/image-request.schema.json, core/pipeline/satellites.mjs (that entry only),
-  docs/satellite-guide.md, core/tests/satellites.test.mjs.
+  docs/guide/provider-guide.md, core/tests/satellites.test.mjs.
 Invariants: I9.
 Done when: a request issued before the change still validates; `vedee next --json` prints acceptor "machine" for sound.
 ```
@@ -794,7 +796,7 @@ Brief K5 · submission v1 and the ledger work/asks.json
 Lane K (+M). Branch claude/k-submissions. Start when: P6 and K1 have merged.
 Do: core/schemas/submission.schema.json (§3.4); ask() results, `vedee answer` and `vedee submit` each append a
   submission to work/asks.json; `next --json` v2 adds orders[] and drops asks[] and items[].requests (no reader outside Vedee remains), with
-  core/cli/, its tests and docs/host-guide.md updated in the same pull request; next and submit validate against
+  core/cli/, its tests and docs/guide/host-guide.md updated in the same pull request; next and submit validate against
   their schemas; the router reads history (who made which item) from the ledger.
 Invariants: I2, I9. Done when: one e2e round leaves a valid record for an answer and for a submit; a submit that breaks
   the schema is refused.

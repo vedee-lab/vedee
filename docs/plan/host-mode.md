@@ -1,14 +1,14 @@
 # Kế hoạch: nền móng, chất lượng, rồi chạy trọn video trong một môi trường AI
 
-> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](laws-v2.md). Giữ nguyên để đọc lịch sử.
+> **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
 
 Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [roadmap.md](roadmap.md)). Giai đoạn N xong (27/11/2026, tag `v0.2.22`); thứ tự và
 trạng thái các giai đoạn nằm ở [roadmap.md](roadmap.md).
 
 Tài liệu này thay lộ trình giai đoạn 4–7 cũ của tài liệu vệ tinh (nay là [providers.md](providers.md)); phần đã xong
-ở đó (`doctor`, `next`, `submit` ảnh raster, [provider-guide.md](provider-guide.md)) được dùng lại.
+ở đó (`doctor`, `next`, `submit` ảnh raster, [provider-guide.md](../guide/provider-guide.md)) được dùng lại.
 
-Từ 28/11/2026, [ADR 0008](adr/0008-provider-registry-and-router.md) thay D1–D3, sửa D11 và H4, đưa H2–H3 lên trước G,
+Từ 28/11/2026, [ADR 0008](../adr/0008-provider-registry-and-router.md) thay D1–D3, sửa D11 và H4, đưa H2–H3 lên trước G,
 và chuẩn hoá thuật ngữ: "chủ nhà" ở tài liệu này là host-provider; "sổ năng lực" là provider registry; "bộ phân việc"
 là router. Chi tiết H2–H3 nay nằm ở [providers.md](providers.md); mục 6.2–6.3 dưới đây giữ làm bối cảnh.
 
@@ -108,7 +108,7 @@ diễn bắt, và video chỉ tới cổng khi đạo diễn đã nhận.
 
 | # | Việc | Xong khi |
 |---|---|---|
-| Q1 | **Kiểm tra bố cục từ dữ liệu renderer.** Renderer xuất hộp bao (vị trí, kích thước) của chữ, hình và đồ trang trí ở khung đã dừng của mỗi cảnh; kiểm tra tất định: chữ không bị hình hay đồ trang trí đè, không chạm mép khung, tiêu đề không ngắt dòng ngoài ý | Bắt được c02-s2 (bánh mì), c01-s1 (cà phê trứng) và các lỗi `code` đồ trang trí đè chữ. Đo ở các điểm kiểm tra của [ADR 0006](adr/0006-layout-checkpoints.md) |
+| Q1 | **Kiểm tra bố cục từ dữ liệu renderer.** Renderer xuất hộp bao (vị trí, kích thước) của chữ, hình và đồ trang trí ở khung đã dừng của mỗi cảnh; kiểm tra tất định: chữ không bị hình hay đồ trang trí đè, không chạm mép khung, tiêu đề không ngắt dòng ngoài ý | Bắt được c02-s2 (bánh mì), c01-s1 (cà phê trứng) và các lỗi `code` đồ trang trí đè chữ. Đo ở các điểm kiểm tra của [ADR 0006](../adr/0006-layout-checkpoints.md) |
 | Q2 | **Sửa kiểm tra L-003:** mỗi nhãn hay mục được gọi tên phải có hình riêng hoặc trỏ vào phần riêng của một hình; thêm ca phải hỏng. Làm bằng kiểm tra `art-parts-named`: hình của cảnh `callouts` khai báo `parts`, mỗi nhãn phải là một phần | Bắt được c02-s1 và c05-s2 (bánh mì) |
 | Q3 | **Mở rộng L-010** sang mọi chữ trên màn hình (nhãn, tiêu đề); **kiểm tra glyph**: chữ ngoài bộ glyph của font kênh (粿條) thì hỏng | Bắt được "2 xu – 5 xu" (phở) và 粿條 (hủ tiếu). "8/2024" (phở) khớp lời và claim; nó sai vì claim chỉ "partly", nên thuộc Q6 |
 | Q4 | **Đường về cho lỗi `code`.** Lỗi đạo diễn gắn `code` ghi vào `work/core-issues.json` của dự án; `vedee doctor`/`status` liệt kê; mỗi lỗi lặp ở từ hai video thì thành một việc cần sửa ở vedee, kèm khung hình | Lỗi đồ trang trí đè chữ có một việc cụ thể ở vedee, và Q1 chặn nó |
@@ -231,7 +231,7 @@ lặp:
 | H1 | Provider `host`: phiếu, `vedee answer`, phát lại, khoá dự án, `show --json`, chủ nhà giả trong CI | một video chạy trọn với mọi lần hỏi qua `host` (CI và máy thật) | tag |
 | H2 | Sổ năng lực: `codex-cli`, `gemini-cli`, API; `providers test` (D1) | `doctor` in đúng năng lực đã xác minh trên máy thật | tag |
 | H3 | Bộ phân việc, D3, D11, `asks.json`, ngân sách | mỗi lần hỏi đi đúng provider; người duyệt khác người làm khi có thể | tag |
-| H4 | Hướng dẫn chủ nhà: một nguồn sinh `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` (D4); hướng dẫn agent ở [provider-guide.md](provider-guide.md) | chạy trọn một video thật lần lượt trên Claude Code, Codex, Antigravity | tag ở mốc |
+| H4 | Hướng dẫn chủ nhà: một nguồn sinh `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` (D4); hướng dẫn agent ở [provider-guide.md](../guide/provider-guide.md) | chạy trọn một video thật lần lượt trên Claude Code, Codex, Antigravity | tag ở mốc |
 | H5 | (Đã bỏ, chủ kênh 28/11/2026) Đo và chọn mặc định | bảng pha × provider: số lần đạo diễn trả lại, số lần hỏi lại, thời gian, chi phí | không tag |
 
 - H1 là mốc chính của chế độ chủ nhà: xong H1 thì mọi chủ nhà có shell chạy được trọn video bằng

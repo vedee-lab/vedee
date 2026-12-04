@@ -55,7 +55,7 @@ coi là cũ đúng một lần. Sau đó: tag, rồi studio `vedee lock` hoặc 
 - Dễ hơn: một đợt việc là một pull request; không còn đụng `core/VERSION` trong hàng gộp; không phải lock video cũ.
 - Khó hơn: trong lúc tắt, `vedee status` không báo video cũ khi chỉ core đổi. Dựng lại video cũ có thể ra khác; chủ
   kênh đã chấp nhận (30/11/2026).
-- `CLAUDE.md` (Shipping), `docs/roadmap.md` (Quy tắc vận hành), `README.md` (Releasing) và
+- `CLAUDE.md` (Shipping), `docs/plan/roadmap.md` (Quy tắc vận hành), `README.md` (Releasing) và
   `core/workspace/template/CLAUDE.md` viết theo cách làm này. ADR 0007 (làn) đã được thay bằng quy tắc 29/11 rồi bằng
   ADR này.
 

@@ -30,11 +30,11 @@ chạy `plan tick` theo lịch, kho vật dùng chung cấp kênh. Số đo ngà
 ## Quyết định
 
 Hoãn Git LFS, máy chủ render, container chạy theo lịch và kho vật cấp kênh, mỗi mục có điều kiện kích hoạt ghi trong
-[roadmap.md](../roadmap.md). Không dùng render đám mây chia đoạn. Việc hạ tầng làm ngay: CI trên Windows và `test:e2e`
+[roadmap.md](../plan/roadmap.md). Không dùng render đám mây chia đoạn. Việc hạ tầng làm ngay: CI trên Windows và `test:e2e`
 trong CI (N1), `test:render` trên Windows (Q+4), ghi thời gian render (0b).
 
 ## Hệ quả
 
 - Hạ tầng hiện tại là máy chủ kênh và GitHub Actions; mọi thay đổi phải chạy được trên Windows.
-- Theo dõi chỉ số thời gian render và dung lượng kho ([metrics.md](../metrics.md)) để biết khi nào điều kiện kích hoạt
+- Theo dõi chỉ số thời gian render và dung lượng kho ([metrics.md](../plan/metrics.md)) để biết khi nào điều kiện kích hoạt
   đạt.

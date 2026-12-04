@@ -31,7 +31,7 @@ này va với cấu trúc hiện có:
 
 ## Quyết định
 
-Làm cảnh `tableau` ([animation.md](../animation.md)). Tên `stage` đã dùng cho lớp nền và một bước pipeline, nên dùng
+Làm cảnh `tableau` ([animation.md](../plan/animation.md)). Tên `stage` đã dùng cho lớp nền và một bước pipeline, nên dùng
 `tableau`, `cast`, `steps`. `carry` chỉ làm khi thí điểm thật sự cần (bước G6 trong roadmap.md).
 
 ## Hệ quả

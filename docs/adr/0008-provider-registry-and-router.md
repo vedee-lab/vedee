@@ -3,8 +3,8 @@
 Trạng thái: đã duyệt (28/11/2026, chủ kênh, qua điều phối)
 Ngày: 28/11/2026
 
-Thay: quyết định D1, D2, D3 ở [host-mode.md](../host-mode.md) mục 3; sửa D11 và giai đoạn H4 ở đó; thay mục 1 và hai
-chiều "đẩy/kéo" của [providers.md](../providers.md) (trước là `satellites.md`).
+Thay: quyết định D1, D2, D3 ở [host-mode.md](../plan/host-mode.md) mục 3; sửa D11 và giai đoạn H4 ở đó; thay mục 1 và hai
+chiều "đẩy/kéo" của [providers.md](../plan/providers.md) (trước là `satellites.md`).
 
 ## Bối cảnh
 
@@ -50,7 +50,7 @@ Chọn provider registry và router.
   `checkRasterImage`.
 - **Tương thích**: giữ `raster` làm tên chính; `vedee.tools.json` cũ (`image[]`, `satellite`, `waitMinutes`) đọc được
   mãi qua alias; tên trường cũ trong schema và dữ liệu đã khoá giữ nguyên, nên 4 video cũ không phải lock lại.
-- **Thứ tự**: H2 (registry) và H3 (router) làm ngay sau H1, trước G ([roadmap.md](../roadmap.md)).
+- **Thứ tự**: H2 (registry) và H3 (router) làm ngay sau H1, trước G ([roadmap.md](../plan/roadmap.md)).
 
 ## Hệ quả
 
@@ -60,6 +60,6 @@ Chọn provider registry và router.
   tra máy và đạo diễn); kết quả tìm web khác nhau (chỉ provider có `web-search` đã xác minh làm research, verify);
   chi phí API (probe chỉ chạy khi gọi rõ, ngân sách theo dự án trong `routing.budget`); tên model đổi nhanh (một bảng
   trong `registry.mjs`, đè được bằng cấu hình).
-- Việc phải làm: các pull request của làn M ([roadmap.md](../roadmap.md), mục "Làn"); `docs/providers.md` và
-  `docs/provider-guide.md` thay hai tài liệu vệ tinh.
+- Việc phải làm: các pull request của làn M ([roadmap.md](../plan/roadmap.md), mục "Làn"); `docs/plan/providers.md` và
+  `docs/guide/provider-guide.md` thay hai tài liệu vệ tinh.
 - Xem lại khi: có số đo pha × provider (số lần đạo diễn trả lại, chi phí), hoặc một provider phổ biến mới có API.

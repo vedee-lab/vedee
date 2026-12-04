@@ -5,8 +5,8 @@ dựng ra video 10 lớp có cấu trúc chung của kênh và diện mạo riê
 
 Tài liệu này là bản chuẩn về cấu trúc. Chi tiết vận hành ở `README.md`, từ vựng ở `glossary.md`,
 quy tắc làm việc cho các phiên sau ở `CLAUDE.md`. Một thư mục dự án đi qua từng file, theo từng pha, ở
-[docs/giai-phau-mot-du-an.md](docs/giai-phau-mot-du-an.md). Mục lục mọi tài liệu ở [docs/README.md](docs/README.md);
-thứ tự làm việc ở [docs/roadmap.md](docs/roadmap.md).
+[docs/guide/project-anatomy.md](docs/guide/project-anatomy.md). Mục lục mọi tài liệu ở [docs/README.md](docs/README.md);
+thứ tự làm việc ở [docs/plan/roadmap.md](docs/plan/roadmap.md).
 
 ## Các con số
 
@@ -135,7 +135,7 @@ chất lượng, rồi subscription trước api; ảnh không ai vẽ được 
 Hai cửa vào dự án: Vedee tự gọi provider (sync-call), hoặc việc làm ngoài nộp bằng `vedee submit` sau khi đọc phiếu
 bằng `vedee next` (async-submission); ảnh raster qua cả hai cửa đều qua cùng kiểm tra máy (`core/pipeline/raster.mjs`).
 Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ giao cho model. Quyết định:
-[ADR 0008](docs/adr/0008-provider-registry-and-router.md); chi tiết: [docs/providers.md](docs/providers.md).
+[ADR 0008](docs/adr/0008-provider-registry-and-router.md); chi tiết: [docs/plan/providers.md](docs/plan/providers.md).
 
 ## Luật và tái lập
 
@@ -150,11 +150,11 @@ Giọng đọc, dựng hình, bản đồ và kiểm tra máy không bao giờ g
 
 ## Chưa có
 
-Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/roadmap.md).
+Thứ tự xử lý các mục dưới đây nằm ở [docs/plan/roadmap.md](docs/plan/roadmap.md).
 
 - Bố cục cảnh chọn từ 14 mẫu của core (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey`, cảnh
   biến hình `morph`, và từ đợt lean-2 cảnh `tableau`, trong đó đồ vật của đề tài biến đổi theo lời đọc;
-  [docs/animation.md](docs/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Thư
+  [docs/plan/animation.md](docs/plan/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Thư
   viện chuyển động D (`core/renderer/fx/`, xuất qua `@vedee/core`) có tám hiệu ứng (chín mẫu trong `MOTION_PRESETS`); số do luật quyết đọc từ `tolerance` của L-008. Từ đợt lean-3
   `tableau` có tiếng động theo bước, có trong mẫu thử e2e (G4), và `vedee check` kiểm thời gian các bước khi đã có giọng (G5).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
@@ -163,11 +163,11 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/roadmap.md](docs/ro
 - Chưa hỗ trợ khổ hình khác 9:16.
 - Router chưa được nối vào các pha: các lần hỏi chữ vẫn đi tới Anthropic (hoặc host-provider), và ảnh raster vẫn đi
   qua công cụ tự khai trong `vedee.tools.json` (Antigravity CLI `agy`, mới thử với lệnh giả lập). Provider chữ và
-  provider ảnh qua router là các bước tiếp theo của làn M ([docs/providers.md](docs/providers.md), mục 6).
+  provider ảnh qua router là các bước tiếp theo của làn M ([docs/plan/providers.md](docs/plan/providers.md), mục 6).
 - Async-submission mới nhận ảnh raster (`vedee submit`).
 - Các tác nhân chưa nhận và nộp việc qua một phong bì chung: phiếu giao việc còn là văn xuôi trong prompt, bảng call và
   vai nằm ở sáu chỗ. Kế hoạch: `work-order`, `submission`, sổ `work/asks.json` ([ADR 0010](docs/adr/0010-agent-contracts.md),
-  [docs/contracts-plan.md](docs/contracts-plan.md)).
+  [docs/archive/contracts-plan.md](docs/archive/contracts-plan.md)).
 - Chưa đóng gói để chạy theo lịch trên máy chủ.
 - Chưa chạy trọn một video qua host-provider (H1): hiện Vedee tự gọi Claude, chưa để một phiên Claude Code điều khiển cả video.
 
@@ -182,4 +182,4 @@ khác nhau giữa hai lần dựng (quyết định O17). Windows chỉ để vi
 
 Nhiều phiên làm việc cùng lúc theo làn sở hữu file, có một phiên điều phối giữ lượt gộp; một pull request nhỏ cho mỗi
 việc, CI xanh mới gộp, và pull request chạm luật hay quy tắc nền thì chờ chủ kênh. Chi tiết ở `CLAUDE.md` (mục
-Shipping), [docs/roadmap.md](docs/roadmap.md) (mục "Làn") và ADR 0007.
+Shipping), [docs/plan/roadmap.md](docs/plan/roadmap.md) (mục "Làn") và ADR 0007.

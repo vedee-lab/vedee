@@ -1,11 +1,11 @@
 # Provider và router: Vedee giao việc cho model nào
 
-Trạng thái: đang làm (28/11/2026, làn M). Quyết định ở [ADR 0008](adr/0008-provider-registry-and-router.md); thứ tự
+Trạng thái: đang làm (28/11/2026, làn M). Quyết định ở [ADR 0008](../adr/0008-provider-registry-and-router.md); thứ tự
 và trạng thái ở [roadmap.md](roadmap.md) (giai đoạn H2–H3). Tài liệu này thay `satellites.md` (27/11/2026): phần
 còn đúng của nó (ranh giới Vedee giữ gì, `vedee next`, `vedee submit`, kiểm tra ảnh raster) được giữ lại dưới đây
 bằng thuật ngữ mới; bản cũ còn trong lịch sử git.
 
-Thuật ngữ theo [glossary.md](../glossary.md), mục "Provider và router".
+Thuật ngữ theo [glossary.md](../../glossary.md), mục "Provider và router".
 
 ## 1. Ranh giới
 
@@ -142,7 +142,7 @@ Hạng mục art brief có `"medium": "raster"` cần một ảnh vẽ. Hai cử
 - **async-submission**: nơi vẽ ngoài Vedee đọc phiếu bằng `vedee next <project> --json` (phần tử `orders` có `handIn.via: "submit"`, trường `order`, một work-order v1 có khối
   `asset`, prompt dựng bằng đúng `rasterPrompt()` của đường sync-call, nằm trong `instructions.user`), vẽ, rồi nộp
   bằng `vedee submit <project> art/<name> <file> --provider <p> --model <m>`. Cách làm ở
-  [provider-guide.md](provider-guide.md).
+  [provider-guide.md](../guide/provider-guide.md).
 
 **Kiểm tra máy** (`core/pipeline/raster.mjs`, `checkRasterImage`), đọc bằng ffmpeg kèm Remotion nên cùng file cho
 cùng kết quả trên mọi máy:

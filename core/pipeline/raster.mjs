@@ -1,6 +1,6 @@
 /* global process, Buffer */
 // Machine checks for a raster illustration, whoever painted it: an image tool Vedee runs (push) or a satellite
-// that hands it in with `vedee submit` (pull). docs/satellites.md, stage 2.
+// that hands it in with `vedee submit` (pull). docs/plan/providers.md, stage 2.
 //
 // The picture is read with the ffmpeg that comes with Remotion, not the system's, so the same file gives the same
 // verdict on every machine. That ffmpeg reads PNG and JPEG (not WebP) and writes no raw pixels, so the picture is

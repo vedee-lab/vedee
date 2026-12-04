@@ -1,7 +1,7 @@
 /* global console, process */
 // `npm run test:e2e`: what a new user does, end to end, without Claude. A new workspace from the template
 // (vedee init), a project in it, the whole pipeline with the two first gates approved, a rendered video, and the
-// workspace's code passing vedee lint. Every ask goes through provider `host` (VEDEE_LLM=host, docs/host-mode.md
+// workspace's code passing vedee lint. Every ask goes through provider `host` (VEDEE_LLM=host, docs/plan/host-mode.md
 // 6.4.7): a fake host answers each ticket `vedee next --json` lists with `vedee answer`, from the test fixtures
 // (core/pipeline/test-fixtures), and the runs replay the answers. Needs the Python voice (VieNeu, see README) and
 // takes a few minutes, so it is not part of `npm test`.

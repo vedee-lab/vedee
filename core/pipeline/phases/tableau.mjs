@@ -96,7 +96,7 @@ export const checkTableau = (sc, texts, { rasterNames = null } = {}) => {
 };
 
 /**
- * Check "tableau", once the voice exists (G5, docs/animation.md): every step has settled before the next step's phrase
+ * Check "tableau", once the voice exists (G5, docs/plan/animation.md): every step has settled before the next step's phrase
  * is said, and the scene lasts until its last step has settled. Measured on the video's own schedule (the voice
  * timeline through buildSchedule) and the renderer's own plan (planOfScene), so it judges the frames that will be drawn.
  * Steps cued on the same phrase start together and are not compared. A scene whose cues are not in its narration is

@@ -2,11 +2,11 @@
 
 > **Số hiệu luật trong tài liệu này là số cũ** (trước 29/11/2026, khi 16 luật gộp thành chín luật L-001…L-009). Bảng cũ → mới: [`docs/laws-v2.md`](../laws-v2.md). Giữ nguyên để đọc lịch sử.
 
-Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [kế hoạch chuẩn hoá hợp đồng](../contracts-plan.md))
+Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [kế hoạch chuẩn hoá hợp đồng](../archive/contracts-plan.md))
 Ngày: 28/11/2026
 
 Liên quan: [ADR 0008](0008-provider-registry-and-router.md) (provider và router), [ADR 0010](0010-agent-contracts.md)
-(phong bì đầu vào và đầu ra chung cho mọi vai). Thứ tự làm, brief từng việc: [contracts-plan.md](../contracts-plan.md).
+(phong bì đầu vào và đầu ra chung cho mọi vai). Thứ tự làm, brief từng việc: [contracts-plan.md](../archive/contracts-plan.md).
 
 ## Bối cảnh
 
@@ -20,7 +20,7 @@ trong tên file, trong câu mô tả viết bằng văn xuôi, hay trong một c
 | Phông cảnh | Đạo diễn, `backdrops` | tiền tố tên `backdrop-` (`phases.mjs:1634`); khung 1080×1920 và dải trống y 1040–1720 chỉ được viết trong câu mô tả gửi hoạ sĩ | `checkSvg` kiểm khung; dải trống chưa máy nào kiểm ở pha art (nhánh `feat/backdrop-layout`, Q4b, đang thử ở bước bố cục) | `reviewArt` |
 | Hoạ tiết nền | Đạo diễn, `background.texture` | tên cố định `background-tile` (`phases.mjs:1633`); "lặp liền mạch" chỉ là lời dặn | `checkSvg`; không kiểm mép nối | `reviewArt` |
 | Hình biến dạng (`morph`) | Dựng cảnh, gián tiếp qua kiểu cảnh | chuỗi `MORPH_SILHOUETTE` chèn vào `usedIn` rồi so khớp lại (`phases.mjs:1207`, `:1860`) | `checkSilhouette` | `reviewArt` |
-| Vật chứa của `tableau` (G3, sắp có) | Dựng cảnh, `cast` | quy ước tên `<tên>-back`, `<tên>-front` ([animation.md](../animation.md)) | chưa có | `reviewArt` |
+| Vật chứa của `tableau` (G3, sắp có) | Dựng cảnh, `cast` | quy ước tên `<tên>-back`, `<tên>-front` ([animation.md](../plan/animation.md)) | chưa có | `reviewArt` |
 | Nhạc nền, tiếng động | Đạo diễn, `music`, `sound` | prompt trong `sound()` (`phases.mjs:1925`) | `checkMusic`, khoảng số; làm lại 1 lần (art: 2 lần) | **không ai**: `PHASE_INFO.sound.acceptor` ghi `director` nhưng không có hàm nghiệm thu; tai chủ kênh ở cổng 3 là lần nghe đầu tiên |
 
 Sáu chỗ hở theo sau:
@@ -49,7 +49,7 @@ Sáu chỗ hở theo sau:
 
 Ràng buộc giữ nguyên: L-001/L-002 (không hoạ sĩ nào vẽ bản đồ), L-010 (chữ và số chỉ do renderer viết, nên hình
 không có chữ), khung hình là hàm thuần của số khung, ảnh raster hiện như tấm thẻ trên nền giấy (không tách alpha,
-[providers.md](../providers.md)), dấu vân tay và `project.lock.json`, người làm không tự duyệt,
+[providers.md](../plan/providers.md)), dấu vân tay và `project.lock.json`, người làm không tự duyệt,
 công cụ ngoài chỉ nộp qua `vedee submit`. Giọng đọc, giấy WebGL, bản đồ và ảnh bìa (khung hình đạo diễn chọn) không bao giờ được
 đặt hàng.
 
@@ -75,7 +75,7 @@ luật ────────────────────────�
 1. **Danh mục loại tài sản `core/kinds.json`** là nơi duy nhất định nghĩa một loại: ai đặt, medium, khung, vùng để
    trống, máy kiểm, cách nghiệm thu, đoạn chỉ dẫn riêng, có được sửa từ ảnh nguồn hay không. Các loại ban đầu:
    `subject`, `backdrop`, `background-tile`, `morph-silhouette`, `container-back`, `container-front`, `music`,
-   `sfx` (bảng ở [contracts-plan.md](../contracts-plan.md) mục 3.8). Loại là một trường, không phải tiền tố tên;
+   `sfx` (bảng ở [contracts-plan.md](../archive/contracts-plan.md) mục 3.8). Loại là một trường, không phải tiền tố tên;
    phông cảnh giữ tiền tố `backdrop-` vì video đã khoá giữ tên hình.
 2. **Phiếu tài sản là phiếu giao việc chung `work-order` v1 cộng khối `asset`** (ADR 0010), không phải một hợp đồng
    thứ ba. Khối `asset` lấy từ tài liệu đối chiếu GPT Image và Nano Banana mà chủ kênh gửi: `operation` (`generate`
@@ -101,6 +101,6 @@ luật ────────────────────────�
 - `image-request` v1 được thay bằng phiếu chung ở P10. Muse, bên đọc duy nhất, đã gỡ (vedee-studio#49), nên không phải
   phát song song hai bản.
 - Không đổi renderer, không dời `picture`. Các check mới dùng key `CHECK_SINCE` mới, video cũ chỉ bị cảnh báo.
-- Việc chia theo làn P, K, M, X; thứ tự và brief ở [contracts-plan.md](../contracts-plan.md) mục 6, 7, 9.
+- Việc chia theo làn P, K, M, X; thứ tự và brief ở [contracts-plan.md](../archive/contracts-plan.md) mục 6, 7, 9.
 - Sau tag G chỉ thêm loại vào `kinds.json`, không đổi hình dạng phiếu.
 - Xem lại nếu phiếu `edit` không làm giảm số lượt trả lại so với vẽ lại, đo trên các video sau P3.

@@ -1,4 +1,4 @@
-// The router (docs/providers.md, ADR 0008): capability first, quota, D11, quality, subscription before API,
+// The router (docs/plan/providers.md, ADR 0008): capability first, quota, D11, quality, subscription before API,
 // fallback. Cases that must pass and cases that must be refused.
 import assert from "node:assert/strict";
 import { test } from "node:test";

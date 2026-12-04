@@ -112,7 +112,7 @@ the same scene that were accepted: match their style, do not copy them.`;
 // ------------------------------------------------------------------ raster illustrations (push and pull)
 //
 // The same style, fingerprint and prompt serve an image tool Vedee runs and a satellite that hands a picture in
-// with `vedee submit` (docs/satellites.md), so the two ways can never drift apart.
+// with `vedee submit` (docs/plan/providers.md), so the two ways can never drift apart.
 
 /** The style brief this video's illustrations follow, its short hash, and the page colour. */
 export const artStyleOf = (dir, channel) => {
@@ -165,7 +165,7 @@ export const rasterItems = (dir, channel) => {
 const MEDIA_TYPE = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 
 /**
- * The work order of one raster illustration (work-order v1, docs/contracts-plan.md 3.2 and 3.3): what a satellite or a
+ * The work order of one raster illustration (work-order v1, docs/archive/contracts-plan.md 3.2 and 3.3): what a satellite or a
  * painting provider is asked, with the `asset` block that says whether to make the picture or to edit one. When the
  * director returned a picture that stands in `art/`, the order is an edit: that picture is its one `source`, with the
  * director's note as its instruction; otherwise it makes the picture afresh. The id is the art fingerprint's, as before.
@@ -294,7 +294,7 @@ export async function art({ workspace, dir, channel, artHashes = {}, notes = {},
   const paintProblems = [];
   const waiting = [];
   const rasterTodo = wanted.filter((x) => x.medium === "raster" && !isCurrent(x));
-  // A raster picture is painted through the router when the workspace turned it on and a provider can (docs/providers.md,
+  // A raster picture is painted through the router when the workspace turned it on and a provider can (docs/plan/providers.md,
   // brief P10): an edit of the picture the director returned, or a new picture. What no provider can paint goes on to an
   // image tool, a satellite or a vector drawing, as before.
   const routed = new Set();

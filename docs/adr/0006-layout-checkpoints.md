@@ -5,15 +5,15 @@ Ngày: 28/11/2026
 
 ## Bối cảnh
 
-Q1 ([host-mode.md](../host-mode.md) mục 5) cho renderer xuất hộp bao của chữ, hình và đồ trang trí, rồi kiểm tra
-tất định: chữ không bị đè, không chạm mép, tiêu đề không ngắt dòng ngoài ý. Q+1 ([roadmap.md](../roadmap.md)) đòi
+Q1 ([host-mode.md](../plan/host-mode.md) mục 5) cho renderer xuất hộp bao của chữ, hình và đồ trang trí, rồi kiểm tra
+tất định: chữ không bị đè, không chạm mép, tiêu đề không ngắt dòng ngoài ý. Q+1 ([roadmap.md](../plan/roadmap.md)) đòi
 chốt trước: đo ở **những khung nào** của mỗi cảnh. Một khung "đã dừng" ở cuối cảnh là không đủ:
 
 - Thành phần hiện theo mốc lời nối tiếp nhau. Một nhãn có thể bị một hình đè lúc hình vừa hiện, rồi hình dời đi; hoặc
   nhãn hiện sát lúc cắt cảnh và không bao giờ đứng yên.
 - Có thành phần đi ngang khung: người đi trong `journey`, đường đi trong `map`, hình biến trong `morph`, nhãn
   `from.label` của `morph` mờ dần. Ở khung cuối chúng đã ở chỗ khác.
-- Thí điểm `tableau` (cổng P1, [animation.md](../animation.md)) đòi "kiểm tra bố cục của Q1 phủ mọi bước".
+- Thí điểm `tableau` (cổng P1, [animation.md](../plan/animation.md)) đòi "kiểm tra bố cục của Q1 phủ mọi bước".
 
 Ràng buộc:
 

@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const SCHEMAS = path.join(ROOT, "core/schemas");
 const FIXTURES = path.join(ROOT, "core/pipeline/test-fixtures");
 
-// The table "Bảng gốc" of docs/contracts-plan.md §2: call -> answer schema (null: a text answer).
+// The table "Bảng gốc" of docs/archive/contracts-plan.md §2: call -> answer schema (null: a text answer).
 const CALL_ANSWER_SCHEMA = {
   brief: "brief",
   "angle.notes": null,
@@ -151,7 +151,7 @@ test("the 6-art-brief.json files in the synthetic test fixtures match art-brief"
   for (const f of files) assert.ok(validate(readJson(f)), `${f}: ${JSON.stringify(validate.errors)}`);
 });
 
-// core/roles.json (brief P5, docs/contracts-plan.md §3.7): the one table of who makes and who accepts what.
+// core/roles.json (brief P5, docs/archive/contracts-plan.md §3.7): the one table of who makes and who accepts what.
 const AGENTS = {
   strategist: { lead: "editor" },
   researcher: { lead: "editor" },
@@ -202,14 +202,14 @@ test("the schema of each phase's file, from roles.json, is what PHASE_INFO and S
   assert.deepEqual(SCHEMA_OF, { brief: "brief", angle: "angles", research: "research", verify: "verification", script: "script", direction: "direction", storyboard: "storyboard" });
 });
 
-// work-order v1 (brief X6, docs/contracts-plan.md 3.2 and 3.3). The envelope is never sent to a model, so it uses
+// work-order v1 (brief X6, docs/archive/contracts-plan.md 3.2 and 3.3). The envelope is never sent to a model, so it uses
 // minContains and maxContains, which need a draft 2019-09 validator.
 const orderValidator = () => {
   const schema = readJson(path.join(SCHEMAS, "work-order.schema.json"));
   delete schema.$id;
   return new Ajv2019({ allErrors: true, strict: false }).compile(schema);
 };
-// The example of docs/contracts-plan.md 3.3: a vector picture returned by the director and edited from its old version.
+// The example of docs/archive/contracts-plan.md 3.3: a vector picture returned by the director and edited from its old version.
 const ORDER = () => ({
   version: 1,
   id: "art-3f9c1e0a7b21",

@@ -1,4 +1,4 @@
-// The router: which provider answers a request (docs/providers.md, ADR 0008). A pure function of the request, the
+// The router: which provider answers a request (docs/plan/providers.md, ADR 0008). A pure function of the request, the
 // registry's report, the workspace's routing-policy and what this project already did, so every choice can be
 // tested and explained.
 //

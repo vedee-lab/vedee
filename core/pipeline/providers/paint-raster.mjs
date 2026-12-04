@@ -1,4 +1,4 @@
-// A raster picture of a work order, painted through the router: the one entry the art phase calls (docs/providers.md,
+// A raster picture of a work order, painted through the router: the one entry the art phase calls (docs/plan/providers.md,
 // contracts-plan P10). It asks route() who paints, paints with that provider's adapter (images.mjs), keeps the
 // picture, and records a submission v1 in the ledger with the model, the sha of the source of an edit, and the usage.
 //

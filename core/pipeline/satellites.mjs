@@ -1,5 +1,5 @@
 /* global process */
-// Vedee in the middle, AI platforms around it as satellites (docs/satellites.md).
+// Vedee in the middle, AI platforms around it as satellites (docs/plan/providers.md).
 //
 // Vedee keeps what is done and whether it passes: the work order, the schema, the laws, the machine checks, the
 // lock and the owner's three gates. A satellite (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…) decides how
@@ -73,7 +73,7 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
   const llm = probe.llm !== undefined ? probe.llm : (() => {
     try {
       const b = backend();
-      // host: the agent driving Vedee answers every ask itself (docs/host-mode.md 6.3); nothing to look for here.
+      // host: the agent driving Vedee answers every ask itself (docs/plan/host-mode.md 6.3); nothing to look for here.
       if (b === "host") return b;
       if (b === "api") return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? b : null;
       return runs(...commandLine("claude", ["--version"])) ? b : null;
