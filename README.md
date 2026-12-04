@@ -615,7 +615,7 @@ flag plus one bump and stamp, in one pull request: set `"enforceVersioning": tru
 rendered before it out of date once; then tag, and each workspace locks or re-renders its finished videos once.
 
 `core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
-just before it goes into the merge queue (no rebase: the queue tests it on the latest `main`; `CLAUDE.md`, Shipping):
+just before auto-merge is enabled (`CLAUDE.md`, Shipping):
 
 ```sh
 npm run bump                     # a change that leaves finished videos as they are
