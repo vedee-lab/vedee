@@ -69,18 +69,9 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 Vedee is in trial and build, not production (owner's decisions 30/11/2026, [ADR 0013](docs/adr/0013-vedee-lean.md)).
 This is how work reaches `main` until the owner says production starts.
 
-- **One holder of `main`** ([ADR 0015](docs/adr/0015-flow-v2.md)). While a batch is open, issue #43 names it and its
-  lead on its first line; any other session (one the owner opens included) opens draft pull requests only and does not
-  queue them until the batch closes. Coordination is event-driven, a review is a fresh session per pull request, and a
-  video gate is run by the session the owner answered in.
-- **One lead per batch.** The coordinator hands a batch of work to one lead session. The lead makes one integration
-  branch from `origin/main` (e.g. `lean-1`), brings every part of the batch onto it (its own work, sub-agents',
-  earlier unfinished branches), and opens **one** pull request. A lead may use sub-agents for parallel parts but owns
-  the result. Every task names the real video that needs it. Two parts that touch the same file go one after the other.
-- **One review round.** A pull request that touches the map (`core/renderer/vietnam/`), a law, `CHECK_SINCE`, lock or
-  stamp, an agent contract's schema, or a role's prompt gets one independent review: another session reads only the
-  diff and the brief, tries the failing and passing cases itself, and answers "mergeable" or names concrete faults.
-  Faults it calls minor become an issue, not a second round. A maker never accepts its own work.
+- **One pull request per piece of work.** Make a branch from `origin/main`, open one pull request, and keep to
+  one session per branch. No fixed roles (orchestrator, builder, reviewer) and no work-package files: whoever does the
+  work owns the result. Ask for a second pair of eyes only when the owner asks for it.
 - **One trip through the merge queue.** The pull request goes into GitHub's merge queue (`enable_pr_auto_merge`;
   needs "Allow auto-merge" on, else ask the coordinator or the owner to press "Merge when ready"). The queue tests it
   on the latest `main` and merges only when the four required Check jobs (`check (ubuntu-latest)`,
@@ -97,8 +88,8 @@ This is how work reaches `main` until the owner says production starts.
   check (it does not run in the queue); keep it, and every job skipped on some pull requests, out of the required list.
 - **Versioning is suspended** (`core/production.json`, `"enforceVersioning": false`). A renderer change needs no new
   `core/VERSION` and no `vedee stamp`, and a new core leaves rendered videos current: no `vedee lock` after an
-  upgrade. Old studio videos may come out differently when re-rendered; that is accepted. The lead raises
-  `core/VERSION` (and `package.json`, `package-lock.json`: `npm run bump`) **once per batch**, at its end. What stays
+  upgrade. Old studio videos may come out differently when re-rendered; that is accepted. Whoever finishes the work raises
+  `core/VERSION` (and `package.json`, `package-lock.json`: `npm run bump`) once, when a piece of work ends. What stays
   is what makes a frame a pure function of its number: `npm run test:render` (repeat = parallel render, one
   compositor layer). Production turns the flag back to `true` (one line, a "cần chủ kênh" change); from then on
   every renderer change raises the version and is stamped again (README, "Releasing").
@@ -120,12 +111,9 @@ This is how work reaches `main` until the owner says production starts.
   `vedee layout` on the studio projects it affects (the coordinator runs them).
 - Videos for release are rendered on Linux; see Conventions.
 
-## Agent protocol
+## Language
 
-Every session working on this repository (orchestrator, builder, reviewer) follows `docs/agents.md`. A batch is one
-work package, `build/packages/<id>.yaml`, from the template `build/packages/_template.yaml`; its `verify` always runs
-`npm run owns -- --package <id> --base origin/main`. File names, keys, enums, error codes and terms are English;
-descriptions and explanations are Vietnamese. Where `docs/agents.md` and this file differ, this file wins.
+File names, keys, enums, error codes and terms are English; descriptions and explanations are Vietnamese.
 
 ## Conventions
 

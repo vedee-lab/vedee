@@ -23,14 +23,7 @@ và đạt cổng P2 để mở G; H1 chạy trọn một video qua provider `ho
 
 Từ 30/11/2026 (chủ kênh; [ADR 0013](adr/0013-vedee-lean.md), thay làn theo file của ADR 0007 và quy tắc 29/11):
 
-- **Một lead một đợt.** Điều phối gom việc thành đợt và giao mỗi đợt cho một phiên lead. Lead làm một nhánh tích hợp
-  từ `origin/main` (ví dụ `lean-1`), gom mọi phần lên đó (có thể dùng tác nhân phụ), mở **một** pull request, qua
-  **một** vòng rà độc lập khi diff chạm bản đồ, luật, `CHECK_SINCE`, lock/stamp, schema hợp đồng hay prompt vai, rồi
-  đi hàng gộp **một** lần. Lỗi nhẹ người rà nêu thành issue.
-- **Giao thức tác nhân** ([agents.md](agents.md), ADR 0014, 30/11/2026): mỗi đợt một file gói `build/packages/<đợt>.yaml`,
-  phiếu giao việc tám mục, báo cáo có dòng đầu cố định, `npm run owns` kiểm phạm vi. Cột "Nhánh" của bảng "Đợt" trỏ
-  tới file gói khi có.
-- **Điều phối** không viết code sản phẩm: chia đợt, trao đợt, mang PR "cần chủ kênh" tới chủ kênh.
+- **Một nhánh, một pull request** cho mỗi việc, đi hàng gộp một lần. Không có vai cố định (điều phối, lead, rà) và không có file gói; từ 04/12/2026 theo [ADR 0016](adr/0016-drop-agent-protocol.md). PR "cần chủ kênh" vẫn chờ chủ kênh.
 - **Không nâng phiên bản theo từng thay đổi.** `core/production.json` `"enforceVersioning": false`: đổi renderer không
   cần nâng `core/VERSION` hay `vedee stamp`, core mới không làm video đã render thành cũ. Lead nâng `core/VERSION` một
   lần ở cuối đợt. Vẫn giữ `npm run test:render` (khung là hàm thuần của số khung).

@@ -1,6 +1,6 @@
 # 0014. Một giao thức chung cho Orchestrator, Builder, Reviewer, theo đơn vị đợt
 
-Trạng thái: đã duyệt (30/11/2026, chủ kênh)
+Trạng thái: bị thay bởi [ADR 0016](0016-drop-agent-protocol.md) (04/12/2026); đã duyệt 30/11/2026, chủ kênh
 Ngày: 30/11/2026
 
 ## Bối cảnh

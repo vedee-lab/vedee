@@ -9,7 +9,7 @@ và 5; thứ tự việc ở [roadmap.md](roadmap.md); brief của kế hoạch 
 > PR; cổng chạy ở phiên nơi chủ kênh trả lời; issue #43 ghi ai đang giữ `main`.
 >
 > **Từ 30/11/2026** ([ADR 0013](adr/0013-vedee-lean.md)): một lead một đợt (một nhánh tích hợp, một PR, một vòng rà,
-> một lần qua hàng gộp); giao việc, phiếu và báo cáo theo [agents.md](agents.md) (ADR 0014); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
+> một lần qua hàng gộp); (giao thức Orchestrator–Builder–Reviewer của ADR 0014 đã bỏ từ 04/12/2026, [ADR 0016](adr/0016-drop-agent-protocol.md)); không nâng `core/VERSION` theo từng PR (`core/production.json`), không tag tới khi sản xuất,
 > studio ghim commit `main`. Chỗ nào dưới đây nói về làn, lượt nâng phiên bản hay tag ở mốc thì theo ADR 0013.
 
 ## 1. Nguyên tắc
