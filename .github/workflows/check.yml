@@ -1,4 +1,4 @@
-# Checks every pull request, every merge group and every push to main the way CLAUDE.md asks after a change:
+# Checks every pull request and every push to main the way CLAUDE.md asks after a change:
 # `npx tsc`, `npx eslint core` and `npm test`. `npm test` includes core/tests/version.test.mjs, which fails when the
 # renderer changed without raising core/VERSION; two earlier pull requests slipped through because nothing ran it.
 # The "npm run test:render" job runs only when the renderer, its render test, the dependencies or remotion.config.ts
@@ -12,16 +12,11 @@
 # .github/actions/ (changed, node-modules, chrome, ffmpeg, voice), so each cache key and path list is written once.
 # `npm test` runs its files in parallel and the e2e render uses every CPU thread (at most 4). A cache saved on a branch
 # serves only that branch, and "render" and "e2e" often skip on main, so "warm-caches" fills main's caches (Chrome,
-# venv, ffmpeg) on every push there, to serve every pull request and merge group.
+# venv, ffmpeg) on every push there, to serve every pull request.
 name: Check
 
 on:
   pull_request:
-  # GitHub's merge queue tests the queued pull requests on top of main before merging them; the four required jobs
-  # report on that commit under the same names. "changed" takes the merge group's base, so render and e2e still run
-  # only when their paths changed. A merge group's ref is its own (gh-readonly-queue/...), so the concurrency group
-  # below never cancels one group for another.
-  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
