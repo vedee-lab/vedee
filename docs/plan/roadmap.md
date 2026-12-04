@@ -4,7 +4,7 @@
 
 Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày; cập nhật theo
 `main` ngày 29/11/2026. Giai đoạn 0, N, Q, P0, P1, P0b và C xong (Q: tag v0.2.36; hợp đồng W1–W3: tag v0.2.43).
-Đang làm: P2 (nước mắm), H1 máy thật, H2–H3, đợt `map-labels`. Đợt `lean-1` xong (#162).
+Đang làm: P2 (nước mắm), H1 máy thật, H2–H3. Đợt `lean-1` xong (#162).
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của Q, H, C nằm ở
 [host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); chuẩn hoá hợp đồng của tác nhân (làn X) nằm ở
@@ -36,7 +36,7 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](../adr/0013-vedee-lean.md), thay làn t
 |---|---|---|---|
 | lean-1 | `lean-1` | A: gom `no-studio-data` (mẫu thử giả, test chặn dữ liệu studio), `g1-schedule-clean` (G1: lịch khung thuần; `.srt` và mốc dùng chung), `map-backdrop` (#154 điểm 1: cảnh `map` dọn nền chương trên đất và đảo, có ca `test:render` và đột biến); B: cờ `core/production.json`; C: ADR 0013, bỏ mã chết, viết lại quy trình; D: #152 "Vitamin B12" | Xong (#162, `main` 604cea0) |
 | lean-2 | `lean-2` | 1: chín đề xuất ADR 0013 chủ kênh duyệt (nhãn anh em một cỡ thành bảo đảm của renderer; `caption-split` giữ; sổ, hợp đồng, vai gọn lại; `origin` của luật trung tính); 2: năm điểm rà #162 (`videoSrt`, một định nghĩa "con số", bật lại phiên bản); 3: G2, G3 (`tableau` vào core); 4: #154 điểm 2 (tên ghim gần nhau, đường nối không cắt tên khác); 5: thư viện chuyển động D | Xong (#168) |
-| map-labels | gói cũ `map-labels` (đã bỏ, ADR 0016) | #154 điểm 2: đường nối tên–ghim trên bản đồ không chạy qua tên khác, tên không chồng nhau khi bản đồ chật; cần cho P2 | Làm trong đợt lean-2 (#154 điểm 2) |
+| map-labels | gói cũ `map-labels` (đã bỏ, ADR 0016) | #154 điểm 2: đường nối tên–ghim trên bản đồ không chạy qua tên khác, tên không chồng nhau khi bản đồ chật; cần cho P2 | Bỏ (chủ kênh, 04/12/2026): không làm, nhánh `map-labels-review` đã xoá |
 | lean-3 | gói cũ `lean-3` (đã bỏ, ADR 0016) | #170: nhãn `tableau` một cỡ (đo ở khung có nhãn); G4: tiếng động theo bước, cảnh `tableau` trong mẫu thử e2e, lời dặn đạo diễn; G5: `vedee check` kiểm thời gian các bước khi có giọng | Xong (#171, `main` 0e1ea6f) |
 | lean-4 | gói cũ `lean-4` (đã bỏ, ADR 0016) | #173: storyboard tự chọn `tableau`, không bước tableau trống, ghi chú của chủ kênh tới storyboard (N4), năm lỗi hình; #172 dải khung theo bước; phần còn lại của #152, #169; README cài theo commit | Xong (#176, `main` a6f42fd); bỏ đuôi `cue-gap` (#177), lỗi nhẹ của vòng rà (#178) |
 
