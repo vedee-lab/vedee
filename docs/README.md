@@ -36,11 +36,20 @@ Luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy
 | [guide/project-anatomy.md](guide/project-anatomy.md) | Một thư mục dự án qua từng pha: file nào do ai ghi |
 | [guide/provider-guide.md](guide/provider-guide.md) | Agent làm việc với Vedee, nộp bằng async-submission; `next --json` trỏ tới trang này |
 | [guide/host-guide.md](guide/host-guide.md) | Agent lái Vedee: bật host, đọc phiếu, `vedee answer`, song song và khoá, phát lại |
+| [guide/windows-wsl2.md](guide/windows-wsl2.md) | Dựng video phát hành trên Windows qua WSL2 |
 
 ### Tra cứu (`reference/` và luật)
 
+Các trang `reference/` tách từ `README.md` giữ nguyên tiếng Anh (viết cho người phát triển); `README.md` chỉ còn lối vào.
+
 | Tài liệu | Nội dung |
 |---|---|
+| [reference/pipeline.md](reference/pipeline.md) | Hai người dẫn và vòng làm việc, kênh và dự án chia nhau quyết định, bốn lớp dữ liệu |
+| [reference/laws.md](reference/laws.md) | Cách luật được giữ: kiểm tra máy, `CHECK_SINCE`, luật bản đồ |
+| [reference/renderer.md](reference/renderer.md) | Nền, âm thanh, hiệu ứng hình, thư viện cảnh và kiểm tra số liệu, chữ; nâng Remotion |
+| [reference/raster-images.md](reference/raster-images.md) | Công cụ tạo ảnh, nộp ảnh từ ngoài, Antigravity CLI |
+| [reference/reproducibility.md](reference/reproducibility.md) | Vân tay, khoá, vì sao dựng lại ra đúng một video |
+| [reference/releasing.md](reference/releasing.md) | Nâng version, `vedee stamp`, tag (cho sản xuất) |
 | [reference/contracts.md](reference/contracts.md) | Hợp đồng giữa Vedee và các tác nhân: 15 call, phiếu, `next --json`, `submit`, router. Ảnh chụp ở core 0.2.36, đối chiếu code khi cần |
 | [laws-v2.md](laws-v2.md) | Bảng luật cũ (16) → mới (9), ngưỡng, ví dụ. Nằm ở gốc `docs/` vì `core/laws.json` trỏ tới |
 
@@ -80,7 +89,7 @@ phần luồng sự kiện, phần "một người giữ `main`" thôi áp dụn
   pull request. Khi một kế hoạch xong, đưa phần đã thành sự thật vào `blueprint.md`, `README.md` hoặc `glossary.md`,
   rồi chuyển kế hoạch sang `archive/`.
 - **Không giữ file chỉ để chuyển hướng.** Đổi tên hay chuyển thì sửa liên kết; chỉ giữ tên cũ khi mã đang chạy trỏ tới nó.
-- **Ngôn ngữ.** Tài liệu trong `docs/` viết tiếng Việt; `CLAUDE.md`, `README.md` tiếng Anh. Tên file và thư mục tiếng
+- **Ngôn ngữ.** Tài liệu trong `docs/` viết tiếng Việt (trừ các trang `reference/` tách từ `README.md`, còn tiếng Anh); `CLAUDE.md`, `README.md` tiếng Anh. Tên file và thư mục tiếng
   Anh, kebab-case. Ví dụ và dữ liệu thử là dữ liệu tổng hợp, không có dữ liệu studio (xem
   `core/tests/no-studio-data.test.mjs`).
 - **Số hiệu luật** trong tài liệu cũ là số trước 29/11/2026; bảng đổi ở [laws-v2.md](laws-v2.md). Tài liệu mới dùng

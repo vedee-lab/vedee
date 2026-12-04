@@ -114,7 +114,7 @@ export function probeEnvironment({ workspace, coreRoot, probe = {} }) {
       ok: Boolean(image),
       found: image ? (imageTool.satellite ? `vệ tinh vẽ ảnh: ${image} (kéo: vedee next, vedee submit; chờ tối đa ${imageTool.waitMinutes ?? 30} phút)` : `công cụ ảnh: ${image}`) : `không có công cụ ảnh nào chạy được${configuredImage.length ? ` (đã khai báo: ${configuredImage.join(", ")})` : " (vedee.tools.json chưa khai báo)"}`,
       neededBy: phasesNeeding("image-tool"),
-      fix: "Khai báo một công cụ tạo ảnh có dòng lệnh trong vedee.tools.json (README > Raster images), rồi chạy `vedee tools test`.",
+      fix: "Khai báo một công cụ tạo ảnh có dòng lệnh trong vedee.tools.json (docs/reference/raster-images.md), rồi chạy `vedee tools test`.",
       fallback: 'Minh hoạ "raster" được vẽ bằng vector; video vẫn làm được.',
     },
     {
