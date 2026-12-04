@@ -1,12 +1,8 @@
 // `npm run owns` (docs/agents.md, section 4): a builder writes only what its work package owns.
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { globToRegExp, outsideOwns, readPackage } from "../cli/owns.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 test("reads id, adr and owns from a package file, block or flow list", () => {
   const block = readPackage(`id: lean-2\ngoal: "x"\nowns:\n  - "core/renderer/**"\n  - docs/agents.md   # the protocol\nreads: []\nadr: "0015"\n`);
@@ -16,7 +12,8 @@ test("reads id, adr and owns from a package file, block or flow list", () => {
 });
 
 test("the template parses", () => {
-  const pkg = readPackage(fs.readFileSync(path.join(ROOT, "build/packages/_template.yaml"), "utf8"));
+  // The template file was removed with the agent protocol (ADR 0016); the same shape is kept here.
+  const pkg = readPackage("id: <batch-id>\ngoal: \"x\"\nowns: []\nadr: null\nreview: none\n");
   assert.equal(pkg.id, "<batch-id>");
   assert.deepEqual(pkg.owns, []);
   assert.equal(pkg.adr, null);
