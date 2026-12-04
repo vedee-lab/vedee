@@ -72,20 +72,20 @@ This is how work reaches `main` until the owner says production starts.
 - **One pull request per piece of work.** Make a branch from `origin/main`, open one pull request, and keep to
   one session per branch. No fixed roles (orchestrator, builder, reviewer) and no work-package files: whoever does the
   work owns the result. Ask for a second pair of eyes only when the owner asks for it.
-- **One trip through the merge queue.** The pull request goes into GitHub's merge queue (`enable_pr_auto_merge`;
-  needs "Allow auto-merge" on, else ask the coordinator or the owner to press "Merge when ready"). The queue tests it
-  on the latest `main` and merges only when the four required Check jobs (`check (ubuntu-latest)`,
-  `check (windows-latest)`, `npm run test:render`, `npm run test:e2e`) pass; do not rebase or press "Update branch"
-  first. Never merge any other way (`merge_pull_request`, the bypass button): every session is an admin, and such a
-  merge skips the queue. Never merge on red or pending CI, never skip or disable a test to get green (a test may be
-  replaced only by one that checks the same thing), never push to `main` directly or rewrite its history. Once
-  merged, wait for Check on `main`; if `main` goes red, revert within 30 minutes instead of fixing on top. Re-run a
-  red job at most once; red twice is a bug.
+- **Open, enable auto-merge, move on.** When the work is done and pushed, open the pull request and turn on
+  auto-merge at once (squash; `enable_pr_auto_merge`), without asking the owner. CI runs once, on the pull request;
+  GitHub merges it when the required jobs (`check (ubuntu-latest)`, `check (windows-latest)`, `npm run test:render`,
+  `npm run test:e2e`, `guard`) pass. There is no merge queue, and no need to rebase or press "Update branch". Squash is
+  the only merge method and the branch is deleted on merge. Never merge on red or pending CI, never skip or disable a
+  test to get green (a test may be replaced only by one that checks the same thing), never push to `main` directly or
+  rewrite its history, never use the bypass button on a pull request that is not "cần chủ kênh". Once merged, wait
+  for Check on `main`; if `main` goes red, revert within 30 minutes instead of fixing on top. Re-run a red job at most
+  once; red twice is a bug.
 - **"cần chủ kênh".** The `guard` workflow labels a pull request that touches `core/laws.json`, a channel's
   `laws.json`, `core/channel-defaults.json`, `core/production.json`, `CHECK_SINCE`, `.github/workflows/`,
-  `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case. Such a pull request never
-  goes in the queue on a session's own decision: the coordinator takes it to the owner. `guard` is not a required
-  check (it does not run in the queue); keep it, and every job skipped on some pull requests, out of the required list.
+  `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case, and its job fails. `guard` is
+  a required check, so such a pull request cannot auto-merge: do not enable auto-merge on it, tell the owner what it
+  changes and why, and the owner merges it. Every other pull request is yours to open and let merge.
 - **Versioning is suspended** (`core/production.json`, `"enforceVersioning": false`). A renderer change needs no new
   `core/VERSION` and no `vedee stamp`, and a new core leaves rendered videos current: no `vedee lock` after an
   upgrade. Old studio videos may come out differently when re-rendered; that is accepted. Whoever finishes the work raises
