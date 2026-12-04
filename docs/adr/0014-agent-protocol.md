@@ -5,8 +5,8 @@ Ngày: 30/11/2026
 
 ## Bối cảnh
 
-Cách giao việc cho các phiên nằm rải ở [handoff.md](../handoff.md) (mẫu brief), [coordinator-playbook.md](../coordinator-playbook.md)
-và [contracts-plan.md](../contracts-plan.md) mục 8.2: mỗi chỗ một mẫu brief, báo cáo của thợ và người rà không có dạng
+Cách giao việc cho các phiên nằm rải ở [handoff.md](../archive/handoff.md) (mẫu brief), [coordinator-playbook.md](../archive/coordinator-playbook.md)
+và [contracts-plan.md](../archive/contracts-plan.md) mục 8.2: mỗi chỗ một mẫu brief, báo cáo của thợ và người rà không có dạng
 cố định, nên điều phối phải đọc văn xuôi để biết SHA, mã thoát và CI. Không gì kiểm được thợ chỉ sửa file trong brief
 ("May change") ngoài mắt của điều phối.
 
@@ -24,7 +24,7 @@ một đợt, một pull request, chỉ rà khi diff chạm phần cần rà).
 
 ## Quyết định
 
-B (chủ kênh chọn, 30/11/2026). [docs/agents.md](../agents.md) là bản của Vedee: một gói là một đợt; Builder là lead
+B (chủ kênh chọn, 30/11/2026). docs/agents.md (đã bỏ, ADR 0016) là bản của Vedee: một gói là một đợt; Builder là lead
 của đợt; Reviewer chỉ khi diff chạm phần `CLAUDE.md` bắt rà, một vòng (`max_returns: 1`), lỗi nhẹ thành issue; gộp
 chỉ qua Merge Queue, không làm mới nhánh trước khi vào hàng. File gói, trạng thái điều phối, handoff và review nằm
 trong `build/` ở gốc kho; kho công khai nên `no-studio-data` quét cả `build/`, và file gói gọi video theo giai đoạn

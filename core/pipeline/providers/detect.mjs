@@ -1,5 +1,5 @@
 /* global process */
-// Which providers this machine can reach, found without calling any model (docs/providers.md).
+// Which providers this machine can reach, found without calling any model (docs/plan/providers.md).
 //
 //   subscription  the provider's command line tool answers `--version` (whether it is logged in is shown by the
 //                 text probe in probe.mjs, which fails when it is not);

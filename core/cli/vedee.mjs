@@ -377,7 +377,7 @@ const runPhase = async (id, phase, extra = {}, { holdGate = false } = {}) => {
 };
 
 /**
- * Runs `fn` on one project: holding its lock (work/.running, docs/host-mode.md 6.4.1), so two `vedee` processes never
+ * Runs `fn` on one project: holding its lock (work/.running, docs/plan/host-mode.md 6.4.1), so two `vedee` processes never
  * work on it at once, and inside its host scope, so an ask that goes to the host writes its ticket there. A command
  * that runs phases first drops the tickets nobody answered: it asks again for whatever it still needs.
  */
@@ -406,7 +406,7 @@ const RUNS_PHASES = new Set(["run", "step", "review", "editor", "verifyChecked",
 const isProject = (a) => typeof a === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(a) && fs.existsSync(path.join(projectsPath(WORKSPACE, a), "project.json"));
 
 /**
- * A line of work stops at an ask the host has not answered (provider `host`, docs/host-mode.md 6.3). Not a failure:
+ * A line of work stops at an ask the host has not answered (provider `host`, docs/plan/host-mode.md 6.3). Not a failure:
  * the phase waits, the other lines go on, and the next run replays the answers handed in.
  */
 const waitForHost = (id, phase, e) => {
@@ -753,7 +753,7 @@ Object.assign(commands, {
 
   /**
    * What this machine offers Vedee, and for each missing thing: the phases it stops, how to get it, and what Vedee
-   * does instead; then every model provider the workspace allows (docs/providers.md): access, interface, and the
+   * does instead; then every model provider the workspace allows (docs/plan/providers.md): access, interface, and the
    * capabilities a probe verified. `--probe [<provider>]` runs the capability-probes first (a small paid call per
    * provider found) and keeps what they find in .vedee/providers.json; without it nothing is called. `--json` is for
    * agents. Exits with an error only when the workspace itself is missing; a missing tool is reported, not fatal.
@@ -884,7 +884,7 @@ Object.assign(commands, {
       }
     }
     // How a satellite works with these orders: the guide that ships with Vedee.
-    const guide = path.relative(WORKSPACE, path.join(CORE_ROOT, "docs", "satellite-guide.md"));
+    const guide = path.relative(WORKSPACE, path.join(CORE_ROOT, "docs", "guide", "provider-guide.md"));
     // v2: every piece of work waiting for a hand-in is an entry of `orders`: a host's ticket (hand in with `vedee answer`)
     // or a raster picture to paint (hand in with `vedee submit`). `asks` and `items[].requests` of v1 are gone.
     const requestsOf = items.flatMap((it) => it._requests ?? []);
@@ -933,7 +933,7 @@ Object.assign(commands, {
   },
 
   /**
-   * A raster illustration painted outside Vedee, by a satellite (docs/satellites.md, stage 2):
+   * A raster illustration painted outside Vedee, by a satellite (docs/plan/providers.md, stage 2):
    * `vedee submit <project> art/<name> <file> --provider <name> --model <name> [--snapshot <id>] [--prompt-file <file>]`.
    * The picture passes the same machine checks as one from an image tool, or nothing is written and the problems
    * are printed for the satellite to fix. Once in, it is fingerprinted like any illustration, and who painted it is

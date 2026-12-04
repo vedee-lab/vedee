@@ -12,7 +12,7 @@ export { Art } from "./registry";
 export { Stamp, Svg, Title, textHalo } from "./scenes/parts";
 export type { LayoutBox } from "./layout";
 export type { ArtComponent, Extension } from "./types";
-// The motion library (stage D, docs/animation.md): presets for follow-through, depth, ambient, shadow, parallax, squash, puff, trail, reflection.
+// The motion library (stage D, docs/plan/animation.md): presets for follow-through, depth, ambient, shadow, parallax, squash, puff, trail, reflection.
 export {
   MOTION_PRESETS, OVERSHOOT, CAMERA_SHARE,
   followThrough, followThroughTo,

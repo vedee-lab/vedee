@@ -8,7 +8,7 @@ Ngày: 28/11/2026
 Nhiều phiên làm việc cùng lúc trên một kho, và bốn điều đã làm hỏng nhịp gộp:
 
 - Hai pull request từng cùng nâng `core/VERSION` lên 0.2.22; cái gộp sau phải đổi số và dựng lại dấu `stamp`.
-- `docs/roadmap.md` là file nhiều phiên sửa nhất: mỗi pull request ghi trạng thái của mình vào đó nên hay xung đột.
+- `docs/plan/roadmap.md` là file nhiều phiên sửa nhất: mỗi pull request ghi trạng thái của mình vào đó nên hay xung đột.
 - Kho không có branch protection, nên không gì ngăn gộp lúc Check còn đỏ hay đang chạy.
 - Check trên `main` từng bị huỷ khi có lần gộp kế tiếp (#41 đang sửa), và phiên cloud chỉ đẩy được lên nhánh của chính
   nó, không đẩy được lên `main` hay gắn tag.
@@ -26,7 +26,7 @@ file nào.
 
 ## Quyết định
 
-Chọn làn và điều phối, như mục "Làn" của [roadmap.md](../roadmap.md) và mục Shipping của `CLAUDE.md`:
+Chọn làn và điều phối, như mục "Làn" của [roadmap.md](../plan/roadmap.md) và mục Shipping của `CLAUDE.md`:
 
 - Một điều phối, bốn làn: R (renderer, làn duy nhất dời `picture`), P (`phases.mjs`), K (`core/cli/`), S (vedee-studio);
   tối đa 5 pull request mở, mỗi làn một pull request. Thợ chỉ chạm file trong phiếu việc của mình.

@@ -1,7 +1,7 @@
 /* global console, process */
 // The ledger of a project: work/asks.json, one `submission` v1 (core/schemas/submission.schema.json) for every piece
 // of work handed in, by whichever way: an ask() result (via the router), `vedee answer`, `vedee submit`. Nothing else
-// keeps a separate list of orders or submissions (docs/contracts-plan.md 3.6). The router reads from it who made
+// keeps a separate list of orders or submissions (docs/archive/contracts-plan.md 3.6). The router reads from it who made
 // which item and how much of the API budget was used. Entries written before submissions had a shape (no `version`)
 // are still read (invariant I9).
 import Ajv from "ajv";

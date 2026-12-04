@@ -1,4 +1,4 @@
-// P0 (roadmap; docs/animation.md, "Chạy thử", S2): a project's own catalog, projects/<id>/catalog.json, adds scenes
+// P0 (roadmap; docs/plan/animation.md, "Chạy thử", S2): a project's own catalog, projects/<id>/catalog.json, adds scenes
 // and art one video needs (a tableau it pilots) without touching core or the channel. It only adds names; the map's
 // names stay core's (check "core-map", law L-001). node --test.
 import assert from "node:assert/strict";

@@ -1,5 +1,5 @@
 /* global console */
-// `vedee answer`: the host hands in its answer to one ticket (provider `host`, docs/host-mode.md 6.3). The answer is
+// `vedee answer`: the host hands in its answer to one ticket (provider `host`, docs/plan/host-mode.md 6.3). The answer is
 // checked against the ticket's schema before anything is written (core/pipeline/host/host.mjs); the next `vedee run`
 // replays it.
 import fs from "node:fs";

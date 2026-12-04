@@ -1,5 +1,5 @@
 /* global process */
-// `vedee doctor` and `vedee next` (docs/satellites.md): what the machine offers, and the work a project waits for,
+// `vedee doctor` and `vedee next` (docs/plan/providers.md): what the machine offers, and the work a project waits for,
 // read without changing anything.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

@@ -1,5 +1,5 @@
 // Q+3: how much the picture changes, measured from what the layout probe recorded (work/layout.json) and when each
-// scene plays. Reported to the director and the owner, never blocking (docs/metrics.md, section 5).
+// scene plays. Reported to the director and the owner, never blocking (docs/plan/metrics.md, section 5).
 
 /**
  * @param {{ scenes: { id: string, spans: { start: number, end: number, motion: boolean }[], duration: number }[] }} layout

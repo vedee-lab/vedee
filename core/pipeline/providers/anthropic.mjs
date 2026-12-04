@@ -1,4 +1,4 @@
-// Anthropic, the provider Vedee has always used (docs/providers.md): access "subscription" through the Claude Code
+// Anthropic, the provider Vedee has always used (docs/plan/providers.md): access "subscription" through the Claude Code
 // CLI in headless mode (`claude -p`), access "api" through the Anthropic SDK. Moved here unchanged from llm.mjs so
 // that every provider is an adapter of the same shape: `(request, { model }) → { text, data, urls, usage }`.
 /* global process, setTimeout, clearTimeout */

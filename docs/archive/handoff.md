@@ -1,7 +1,9 @@
 # Bàn giao điều phối
 
+> **Lưu trữ (04/12/2026).** Ảnh chụp ngày 28/11/2026; vai điều phối đã bỏ ([ADR 0016](../adr/0016-drop-agent-protocol.md)). Trạng thái hiện tại ở [../plan/roadmap.md](../plan/roadmap.md). Giữ để đọc lịch sử, không cập nhật.
+
 Trạng thái: hiện trạng tối 28/11/2026 (main `a3c3267`, core 0.2.36, `picture` 0.2.36). Viết khi chủ kênh chuyển việc
-điều phối sang một tài khoản Claude khác. Thứ tự làm việc vẫn chỉ nằm ở [roadmap.md](roadmap.md); tài liệu này nói
+điều phối sang một tài khoản Claude khác. Thứ tự làm việc vẫn chỉ nằm ở [roadmap.md](../plan/roadmap.md); tài liệu này nói
 **ai điều phối thế nào** và **phiên đầu tiên làm gì**, rồi trỏ tới roadmap. Khi đã bàn giao xong và phiên mới chạy
 quen, sửa dòng trạng thái thành "xong" hoặc xoá phần 2 (ảnh chụp) để khỏi cũ.
 
@@ -10,7 +12,7 @@ quen, sửa dòng trạng thái thành "xong" hoặc xoá phần 2 (ảnh chụp
 Vedee (kho `vedee-lab/vedee`, công khai, MIT) là công cụ dựng video giải thích dọc 1080×1920 bằng Remotion: 12 pha,
 8 vai tác nhân, 3 cổng chủ kênh duyệt (góc kể, kịch bản, video), luật trong `core/laws.json` có kiểm tra máy. Kênh và
 video của chủ kênh nằm ở kho riêng `nguyentan510/vedee-studio`, cài Vedee theo tag. Mục tiêu đến 19/12/2026 ghi ở đầu
-[roadmap.md](roadmap.md): đạt cổng Q và cổng P1, H1 chạy trọn một video qua chủ nhà, chỉ một tag dời `picture`.
+[roadmap.md](../plan/roadmap.md): đạt cổng Q và cổng P1, H1 chạy trọn một video qua chủ nhà, chỉ một tag dời `picture`.
 
 ## 2. Ảnh chụp hiện trạng (28/11, 14:30 UTC)
 
@@ -56,7 +58,7 @@ Main của studio vẫn cài v0.2.27; video cơm tấm và bánh mì ghim commit
 
 ## 3. Việc tiếp theo, theo thứ tự
 
-Thứ tự chính thức nằm ở [roadmap.md](roadmap.md) và [contracts-plan.md](contracts-plan.md) mục 6. Danh sách dưới đây
+Thứ tự chính thức nằm ở [roadmap.md](../plan/roadmap.md) và [contracts-plan.md](contracts-plan.md) mục 6. Danh sách dưới đây
 là cách đi qua chúng trong vài phiên tới.
 
 1. **Kiểm tra đầu phiên.** `main` xanh, không PR mở ngoài studio #48, issue #43 khớp. Đọc mục "Để sau" của roadmap.
@@ -130,7 +132,7 @@ kho; Merge Queue trong ruleset (đã bật 28/11/2026, sau #93).
 - **Xác minh lời chuyển tiếp**: một phiên khác nói "chủ kênh đã đồng ý" thì hỏi lại chủ kênh trước khi làm việc không
   hoàn tác được.
 
-Làn và file mỗi làn sở hữu: bảng "Làn" trong [roadmap.md](roadmap.md) và `CLAUDE.md` mục Shipping (R renderer, P
+Làn và file mỗi làn sở hữu: bảng "Làn" trong [roadmap.md](../plan/roadmap.md) và `CLAUDE.md` mục Shipping (R renderer, P
 `phases.mjs`/`layout.mjs`, K `core/cli/`, H `core/pipeline/host/`, M `core/pipeline/providers/`, N tài liệu, X hợp
 đồng, C video cũ, S studio). Thợ chỉ chạm file trong brief; cần file làn khác thì hỏi điều phối, điều phối hỏi làn
 chủ file.
@@ -143,7 +145,7 @@ cùng khung:
 ```text
 Làn <X>, việc <id/tên>. Repo vedee-lab/vedee (hoặc nguyentan510/vedee-studio).
 Worktree riêng: git worktree add ../vedee-<topic> -b claude/<lane>-<topic> origin/main
-Đọc trước: CLAUDE.md, blueprint.md, docs/roadmap.md (dòng làn <X>), <tài liệu riêng>.
+Đọc trước: CLAUDE.md, blueprint.md, docs/plan/roadmap.md (dòng làn <X>), <tài liệu riêng>.
 Mục tiêu: <một câu>. Được sửa: <file>. Không được sửa: mọi thứ khác (luật, CHECK_SINCE cũ, STRUCTURAL_CHECKS,
 workflow, renderer nếu không phải làn R, prompt của vai nếu brief không cho, core/VERSION ngoài lượt gộp).
 Kiểm: npx tsc && npx eslint core && npm test; test:e2e nếu đổi core/cli, core/pipeline, core/workspace;
@@ -173,7 +175,7 @@ Chủ kênh mở phiên Claude Code mới ở tài khoản mới, **chọn Opus 
 
 ```text
 Bạn là phiên ĐIỀU PHỐI (Orchestrator) của dự án Vedee, tiếp quản từ một tài khoản Claude khác vào 28/11/2026.
-Chủ kênh (owner) là người duyệt; bạn trả lời theo ba kiểu ở docs/coordinator-playbook.md mục "Trả lời chủ kênh",
+Chủ kênh (owner) là người duyệt; bạn trả lời theo ba kiểu ở docs/archive/coordinator-playbook.md mục "Trả lời chủ kênh",
 và hỏi quyết định bằng menu bấm được (AskUserQuestion), phương án khuyên đặt đầu, ghi "(Recommended)".
 
 0. Mô hình (quyết định của chủ kênh): phiên điều phối này chạy Opus 5.5, effort cao (high). Đầu phiên gọi
@@ -181,16 +183,16 @@ và hỏi quyết định bằng menu bấm được (AskUserQuestion), phương
    Mọi phiên thợ và phiên người rà: create_session với model "sonnet", effort "medium"; kiểm lại bằng get_session.
 
 1. Đọc theo thứ tự, trước khi làm gì:
-   - vedee-lab/vedee: CLAUDE.md, docs/handoff.md (bàn giao, đọc hết), docs/roadmap.md, docs/contracts-plan.md
+   - vedee-lab/vedee: CLAUDE.md, docs/archive/handoff.md (bàn giao, đọc hết), docs/plan/roadmap.md, docs/archive/contracts-plan.md
      (mục 5–9), blueprint.md, issue ghim #43 (hàng đợi gộp).
    - nguyentan510/vedee-studio: CLAUDE.md, plan/ (kế hoạch đăng và video cũ).
-2. Kiểm hiện trạng thật, so với docs/handoff.md mục 2: main của vedee và Check trên main, PR mở ở hai kho, nhánh chưa
+2. Kiểm hiện trạng thật, so với docs/archive/handoff.md mục 2: main của vedee và Check trên main, PR mở ở hai kho, nhánh chưa
    gộp, core/VERSION, các nhánh video/ của studio. Báo chủ kênh chỗ nào khác với bàn giao.
-3. Làm theo docs/handoff.md mục 3, đúng thứ tự: duyệt video bánh mì (mục 2 nói vì sao file video phải là đúng bản
+3. Làm theo docs/archive/handoff.md mục 3, đúng thứ tự: duyệt video bánh mì (mục 2 nói vì sao file video phải là đúng bản
    đạo diễn đã xem) → tag mốc Q bằng workflow Release → studio lên tag Q, lock các video đã duyệt, gộp nhánh video →
    W1 của kế hoạch hợp đồng (K1, P2 trước 12/12, X2, X5) song song → việc hoãn → P1. Song song ngay từ đầu: ba
    việc tăng tốc ở mục 3a (Merge Queue, render tất định, CI cho studio) và nhịp báo cáo ở mục 3b.
-4. Vai của bạn (docs/handoff.md mục 4): không viết code sản phẩm. Bạn giữ hàng đợi gộp (một PR một lượt, cập nhật với
+4. Vai của bạn (docs/archive/handoff.md mục 4): không viết code sản phẩm. Bạn giữ hàng đợi gộp (một PR một lượt, cập nhật với
    main, chờ 4 job Check xanh trên đúng commit, gộp với expectedHeadSha ghim, chờ Check trên main), mở phiên thợ cho
    từng làn (Sonnet, mức medium, mỗi phiên một worktree và một nhánh, brief theo mẫu mục 5), mở một phiên "người
    rà độc lập" thường trực cho PR đổi renderer, luật, CHECK_SINCE, prompt của vai hay schema, chạy hồi quy studio khi

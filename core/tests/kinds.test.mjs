@@ -1,4 +1,4 @@
-// core/kinds.json (brief P8, docs/contracts-plan.md 3.8, ADR 0009 B1): the kinds of asset, with the fixed texts of the
+// core/kinds.json (brief P8, docs/archive/contracts-plan.md 3.8, ADR 0009 B1): the kinds of asset, with the fixed texts of the
 // backdrop and the tile moved out of the code byte for byte (the X3 pins in fingerprints.test.mjs prove the bytes).
 import assert from "node:assert/strict";
 import fs from "node:fs";

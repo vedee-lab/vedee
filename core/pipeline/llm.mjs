@@ -70,7 +70,7 @@ export async function ask({ call, system, user, schema, search = 0, effort = "me
     return { text: "", data: JSON.parse(fs.readFileSync(path.join(fixtures, `${call}.json`), "utf8")), urls: null, usage };
   }
 
-  // The router (docs/providers.md) answers only when the workspace turned it on and no backend is forced, so a
+  // The router (docs/plan/providers.md) answers only when the workspace turned it on and no backend is forced, so a
   // machine that set nothing keeps the old way below exactly.
   const config = readToolsConfig(WORKSPACE);
   if (wantsRouter({ config, forcedBackend: workspaceBackend(WORKSPACE) }))

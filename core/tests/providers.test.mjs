@@ -1,4 +1,4 @@
-// The provider registry (docs/providers.md, ADR 0008): reading vedee.tools.json in its new and older forms, finding
+// The provider registry (docs/plan/providers.md, ADR 0008): reading vedee.tools.json in its new and older forms, finding
 // providers without calling a model, capability-probes, and the report `vedee doctor` prints. No test reaches the
 // network or a real command line tool: fetch and the tools are doubles.
 /* global process */

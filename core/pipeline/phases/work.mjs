@@ -47,7 +47,7 @@ export const ORDER_INPUTS = ["1-brief.json", "2-angles.json", "3-research.json",
 const WHAT_IS_MADE = { brief: "the brief", angle: "the angles", research: "the research", verify: "the check of each claim against its source", script: "the narration script", direction: "the creative direction", storyboard: "the storyboard and the list of illustrations", art: "the illustrations", sound: "the music and the sound settings", review: "the review of the video" };
 
 /**
- * Asks as a work order (docs/contracts-plan.md 3.2, brief P6): builds the order of the call from `request` and what the
+ * Asks as a work order (docs/archive/contracts-plan.md 3.2, brief P6): builds the order of the call from `request` and what the
  * project holds, asks with the prompt the order renders (byte for byte `request`'s own), and sends the order along
  * with the ask, where a host finds it on its ticket. The order is data beside the prompt: it is not part of the ask's
  * fingerprint, and a provider that does not read it answers exactly as before.

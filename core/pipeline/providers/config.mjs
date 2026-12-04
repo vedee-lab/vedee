@@ -1,4 +1,4 @@
-// A workspace's vedee.tools.json, read into one shape (docs/providers.md, ADR 0008).
+// A workspace's vedee.tools.json, read into one shape (docs/plan/providers.md, ADR 0008).
 //
 //   { "providers": [ { "provider": "openai", "access": "api", "models": { "image-generation": "<model name>" } } ],
 //     "routing": { "quality": { "image-generation": ["google", "openai"] }, "budget": { "apiTokensPerProject": 2000000 } } }

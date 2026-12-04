@@ -1,6 +1,6 @@
 /* global URL */
 // Capability-probes for structured output, vision and web search, run through the same adapter that answers real
-// requests, so a capability counts only if the code Vedee will use for it works (docs/providers.md). Each probe is
+// requests, so a capability counts only if the code Vedee will use for it works (docs/plan/providers.md). Each probe is
 // one cheap request whose answer can be checked: a fresh word in a JSON field, the colour of a one-colour picture,
 // a page of a site found by searching. Text and access are probed in probe.mjs.
 import crypto from "node:crypto";

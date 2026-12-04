@@ -1,12 +1,12 @@
 # Hệ thống kỹ thuật hình động
 
-Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [ADR 0002](adr/0002-tableau-scene.md)). Thí điểm P1 bắt đầu sau cổng Q
+Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [ADR 0002](../adr/0002-tableau-scene.md)). Thí điểm P1 bắt đầu sau cổng Q
 ([roadmap.md](roadmap.md)).
 
 Vedee sẽ thêm kiểu hình "đồ vật của đề tài biến đổi theo lời đọc": hạt gạo đổ vào đĩa rồi tách thành hai hàng, đồng
 xu chồng thành cột. Cách làm là một loại cảnh mới, `tableau`. Thử trước trong một dự án; chỉ đưa vào core khi hai thí
-điểm đạt cổng. Các quyết định nền: [ADR 0002](adr/0002-tableau-scene.md), [0003](adr/0003-animation-after-quality.md),
-[0004](adr/0004-keep-l010-l011.md).
+điểm đạt cổng. Các quyết định nền: [ADR 0002](../adr/0002-tableau-scene.md), [0003](../adr/0003-animation-after-quality.md),
+[0004](../adr/0004-keep-l010-l011.md).
 
 ## Nguồn
 
@@ -131,7 +131,7 @@ chuyển động (`feel`) của dự án, ngoại trừ `drop` luôn dừng khô
 Mọi chữ, hình và trang trí một cảnh vẽ đều mang `data-box`, để cảnh dự án (chỉ import `@vedee/core`) vẫn vào được kiểm
 tra bố cục: `Layout` (`core/renderer/layout.tsx`) dựng cảnh một mình ở một khung và báo hộp của từng phần tử có
 `data-box`. Không cần export gì thêm; đây là thuộc tính trên phần tử. Chốt 28/11/2026 (điều phối, sau rà `kit.ts`,
-[kit-audit.md](kit-audit.md)).
+[kit-audit.md](../archive/kit-audit.md)).
 
 | `data-box` | Phần tử | Tên đi kèm | Kiểm tra |
 |---|---|---|---|

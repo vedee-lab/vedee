@@ -1,4 +1,4 @@
-// ask() through the router (docs/providers.md, ADR 0008): when it is used, which adapter answers, D11 from the
+// ask() through the router (docs/plan/providers.md, ADR 0008): when it is used, which adapter answers, D11 from the
 // project's record, the API budget, falling back past a failed provider, and the record in work/asks.json.
 // Adapters are doubles: no model is called.
 import assert from "node:assert/strict";

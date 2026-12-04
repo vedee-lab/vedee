@@ -1,5 +1,5 @@
 /* global process */
-// `ask()` through the router (docs/providers.md, ADR 0008): which provider answers this request, who made the item
+// `ask()` through the router (docs/plan/providers.md, ADR 0008): which provider answers this request, who made the item
 // a reviewer looks at, how much of the API budget the project used, and a record of every answer in
 // work/asks.json. Used only when the workspace turns routing on (`wantsRouter`); otherwise ask() keeps its old way.
 import fs from "node:fs";

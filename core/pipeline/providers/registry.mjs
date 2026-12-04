@@ -1,5 +1,5 @@
 /* global process */
-// The model providers Vedee knows by itself (docs/providers.md, ADR 0008).
+// The model providers Vedee knows by itself (docs/plan/providers.md, ADR 0008).
 //
 // A provider is a company whose models Vedee can call. Each is reached in one or two ways (access):
 //   subscription  a command line tool the owner installed and logged in to, billed to their plan;

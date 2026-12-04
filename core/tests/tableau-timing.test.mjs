@@ -1,4 +1,4 @@
-// Check "tableau" once the voice exists (G5, docs/animation.md): every step has settled before the next step's phrase is
+// Check "tableau" once the voice exists (G5, docs/plan/animation.md): every step has settled before the next step's phrase is
 // said, and the scene lasts until its last step has settled. On a fake voice timeline: the same storyboard passes when
 // the narration leaves time between the phrases and fails when it does not.
 import assert from "node:assert/strict";

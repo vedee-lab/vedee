@@ -1,5 +1,5 @@
 /* global process, setTimeout, clearTimeout */
-// Capability-probes: a capability counts only after a real call on this machine showed it (docs/providers.md).
+// Capability-probes: a capability counts only after a real call on this machine showed it (docs/plan/providers.md).
 //
 // A probe is one small, cheap request with an answer that can be checked. They cost a little (an API call, or a
 // turn of the owner's plan), so they run only when asked (`vedee doctor --probe`, `vedee providers test`), and

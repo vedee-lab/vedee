@@ -1,4 +1,4 @@
-// The HTTP adapters for OpenAI and Google (docs/providers.md): the request each sends, how each reply is read, and
+// The HTTP adapters for OpenAI and Google (docs/plan/providers.md): the request each sends, how each reply is read, and
 // the capability-probes run through them. fetch is a double: nothing reaches the network.
 import assert from "node:assert/strict";
 import fs from "node:fs";

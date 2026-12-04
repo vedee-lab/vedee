@@ -1,4 +1,4 @@
-// OpenAI over its HTTP API (Responses API), access "api" (docs/providers.md). The request and response have the
+// OpenAI over its HTTP API (Responses API), access "api" (docs/plan/providers.md). The request and response have the
 // same shape as `ask()` (request.mjs). Web search is the built-in `web_search` tool; the pages it used come back
 // as `url_citation` annotations on the reply. A JSON schema is given as a non-strict `json_schema` format, since
 // Vedee's schemas do not all meet the strict subset.

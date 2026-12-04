@@ -3,7 +3,7 @@
 Một video là một thư mục `projects/<id>/` trong workspace. Trang này đi qua từng file của một dự án, theo thứ tự
 12 pha, và nói: pha nào ghi nó, ai làm, ai nghiệm thu, cổng duyệt nào của bạn đi sau. Ví dụ là
 `2026-11-che-dau` trong workspace của chủ kênh, một video đi trọn 12 pha. Cấu trúc chung ở
-[blueprint.md](../blueprint.md), từ vựng ở [glossary.md](../glossary.md); mọi chỗ dưới đây đều theo mã trong
+[blueprint.md](../../blueprint.md), từ vựng ở [glossary.md](../../glossary.md); mọi chỗ dưới đây đều theo mã trong
 `core/cli/vedee.mjs`, `core/pipeline/phases.mjs` và `core/schemas/`.
 
 ```

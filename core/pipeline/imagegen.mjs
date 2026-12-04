@@ -16,7 +16,7 @@
 // a vector instead, so a project never fails for lack of an image tool.
 //
 // An entry can instead name a satellite: a platform with no command line (an assistant in a chat) that reads the
-// requests from `vedee next` and hands pictures in with `vedee submit` (docs/satellites.md):
+// requests from `vedee next` and hands pictures in with `vedee submit` (docs/plan/providers.md):
 //
 //       { "name": "muse", "satellite": true, "waitMinutes": 30 }
 //

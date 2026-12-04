@@ -5,7 +5,7 @@ Ngày: 27/11/2026
 
 ## Bối cảnh
 
-Ngày 27/11/2026 có hai kế hoạch cùng chạy: kế hoạch N/Q/H/C ([host-mode.md](../host-mode.md)) do một phiên làm trên
+Ngày 27/11/2026 có hai kế hoạch cùng chạy: kế hoạch N/Q/H/C ([host-mode.md](../plan/host-mode.md)) do một phiên làm trên
 nhánh `feat/foundation`, và kế hoạch hình động do một phiên khác viết. Hai phiên cùng dùng số phiên bản 0.2.22 cho hai
 thay đổi khác nhau. Một thay đổi renderer chưa commit nằm trong checkout mà phiên kia dùng để gộp.
 
@@ -22,9 +22,9 @@ Cũng trong ngày đó: Vedee có 121 commit trong 2 ngày, vedee-studio phải 
 
 ## Quyết định
 
-[roadmap.md](../roadmap.md) là nơi duy nhất ghi thứ tự làm việc. Tối đa hai luồng code và một luồng nội dung cùng lúc,
+[roadmap.md](../plan/roadmap.md) là nơi duy nhất ghi thứ tự làm việc. Tối đa hai luồng code và một luồng nội dung cùng lúc,
 mỗi luồng một worktree. Thêm giai đoạn 0 (dọn nhà) và 0b (đăng và đo, chạy ngay). Mục tiêu và chỉ số ghi ở
-[vision.md](../vision.md) và [metrics.md](../metrics.md).
+[vision.md](../plan/vision.md) và [metrics.md](../plan/metrics.md).
 
 ## Hệ quả
 

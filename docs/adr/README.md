@@ -7,7 +7,7 @@ hướng, viết ADR mới và ghi "Thay bởi ADR xxxx" vào trạng thái củ
 
 Viết ADR khi một quyết định chọn giữa nhiều hướng, khó đảo ngược, hoặc ảnh hưởng nhiều phần của Vedee (renderer,
 pipeline, luật, phát hành). Quyết định nhỏ ghi trong mô tả pull request là đủ. Các quyết định trước ngày 27/11/2026
-nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "vệ tinh" ngày 27/11/2026 đã thay bằng ADR 0008.
+nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết định "vệ tinh" ngày 27/11/2026 đã thay bằng ADR 0008.
 
 ## Danh sách
 
@@ -27,7 +27,7 @@ nằm ở [host-mode.md](../host-mode.md) mục 3 (D1–D14); quyết định "v
 | [0012](0012-map-sovereignty-picture.md) | Hình nước của core đủ đảo xa, Hoàng Sa và Trường Sa theo thực thể, tên "Biển Đông" cố định | Đề xuất |
 | [0013](0013-vedee-lean.md) | Vedee tinh gọn: một lead một đợt, tạm tắt quản lý phiên bản cho tới khi sản xuất | Đã duyệt |
 | [0014](0014-agent-protocol.md) | Một giao thức chung cho Orchestrator, Builder, Reviewer, theo đơn vị đợt | Bị thay bởi 0016 |
-| [0015](0015-flow-v2.md) | Luồng v2: điều phối theo sự kiện, phiên rà mới, cổng chạy ở nơi chủ kênh trả lời | Đã duyệt |
+| [0015](0015-flow-v2.md) | Luồng v2: điều phối theo sự kiện, phiên rà mới, cổng chạy ở nơi chủ kênh trả lời | Đã duyệt (một phần thay bởi 0016) |
 | [0016](0016-drop-agent-protocol.md) | Bỏ giao thức ba vai Orchestrator, Builder, Reviewer và file gói | Đã duyệt |
 
 ## Mẫu

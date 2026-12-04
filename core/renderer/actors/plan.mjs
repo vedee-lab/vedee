@@ -1,4 +1,4 @@
-// The plan of a `tableau` scene (docs/animation.md): where each actor stands in each step, when it moves, what it
+// The plan of a `tableau` scene (docs/plan/animation.md): where each actor stands in each step, when it moves, what it
 // sounds like. Plain JavaScript with no React or Remotion so that Node (checks, tests) and the Remotion bundle run the
 // same code; types are in plan.d.mts. Everything here is a pure function of its arguments: no randomness, no clock, so
 // the same props and cues give the same plan on every run, and a frame is a function of its number.

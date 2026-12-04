@@ -1,5 +1,5 @@
 // The public API a channel's or project's scene imports (@vedee/core = core/renderer/kit.ts): what the P1 tableau
-// needs (docs/kit-audit.md) is exported, and the numbers it hands out agree with the checks that judge a scene.
+// needs (docs/archive/kit-audit.md) is exported, and the numbers it hands out agree with the checks that judge a scene.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

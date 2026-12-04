@@ -1,14 +1,14 @@
 # 0010. Một phong bì đầu vào, một phong bì đầu ra và một sổ cho mọi tác nhân
 
-Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [kế hoạch chuẩn hoá hợp đồng](../contracts-plan.md))
+Trạng thái: đã duyệt (28/11/2026, chủ kênh, cùng [kế hoạch chuẩn hoá hợp đồng](../archive/contracts-plan.md))
 Ngày: 28/11/2026
 
 Liên quan: [ADR 0008](0008-provider-registry-and-router.md) (provider và router), [ADR 0009](0009-asset-kinds-and-one-work-order.md)
-(loại tài sản). Thứ tự làm và brief từng việc: [contracts-plan.md](../contracts-plan.md).
+(loại tài sản). Thứ tự làm và brief từng việc: [contracts-plan.md](../archive/contracts-plan.md).
 
 ## Bối cảnh
 
-Bản kiểm kê ở [contracts-plan.md](../contracts-plan.md) mục 2 đếm 16 hợp đồng giữa Vedee và một tác nhân. Chúng có
+Bản kiểm kê ở [contracts-plan.md](../archive/contracts-plan.md) mục 2 đếm 16 hợp đồng giữa Vedee và một tác nhân. Chúng có
 cùng một việc (giao một hạng mục, nhận lại, kiểm, nghiệm thu) nhưng mỗi cái một hình dạng:
 
 - Phiếu giao việc là văn xuôi trong prompt (`workOrder` trong `phases.mjs`), chỉ 5 trong 15 call có phiếu, và in khoá
@@ -50,11 +50,11 @@ và lock giữ video đã khoá; schema trả lời được gửi nguyên văn 
    sổ.
 5. **Một bảng vai và call** `core/roles.json`; sáu chỗ hiện có đọc từ đó.
 6. **Version**: mọi phong bì có `version` nguyên; bên đọc coi bản không có `version` là 1; đổi version thì đổi bên ghi,
-   bên đọc, test và `docs/host-guide.md` trong cùng một PR (không còn bên đọc ngoài Vedee sau khi gỡ Muse). File dự án
+   bên đọc, test và `docs/guide/host-guide.md` trong cùng một PR (không còn bên đọc ngoài Vedee sau khi gỡ Muse). File dự án
    chỉ thêm trường tới tag G; trường bắt buộc thêm sau ghi trong `core/schemas/since.json`.
 7. **Năng lực ảnh** của router: `image-generation`, `image-edit`, `image-reference`, mỗi cái chỉ tính sau probe; thiếu
    `image-edit` thì lùi về tạo mới, thiếu tạo mới thì vẽ vector. Không đặt ngân sách API (chủ kênh, Q12).
-8. Các bất biến I1–I13 ở [contracts-plan.md](../contracts-plan.md) mục 4 là một phần của quyết định này.
+8. Các bất biến I1–I13 ở [contracts-plan.md](../archive/contracts-plan.md) mục 4 là một phần của quyết định này.
 
 ## Hệ quả
 
@@ -63,7 +63,7 @@ và lock giữ video đã khoá; schema trả lời được gửi nguyên văn 
   có chủ ý và có review độc lập.
 - Ticket id của chủ nhà, `artFingerprint` và lock không đổi; không video nào phải migrate hay render lại.
 - Tên `call` đóng băng.
-- Việc nằm ở các làn H, P, K, M, X theo [contracts-plan.md](../contracts-plan.md) mục 7; phần code chính ở H2, trước
+- Việc nằm ở các làn H, P, K, M, X theo [contracts-plan.md](../archive/contracts-plan.md) mục 7; phần code chính ở H2, trước
   G3, cùng lúc tách `phases.mjs`.
 - Một tag hợp đồng ở cuối W3 (chỉ thêm trường); studio chỉ cần `vedee check`.
 - Xem lại nếu sau P6 phong bì và văn xuôi vẫn phải sửa ở hai chỗ cho cùng một thay đổi: khi đó bước kế tiếp là để

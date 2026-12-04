@@ -1,5 +1,5 @@
 /* global fetch, AbortSignal */
-// Google over its HTTP API (Gemini `generateContent`), access "api" (docs/providers.md). The request and response
+// Google over its HTTP API (Gemini `generateContent`), access "api" (docs/plan/providers.md). The request and response
 // have the same shape as `ask()` (request.mjs). Web search is the `google_search` tool (grounding); the pages it
 // used come back in `groundingMetadata`, as redirect links that are resolved to the page they lead to, so a source
 // in research is the page itself. A JSON schema is given as `responseJsonSchema`.

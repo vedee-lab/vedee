@@ -1,4 +1,4 @@
-// Provider `host` (docs/host-mode.md 6.3): an agent that drives Vedee answers each `ask` itself.
+// Provider `host` (docs/plan/host-mode.md 6.3): an agent that drives Vedee answers each `ask` itself.
 //
 // An ask becomes a ticket file, `<work>/asks/<id>.json`. The id is the call name plus the fingerprint of everything
 // the answer depends on (system, user, schema, search, effort, images), so:
@@ -148,7 +148,7 @@ const ajv = new Ajv({ allErrors: true, strict: false });
 
 /**
  * Record the host's answer to a ticket. The schema is checked here; a wrong answer writes nothing.
- * The provider and model are the host's own claim (docs/host-mode.md 6.4.3), so they are marked as declared.
+ * The provider and model are the host's own claim (docs/plan/host-mode.md 6.4.3), so they are marked as declared.
  */
 export function writeAnswer(work, id, { text = "", data = null, urls = null, provider, model, version }) {
   checkVersion(`the answer to ${id}`, { version });

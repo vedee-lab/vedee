@@ -1,7 +1,7 @@
 // Golden prompts (brief X5): what is sent to a model for each of the 15 calls, recorded in core/tests/golden/asks/.
 // A change to any prompt, schema, search budget or effort fails here, so a later refactoring can prove that it
 // changed no prompt, and a pull request that does change one shows the change as a diff of these files (I2, I5 of
-// docs/contracts-plan.md). To accept a deliberate change: UPDATE_GOLDEN=1 npm test, then read the diff.
+// docs/archive/contracts-plan.md). To accept a deliberate change: UPDATE_GOLDEN=1 npm test, then read the diff.
 //
 // How: a fixture project in a new workspace (vedee init, vedee new) is taken through every phase in this process
 // with provider `host`. Each ask becomes a ticket; the fake host (core/tests/fake-host.mjs) answers it from

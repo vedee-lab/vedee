@@ -63,7 +63,7 @@ Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh
 ## 3a. Provider và router
 
 Thuật ngữ theo cách các nhà cung cấp model và agent dùng ([ADR 0008](docs/adr/0008-provider-registry-and-router.md),
-[docs/providers.md](docs/providers.md)). Không dùng "vệ tinh", "đẩy/kéo", "chủ nhà" trong tài liệu và cấu hình mới.
+[docs/plan/providers.md](docs/plan/providers.md)). Không dùng "vệ tinh", "đẩy/kéo", "chủ nhà" trong tài liệu và cấu hình mới.
 
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
@@ -215,7 +215,7 @@ Một video có 5 compositing layer, từ dưới lên. Đây là cách nhìn c�
 | **Finishing** | hoàn thiện hình | Khâu cuối phủ lên toàn khung: hạt giấy tĩnh, và giấy WebGL nếu Đạo diễn chọn. |
 | **Paper texture** | giấy WebGL | Vân giấy vẽ bằng shader WebGL, phủ lên toàn khung: `paper` (thớ sợi), `crumpled` (giấy nhàu). Trường `motion.paper` trong định hướng. Shader chỉ chạy **một lần** mỗi dự án (`vedee paper`), ra `media/paper-<style>-<seed>.png` lưu cùng dự án; video chỉ phủ ảnh này nên dựng nhanh và tái lập được. |
 | **Safe area** | vùng an toàn | Vùng không bị giao diện của nền tảng che; nội dung chính phải nằm trong đó. |
-| **Tableau** | cảnh biến hoá | Kế hoạch (`docs/animation.md`): một cảnh trải nhiều câu trong một chương, trong đó đồ vật của đề tài đổi bố cục theo lời đọc. Kiểu cảnh `tableau`. |
+| **Tableau** | cảnh biến hoá | Kế hoạch (`docs/plan/animation.md`): một cảnh trải nhiều câu trong một chương, trong đó đồ vật của đề tài đổi bố cục theo lời đọc. Kiểu cảnh `tableau`. |
 | **Cast** | dàn vật | Các vật trong một `tableau`: hình do Họa sĩ vẽ (`art`) hoặc hình vẽ bằng code (`token`). Trường `cast`. |
 | **Step** | bước | Một lần đổi bố cục trong `tableau`, gắn với một cụm từ của lời đọc (`at`). Trường `steps`. |
 | **Count**, **tally** | số vật, số đếm | `count`: số vật để trang trí, không mang nghĩa số liệu. `tally`: một con số đếm có nghĩa, kèm `claim`, đi qua luật L-002. |
@@ -299,10 +299,10 @@ tên cũ (đổi tên thì phải dựng lại video).
 
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
-| **Roadmap** | lộ trình | Thứ tự làm việc duy nhất của Vedee, trong `docs/roadmap.md`. |
+| **Roadmap** | lộ trình | Thứ tự làm việc duy nhất của Vedee, trong `docs/plan/roadmap.md`. |
 | **Stage** (of the roadmap) | giai đoạn | Một khối việc trong lộ trình, có mã: `0`, `N`, `Q`, `P1`, `P2`, `H1`–`H5`, `G`, `C`. Khác **stage** (sân khấu) ở mục 6. |
 | **Stage gate** | cổng giai đoạn | Điều kiện để bắt đầu giai đoạn sau. Khác **approval gate** (cổng duyệt video của chủ kênh). |
-| **Lane** | làn | Cách chia việc từ 28/11/2026: mỗi làn sở hữu một số file, một phiên thợ, một pull request mở một lúc (R renderer, P pipeline, K CLI, S vedee-studio, N tài liệu; ADR 0007). Từ 29/11/2026 thay bằng chia phiên theo task (`CLAUDE.md`, mục Shipping): một điều phối, tối đa 3 phiên thợ và 1 phiên rà, hai task chạm cùng file chạy lần lượt. Tên làn còn trong lịch sử của `docs/roadmap.md`. |
+| **Lane** | làn | Cách chia việc từ 28/11/2026: mỗi làn sở hữu một số file, một phiên thợ, một pull request mở một lúc (R renderer, P pipeline, K CLI, S vedee-studio, N tài liệu; ADR 0007). Từ 29/11/2026 thay bằng chia phiên theo task (`CLAUDE.md`, mục Shipping): một điều phối, tối đa 3 phiên thợ và 1 phiên rà, hai task chạm cùng file chạy lần lượt. Tên làn còn trong lịch sử của `docs/plan/roadmap.md`. |
 | **Coordinator** | điều phối | Phiên giữ hàng đợi gộp, trao lượt gộp, theo dõi các phiên thợ và chạy workflow Release ở mốc. Không viết code sản phẩm. |
 | **Merge turn** | lượt gộp | Lúc một pull request vào hàng chờ gộp (merge queue, từ 28/11/2026): thợ nâng `core/VERSION` nếu cần (`npm run bump`), ghi dòng trạng thái của mình, rồi bật tự động gộp; không rebase. Hàng chờ chạy Check trên `main` cộng các pull request đứng trước và chỉ gộp khi xanh. Hai pull request cùng nâng `core/VERSION` thì lần lượt (`CLAUDE.md`, mục Shipping). |
 | **Guard** | guard | Workflow `guard` gắn nhãn "cần chủ kênh" cho pull request chạm luật, `core/channel-defaults.json`, `STRUCTURAL_CHECKS`, `.github/workflows/`, `.github/actions/`, `eslint.config.mjs` hay `core/workspace/restrictions.mjs`, đổi hay bỏ một mục của `CHECK_SINCE` (thêm mục mới thì không), hoặc xoá ca thử. Phiên không tự gộp pull request mang nhãn này; chủ kênh gộp. |
@@ -310,11 +310,11 @@ tên cũ (đổi tên thì phải dựng lại video).
 | **Package: rhythm** (Nhịp) | gói Nhịp | `cue-gap`: mỗi cảnh không quá 3,5 giây không có gì mới; mỗi chương 1–3 cảnh. Làn P. |
 | **Package: director** (Đạo diễn) | gói Đạo diễn | Đạo diễn thấy `work/metrics.json`, lỗi nhỏ loại `storyboard` đi kèm lượt làm lại, brief nhạc chỉ nhắc cái bộ tổng hợp có, `label-size-even`. Làn P. |
 | **Package: on-screen text** (Chữ trên màn) | gói Chữ trên màn | Phần renderer vẽ chữ: chia phụ đề không cắt sau chữ phủ định, nhãn anh em cùng cỡ, gạch chân và vòng khoanh đúng chỗ. Làn R. |
-| **Blind comparison** | so sánh mù | Chủ kênh xem hai đoạn khoảng 20 giây không ghi tên (một có `tableau`, một dùng mẫu cảnh thường) và chấm 1–5 theo năm câu; cổng thí điểm P1 (`docs/animation.md`). |
+| **Blind comparison** | so sánh mù | Chủ kênh xem hai đoạn khoảng 20 giây không ghi tên (một có `tableau`, một dùng mẫu cảnh thường) và chấm 1–5 theo năm câu; cổng thí điểm P1 (`docs/plan/animation.md`). |
 | **Project scene catalog** | danh mục cảnh của dự án | `projects/<id>/catalog.json`: cảnh riêng của một dự án, `loadCatalog` đọc thêm vào danh mục core và kênh, chỉ nhận tên chưa dùng; tên của bản đồ vẫn là của core (giai đoạn P0, `core/pipeline/catalog.mjs`). |
 | **Pilot** | thí điểm | Thử một kỹ thuật mới trong một dự án trước khi đưa lên kênh hoặc core. |
 | **Spike** | chạy thử | Việc nghiên cứu ngắn trong worktree tạm, không gộp, để trả lời một câu hỏi kỹ thuật. |
 | **Kill rule** | luật dừng | Điều kiện để dừng một hướng đã thử, ghi trước khi thử. |
-| **Metric** | chỉ số | Một số đo có định nghĩa, nguồn dữ liệu, mốc và mục tiêu, trong `docs/metrics.md`. |
+| **Metric** | chỉ số | Một số đo có định nghĩa, nguồn dữ liệu, mốc và mục tiêu, trong `docs/plan/metrics.md`. |
 | **Baseline** | mốc | Giá trị của chỉ số trước khi đổi, để so sau khi đổi. |
 | **ADR** (architecture decision record) | quyết định kiến trúc | Một file trong `docs/adr/` ghi một quyết định: bối cảnh, phương án, lựa chọn, hệ quả. Không viết lại; đổi hướng thì viết ADR mới. |
