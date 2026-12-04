@@ -12,7 +12,7 @@ ADR in `docs/adr/`.
 This repository is Vedee itself, the tool. Channels and videos live in workspaces outside it (`vedee init`), each
 with its own `CLAUDE.md` from `core/workspace/template/CLAUDE.md` (laws, gates, conventions for channels and videos);
 keep the two consistent when a rule they share changes. The owner's own channel and videos are in the separate
-`vedee-studio` repository, which installs Vedee by release tag.
+`vedee-studio` repository, which installs Vedee by a pinned commit of `main`.
 
 ## Laws come first
 
@@ -92,7 +92,7 @@ This is how work reaches `main` until the owner says production starts.
   `core/VERSION` (and `package.json`, `package-lock.json`: `npm run bump`) once, when a piece of work ends. What stays
   is what makes a frame a pure function of its number: `npm run test:render` (repeat = parallel render, one
   compositor layer). Production turns the flag back to `true` (one line, a "cần chủ kênh" change); from then on
-  every renderer change raises the version and is stamped again (README, "Releasing").
+  every renderer change raises the version and is stamped again (`docs/reference/releasing.md`).
 - **No tags until production.** The studio (`vedee-studio`) pins a commit of `main`
   (`github:vedee-lab/vedee#<sha>`) and moves the pin when it needs a newer Vedee. A law or check added after a
   serious incident is merged at once, and the studio moves its pin and runs `vedee check` on every project. The
@@ -129,7 +129,7 @@ File names, keys, enums, error codes and terms are English; descriptions and exp
 - Generated files are frozen and fingerprinted in `project.lock.json`; never hand-edit `timeline.json`.
 - In production (`core/production.json` `"enforceVersioning": true`), any change to what the renderer draws
   (`core/renderer/`, `remotion.config.ts`, a dependency version) raises `core/VERSION` and is recorded with
-  `vedee stamp` (`npm run bump`, with `--picture` or `--keep-picture`; README, "Releasing"); `npm test` fails until
+  `vedee stamp` (`npm run bump`, with `--picture` or `--keep-picture`; `docs/reference/releasing.md`); `npm test` fails until
   it is, and a workspace decides for each finished project after an upgrade:
   `vedee lock` (keep the approved video) or re-render. While the flag is `false` (now, trial and build), none of this
   is required: see Shipping.
