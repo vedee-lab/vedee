@@ -1,17 +1,16 @@
 # Phát hành
 
+**Hiện nay (thử nghiệm và xây dựng, quyết định của chủ kênh 30/11/2026, [ADR 0013](../adr/0013-vedee-lean.md)):** việc
+đánh phiên bản đang tạm dừng bởi `core/production.json` (`"enforceVersioning": false`). Đổi bộ dựng không cần phiên bản
+mới và không cần `vedee stamp`; core mới không làm một video đã dựng thành cũ, nên không cần `vedee lock` sau khi nâng
+cấp. Mỗi đợt việc tăng `core/VERSION` một lần (`npm run bump`), không có tag, và studio ghim một commit của `main`. Phần
+còn lại của mục này là cách phát hành vận hành ở production, khi cờ trở lại `true`. Bật lại là cờ cộng một lần bump và
+stamp, trong một pull request: đặt `"enforceVersioning": true` và chạy `npm run bump -- --picture` (chỉ đổi cờ thì
+`npm test` đỏ mỗi khi bộ dựng đã đổi kể từ lần stamp cuối). `--picture` làm mọi video dựng trước đó cũ một lần; rồi tag,
+và mỗi workspace khoá hoặc dựng lại các video đã xong của mình một lần.
 
-**Now (trial and build, owner's decision 30/11/2026, [ADR 0013](../adr/0013-vedee-lean.md)):** versioning is
-suspended by `core/production.json` (`"enforceVersioning": false`). A renderer change needs no new version and no
-`vedee stamp`; a new core does not make a rendered video out of date, so no `vedee lock` after an upgrade. Each batch
-of work raises `core/VERSION` once (`npm run bump`), there are no tags, and the studio pins a commit of `main`. The
-rest of this section is how releasing works in production, when the flag is `true` again. Turning it back on is the
-flag plus one bump and stamp, in one pull request: set `"enforceVersioning": true` and run `npm run bump -- --picture`
-(the flag alone turns `npm test` red whenever the renderer has changed since the last stamp). `--picture` makes every video
-rendered before it out of date once; then tag, and each workspace locks or re-renders its finished videos once.
-
-`core/VERSION` (and `package.json`, `package-lock.json`, which must match) goes up in the pull request that needs it,
-just before auto-merge is enabled (`CLAUDE.md`, Shipping):
+`core/VERSION` (cùng `package.json`, `package-lock.json`, phải khớp nhau) tăng trong pull request cần nó, ngay trước khi
+bật auto-merge (`CLAUDE.md`, Shipping):
 
 ```sh
 npm run bump                     # a change that leaves finished videos as they are
@@ -19,19 +18,18 @@ npm run bump -- --picture        # a change outside core/renderer/ that alters v
 npm run bump -- --keep-picture   # a renderer change that draws the same pixels (a new export, comments)
 ```
 
-`npm run bump` (`core/cli/bump.mjs`) fetches `origin/main`, takes its `core/VERSION` plus one in the last number,
-writes it into the three files, records it with `vedee stamp` and prints the new number. Counting from `main` keeps
-two branches from taking the same number (both took 0.2.22 once). Run it again if `main` moved on: it counts from
-`main` again, and keeps `--picture` or `--keep-picture` if the branch already said so. Two pull requests that both raise the
-version conflict in the queue, so they take their turn one at a time.
+`npm run bump` (`core/cli/bump.mjs`) lấy `origin/main`, lấy `core/VERSION` của nó cộng một ở số cuối, ghi vào ba file,
+ghi lại bằng `vedee stamp` và in số mới. Đếm từ `main` giữ cho hai nhánh không lấy cùng một số (từng có lần cả hai lấy
+0.2.22). Chạy lại nếu `main` đã đi tiếp: nó đếm lại từ `main`, và giữ `--picture` hoặc `--keep-picture` nếu nhánh đã nói
+vậy. Hai pull request cùng tăng phiên bản thì xung đột trong hàng đợi, nên lần lượt từng cái.
 
-A renderer change moves the stamp's `picture` without being told. A renderer change that draws the same pixels (a
-new export, comments; `npm run test:render` green) keeps it with `--keep-picture`: the stamp then says `keptPicture`,
-a claim that needs an independent review.
+Đổi bộ dựng tự làm `picture` của dấu dịch đi mà không cần báo. Đổi bộ dựng mà vẽ cùng các pixel (một export mới, chú
+thích; `npm run test:render` xanh) giữ nó bằng `--keep-picture`: dấu khi đó ghi `keptPicture`, một lời khẳng định cần một
+người ngoài xem lại.
 
-A tag (`v` + the version, on a commit of `main` with green CI) is a release that workspaces install; when to tag is
-in `CLAUDE.md`, under Shipping. A cloud session tags through the Release workflow (`.github/workflows/release.yml`).
+Một tag (`v` + phiên bản, trên một commit của `main` có CI xanh) là một bản phát hành mà workspace cài; khi nào tag có ở
+`CLAUDE.md`, mục Shipping. Một phiên cloud tag qua workflow Release (`.github/workflows/release.yml`).
 
-Until production a workspace installs a commit of `main`: `npm install github:vedee-lab/vedee#<sha>`, run again with
-the new sha to move. Editing the sha in `package.json` and running `npm install` does not move it: npm keeps the commit
-recorded in `package-lock.json` and leaves the lockfile as it was (#173). A tag is installed the same way (`#v<version>`).
+Cho tới production, workspace cài một commit của `main`: `npm install github:vedee-lab/vedee#<sha>`, chạy lại với sha
+mới để chuyển. Sửa sha trong `package.json` rồi chạy `npm install` không chuyển được: npm giữ commit ghi trong
+`package-lock.json` và để lockfile như cũ (#173). Một tag được cài cùng cách (`#v<version>`).

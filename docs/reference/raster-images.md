@@ -1,30 +1,29 @@
 # Ảnh raster và công cụ tạo ảnh
 
-How pictures painted outside the vector pipeline come in: image tools, async submission, Antigravity CLI.
+Cách những hình vẽ ngoài pipeline vector đi vào: công cụ tạo ảnh, nộp không đồng bộ, Antigravity CLI.
 
-Vedee does not generate images itself. For illustrations the scene designer marks `"medium": "raster"`, the
-`art` phase uses the first image tool in `vedee.tools.json` that is installed, one image at a time, and falls
-back to a vector drawing when no tool is installed or a call fails. A painted picture has a flat background
-(no transparency), so it is shown as a rounded card. The director reviews painted pictures on the same sheet
-as drawn ones. Routing pictures to OpenAI, Google or Antigravity through the provider router is a next step
-([docs/plan/providers.md](../plan/providers.md), section 6; order in [docs/plan/roadmap.md](../plan/roadmap.md)).
+Vedee không tự sinh ảnh. Với các minh hoạ mà người dựng cảnh đánh dấu `"medium": "raster"`, pha `art` dùng công cụ ảnh
+đầu tiên trong `vedee.tools.json` đã được cài, mỗi lần một ảnh, và quay về hình vector khi chưa cài công cụ nào hoặc một
+lần gọi thất bại. Một hình đã vẽ có nền phẳng (không trong suốt), nên được hiện như một thẻ bo góc. Đạo diễn xem hình đã
+vẽ trên cùng tờ với hình vẽ bằng code. Chuyển hình sang OpenAI, Google hay Antigravity qua bộ định tuyến provider là bước
+sau ([docs/plan/providers.md](../plan/providers.md), mục 6; thứ tự ở [docs/plan/roadmap.md](../plan/roadmap.md)).
 
-Every painted picture passes the same machine checks (`core/pipeline/raster.mjs`): PNG or JPEG, the shorter side at
-least 1024 px, square, the edges the page colour, something in the middle. A picture that fails is dropped and that
-illustration is drawn as vector. Who painted each one is kept in `art/manifest.json` (`provenance`).
+Mọi hình đã vẽ qua cùng các kiểm tra máy (`core/pipeline/raster.mjs`): PNG hoặc JPEG, cạnh ngắn ít nhất 1024 px, vuông,
+các mép là màu giấy, có thứ gì đó ở giữa. Hình không qua bị bỏ và minh hoạ đó được vẽ bằng vector. Ai vẽ từng hình được
+giữ trong `art/manifest.json` (`provenance`).
 
-## Async submission: pictures painted outside Vedee
+## Nộp không đồng bộ: hình vẽ ngoài Vedee
 
-A model that Vedee cannot call directly (an assistant in a chat, an agent on another machine) can paint the raster
-illustrations and hand them in (../plan/providers.md, section 5). The older entry in `vedee.tools.json` turns this on
-and is read as an async-submission painter (`waitMinutes` is its timeout):
+Một model mà Vedee không gọi trực tiếp được (một trợ lý trong cuộc trò chuyện, một agent trên máy khác) có thể vẽ các
+minh hoạ raster rồi nộp lại (../plan/providers.md, mục 5). Mục cũ trong `vedee.tools.json` bật chế độ này và được đọc như
+một người vẽ nộp không đồng bộ (`waitMinutes` là hạn chờ của nó):
 
 ```json
 { "image": [ { "name": "outside-painter", "satellite": true, "waitMinutes": 30 } ] }
 ```
 
-Then the `art` phase draws the vector illustrations and waits (`…` in `vedee status`). The painter reads what to
-paint and hands each picture in, following [docs/guide/provider-guide.md](../guide/provider-guide.md):
+Khi đó pha `art` vẽ các minh hoạ vector và chờ (`…` trong `vedee status`). Người vẽ đọc cần vẽ gì và nộp từng hình, theo
+[docs/guide/provider-guide.md](../guide/provider-guide.md):
 
 ```bash
 npm run vedee -- next <project> --json     # "orders" with handIn.via "submit": the request (prompt, style, page colour, laws) and the submit command
@@ -32,9 +31,9 @@ npm run vedee -- submit <project> art/<name> <file> --provider <provider> --mode
 npm run vedee -- run <project>             # the art phase finishes; the director reviews as usual
 ```
 
-A picture that fails the checks is refused with the reasons and nothing is written. After the timeout from the
-first request, whatever was not handed in is drawn as vector, so nothing hangs. Today the first entry of `image` that is
-available wins, so list an async-submission painter after the tools Vedee can run (the router will rank it last).
+Hình không qua kiểm tra bị từ chối kèm lý do và không có gì được ghi. Sau hạn chờ tính từ yêu cầu đầu tiên, những gì chưa
+được nộp được vẽ bằng vector, nên không có gì treo mãi. Hiện nay mục đầu tiên của `image` có sẵn thì thắng, nên hãy liệt
+kê người vẽ nộp không đồng bộ sau các công cụ Vedee chạy được (bộ định tuyến sẽ xếp nó cuối).
 
 ```bash
 npm run vedee -- tools        # which image tool is detected
@@ -43,40 +42,38 @@ npm run vedee -- tools test   # ask it for one picture and report what came back
 
 ## Antigravity CLI (`agy`)
 
-Configured in `vedee.tools.json`. Vedee runs, per image:
+Cấu hình trong `vedee.tools.json`. Với mỗi ảnh Vedee chạy:
 
 ```
 agy -p "<instruction with the absolute output path>" --add-dir <project art folder> --print-timeout 8m
 ```
 
-Set-up on the machine that runs Vedee:
+Cài đặt trên máy chạy Vedee:
 
-1. Install the Antigravity CLI and check `agy --version`.
-2. Sign in once by running `agy` interactively (or set `"modelProvider": "gemini"` in
-   `~/.gemini/antigravity-cli/settings.json` and export `GEMINI_API_KEY`; the variable alone has no effect).
-   An unauthenticated headless run exits with "authentication required".
-3. Run `npm run vedee -- tools test`.
+1. Cài Antigravity CLI và kiểm tra `agy --version`.
+2. Đăng nhập một lần bằng cách chạy `agy` tương tác (hoặc đặt `"modelProvider": "gemini"` trong
+   `~/.gemini/antigravity-cli/settings.json` và export `GEMINI_API_KEY`; riêng biến này thì không có tác dụng). Một lần
+   chạy headless chưa xác thực thoát với "authentication required".
+3. Chạy `npm run vedee -- tools test`.
 
-What is known and what is not:
+Điều đã biết và điều chưa biết:
 
-- Headless mode (`-p`), `--print-timeout` and the JSON output are from Google's documentation. Image
-  generation through the agent's `generate_image` tool is **not** in the official documentation; it is how a
-  community wrapper uses the CLI, and this integration has only been exercised here against a stand-in for
-  `agy`, never the real tool.
-- `agy` ignores the shell's working directory, hence the absolute path and `--add-dir`.
-- It writes JPEG whatever the file name says (about 1024×1024); Vedee renames the file to match.
-- In headless mode an action that needs approval is refused quietly and the run still exits 0, so Vedee
-  treats "no file written" as the failure. If `tools test` reports that, the image tool was probably refused.
-  Two ways to allow it, in order of preference:
-  1. add narrow rules to `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` for the image tool
-     and for writing under this repository's `projects/` folder;
-  2. add `"--dangerously-skip-permissions"` to the `run` list in `vedee.tools.json`. This lets the Antigravity
-     agent run any command and write any file as you. The prompt it receives contains illustration
-     descriptions written by another agent from web research, so do this only on a machine or in a sandbox
-     where that is acceptable. It is deliberately not the default.
-- Check Antigravity's terms before running it unattended on a schedule.
-- Law L-001 forbids asking for maps, and the prompt repeats it, but nothing can verify the content of a
-  painted picture except the director's review.
+- Chế độ headless (`-p`), `--print-timeout` và đầu ra JSON lấy từ tài liệu của Google. Việc sinh ảnh qua công cụ
+  `generate_image` của agent **không** có trong tài liệu chính thức; đó là cách một wrapper cộng đồng dùng CLI, và tích
+  hợp này mới chỉ được chạy ở đây với một đồ giả thay cho `agy`, chưa bao giờ với công cụ thật.
+- `agy` bỏ qua thư mục làm việc của shell, vì thế dùng đường dẫn tuyệt đối và `--add-dir`.
+- Nó ghi JPEG dù tên file ghi gì (khoảng 1024×1024); Vedee đổi tên file cho khớp.
+- Ở chế độ headless, một hành động cần phê duyệt bị từ chối lặng lẽ và lần chạy vẫn thoát với mã 0, nên Vedee coi "không
+  có file nào được ghi" là thất bại. Nếu `tools test` báo vậy thì công cụ ảnh nhiều khả năng đã bị từ chối. Hai cách cho
+  phép, theo thứ tự nên chọn:
+  1. thêm các quy tắc hẹp vào `permissions.allow` trong `~/.gemini/antigravity-cli/settings.json` cho công cụ ảnh và cho
+     việc ghi dưới thư mục `projects/` của kho này;
+  2. thêm `"--dangerously-skip-permissions"` vào danh sách `run` trong `vedee.tools.json`. Việc này cho agent Antigravity
+     chạy mọi lệnh và ghi mọi file như chính bạn. Prompt nó nhận chứa mô tả minh hoạ do một agent khác viết từ nghiên cứu
+     trên web, nên chỉ làm vậy trên máy hay trong sandbox mà chấp nhận được. Cố ý không phải mặc định.
+- Xem điều khoản của Antigravity trước khi chạy không giám sát theo lịch.
+- Luật L-001 cấm yêu cầu vẽ bản đồ, và prompt nhắc lại điều đó, nhưng không gì kiểm được nội dung của một hình đã vẽ
+  ngoài lần review của đạo diễn.
 
-To add another tool, append an entry with `detect` (exits 0 when usable) and `run` (must write an image to
-`{out}`; `{prompt}` and `{outDir}` are also replaced). The first detected entry is used.
+Để thêm công cụ khác, thêm một mục có `detect` (thoát 0 khi dùng được) và `run` (phải ghi một ảnh ra `{out}`; `{prompt}`
+và `{outDir}` cũng được thay). Mục đầu tiên được dò thấy sẽ được dùng.

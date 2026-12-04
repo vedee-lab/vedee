@@ -40,8 +40,6 @@ Luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy
 
 ### Tra cứu (`reference/` và luật)
 
-Các trang `reference/` tách từ `README.md` giữ nguyên tiếng Anh (viết cho người phát triển); `README.md` chỉ còn lối vào.
-
 | Tài liệu | Nội dung |
 |---|---|
 | [reference/pipeline.md](reference/pipeline.md) | Hai người dẫn và vòng làm việc, kênh và dự án chia nhau quyết định, bốn lớp dữ liệu |
@@ -89,7 +87,7 @@ phần luồng sự kiện, phần "một người giữ `main`" thôi áp dụn
   pull request. Khi một kế hoạch xong, đưa phần đã thành sự thật vào `blueprint.md`, `README.md` hoặc `glossary.md`,
   rồi chuyển kế hoạch sang `archive/`.
 - **Không giữ file chỉ để chuyển hướng.** Đổi tên hay chuyển thì sửa liên kết; chỉ giữ tên cũ khi mã đang chạy trỏ tới nó.
-- **Ngôn ngữ.** Tài liệu trong `docs/` viết tiếng Việt (trừ các trang `reference/` tách từ `README.md`, còn tiếng Anh); `CLAUDE.md`, `README.md` tiếng Anh. Tên file và thư mục tiếng
+- **Ngôn ngữ.** Tài liệu trong `docs/` viết tiếng Việt; `CLAUDE.md`, `README.md` tiếng Anh. Tên file và thư mục tiếng
   Anh, kebab-case. Ví dụ và dữ liệu thử là dữ liệu tổng hợp, không có dữ liệu studio (xem
   `core/tests/no-studio-data.test.mjs`).
 - **Số hiệu luật** trong tài liệu cũ là số trước 29/11/2026; bảng đổi ở [laws-v2.md](laws-v2.md). Tài liệu mới dùng
