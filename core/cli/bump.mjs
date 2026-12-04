@@ -2,7 +2,7 @@
 /* global console, process */
 // `npm run bump [-- --picture | --keep-picture]`: raise the core version to one past the version on origin/main, in
 // core/VERSION, package.json and package-lock.json, then record it with `vedee stamp` (the flag is passed on). Run it
-// just before the pull request goes into the merge queue: two branches that each raised the version from their own
+// just before auto-merge is enabled on the pull request: two branches that each raised the version from their own
 // base took the same number once (0.2.22); counting from origin/main then cannot. `--keep-picture` is for a renderer
 // change that draws the same pixels (vedee-lab/vedee#155 had to restore main's stamp by hand to keep the picture).
 import { spawnSync } from "node:child_process";

@@ -1,5 +1,5 @@
 # Did any of the given paths change since the base of this run? Answers `needed`: "true" or "false". The base is the
-# pull request's base, the merge group's base (GitHub's merge queue) or the commit before a push; with no base it can
+# pull request's base or the commit before a push; with no base it can
 # find (a new branch, a run by hand, a shallow clone), it answers "true". Check out with fetch-depth: 0 first.
 name: changed
 description: Whether any of the given paths changed since the base of this run
@@ -17,7 +17,7 @@ runs:
     - id: diff
       shell: bash
       env:
-        BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
+        BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         PATHS: ${{ inputs.paths }}
       run: |
         set -f  # pass the globs to git as pathspecs, not to the shell
