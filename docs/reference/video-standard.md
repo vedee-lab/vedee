@@ -1,6 +1,6 @@
 # Bộ quy chuẩn video
 
-Trạng thái: bản đầu (08/12/2026), **mức trung bình**. Các hệ số ở mục 5 là điểm xuất phát, chưa đo trên video thật;
+Trạng thái: bản đầu (08/12/2026), **mức trung bình**. Các hệ số ở mục 5 đã đo trên 7 video studio (trừ hai hệ số ghi "chưa đo");
 chủ kênh quyết định (08/12/2026) điều chỉnh chúng trong lúc làm và sản xuất. Quy chuẩn không thay luật: luật nền
 (`core/laws.json`) luôn thắng, và một tiêu chí chỉ thành máy kiểm khi đã chạy thử trên video thật và không báo sai
 video đã duyệt (xem [laws.md](laws.md)).
@@ -74,18 +74,23 @@ kèm số đo vào `review.json`; điều chưa chắc ghi ⚠.
 
 ## 5. Hệ số mức trung bình
 
-Điểm xuất phát, chưa đo trên video thật; chỉnh trong lúc làm và sản xuất, sau khi đo ở các video đã duyệt.
+Đo ngày 08/12/2026 trên 7 video studio đã dựng (chỉ số tổng hợp, không kèm dữ liệu dự án). "Từ" tính theo chữ trong
+lời đọc; trong tiếng Việt gần như mỗi chữ là một âm tiết. Chủ kênh quyết định (08/12/2026) giữ mức trung bình và chỉnh
+tiếp trong lúc sản xuất.
 
-| Hệ số | Mức trung bình | Ghi chú |
-|---|---|---|
-| Tốc độ đọc | 3,5 đến 5 âm tiết mỗi giây | đề xuất; chưa có máy kiểm |
-| Từ mỗi câu | tối đa 15 | đề xuất; riêng câu đầu đã có `hook-short`, 12 từ |
-| Độ dài video (hồ sơ Hướng dẫn) | 45 đến 60 giây, khoảng 110 đến 130 từ | đề xuất |
-| Độ dài một cảnh | 3 đến 5 giây, tối đa 8 giây | đề xuất; `cue-gap` hiện là 3,5 giây không có gì mới |
-| Chữ trên hình | tối đa 4 từ | đề xuất |
-| Tiếng động | 0,2 đến 0,35 giây | đề xuất |
-| Nhạc thấp hơn giọng | 12 dB | đã là `tolerance` của L-007 |
-| Âm lượng tổng, đỉnh | theo mức kênh đã khoá | không đặt số mới ở đây |
+| Hệ số | Số đo trên 7 video | Mức trung bình đặt ra | Trạng thái |
+|---|---|---|---|
+| Tốc độ đọc | 3,9 đến 4,1 từ mỗi giây tính cả quãng nghỉ; 4,1 đến 4,5 chỉ lúc nói | 3,2 đến 5,0 từ mỗi giây tính cả nghỉ | máy kiểm `voice-pace` (đợt 2b) |
+| Từ mỗi câu | trung bình 12 đến 18; câu dài nhất 21 đến 26 | Hướng dẫn: câu dài nhất tối đa 28. Viral: tối đa 15 | chưa có máy kiểm; Biên tập trưởng nghiệm thu |
+| Độ dài video | 230 đến 320 từ, khoảng 58 đến 78 giây | theo `format.durationSec` của kênh (mặc định 45 đến 90 giây); không đặt số mới | đã có (pha 1 `brief`) |
+| Độ dài một cảnh | trung bình 3,6 đến 5,6 giây; dài nhất 5,3 đến 10,2 giây | Hướng dẫn: trung bình tối đa 6, mỗi cảnh tối đa 10. Viral: 3 đến 5, tối đa 5 | chưa có máy kiểm; `cue-gap` (3,5 giây không có gì mới) đang giữ nhịp |
+| Chữ trên hình | chưa đo | tối đa 4 từ cho nhãn và chữ nhấn | đề xuất |
+| Tiếng động | chưa đo | 0,2 đến 0,35 giây | đề xuất |
+| Nhạc thấp hơn giọng | đã là `tolerance` của L-007 | 12 dB | đã có (`voice-over-music`) |
+| Âm lượng tổng, đỉnh | theo kênh | theo mức kênh đã khoá, không đặt số mới ở đây | đã có |
+
+Số đo đổi hai đề xuất đầu: ban đầu ước 110 đến 130 từ và cảnh 3 đến 5 giây cho phim Hướng dẫn; video thật dài hơn
+(230 đến 320 từ, cảnh tới 10 giây), nên mức trung bình theo số đo. Hồ sơ Viral giữ số ngắn hơn (xem mục 4).
 
 Khi điều chỉnh một hệ số đã là máy kiểm, đổi số trong `tolerance` của luật (không gõ cứng trong kiểm tra) và thêm ca
 đúng, ca sai vào `core/tests/checks.test.mjs`.
