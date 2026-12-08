@@ -42,6 +42,7 @@ const EXPORTS = [
   "checkSvg",
   "checkText",
   "checkVoiceOverMusic",
+  "checkVoicePace",
   "classifyReview",
   "cleanSvg",
   "criteriaFor",

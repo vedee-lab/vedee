@@ -16,7 +16,7 @@ import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
 import { hasNumber, hedgeStoryboard, hedgeText, kindOf, startsNumber } from "../renderer/hedges.mjs";
-import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
+import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, checkVoicePace, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 import { checkTableau } from "../pipeline/phases/tableau.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -1009,5 +1009,30 @@ describe("text-claims and claim-hedge (law L-002)", () => {
   test("the renderer's root applies the hedges (structural check claim-hedge)", () => {
     const sources = { [STRUCTURAL_CHECKS["claim-hedge"].file]: fs.readFileSync(path.join(ROOT, STRUCTURAL_CHECKS["claim-hedge"].file), "utf8") };
     assert.deepEqual(unknownChecks([{ check: ["claim-hedge"] }], sources), []);
+  });
+});
+
+describe("voice-pace (law L-007)", () => {
+  test("the studio's pace (about 4 words per second) passes", () => {
+    assert.deepEqual(checkVoicePace({ words: 280, seconds: 70 }), []);
+  });
+  test("a voice saved at half its sample rate (about 2 words per second) fails and names the sample rate", () => {
+    const [p] = checkVoicePace({ words: 280, seconds: 140 });
+    assert.match(p, /voice-pace/);
+    assert.match(p, /sample rate/);
+  });
+  test("too fast fails and says to shorten the lines", () => {
+    const [p] = checkVoicePace({ words: 400, seconds: 60 });
+    assert.match(p, /too fast/);
+  });
+  test("exactly the floor and the ceiling pass; just outside fails", () => {
+    assert.deepEqual(checkVoicePace({ words: 32, seconds: 10 }), []);
+    assert.deepEqual(checkVoicePace({ words: 50, seconds: 10 }), []);
+    assert.equal(checkVoicePace({ words: 31, seconds: 10 }).length, 1);
+    assert.equal(checkVoicePace({ words: 51, seconds: 10 }).length, 1);
+  });
+  test("no words or no time has nothing to check", () => {
+    assert.deepEqual(checkVoicePace({ words: 0, seconds: 10 }), []);
+    assert.deepEqual(checkVoicePace({ words: 10, seconds: 0 }), []);
   });
 });

@@ -37,6 +37,7 @@ import {
   checkOf,
   splitBySince,
   checkVoiceOverMusic,
+  checkVoicePace,
   hasArtifact,
   loadCatalog,
   checkText,
@@ -312,6 +313,9 @@ const allProblems = (id, { anyCore = false, strictArt = false } = {}) => {
   const total = speech + (script.chapters.length * (lead + gap)) / fps;
   if (total < durationSec[0] || total > durationSec[1])
     problems.push(`video would be ${total.toFixed(1)}s, channel allows ${durationSec[0]}–${durationSec[1]}s`);
+  // Check "voice-pace" (law L-007): words per second of the voice, from the beats' own timings.
+  const spans = Object.values(tl.beats ?? {});
+  problems.push(...checkVoicePace({ words: spans.reduce((n, b) => n + (b.words?.length ?? 0), 0), seconds: spans.reduce((n, b) => n + (b.end - b.start), 0) }));
   // Check "voice-over-music" (law L-007). The music the renderer plays: the project's own bed, else the channel's.
   const voiceFiles = script.chapters.map((ch) => tl.clips?.[ch.id] && path.join(dir, "media", tl.clips[ch.id].file)).filter((f) => f && fs.existsSync(f));
   const channelMusic = channelPath(WORKSPACE, project.channel, "audio", "music");

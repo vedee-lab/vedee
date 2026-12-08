@@ -395,6 +395,22 @@ export const checkVoiceOverMusic = ({ voice, music, volume }) => {
 };
 
 /**
+ * Check "voice-pace" (law L-007): the voice reads at a pace a viewer can follow. Words per second of speech, pauses
+ * inside a beat counted, pauses between beats not: the studio's approved videos read at 3.9 to 4.1 (docs/reference/
+ * video-standard.md). A voice file saved at the wrong sample rate plays at half speed and an octave low (a channel
+ * video, 08/12/2026): about 2 words per second, far under the floor.
+ */
+export const VOICE_PACE = { min: tolerance("sound").voicePaceMin, max: tolerance("sound").voicePaceMax };
+export const checkVoicePace = ({ words, seconds }) => {
+  if (!(words > 0) || !(seconds > 0)) return [];
+  const pace = words / seconds;
+  if (pace >= VOICE_PACE.min && pace <= VOICE_PACE.max) return [];
+  return [
+    `law L-007 (voice-pace): the voice reads ${pace.toFixed(1)} words per second, outside ${VOICE_PACE.min}–${VOICE_PACE.max} [check voice-pace]; ${pace < VOICE_PACE.min ? "too slow: check the sample rate of the voice files (the model writes 48 kHz) and the voice settings" : "too fast: shorten the lines or slow the voice"}`,
+  ];
+};
+
+/**
  * Check "core-map" (law L-001): the scene and the art that draw the country are core's
  * (core/renderer/vietnam/owned.json). A channel, a project or an illustration registered under one of these names
  * would replace the map that always includes the Hoàng Sa and Trường Sa archipelagos; the renderer refuses it too.
