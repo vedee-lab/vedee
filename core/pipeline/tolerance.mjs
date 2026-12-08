@@ -7,9 +7,13 @@ import { corePath } from "./paths.mjs";
 let cached;
 const baseLaws = () => (cached ??= JSON.parse(fs.readFileSync(corePath("laws.json"), "utf8")).laws);
 
-/** The tolerance of the base law of `group` ("layout", "readable"…), as written in core/laws.json. */
-export const tolerance = (group) => {
+/**
+ * The tolerance of the base law of `group` ("layout", "readable"…), as written in core/laws.json. A law may carry
+ * `profiles.<name>`: numbers that replace the base ones for a channel of that video profile (ADR 0017); no profile,
+ * or one the law does not list, reads the base numbers.
+ */
+export const tolerance = (group, profile) => {
   const law = baseLaws().find((l) => l.group === group);
   if (!law) throw new Error(`no base law of group "${group}" in core/laws.json`);
-  return law.tolerance ?? {};
+  return { ...(law.tolerance ?? {}), ...((profile && law.profiles?.[profile]) || {}) };
 };

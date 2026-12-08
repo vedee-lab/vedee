@@ -356,7 +356,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   }
   // Law L-008 (check "calm-motion"): a special transition marks one real turn in the story, so at most one scene.
   const special = sb.scenes.filter((sc) => catalog.specialTransitions.includes(sc.transition));
-  const calm = tolerance("calm-motion");
+  const calm = tolerance("calm-motion", pace?.profile);
   const word = (n) => ["no", "one", "two", "three"][n] ?? String(n);
   if (special.length > calm.specialTransitionsPerVideo) problems.push(`scenes ${special.map((sc) => sc.id).join(", ")} use special transitions (${catalog.specialTransitions.join(", ")}); at most ${word(calm.specialTransitionsPerVideo)} scene in the video may [law L-008]`);
   const focused = sb.scenes.filter((sc) => sc.focus);

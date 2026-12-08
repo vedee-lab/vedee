@@ -81,6 +81,15 @@
               "type": "number"
             }
           },
+          "profiles": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          },
           "blocks": {
             "anyOf": [
               {
