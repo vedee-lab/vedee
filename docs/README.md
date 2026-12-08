@@ -43,6 +43,7 @@ Luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy
 | Tài liệu | Nội dung |
 |---|---|
 | [reference/pipeline.md](reference/pipeline.md) | Hai người dẫn và vòng làm việc, kênh và dự án chia nhau quyết định, bốn lớp dữ liệu |
+| [reference/video-standard.md](reference/video-standard.md) | Bộ quy chuẩn video: năm lớp theo 12 pha, kiểm kê máy kiểm, hệ số mức trung bình (08/12/2026) |
 | [reference/laws.md](reference/laws.md) | Cách luật được giữ: kiểm tra máy, `CHECK_SINCE`, luật bản đồ |
 | [reference/renderer.md](reference/renderer.md) | Nền, âm thanh, hiệu ứng hình, thư viện cảnh và kiểm tra số liệu, chữ; nâng Remotion |
 | [reference/raster-images.md](reference/raster-images.md) | Công cụ tạo ảnh, nộp ảnh từ ngoài, Antigravity CLI |
