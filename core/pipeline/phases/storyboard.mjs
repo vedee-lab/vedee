@@ -280,6 +280,8 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     for (const e of sc.effects ?? []) {
       if (e.type === "steam" && sc.type === "spot") problems.push(`scene ${sc.id}: steam cannot be used in a spot scene; it rises through the scene's big word`);
       if (!(e.type in catalog.effects)) problems.push(`scene ${sc.id}: unknown effect "${e.type}" (${Object.keys(catalog.effects).join(", ")})`);
+      // Law L-008 (check "calm-motion"): cut strips are for the viral profile only; a guide video stays calm.
+      if (e.type === "glitch" && pace?.profile !== "viral") problems.push(`scene ${sc.id}: effect "glitch" is only for channels of the viral profile (channel.json "profile") [law L-008]`);
       if (e.target && !(e.target in catalog.effectTargets)) problems.push(`scene ${sc.id}: unknown effect target "${e.target}" (${Object.keys(catalog.effectTargets).join(", ")})`);
       if (e.at && !hasCue(texts, e.at)) problems.push(`scene ${sc.id}: effect cue "${e.at}" is not a phrase in the text of its beats`);
     }

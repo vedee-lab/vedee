@@ -11,7 +11,7 @@ import { FxClipContext, inZones, type Zone } from "./zones";
 
 export const TRANSITIONS = ["cut", "fade", "zoom", "push-left", "push-up", "wipe", "iris", "paper-tear"] as const;
 export const MOTIONS = ["none", "push-in", "pull-out", "drift-left", "drift-right"] as const;
-export const EFFECTS = ["steam", "sparkle", "burst", "spotlight", "shake"] as const;
+export const EFFECTS = ["steam", "sparkle", "burst", "spotlight", "shake", "glitch"] as const;
 export type Transition = (typeof TRANSITIONS)[number];
 export type Motion = (typeof MOTIONS)[number];
 export type EffectSpec = { type: (typeof EFFECTS)[number]; target?: keyof typeof TARGETS; at?: string };
@@ -173,6 +173,31 @@ const Sparkle: React.FC<{ x: number; y: number; from: number; seed: string; zone
   );
 };
 
+/**
+ * A short glitch for a hard cut or a jolt (viral profile only, check "glitch-profile"): thin full-width strips that
+ * flash in tinted colours for GLITCH_FRAMES frames. Every number comes from the scene id and the frame, and the strips
+ * carry their own fill-opacity (never `opacity` on a group), so a frame stays a pure function of its number and is drawn
+ * in one compositor layer.
+ */
+export const GLITCH_FRAMES = 8;
+export const Glitch: React.FC<{ from: number; seed: string }> = ({ from, seed }) => {
+  const frame = useCurrentFrame();
+  const d = frame - from;
+  if (d < 0 || d >= GLITCH_FRAMES) return null;
+  const tints = ["#FF2D55", "#00E5FF", "#FFE600"];
+  const fade = 1 - d / GLITCH_FRAMES;
+  return (
+    <g>
+      {Array.from({ length: 7 }, (_, i) => {
+        const y = Math.floor(random(`${seed}-y${i}-${d}`) * 1700);
+        const h = 10 + Math.floor(random(`${seed}-h${i}-${d}`) * 46);
+        const x = Math.floor((random(`${seed}-x${i}-${d}`) - 0.5) * 60);
+        return <rect key={i} x={x} y={y} width={1080} height={h} fill={tints[i % tints.length]} fillOpacity={0.28 * fade} />;
+      })}
+    </g>
+  );
+};
+
 const Burst: React.FC<{ x: number; y: number; from: number; seed: string }> = ({ x, y, from, seed }) => {
   const frame = useCurrentFrame();
   const d = frame - from;
@@ -254,6 +279,7 @@ export const Effects: React.FC<{ slot: SceneSlot; effects: ReturnType<typeof res
         if (e.type === "steam") return <g key={i} data-box="decor" data-name="steam"><Steam x={x} y={y} from={e.frame} /></g>;
         if (e.type === "sparkle") return <g key={i} data-box="decor" data-name="sparkle"><Sparkle x={x} y={y} from={e.frame} seed={seed} zones={zones} /></g>;
         if (e.type === "burst") return <g key={i} data-box="decor" data-name="burst"><Burst x={x} y={y} from={e.frame} seed={seed} /></g>;
+        if (e.type === "glitch") return <g key={i} data-box="decor" data-name="glitch"><Glitch from={e.frame} seed={seed} /></g>;
         return null;
       })}
     </svg>

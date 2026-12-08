@@ -10,6 +10,7 @@ import { ArtKeepOutTest, BalanceRingTest, CalloutPartsTest, ClearingPictureTest,
 import { FeelsTest } from "./feels";
 import { FX_FRAMES } from "./fx-common";
 import { FxAmbient } from "./fx-ambient";
+import { FxGlitch } from "./fx-glitch";
 import { FxAnticipationSquash } from "./fx-anticipation-squash";
 import { FxCastShadow } from "./fx-cast-shadow";
 import { FxFollowDepth } from "./fx-follow-depth";
@@ -97,6 +98,7 @@ registerRoot(() => (
     <Composition id="TableauCrowd" component={gate(TableauCrowdTest)} durationInFrames={160} fps={30} width={1080} height={1920} />
     <Composition id="FxFollowDepth" component={gate(FxFollowDepth)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxAmbient" component={gate(FxAmbient)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="FxGlitch" component={gate(FxGlitch)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxCastShadow" component={gate(FxCastShadow)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxParallax" component={gate(FxParallax)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxAnticipationSquash" component={gate(FxAnticipationSquash)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />

@@ -1164,7 +1164,8 @@
     "sparkle": "a few stars twinkling around the target, for a reveal or something prized",
     "burst": "confetti bursting from the target, for a celebration or a big moment",
     "spotlight": "the frame darkens around the target for a few seconds, to isolate one thing",
-    "shake": "a short camera shake for an impact (automatic when a stamp lands)"
+    "shake": "a short camera shake for an impact (automatic when a stamp lands)",
+    "glitch": "a short flash of tinted strips for a hard cut or a jolt; only for channels of the viral profile (law L-008)"
   },
   "effectTargets": {
     "center": "the main illustration of spot, callouts and stamp scenes",

@@ -411,6 +411,13 @@ describe("calm-motion (law L-008)", () => {
     assert.match(run("guide").join(), /at most one scene/);
     assert.match(run(undefined).join(), /at most one scene/);
   });
+  test("the glitch effect is for the viral profile only", () => {
+    const sc = [spot("s1", ["b1"], { effects: [{ type: "glitch" }] })];
+    const run = (profile) => checkStoryboard({ scenes: sc }, script, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam"]), pace: { ...resolveChannel({ id: "t", name: "t", editorial: {} }), profile } }).filter((p) => p.includes("glitch"));
+    assert.deepEqual(run("viral"), []);
+    assert.match(run("guide").join(), /viral profile.*\[law L-008\]/);
+    assert.match(run(undefined).join(), /viral profile/);
+  });
   test("removed feels and title styles are unknown", () => {
     assert.match(directionProblems({ feel: "wobbly" }).join(), /motion.feel "wobbly"/);
     for (const style of ["wave", "type-chars"]) assert.match(directionProblems({ titleStyle: style }).join(), /motion.titleStyle/);
