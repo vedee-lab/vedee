@@ -193,7 +193,9 @@
       "group": "sound",
       "rule": "Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói.",
       "tolerance": {
-        "voiceOverMusicDb": 12
+        "voiceOverMusicDb": 12,
+        "voicePaceMin": 3.2,
+        "voicePaceMax": 5
       },
       "applies": [
         "direction",
@@ -202,11 +204,12 @@
         "sound"
       ],
       "check": [
-        "voice-over-music"
+        "voice-over-music",
+        "voice-pace"
       ],
       "blocks": true,
       "why": "Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ.",
-      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-012 cũ] 2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt: nhạc dưới giọng khoảng 17 dB, đạt. [L-008 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Phần không lời hát, không tiếng chói chưa có máy kiểm.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-012 cũ] 2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt: nhạc dưới giọng khoảng 17 dB, đạt. [L-008 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Phần không lời hát, không tiếng chói chưa có máy kiểm. [voice-pace] 2026-12-08: giọng đọc lưu sai tần số mẫu (24 kHz thay vì 48 kHz) nên chạy chậm một nửa và hạ một quãng tám; không máy kiểm nào bắt. Máy kiểm đo tốc độ đọc (chữ mỗi giây), ngưỡng đo trên 7 video studio.",
       "merged": [
         "L-012",
         "L-008"
