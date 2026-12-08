@@ -156,6 +156,7 @@ const CASES = [
   // Stage D (29/11/2026): the motion library's presets (core/renderer/fx), each drawn in one layer and the same on every render.
   { id: "FxFollowDepth", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50], what: "follow-through and depth tint" },
   { id: "FxAmbient", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "ambient steam, smoke and sparkles" },
+  { id: "FxGlitch", frames: [0, 2, 4, 6], moving: [0, 2, 4], what: "the viral glitch strips" },
   { id: "FxCastShadow", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "cast shadows following height and the sun" },
   { id: "FxParallax", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "parallax layers under a slow camera" },
   { id: "FxAnticipationSquash", frames: [8, 25, 45, 65, 85], moving: [8, 25, 45], what: "anticipation, stretch and squash" },
