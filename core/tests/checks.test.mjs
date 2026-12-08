@@ -404,6 +404,13 @@ describe("calm-motion (law L-008)", () => {
     assert.deepEqual(problemsOf([morph("s1", ["b4"])]), []);
     assert.match(problemsOf([morph("s1", ["b4"]), morph("s2", ["b5"])]).join(), /at most one in a video \[law L-008\]/);
   });
+  test("the viral profile allows more special transitions; the default profile is unchanged", () => {
+    const two = [spot("s1", ["b1"], { transition: "iris" }), spot("s2", ["b2"], { transition: "paper-tear" })];
+    const run = (profile) => checkStoryboard({ scenes: two }, script, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam"]), pace: { ...resolveChannel({ id: "t", name: "t", editorial: {} }), profile } }).filter((p) => p.includes("L-008"));
+    assert.deepEqual(run("viral"), []);
+    assert.match(run("guide").join(), /at most one scene/);
+    assert.match(run(undefined).join(), /at most one scene/);
+  });
   test("removed feels and title styles are unknown", () => {
     assert.match(directionProblems({ feel: "wobbly" }).join(), /motion.feel "wobbly"/);
     for (const style of ["wave", "type-chars"]) assert.match(directionProblems({ titleStyle: style }).join(), /motion.titleStyle/);

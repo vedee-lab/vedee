@@ -233,6 +233,15 @@
         "focusPerVideo": 2,
         "morphPerVideo": 1
       },
+      "profiles": {
+        "viral": {
+          "cameraScale": 0.12,
+          "overshoot": 0.08,
+          "specialTransitionsPerVideo": 4,
+          "focusPerVideo": 6,
+          "morphPerVideo": 3
+        }
+      },
       "applies": [
         "direction",
         "storyboard"

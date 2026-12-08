@@ -291,6 +291,11 @@
           ]
         }
       }
+    },
+    "profile": {
+      "type": "string",
+      "enum": ["guide", "viral"],
+      "description": "Hồ sơ video của kênh; bỏ trống là guide (hướng dẫn, phim tài liệu). viral nới L-008 (chuyển cảnh và chuyển động) theo ADR 0017; các luật khác giữ nguyên."
     }
   }
 }
