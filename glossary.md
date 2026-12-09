@@ -11,7 +11,7 @@ Khi hai cách gọi cùng tồn tại, cột đầu là cách nên dùng.
 | **Explainer** | video giải thích | Video ngắn trả lời một câu hỏi lõi, 45–90 giây, khổ dọc 1080×1920. |
 | **Keyword** | từ khoá | Đầu vào duy nhất của một video, ví dụ "phở". |
 | **Hook** | câu mở | Chương đầu: nêu điều gây tò mò và câu hỏi lõi. Beat có `role: "hook"`. |
-| **Recipe** | công thức biên tập | Cách một video được kể (đếm ngược, so sánh, bóc tách hiểu lầm, hỏi đáp…), chọn ở góc kể; `core/recipes.json`, ADR 0019. |
+| **Recipe** | công thức biên tập | Cách một video được kể (đếm ngược, so sánh, bóc tách hiểu lầm, hỏi đáp…), chọn ở góc kể; `core/recipes.json`, ADR 0020. |
 | **CTA** (call to action) | lời mời | Câu cuối mời người xem bình luận. Beat có `role: "cta"`. |
 
 ## 2. Kiến trúc (architecture tiers)

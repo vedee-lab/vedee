@@ -1,4 +1,4 @@
-// Editorial recipes (ADR 0019): the recipe file is well formed, an angle without a recipe is told the old way, the
+// Editorial recipes (ADR 0020): the recipe file is well formed, an angle without a recipe is told the old way, the
 // scene-share check blocks a video that is one template, and the channel's recent videos are read for the prompts.
 import assert from "node:assert/strict";
 import fs from "node:fs";

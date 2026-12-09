@@ -31,7 +31,7 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0016](0016-drop-agent-protocol.md) | Bỏ giao thức ba vai Orchestrator, Builder, Reviewer và file gói | Đã duyệt |
 | [0017](0017-video-profiles.md) | Hồ sơ video guide và viral: L-008 có số riêng cho kênh viral | Đề xuất |
 | [0018](0018-ai-clips.md) | Clip do công cụ AI làm đi qua `vedee next` và `vedee submit`, chưa gắn công cụ | Đề xuất |
-| [0019](0019-editorial-recipes.md) | Công thức biên tập: góc kể chọn cách kể, check `scene-share`, hồ sơ theo từng video | Đề xuất |
+| [0020](0020-editorial-recipes.md) | Công thức biên tập: góc kể chọn cách kể, check `scene-share`, hồ sơ theo từng video | Đề xuất |
 
 ## Mẫu
 

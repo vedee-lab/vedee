@@ -73,7 +73,7 @@ const load = (id) => {
   // The channel's own channel.json over Vedee's base (core/channel-defaults.json), checked on every load, not only
   // at init: a channel written for an older Vedee (such as a voice region in Vietnamese, before 0.2.17) must stop
   // with the field to fix, not reach the prompts half-understood.
-  // A project may set its own profile (project.json "profile", ADR 0019) to try another on one video; the channel is unchanged.
+  // A project may set its own profile (project.json "profile", ADR 0020) to try another on one video; the channel is unchanged.
   const channel = { ...readChannel(WORKSPACE, project.channel), ...(project.profile ? { profile: project.profile } : {}) };
   const problems = validateFile("channel", channel);
   if (problems.length) fail(`channels/${project.channel}/channel.json is not valid: ${problems.join("; ")}`);

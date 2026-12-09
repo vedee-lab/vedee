@@ -1,4 +1,4 @@
-# 0019. Công thức biên tập: mỗi góc kể chọn cách kể của nó
+# 0020. Công thức biên tập: mỗi góc kể chọn cách kể của nó
 
 Trạng thái: đề xuất (09/12/2026), PR tự gộp (không chạm luật hay `CHECK_SINCE`)
 Ngày: 09/12/2026

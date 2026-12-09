@@ -1,4 +1,4 @@
-// Editorial recipes (ADR 0019): how a video is told. core/recipes.json holds them; an angle picks one, the script and the
+// Editorial recipes (ADR 0020): how a video is told. core/recipes.json holds them; an angle picks one, the script and the
 // storyboard follow it, and the storyboard check keeps one scene type from taking over a video.
 import fs from "node:fs";
 import path from "node:path";

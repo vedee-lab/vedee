@@ -1,5 +1,5 @@
 {
-  "$comment": "Công thức biên tập (ADR 0019): cách một video được kể. Mỗi góc kể (2-angles.json) chọn một công thức; kịch bản và storyboard theo nó. Một video không có công thức là `qa`, cách kể cũ. Khoá là tên máy đọc (tiếng Anh); name và when là chữ người đọc (tiếng Việt); script, scenes và hook là lời dặn cho agent (tiếng Anh). `scenes.prefer` / `scenes.avoid` là loại cảnh (core/pipeline/scene-catalog.json) công thức này hợp / không hợp, chỉ là gợi ý cho storyboard. `sceneShareMax` là tỉ lệ tối đa một loại cảnh (trừ spot, có check riêng) chiếm trong một video (check scene-share); số này không phải luật, đổi nó không cần chủ kênh.",
+  "$comment": "Công thức biên tập (ADR 0020): cách một video được kể. Mỗi góc kể (2-angles.json) chọn một công thức; kịch bản và storyboard theo nó. Một video không có công thức là `qa`, cách kể cũ. Khoá là tên máy đọc (tiếng Anh); name và when là chữ người đọc (tiếng Việt); script, scenes và hook là lời dặn cho agent (tiếng Anh). `scenes.prefer` / `scenes.avoid` là loại cảnh (core/pipeline/scene-catalog.json) công thức này hợp / không hợp, chỉ là gợi ý cho storyboard. `sceneShareMax` là tỉ lệ tối đa một loại cảnh (trừ spot, có check riêng) chiếm trong một video (check scene-share); số này không phải luật, đổi nó không cần chủ kênh.",
   "sceneShareMax": 0.4,
   "default": "qa",
   "recipes": {
