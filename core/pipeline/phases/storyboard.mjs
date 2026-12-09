@@ -13,6 +13,7 @@ import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextCl
 import { KINDS, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { asksForMap, lawsFor } from "./laws.mjs";
 import { askOrder, makeChecked, system, workOrder } from "./work.mjs";
+import { SCENE_SHARE_MAX, checkSceneShare, recentNote, recentVideos, recipeOf } from "../recipes.mjs";
 
 const sameLabel = (a, b) => a.normalize("NFC").trim().toLowerCase() === b.normalize("NFC").trim().toLowerCase();
 
@@ -366,6 +367,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   const morphs = sb.scenes.filter((sc) => sc.type === "morph");
   if (morphs.length > calm.morphPerVideo) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most ${word(calm.morphPerVideo)} in a video [law L-008]`);
   problems.push(...checkMeaning(sb.scenes, beat, script, artParts));
+  problems.push(...checkSceneShare(sb.scenes));
   if (pace) problems.push(...checkCueGaps(sb.scenes, script, pace));
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
   if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
@@ -564,6 +566,11 @@ export async function storyboard({ workspace, dir, channel, validateProps, notes
   const cited = new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds ?? [])));
   const facts = (claims ?? []).filter((c) => cited.has(c.id)).map((c) => ({ id: c.id, text: c.text, ...(c.editor ? { editor: c.editor.verdict } : {}) }));
 
+  // The recipe the chosen angle was told in, and what the last videos looked like, so this one is staged differently.
+  const projectFile = fs.existsSync(path.join(dir, "project.json")) ? read(path.join(dir, "project.json")) : {};
+  const recipe = recipeOf(hasArtifact(dir, "angle") ? need(dir, "angle").angles.find((a) => a.id === projectFile.decisions?.angle) : null);
+  const recent = recentNote(recentVideos(workspace, channel.id, path.basename(dir)));
+
   const previous = notes.length && fs.existsSync(path.join(dir, "6-storyboard.json")) ? read(path.join(dir, "6-storyboard.json")) : null;
   const base = `${workOrder(dir, "storyboard", { deliverable: "the storyboard for the whole video, and the list of illustrations it needs", purpose: "it decides what the viewer sees while each sentence is spoken" })}
 ${notes.length && !previous ? `Notes for this storyboard (from the owner or the director). Follow them; a note that starts with a scene id is about the scene with that id:\n${notes.map((n) => `- ${n}`).join("\n")}\n\n` : ""}${previous ? `The director reviewed the finished video and returned these scenes. Change what the notes ask for and leave the other scenes as they are (keep their ids, types and illustration names):\n${notes.map((n) => `- ${n}`).join("\n")}\n\nThe storyboard that was reviewed:\n${JSON.stringify(previous, null, 2)}\n\nThe illustrations it used (list every one you still use in newArt, with its description unchanged unless a note asks for a change):\n${JSON.stringify(read(path.join(dir, "6-art-brief.json")).art, null, 2)}\n\n` : ""}Turn this narration script into a storyboard: decide, scene by scene, what is on screen while each beat is spoken.
@@ -593,7 +600,8 @@ How to build it:
   questions and the narration itself come from the script and are not repeated here.
   Scene ids: <chapterId>-s1, <chapterId>-s2, <chapterId>-s3.
 - Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
-  three times in a row feels like a slideshow. A spot scene (one picture, one word) is a pause, not a way to tell:
+  three times in a row feels like a slideshow, and no one type is more than ${Math.round(SCENE_SHARE_MAX * 100)}% of the scenes (check "scene-share").
+  This video is told as "${recipe.name}": it suits ${recipe.scenes.prefer.join(", ")}${recipe.scenes.avoid.length ? ` and does not suit ${recipe.scenes.avoid.join(", ")}` : ""}; let that lead the staging so it does not look like the videos before it.${recent ? `\n  The channel's last videos, to avoid repeating (recipe and scene counts):\n${recent.split("\n").map((l) => `  ${l}`).join("\n")}` : ""} A spot scene (one picture, one word) is a pause, not a way to tell:
   at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
   or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
   lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
