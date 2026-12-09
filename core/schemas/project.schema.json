@@ -78,6 +78,11 @@
         }
       }
     },
+    "profile": {
+      "type": "string",
+      "enum": ["guide", "viral"],
+      "description": "Hồ sơ video của riêng dự án này (ADR 0017, 0020); bỏ trống là theo kênh. Để thử viral trên một video mà không đổi kênh."
+    },
     "decisions": {
       "type": "object"
     }

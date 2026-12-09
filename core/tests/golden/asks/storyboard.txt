@@ -1437,7 +1437,8 @@ How to build it:
   questions and the narration itself come from the script and are not repeated here.
   Scene ids: <chapterId>-s1, <chapterId>-s2, <chapterId>-s3.
 - Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
-  three times in a row feels like a slideshow. A spot scene (one picture, one word) is a pause, not a way to tell:
+  three times in a row feels like a slideshow, and no one type is more than 40% of the scenes (check "scene-share").
+  This video is told as "Hỏi đáp theo chương": it suits stamp, callouts, lineup; let that lead the staging so it does not look like the videos before it. A spot scene (one picture, one word) is a pause, not a way to tell:
   at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
   or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
   lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"

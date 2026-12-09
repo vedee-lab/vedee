@@ -40,7 +40,7 @@ từ khoá
 | # | Pha | File ghi ra | Ai làm | Ai nghiệm thu |
 |---|---|---|---|---|
 | 1 | `brief` | `1-brief.json` | Chiến lược | máy |
-| 2 | `angle` | `2-angles.json` | Chiến lược | bạn (cổng 1) |
+| 2 | `angle` | `2-angles.json` (mỗi góc chọn một công thức biên tập, `core/recipes.json`) | Chiến lược | bạn (cổng 1) |
 | 3 | `research` | `3-research.json` | Nghiên cứu | Biên tập trưởng, ở pha 4 |
 | 4 | `verify` | `3-verification.json` | Biên tập trưởng | máy |
 | 5 | `script` | `4-script.json` | Biên kịch | Biên tập trưởng, rồi bạn (cổng 2) |

@@ -87,6 +87,10 @@
           },
           "risk": {
             "type": "string"
+          },
+          "recipe": {
+            "type": "string",
+            "description": "Công thức biên tập (core/recipes.json); bỏ trống là qa."
           }
         }
       }
