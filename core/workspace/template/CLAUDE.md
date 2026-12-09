@@ -32,7 +32,7 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
 
 ## Who checks what
 
-- The owner approves three gates only: angle (`vedee approve <id> angle --pick <a>`), script, video.
+- The owner approves two gates only: angle (`vedee approve <id> angle --pick <a>`) and the finished video (`vedee approve <id> video`). The script has no gate of its own (ADR 0019 in Vedee): the editor and the machine checks answer for it, and the video gate refuses a script that still has problems or cites a claim the editor never checked.
   The video gate opens only on a render the director watched and accepted; `vedee approve <id> video --force
   --reason "<why>"` overrides that, and only the owner decides to, with the owner's own reason.
 - Two leads assign and accept: the editor for words (sources, script), the director for picture and sound. A maker
@@ -57,7 +57,7 @@ at once.
 ## Shipping
 
 - Work on a branch and open a pull request. When `vedee check` passes on every project and `vedee lint` passes,
-  merge it into `main` yourself and delete the branch; do not wait for the owner. The owner's three gates are not
+  merge it into `main` yourself and delete the branch; do not wait for the owner. The owner's two gates are not
   part of this: never approve one in their place.
 - `vedee lock` keeps an approved video as it is after a Vedee upgrade. Without the video in `projects/<id>/out/`
   it keeps the approved video's fingerprint, and refuses when more than Vedee changed since the render: then lock

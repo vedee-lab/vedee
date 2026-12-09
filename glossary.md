@@ -34,7 +34,7 @@ Phụ thuộc một chiều: dự án → kênh → core.
 | **Pipeline** | luồng | Chuỗi 12 stage biến từ khoá thành video. |
 | **Stage** | pha | Một bước của pipeline; đọc artifact của stage trước, ghi artifact của mình. |
 | **Artifact** | file kết quả | File một stage ghi ra, ví dụ `4-script.json`. |
-| **Approval gate** | cổng duyệt | Chỗ pipeline dừng chờ người duyệt. Có ba: `angle`, `script`, `video`. Người duyệt chỉ duyệt ba cổng này; việc AI tự làm do đạo diễn nghiệm thu. Mỗi cổng đặt `manual` hoặc `auto` trong `channel.json`. |
+| **Approval gate** | cổng duyệt | Chỗ pipeline dừng chờ người duyệt. Có hai: `angle` và `video` (kịch bản hết cổng riêng từ ADR 0019). Người duyệt chỉ duyệt hai cổng này; việc AI tự làm do đạo diễn nghiệm thu. Mỗi cổng đặt `manual` hoặc `auto` trong `channel.json`. |
 | **Human-in-the-loop** | có người duyệt | Cách vận hành mà máy làm, người quyết ở các cổng. |
 | **Machine check** | kiểm tra máy | Các điều kiện tự động phải qua trước cổng hoặc trước khi render. Lệnh `vedee check`. |
 | **Art parts** | phần của hình | Những thứ một minh hoạ phải cho thấy rõ, mỗi thứ một phần riêng (`parts` trong `6-art-brief.json`). Mỗi nhãn của cảnh `callouts` phải là một phần của hình đó (kiểm tra `art-parts-named`, luật L-009). |
@@ -91,7 +91,7 @@ Thuật ngữ theo cách các nhà cung cấp model và agent dùng ([ADR 0008](
 | **Fallback** | phương án dự phòng | Cách đi tiếp khi không có provider phù hợp: ảnh raster thì vẽ vector (`svg-generation`), chữ thì dừng ở `waiting` kèm lý do. |
 | **Maker / reviewer** | người làm / người duyệt | Vai làm một hạng mục và vai nghiệm thu nó. Người làm không tự duyệt; khi có từ hai provider, người duyệt là model của provider khác (D11). |
 | **Review round** | lượt duyệt | Một lần người giao xem và trả lại; tối đa hai lượt cho mỗi hạng mục. |
-| **Gate** | cổng duyệt | Một trong ba cổng của chủ kênh (mục 3, "Approval gate"). |
+| **Gate** | cổng duyệt | Một trong hai cổng của chủ kênh (mục 3, "Approval gate"). |
 
 ## 3b. Sáng tạo theo dự án
 

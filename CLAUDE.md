@@ -59,7 +59,7 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 
 ## Who checks what
 
-- The owner approves three gates only: angle, script, video. Never add a step that waits for the owner elsewhere.
+- The owner approves two gates only: angle and the finished video (ADR 0019: the script has no gate; the video gate also refuses a script with open problems or unchecked claims). Never add a step that waits for the owner elsewhere.
 - Two leads assign and accept: the editor for words (sources, script), the director for picture and sound.
   A maker never accepts its own work. Do not add a role unless it has its own deliverable and its own context.
 - Every creative item follows the same loop: work order → make → machine check → director's review by eye.

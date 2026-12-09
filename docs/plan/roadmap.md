@@ -5,6 +5,9 @@
 Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày; cập nhật theo
 `main` ngày 29/11/2026. Giai đoạn 0, N, Q, P0, P1, P0b và C xong (Q: tag v0.2.36; hợp đồng W1–W3: tag v0.2.43).
 Đang làm: P2 (nước mắm), H1 máy thật, H2–H3. Đợt `lean-1` xong (#162).
+Cập nhật 09/12/2026: năm video ẩm thực đã release ngày 9/12; môi trường cloud của studio chạy qua studio#70; chế độ host
+(provider `host`) chạy trọn trên CI; duyệt còn hai cổng, góc kể và video ([ADR 0019](../adr/0019-two-gates.md)); `core/cli/vedee.mjs`
+tách thành `shared.mjs` và `commands/` (đợt `cli-split`).
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của Q, H, C nằm ở
 [host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); chuẩn hoá hợp đồng của tác nhân (làn X) nằm ở
@@ -28,13 +31,14 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](../adr/0013-vedee-lean.md), thay làn t
   cần nâng `core/VERSION` hay `vedee stamp`, core mới không làm video đã render thành cũ. Lead nâng `core/VERSION` một
   lần ở cuối đợt. Vẫn giữ `npm run test:render` (khung là hàm thuần của số khung).
 - **Không tag cho tới khi sản xuất.** Studio ghim một commit của `main` và dời khi cần.
-- **Cổng giai đoạn** là điều kiện để bắt đầu giai đoạn sau, khác với ba cổng duyệt video của chủ kênh.
+- **Cổng giai đoạn** là điều kiện để bắt đầu giai đoạn sau, khác với hai cổng duyệt của chủ kênh (góc kể, video).
 
 ## Đợt
 
 | Đợt | Nhánh | Việc | Trạng thái |
 |---|---|---|---|
 | lean-1 | `lean-1` | A: gom `no-studio-data` (mẫu thử giả, test chặn dữ liệu studio), `g1-schedule-clean` (G1: lịch khung thuần; `.srt` và mốc dùng chung), `map-backdrop` (#154 điểm 1: cảnh `map` dọn nền chương trên đất và đảo, có ca `test:render` và đột biến); B: cờ `core/production.json`; C: ADR 0013, bỏ mã chết, viết lại quy trình; D: #152 "Vitamin B12" | Xong (#162, `main` 604cea0) |
+| cli-split | `claude/project-thread-iz81f7` | Tách `core/cli/vedee.mjs` (1.864 dòng) thành `vedee.mjs` (chạy lệnh), `shared.mjs` (kiểm tra, chạy một pha, khoá dự án) và năm file lệnh trong `commands/`; bảng pha (`PHASES`, `PARALLEL`, `GATE_AFTER`, `PHASE_OF_GATE`, `RUNS_PHASES`, `SCHEMA_OF`) gom ở `context.mjs`; `PHASE_INFO.script` do biên tập trưởng nghiệm thu | Xong (09/12/2026) |
 | lean-2 | `lean-2` | 1: chín đề xuất ADR 0013 chủ kênh duyệt (nhãn anh em một cỡ thành bảo đảm của renderer; `caption-split` giữ; sổ, hợp đồng, vai gọn lại; `origin` của luật trung tính); 2: năm điểm rà #162 (`videoSrt`, một định nghĩa "con số", bật lại phiên bản); 3: G2, G3 (`tableau` vào core); 4: #154 điểm 2 (tên ghim gần nhau, đường nối không cắt tên khác); 5: thư viện chuyển động D | Xong (#168) |
 | map-labels | gói cũ `map-labels` (đã bỏ, ADR 0016) | #154 điểm 2: đường nối tên–ghim trên bản đồ không chạy qua tên khác, tên không chồng nhau khi bản đồ chật; cần cho P2 | Bỏ (chủ kênh, 04/12/2026): không làm, nhánh `map-labels-review` đã xoá |
 | lean-3 | gói cũ `lean-3` (đã bỏ, ADR 0016) | #170: nhãn `tableau` một cỡ (đo ở khung có nhãn); G4: tiếng động theo bước, cảnh `tableau` trong mẫu thử e2e, lời dặn đạo diễn; G5: `vedee check` kiểm thời gian các bước khi có giọng | Xong (#171, `main` 0e1ea6f) |
@@ -139,7 +143,7 @@ S1–S3, P0 và P0b xong; kết quả ở [animation.md](animation.md#chạy-th�
 | Máy chủ render | Tổng thời gian render vượt khoảng 2 giờ mỗi tuần. Trước đó phải chứng minh Linux và Windows render ra giống nhau |
 | H5 (đo và chọn mặc định) | Đã bỏ. H4, hướng dẫn chủ nhà, xong ở #79 |
 | Container chạy `plan tick` theo lịch | Sau H1 (khoá dự án) và H3 (ngân sách). Trước đó dùng Task Scheduler của Windows |
-| Tách `phases.mjs` thành module (`vedee.mjs` đã tách ở #65) | Khi không còn luồng nào khác đang sửa file này |
+| Tách `phases.mjs` thành module (`vedee.mjs` đã tách ở #65 và tách tiếp thành `commands/` ngày 09/12/2026) | Khi không còn luồng nào khác đang sửa file này |
 | `vedee stamp` giữ `picture` khi chỉ thêm export (hoặc tách fingerprint): #69 dời `picture` dù không đổi pixel | Đợt hạ tầng trước v0.2.44 (K-b); làn K, R |
 | Lỗi nhẹ bài thử Q lượt 3 (ô câu hỏi đầu chương phóng từ nhỏ lên, L-011; nền chương còn thấy mờ sau tiêu đề) và bốn ghi chú không chặn của #80 (khoảng sáng sau tiêu đề lệch nền khi máy quay chạy, `id="bg-tile"` trùng, chi phí vẽ thêm nền, khoảng sáng che hình sau tiêu đề) | Sau lượt 3 bài thử Q; làn R |
 | `vedee metrics` trước mỗi lần đạo diễn xem, vân tay đầu vào trong `metrics.json` (nhánh `claude/review-metrics`) | Đợt hạ tầng trước v0.2.44 (K-c); làn K |

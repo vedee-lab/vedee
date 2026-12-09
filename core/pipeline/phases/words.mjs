@@ -303,6 +303,26 @@ export function checkScript(s, r, channel, verification = null) {
   return problems;
 }
 
+/**
+ * The script at the video gate (ADR 0019, law L-002): the video gate no longer has a script gate before it, so the owner's last
+ * look is also the last look at the words. It refuses a script that still breaks a script check, and a script that cites
+ * a claim the editor never checked (no verdict) or found unsupported. Empty when the script stands on checked claims.
+ */
+export function scriptGateProblems(dir, channel) {
+  if (!hasArtifact(dir, "script")) return [];
+  const s = read(artifactPath(dir, "script"));
+  const r = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
+  const v = readVerification(dir);
+  const problems = [...(r ? checkResearch(r) : []), ...checkScript(s, r, channel, v)];
+  if (r) {
+    const verdict = new Map((v?.claims ?? []).map((c) => [c.id, c]));
+    const cited = [...new Set(s.chapters.flatMap((ch) => ch.beats.flatMap((b) => b.claimIds)))];
+    const unchecked = cited.filter((id) => !verdict.has(id));
+    if (unchecked.length) problems.push(`kịch bản dựa vào ${unchecked.length} khẳng định biên tập chưa kiểm chứng (${unchecked.join(", ")})`);
+  }
+  return problems.map((p) => `kịch bản: ${p}`);
+}
+
 /** The editor's verdicts, if the research has been checked against its sources. */
 export const readVerification = (dir) => (hasArtifact(dir, "verify") ? read(artifactPath(dir, "verify")) : null);
 

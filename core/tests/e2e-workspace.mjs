@@ -65,8 +65,6 @@ const host = () => {
 host();
 if (!vedee("approve", id, "angle", "--pick", "a1").ok) fail("approving the angle");
 host();
-if (!vedee("approve", id, "script").ok) fail("approving the script");
-host();
 const unasked = ["brief", "angle", "research", "verification", "script", "review-script", "direction", "storyboard", "art", "review-art", "sound", "review-video"].filter((c) => !asked.includes(c));
 if (unasked.length) fail(`these asks never reached the host: ${unasked.join(", ")}`);
 console.log(`host answered ${asked.length} tickets: ${[...new Set(asked)].join(", ")}\n`);

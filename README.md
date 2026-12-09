@@ -97,7 +97,7 @@ Rules:
 
 ```
 core/
-  cli/vedee.mjs         the command
+  cli/vedee.mjs         the command line (runs a command); cli/commands/ the commands, cli/shared.mjs what they share
   pipeline/phases.mjs   facade: laws' checks and CHECK_SINCE, re-exports phases/*.mjs (words, storyboard, direction, art, sound, review…); llm.mjs talks to Claude (CLI or API)
   pipeline/voice.py     VieNeu TTS + word timings
   renderer/             Remotion: Video shell, timing, chrome, registry, scenes/core.tsx
@@ -152,7 +152,7 @@ The one-page structural summary is [blueprint.md](blueprint.md).
 
 After `direction`, three lines of work run at the same time: `storyboard → art`, `sound`, and `voice`.
 
-Two leads (editor and director) and one loop (assign, make, machine check, lead's review) run every creative item; nothing in the loop waits for a person, and you approve three gates: the angle, the script, the video. Details, how a channel and a project share decisions, and the four data layers: [docs/reference/pipeline.md](docs/reference/pipeline.md).
+Two leads (editor and director) and one loop (assign, make, machine check, lead's review) run every creative item; nothing in the loop waits for a person, and you approve two gates: the angle and the finished video (the script has no gate of its own: the editor and the machine checks answer for it, and the video gate refuses a script that still has problems, ADR 0019). Details, how a channel and a project share decisions, and the four data layers: [docs/reference/pipeline.md](docs/reference/pipeline.md).
 
 ## Laws
 
@@ -198,14 +198,13 @@ npm run vedee -- new "phở"                       # create a project folder
 npm run vedee -- run <project>                   # advance until done, a failed check, or a gate
 npm run vedee -- show <project> angle            # what gate 1 asks
 npm run vedee -- approve <project> angle --pick a2
-npm run vedee -- show <project> script           # what gate 2 asks
+npm run vedee -- show <project> script           # the script, to read
 npm run vedee -- editor <project>                # the editor's reading of the current script
 npm run vedee -- show <project> direction        # this video's concept, palette, music
 npm run vedee -- show <project> art              # HTML sheet of the generated illustrations
 npm run vedee -- tools                           # Claude backend and image tool on this machine
 npm run vedee -- doctor [--json] [--probe]       # what this machine has, the way around what is missing, model providers
 npm run vedee -- next <project> [--json]         # the work the project waits for, as work orders any agent can follow
-npm run vedee -- approve <project> script
 npm run vedee -- show <project> review           # the director's notes on the finished video
 npm run vedee -- approve <project> video           # only a render the director accepted; else --force --reason "<why>"
 npm run vedee -- redo <project> <phase>          # reset a phase and everything after it

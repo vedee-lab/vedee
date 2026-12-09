@@ -14,7 +14,7 @@ import { storyboard } from "./phases/storyboard.mjs";
 export { ROLES, artifactPath, hasArtifact, readDirection } from "./phases/shared.mjs";
 export { loadBaseLaws, checkNames, checkText, BASE_LAW_LIMIT, nextChannelLawId, loadLaws } from "./phases/laws.mjs";
 export { ROLE_CRITERIA, criteriaFor, CRITERIA_ROLE, makeChecked, logWork } from "./phases/work.mjs";
-export { brief, angle, readOwnerNotes, research, checkResearch, HEDGES, isHedged, captionRun, checkScript, readVerification, usableClaimsOf, script, verify, reviewScript, scriptAsText, PHASE_FN } from "./phases/words.mjs";
+export { brief, angle, readOwnerNotes, research, checkResearch, HEDGES, isHedged, captionRun, checkScript, scriptGateProblems, readVerification, usableClaimsOf, script, verify, reviewScript, scriptAsText, PHASE_FN } from "./phases/words.mjs";
 export { figuresIn } from "./phases/figures.mjs";
 export { CUE_GAP_SEC, wordTimes, withParts, checkStoryboard, checkVoiceOverMusic, checkVoicePace, checkMapNames, checkArtBrief, checkSilhouette, cleanSvg, checkSvg, svgArtNames, rasterArt, returnedScenes, scopeToReturned, storyboard } from "./phases/storyboard.mjs";
 export { projectVoice, checkDirection, direction } from "./phases/direction.mjs";

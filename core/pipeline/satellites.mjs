@@ -35,7 +35,7 @@ export const PHASE_INFO = {
   angle: { maker: makerOf("angle"), acceptor: "owner", deliverable: "các góc kể để chủ kênh chọn", output: "2-angles.json", schema: fileSchemaOf("angle"), needs: ["llm"], satellite: true },
   research: { maker: makerOf("research"), acceptor: "editor", deliverable: "câu hỏi, nguồn, dữ kiện, khoảng trống", output: "3-research.json", schema: fileSchemaOf("research"), needs: ["llm"], satellite: true },
   verify: { maker: makerOf("verify"), acceptor: "machine", deliverable: "đối chiếu từng dữ kiện với nguồn", output: "3-verification.json", schema: fileSchemaOf("verify"), needs: ["llm"], satellite: true },
-  script: { maker: makerOf("script"), acceptor: "owner", deliverable: "kịch bản lời đọc", output: "4-script.json", schema: fileSchemaOf("script"), needs: ["llm"], satellite: true },
+  script: { maker: makerOf("script"), acceptor: "editor", deliverable: "kịch bản lời đọc", output: "4-script.json", schema: fileSchemaOf("script"), needs: ["llm"], satellite: true },
   direction: { maker: makerOf("direction"), acceptor: "machine", deliverable: "định hướng hình và tiếng của video", output: "5-direction.json", schema: fileSchemaOf("direction"), needs: ["llm"], satellite: true },
   storyboard: { maker: makerOf("storyboard"), acceptor: "director", deliverable: "storyboard và danh sách minh hoạ", output: "6-storyboard.json", schema: fileSchemaOf("storyboard"), needs: ["llm"], satellite: true },
   art: { maker: makerOf("art"), acceptor: "director", deliverable: "minh hoạ, phông cảnh, nền", output: "art/manifest.json", schema: fileSchemaOf("art"), needs: ["llm", "image-tool"], satellite: true },

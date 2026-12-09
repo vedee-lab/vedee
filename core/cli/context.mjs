@@ -17,10 +17,15 @@ const PHASES = ["brief", "angle", "research", "verify", "script", "direction", "
 // After the creative direction is set, three lines of work need nothing from each other and run at once:
 // staging then drawing, composing the sound, and recording the voice.
 const PARALLEL = [["storyboard", "art"], ["sound"], ["voice"]];
-// A gate is a human approval that follows a phase. channel.json sets each to "manual" or "auto".
+// The phase tables: PHASES, PARALLEL, GATE_AFTER, PHASE_OF_GATE, RUNS_PHASES and SCHEMA_OF live here and nowhere else;
+// who makes and accepts each phase is in core/pipeline/satellites.mjs (PHASE_INFO), built on core/roles.json.
+// A gate is a human approval that follows a phase. channel.json sets each to "manual" or "auto". Two gates since ADR 0019:
+// the angle and the finished video; the script has none (the editor and the machine checks answer for it).
 // The video gate comes after the director's own review: you see the video once it has passed, or with its open notes.
-const GATE_AFTER = { angle: "angle", script: "script", review: "video" };
-const PHASE_OF_GATE = { angle: "angle", script: "script", video: "review" };
+const GATE_AFTER = { angle: "angle", review: "video" };
+const PHASE_OF_GATE = { angle: "angle", video: "review" };
+// Commands that run phases, and so may ask the host.
+const RUNS_PHASES = new Set(["run", "step", "review", "editor", "verifyChecked", "scriptReviewed", "artReviewed", ...PHASES]);
 // The schema each phase's file is validated against after the phase runs, from core/roles.json (`validateOnRun: false`
 // leaves a phase out: music.json is checked by `vedee check`, not after the sound phase).
 const SCHEMA_OF = Object.fromEntries(
@@ -150,6 +155,7 @@ export {
   PARALLEL,
   GATE_AFTER,
   PHASE_OF_GATE,
+  RUNS_PHASES,
   SCHEMA_OF,
   read,
   write,
