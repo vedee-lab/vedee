@@ -78,6 +78,7 @@ const EXPORTS = [
   "scopeToReturned",
   "script",
   "scriptAsText",
+  "scriptGateProblems",
   "sound",
   "splitBySince",
   "storyboard",

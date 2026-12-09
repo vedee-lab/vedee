@@ -31,8 +31,8 @@ import {
   checkMusic,
   checkSvg,
   checkMapNames,
-  checkResearch,
   checkScript,
+  scriptGateProblems,
   checkStoryboard,
   checkOf,
   splitBySince,
@@ -426,7 +426,7 @@ const closePhase = (id, phase, usage) => {
   const gate = GATE_AFTER[phase];
   if (gate && channel.gates[gate] === "manual") {
     setPhase(dir, phase, "awaiting_approval", undefined, usage);
-    console.log(`\nWaiting for you: ${gate === "angle" ? `vedee approve ${id} angle --pick <id>   (* = recommended)` : `vedee show ${id} script, then vedee approve ${id} script`}`);
+    console.log(`\nWaiting for you: vedee approve ${id} angle --pick <id>   (* = recommended)`);
     return false;
   }
   if (gate === "angle") setDecision(dir, "angle", read(artifactPath(dir, "angle")).recommended);
@@ -1571,9 +1571,9 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     fail("usage: vedee show <project> angle|script|direction|art|review");
   },
 
-  /** Pass a gate: `approve <project> angle --pick a2`, `approve <project> script`, `approve <project> video`. */
+  /** Pass a gate: `approve <project> angle --pick a2`, `approve <project> video`. */
   approve(id, gate, ...flags) {
-    const { dir, project, channel } = load(id);
+    const { dir, channel } = load(id);
     const force = flags.includes("--force");
     if (gate === "angle") {
       if (!hasArtifact(dir, "angle")) fail("no angles yet: vedee angle " + id);
@@ -1585,28 +1585,20 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       setPhase(dir, "angle", "done");
       recordApproval(id, "angle", { pick });
     } else if (gate === "script") {
-      if (!hasArtifact(dir, "script")) fail("no script yet: vedee script " + id);
-      // Re-check, because you may have edited the files by hand.
-      const s = read(artifactPath(dir, "script"));
-      const r = hasArtifact(dir, "research") ? read(artifactPath(dir, "research")) : null;
-      const problems = [...validateFile("script", s), ...(r ? checkResearch(r) : []), ...checkScript(s, r, channel, readVerification(dir))];
-      if (problems.length && !force) fail(`script still has problems (add --force to approve anyway):\n  - ${problems.join("\n  - ")}`);
-      if (project.phases.research.status === "failed") setPhase(dir, "research", "done");
-      setPhase(dir, "script", "done", problems.length ? `approved with ${problems.length} known problem(s)` : undefined);
-      recordApproval(id, "script");
+      fail(`there is no script gate since ADR 0019: the editor and the machine checks answer for the script, and the video gate refuses a script that still has problems. Go on with: vedee run ${id}`);
     } else if (gate === "video") {
       if (!fs.existsSync(path.join(dir, "out", `${id}.mp4`))) fail("no video yet: vedee render " + id);
       // D6: the gate opens only on a video the director accepted. Overriding it needs a reason, kept in the lock.
-      const problems = videoGateProblems(id);
+      const problems = [...videoGateProblems(id), ...scriptGateProblems(dir, channel)];
       const reason = flags.includes("--reason") ? (flags[flags.indexOf("--reason") + 1] ?? "").trim() : "";
       if (problems.length && !(force && reason))
         fail(
-          `${id}: chưa duyệt được video, vì đạo diễn chưa chấp nhận nó:\n  - ${problems.join("\n  - ")}\n` +
+          `${id}: chưa duyệt được video:\n  - ${problems.join("\n  - ")}\n` +
             `Sửa rồi chạy lại vedee run ${id}; hoặc, nếu vẫn muốn duyệt, ghi rõ lý do: vedee approve ${id} video --force --reason "<lý do>"`,
         );
       setPhase(dir, "review", "done", problems.length ? `duyệt khi đạo diễn chưa chấp nhận: ${reason}` : undefined);
       recordApproval(id, "video", problems.length ? { forced: { reason, problems } } : {});
-    } else fail("usage: vedee approve <project> angle --pick <id> | script | video");
+    } else fail("usage: vedee approve <project> angle --pick <id> | video");
     console.log(`${id}: ${gate} approved (this exact content). Continue with: vedee run ${id}`);
   },
 
@@ -1813,7 +1805,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee brief|angle|research|verify|script|direction|storyboard|art|sound <project>   run one phase (brief takes --ask)
   vedee editor <project>                    the editor's reading of the current script, without changing it
   vedee show <project> angle|script|direction|art|review   print a result (art: an HTML sheet; review: the director's notes)
-  vedee approve <project> angle --pick <id> | script | video
+  vedee approve <project> angle --pick <id> | video
   vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
   vedee storyboard <project> --note "<note>"  the owner's note for the storyboard ("c01-s1: dùng tableau"), saved and applied
   vedee redo <project> <phase>              reset a phase and everything after it
