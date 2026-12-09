@@ -8,7 +8,7 @@ Tài liệu dẫn **tên hàm và module**, không dẫn số dòng (số dòng 
 
 Các module: `core/pipeline/phases/` (`words`, `storyboard`, `direction`, `art`, `sound`, `review` làm từng pha; `work`
 dựng phiếu và vòng làm-kiểm; `shared` giữ `callOf`, `schemaOf`, `ROLES`), `core/pipeline/llm.mjs`, `orders.mjs`,
-`host/host.mjs`, `providers/` (router, sổ, adapter), `core/cli/` (`vedee.mjs`, `lock.mjs`, `context.mjs`, `since.mjs`,
+`host/host.mjs`, `providers/` (router, sổ, adapter), `core/cli/` (`vedee.mjs` chỉ chạy lệnh; lệnh ở `commands/`, phần dùng chung ở `shared.mjs`; `lock.mjs`, `context.mjs`, `since.mjs`,
 `returns.mjs`, `answer.mjs`).
 
 ## 1. Cách đọc
@@ -79,16 +79,16 @@ Mọi call đi qua `askOrder` (`phases/work.mjs`): dựng phiếu giao việc t�
 | `angle` | `angle()` | 3 đến 5 góc, `recommended` có thật | 0 |
 | `research.notes` | `research()` (`words`), có phiếu `workOrder` | không | 0 |
 | `research` | `research()` | `checkResearch`: URL hợp lệ và có trong kết quả tìm, claim có nguồn, ít nhất 6 claim dùng được | 0 trong pha; biên tập trả lại một lần (xem `verification`) |
-| `script` | `script()` (`words`), có phiếu `workOrder` | `checkScript` | `makeChecked` `redo: 1`; thêm tối đa 2 lần biên tập trả (`scriptReviewed`, `vedee.mjs`) |
+| `script` | `script()` (`words`), có phiếu `workOrder` | `checkScript` | `makeChecked` `redo: 1`; thêm tối đa 2 lần biên tập trả (`scriptReviewed`, `commands/phases.mjs`) |
 | `verify.notes` | `verify()` (`words`) | không | 0 trong pha |
-| `verification` | `verify()` | thiếu phán quyết, hoặc dưới 6 claim sống sót | 0 trong pha; `verifyChecked` (`vedee.mjs`) trả `research` một lần rồi hỏi lại |
+| `verification` | `verify()` | thiếu phán quyết, hoặc dưới 6 claim sống sót | 0 trong pha; `verifyChecked` (`commands/phases.mjs`) trả `research` một lần rồi hỏi lại |
 | `review-script` | `reviewScript()` (`words`) | không (chỉ schema) | tối đa 2 lần xem; mỗi lần có blocker thì chạy lại `script` |
 | `storyboard` | `storyboard()` (`storyboard`), có phiếu `workOrder` | `checkStoryboard`, `checkArtBrief`, tên minh hoạ kebab-case, tối đa 12 minh hoạ mới; sau lần đạo diễn trả, chỉ các cảnh bị trả được đổi (`scopeToReturned`) | `makeChecked` `redo: 2`; đạo diễn có thể trả thêm một lượt |
 | `direction` | `direction()` (`direction`) | `checkDirection`; tên phông cảnh bị bỏ tiền tố `backdrop-` (`stripBackdropPrefix`) | `makeChecked` `redo: 2` |
 | `art` | `art()`, `drawBatch` (`art`), có phiếu `workOrder` | `checkSvg` cho từng hình, thêm `checkSilhouette` khi hình dùng trong cảnh morph | `makeChecked` `redo: 1` cho mỗi lô 4 hình (`ART_BATCH`); đạo diễn trả tối đa 2 lần (`reviewArtRounds`, `returns.mjs`) |
 | `sound` | `sound()` (`sound`), có phiếu `workOrder` | `checkMusic` (gồm `checkMusicCraft`: `music-motif`, `loop-closure`, `register`) cộng khoảng `pitch`, `brightness`, `decay` | `makeChecked` `redo: 1` |
 | `review-art` | `reviewArt()` (`review`), mở đầu `directorIntro` | không (chỉ schema) | tối đa 2 lần xem; mỗi hình tối đa 2 lần trả trong cả video (`takeReturns`) |
-| `review-video` | `reviewVideo()` (`review`) | `classifyReview`: blocker mà `fix: none` thì tự mâu thuẫn, `reviewVideo` hỏi lại một lần có kèm câu trả lời | 2 lần xem: trước và sau một lượt sửa (`review`, `vedee.mjs`) |
+| `review-video` | `reviewVideo()` (`review`) | `classifyReview`: blocker mà `fix: none` thì tự mâu thuẫn, `reviewVideo` hỏi lại một lần có kèm câu trả lời | 2 lần xem: trước và sau một lượt sửa (`review`, `commands/phases.mjs`) |
 
 "Vòng làm lại" đếm số lần Vedee hỏi lại **cùng call**; vòng của người trả việc (đạo diễn, biên tập) chạy lại một pha
 chứa call khác, nên có chữ "trả".
@@ -115,7 +115,7 @@ nó thành file dự án (mục 3). "Ai nghiệm thu" là ai quyết định k�
 | `art` | `art/<tên>.svg` hoặc `.png`/`.jpg`, `art/manifest.json`, `work/rejected-art/<tên>.svg`, `work/image-requests.json`, và các sổ đếm của `returns.mjs` (mục 5.12) | các hình `.svg`, `.png`, `.jpg` có, vì `render` băm cả thư mục `art/`. `manifest.json` không, và `work/` không | `checkSvg` cho từng hình, `checkRasterImage` cho ảnh raster; không có schema chạy trên file | đạo diễn, bằng `review-art` |
 | `sound` | `music.json` và `sfx.json` | không theo tên. `render` băm các file `.wav` trong `media/kit/` mà `soundkit.py` tổng hợp ra | `checkMusic`; `vedee check` thêm schema `music` và `sfx` | máy: `PHASE_INFO.sound.acceptor` là `machine` (`satellites.mjs`); không ai nghe, chủ kênh nghe ở cổng `video` |
 | `review-art` | `work/review-art.json` | không | chỉ schema | không áp dụng |
-| `review-video` | `work/review-video.json`; `review.json` do pha `review` ghi (`vedee.mjs`), gồm cả các ghi chú về hình đã bị trả đủ hai lần (`refusedOpen`) | `review.json` là đầu ra của pha `review`, không là đầu vào của pha nào. Đầu vào của `review` là `out/<id>.mp4` | chỉ schema | chủ kênh, cổng `video`, và cổng này chỉ mở khi đạo diễn không còn blocker (`videoGateProblems`, `lock.mjs`) |
+| `review-video` | `work/review-video.json`; `review.json` do pha `review` ghi (`commands/phases.mjs`), gồm cả các ghi chú về hình đã bị trả đủ hai lần (`refusedOpen`) | `review.json` là đầu ra của pha `review`, không là đầu vào của pha nào. Đầu vào của `review` là `out/<id>.mp4` | chỉ schema | chủ kênh, cổng `video`, và cổng này chỉ mở khi đạo diễn không còn blocker (`videoGateProblems`, `lock.mjs`) |
 
 Hai file khác đi vào `inputsOf` mà không do call nào ghi: `owner-notes.json` (do `vedee research --note`, đọc ở
 `research`) và `project.json` (quyết định `decision.angle`).
@@ -137,12 +137,12 @@ Hai file khác đi vào `inputsOf` mà không do call nào ghi: `owner-notes.jso
 | fixture | không ai |
 
 Sau đó, với 7 pha có schema cho file (`brief`, `angle`, `research`, `verify`, `script`, `direction`, `storyboard`),
-`runPhase` (`vedee.mjs`) kiểm lại **file đã ghi** bằng `validateFile` (`context.mjs`) rồi cộng lỗi của máy kiểm. Bảng
+`runPhase` (`shared.mjs`) kiểm lại **file đã ghi** bằng `validateFile` (`context.mjs`) rồi cộng lỗi của máy kiểm. Bảng
 pha → schema của file là `SCHEMA_OF` (`context.mjs`), đọc từ `roles.json` (`phases.<pha>.fileSchema`); pha `sound` có
 `validateOnRun: false`, nên `music.json` chỉ được kiểm bởi `vedee check`. Pha `art` không có schema cho file; nó kiểm từng
 SVG và từng ảnh.
 
-`vedee check` (`allProblems`, `vedee.mjs`) chạy lại phần lớn các kiểm máy trên file đã ghi, để file sửa tay hoặc nộp từ
+`vedee check` (`allProblems`, `shared.mjs`) chạy lại phần lớn các kiểm máy trên file đã ghi, để file sửa tay hoặc nộp từ
 ngoài cũng bị giữ cùng chuẩn. Về schema:
 
 - project, channel, script, storyboard, music và laws được validate đầy đủ.
@@ -282,7 +282,7 @@ Bốn nơi ghi:
 |---|---|---|---|
 | `askRouted` (`route-ask.mjs`) | `ask` | `askFingerprint` của lần hỏi | bỏ trường: máy kiểm của pha chạy sau, không vào sổ |
 | `vedee answer` (`answer.mjs`) | `answer` | `fingerprint` của phiếu | bỏ trường |
-| `vedee submit` (`vedee.mjs`) | `submit` | `sha(prompt)` (sha1, 12 hex) | kết quả `checkRasterImage` (qua thì mới ghi); `order` là id phiếu `art-<vân tay>` |
+| `vedee submit` (`commands/work-orders.mjs`) | `submit` | `sha(prompt)` (sha1, 12 hex) | kết quả `checkRasterImage` (qua thì mới ghi); `order` là id phiếu `art-<vân tay>` |
 | `paintRaster` (`paint-raster.mjs`) | `ask` | sha256 của `[prompt, operation, preserve, composition, output]` | kết quả `checkRasterImage` thật |
 
 Quy tắc ghi (`ledger.mjs`): `appendSubmission` từ chối bản ghi phạm schema (`submissionProblems`); nhiều người ghi cùng
@@ -292,7 +292,7 @@ provider làm gần nhất của mỗi `item` (cho D11), số token API và số
 
 ### 5.6. `vedee next --json` v2
 
-`next` (`vedee.mjs`) chỉ đọc. Kết quả được kiểm bằng `core/schemas/next.schema.json` ngay trước khi in, nên người đọc
+`next` (`commands/work-orders.mjs`) chỉ đọc. Kết quả được kiểm bằng `core/schemas/next.schema.json` ngay trước khi in, nên người đọc
 không gặp hình dạng schema không mô tả. Version là `NEXT_VERSION` = 2.
 
 | Trường gốc | Ý |
@@ -348,7 +348,7 @@ cùng một hình dạng và không có schema chạy lúc ghi:
 
 | Nơi ghi | `promptHash` băm cái gì | `model` |
 |---|---|---|
-| `submit` (`vedee.mjs`) | sha1 12 hex của prompt như trên | chuỗi người nộp khai |
+| `submit` (`commands/work-orders.mjs`) | sha1 12 hex của prompt như trên | chuỗi người nộp khai |
 | công cụ ảnh Vedee tự chạy (`phases/art.mjs`) | prompt `rasterPrompt` kèm ghi chú | `null` |
 | ảnh vẽ qua router (`phases/art.mjs`) | prompt của phiếu | model của nhà |
 

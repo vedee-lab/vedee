@@ -97,7 +97,7 @@ Rules:
 
 ```
 core/
-  cli/vedee.mjs         the command
+  cli/vedee.mjs         the command line (runs a command); cli/commands/ the commands, cli/shared.mjs what they share
   pipeline/phases.mjs   facade: laws' checks and CHECK_SINCE, re-exports phases/*.mjs (words, storyboard, direction, art, sound, review…); llm.mjs talks to Claude (CLI or API)
   pipeline/voice.py     VieNeu TTS + word timings
   renderer/             Remotion: Video shell, timing, chrome, registry, scenes/core.tsx
