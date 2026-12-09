@@ -1,4 +1,4 @@
-# 0019. Khung hình đầu phải có hình và chữ hook; không vẽ thẻ trống
+# 0021. Khung hình đầu phải có hình và chữ hook; không vẽ thẻ trống
 
 Trạng thái: chấp nhận (09/12/2026, chủ kênh duyệt hướng trong mục 5, 6, 7 của danh sách việc)
 Ngày: 09/12/2026

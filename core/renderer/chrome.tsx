@@ -88,7 +88,7 @@ export const Chip: React.FC<{
   const zx = k === 1 ? x : camera.x + (x - camera.x) / k;
   const zy = k === 1 ? y : camera.y + (y - camera.y) / k;
   zone(zx, zy, (half * 2 + 16) / k, (size * 1.44 + 24) / k, p <= 0 || isBlank(children), (size * 0.3) / k, true);
-  // A card with nothing written on it is never drawn (check "no-empty-card", structural; ADR 0019).
+  // A card with nothing written on it is never drawn (check "no-empty-card", structural; ADR 0021).
   if (p <= 0 || isBlank(children)) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;

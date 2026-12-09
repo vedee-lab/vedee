@@ -76,7 +76,7 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
   const { cue } = useScene();
   const mark = useMarks();
   // The card comes in with its word, never before it: a card with nothing on it is not drawn (check "no-empty-card",
-  // structural; ADR 0019). A stamp with no word draws nothing at all.
+  // structural; ADR 0021). A stamp with no word draws nothing at all.
   const at = cue(p.at, 8);
   const hasWord = !isBlank(p.word);
   const card = hasWord ? ease(frame, at, 12) : 0;

@@ -48,7 +48,7 @@ kèm số đo vào `review.json`; điều chưa chắc ghi ⚠.
 |---|---|---|
 | Nguồn, không nói chắc điều chưa chắc | L-002: `numbers-from-claims`, `numbers-in-text`, `spot-numbers`, `certainty-from-verdict`, `text-claims`, `claim-hedge` | không |
 | Một thông điệp, một ẩn dụ | không (lời dặn cho tác nhân) | máy không đo được; Biên tập trưởng nghiệm thu |
-| Hook ngắn, không mở bằng `spot`; trong 1,5 giây đầu đã có chữ hook đủ và hình chính | `hook-short` (12 từ), `hook-not-spot`, `hook-first-frame` (ADR 0019) | "có xung đột" không đo được bằng máy |
+| Hook ngắn, không mở bằng `spot`; trong 1,5 giây đầu đã có chữ hook đủ và hình chính | `hook-short` (12 từ), `hook-not-spot`, `hook-first-frame` (ADR 0021) | "có xung đột" không đo được bằng máy |
 | Tiêu đề có trong lời | `title-in-narration` | không |
 | Cú chốt đúng chỗ, lời kêu gọi | không | vị trí cú chốt khó đo; đạo diễn nghiệm thu |
 | Số từ mỗi câu, số viết bằng chữ, độ dài video | `caption-split`, `numbers-in-text` (một phần) | số từ mỗi câu, độ dài tổng |
@@ -87,7 +87,7 @@ tiếp trong lúc sản xuất.
 | Chữ trên hình | chưa đo | tối đa 4 từ cho nhãn và chữ nhấn | đề xuất |
 | Tiếng động | chưa đo | 0,2 đến 0,35 giây | đề xuất |
 | Nhạc thấp hơn giọng | đã là `tolerance` của L-007 | 12 dB | đã có (`voice-over-music`) |
-| Âm lượng tổng, đỉnh | -14 LUFS (L-007 `targetLufs`), đỉnh -1 dBFS | mọi video về cùng một mức khi dựng xong (ADR 0019) | đã có |
+| Âm lượng tổng, đỉnh | -14 LUFS (L-007 `targetLufs`), đỉnh -1 dBFS | mọi video về cùng một mức khi dựng xong (ADR 0021) | đã có |
 
 Số đo đổi hai đề xuất đầu: ban đầu ước 110 đến 130 từ và cảnh 3 đến 5 giây cho phim Hướng dẫn; video thật dài hơn
 (230 đến 320 từ, cảnh tới 10 giây), nên mức trung bình theo số đo. Hồ sơ Viral giữ số ngắn hơn (xem mục 4).

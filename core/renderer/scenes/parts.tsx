@@ -66,7 +66,7 @@ export const Title: React.FC<{
   const camera = useContext(CameraContext);
   const zone = useTextZone();
   const clearings = useContext(ClearingsContext);
-  // A title with nothing written is not drawn, nor its clearing (check "no-empty-card", structural; ADR 0019).
+  // A title with nothing written is not drawn, nor its clearing (check "no-empty-card", structural; ADR 0021).
   if (typeof children === "string" && !children.trim()) return null;
   // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
   const lines = typeof children !== "string" ? 1 : mark ? 1 : breakLines(children.normalize("NFC"), size, 960, weight).length;
@@ -200,7 +200,7 @@ export const Stamp: React.FC<{
     const tilt = Math.sin((7 * Math.PI) / 180);
     zone(x, y, w + h * tilt, h + w * tilt, frame < at, size * 0.3);
   }
-  // A stamp with no word is not drawn (check "no-empty-card", structural; ADR 0019).
+  // A stamp with no word is not drawn (check "no-empty-card", structural; ADR 0021).
   if (frame < at || !word.trim()) return null;
   const p = ease(frame, at, 9);
   return (
