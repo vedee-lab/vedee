@@ -8,6 +8,7 @@ import { askOrder, criteriaFor, logWork, makeChecked, system, workOrder } from "
 import { addUsage, artifactPath, callOf, hasArtifact, need, read, schemaOf, write } from "./shared.mjs";
 import { hasCue, normWord } from "./cues.mjs";
 import { lawsFor } from "./laws.mjs";
+import { RECIPES, recentNote, recentVideos, recipeId, recipeMenu, recipeOf } from "../recipes.mjs";
 
 // ------------------------------------------------------------------ 1. brief
 
@@ -41,6 +42,7 @@ Work out what video they most likely want and write the brief.
 
 export async function angle({ workspace, dir, channel }) {
   const b = need(dir, "brief");
+  const recent = recentNote(recentVideos(workspace, channel.id, path.basename(dir)));
   const notes = await askOrder({ workspace, dir, channel }, {
     ...callOf("angle.notes"),
     system: system(channel),
@@ -71,17 +73,21 @@ The angles should be genuinely different ways into the topic (for example a comp
 - evidence: how well the scouting notes support it. Use "weak" honestly; a great hook on thin evidence is a risk
   the owner needs to see.
 - risk: what could go wrong (contested facts, regional sensitivity, too broad for ${b.targetSeconds} seconds).
-Use ids a1, a2, … and set "recommended" to the id you would pick, weighing interest against evidence.`,
+- recipe: how this angle is told, one of the editorial recipes below. Pick the recipe that fits this topic and this
+  angle, and let the angles differ in recipe where the topic allows; do not give every angle the same one.
+${recipeMenu()}
+${recent ? `The last videos of this channel were told like this. Prefer a recipe none of them used, unless the topic clearly asks for it:\n${recent}\n` : ""}Use ids a1, a2, … and set "recommended" to the id you would pick, weighing interest against evidence.`,
   });
   write(artifactPath(dir, "angle"), res.data);
   const problems = [];
   const n = res.data.angles.length;
   if (n < 3 || n > 5) problems.push(`expected 3–5 angles, got ${n}`);
+  for (const a of res.data.angles) if (a.recipe !== undefined && !RECIPES[a.recipe]) problems.push(`angle ${a.id}: recipe "${a.recipe}" is not one of ${Object.keys(RECIPES).join(", ")}`);
   if (!res.data.angles.some((a) => a.id === res.data.recommended)) problems.push(`recommended angle "${res.data.recommended}" does not exist`);
   return {
     problems,
     usage: addUsage(notes.usage, res.usage),
-    summary: res.data.angles.map((a) => `${a.id}${a.id === res.data.recommended ? "*" : " "} [${a.evidence}] ${a.title}`).join("\n"),
+    summary: res.data.angles.map((a) => `${a.id}${a.id === res.data.recommended ? "*" : " "} [${a.evidence}] ${a.title}${a.recipe ? ` (${a.recipe})` : ""}`).join("\n"),
   };
 }
 
@@ -338,6 +344,7 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
   a storyteller uses (rồi, nhưng, thế là, cũng từ đó, đến khi…), carry a thread or an image through the whole
   piece, and let a chapter open by picking up where the previous one stopped. If the sentences could be shuffled
   without anyone noticing, it is not a story yet.
+- Recipe "${recipeId(chosen)}" (${recipeOf(chosen).name}): ${recipeOf(chosen).script} ${recipeOf(chosen).hook} Use ${recipeOf(chosen).chapters[0]} to ${recipeOf(chosen).chapters[1]} chapters. Where the channel format above describes a different chapter structure, this recipe wins; the length and the vertical frame still hold.
 - The first chapter (id "hook", empty label) is the hook: it states the tension and asks the core question.
   Its first sentence is at most ${HOOK_WORDS} words: one idea, said at once (check "hook-short").
   The last chapter (id "outro") lands the story and asks the viewer a question to answer in the comments.
