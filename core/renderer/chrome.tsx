@@ -11,6 +11,9 @@ import { useTextZone } from "./zones";
 // its hand-drawn wobble takes (at 24 the ring reached x 1020 to 1044 of 1080).
 const RING_EDGE = 72;
 
+/** True for text with nothing to read (an empty string, only spaces); other content (an element) counts as something. */
+export const isBlank = (content: React.ReactNode) => content === undefined || content === null || content === false || (typeof content === "string" && !content.trim());
+
 /**
  * The font size at which a chip's text fits on one line in its column (padding and border included), and, when it
  * is to be ringed, at which the ring (about √2 times the text plus its padding) fits inside the frame and inside its
@@ -84,8 +87,9 @@ export const Chip: React.FC<{
   // (a hole around a label cut the border of a speech bubble next to it).
   const zx = k === 1 ? x : camera.x + (x - camera.x) / k;
   const zy = k === 1 ? y : camera.y + (y - camera.y) / k;
-  zone(zx, zy, (half * 2 + 16) / k, (size * 1.44 + 24) / k, p <= 0, (size * 0.3) / k, true);
-  if (p <= 0) return null;
+  zone(zx, zy, (half * 2 + 16) / k, (size * 1.44 + 24) / k, p <= 0 || isBlank(children), (size * 0.3) / k, true);
+  // A card with nothing written on it is never drawn (check "no-empty-card", structural; ADR 0019).
+  if (p <= 0 || isBlank(children)) return null;
   const bg = { paper: C.card, red: C.red, green: C.green, ink: C.ink }[tone];
   const fg = tone === "paper" ? C.ink : C.card;
   const chip = (
@@ -150,33 +154,44 @@ export const ChapterChip: React.FC<{ label: string }> = ({ label }) => {
   );
 };
 
+/** The question pill's side margins and what its icon, gaps, padding and border take of its width (82 + 34 + 16 + 8 + slack). */
+const PILL_MARGIN = 56;
+const PILL_CHROME = 54 + 18 + 16 + 34 + 8 + 12;
+
 export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
   const frame = useCurrentFrame();
+  // One line, always: a long question is set smaller until it fits between the side margins (a channel's pill wrapped
+  // onto two lines and ran to the left edge, 9/12/2026; check "pill-one-line", structural, held by npm run test:render).
+  const size = fitOneLine(text, 42, 1080 - 2 * PILL_MARGIN - PILL_CHROME, 700);
+  if (isBlank(text)) return null;
   return (
     <div
       style={{
         position: "absolute",
-        left: 0,
-        right: 0,
+        left: PILL_MARGIN,
+        right: PILL_MARGIN,
         top: 1470,
         display: "flex",
         justifyContent: "center",
       }}
     >
       <div
+        data-pill="question"
         style={{
           // A fade, never a growth from small (law L-008; Q trial, round 3).
           opacity: pop(frame, 2, 12),
           display: "flex",
           alignItems: "center",
           gap: 18,
+          flex: "none",
+          whiteSpace: "nowrap",
           background: C.card,
           border: `4px solid ${C.ink}`,
           borderRadius: 60,
           padding: "14px 34px 14px 16px",
           boxShadow: `5px 6px 0 rgba(59,42,29,0.22)`,
           fontFamily,
-          fontSize: 42,
+          fontSize: size,
           fontWeight: 700,
           color: C.ink,
         }}
@@ -185,6 +200,7 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
           style={{
             width: 54,
             height: 54,
+            flex: "none",
             borderRadius: 27,
             background: C.red,
             color: C.card,

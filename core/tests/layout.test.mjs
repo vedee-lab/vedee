@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkLayout, checkpoints, EDGE, LAYOUT_REPORT, MAX_CHECKPOINTS } from "../pipeline/layout.mjs";
+import { checkHook, checkLayout, checkpoints, EDGE, HOOK_SECONDS, hookFrame, LAYOUT_REPORT, MAX_CHECKPOINTS } from "../pipeline/layout.mjs";
 import { splitBySince } from "../pipeline/phases.mjs";
 import { tolerance } from "../pipeline/tolerance.mjs";
 
@@ -178,4 +178,46 @@ test("the numbers come from one place: a stricter tolerance makes the same scene
   assert.equal(checkLayout(steam).length, 0);
   assert.equal(checkLayout(steam, { ...tol, coverShare: 0 }).length, 1);
   assert.equal(EDGE, tol.edge);
+});
+
+// Check "hook-first-frame" (law L-006): the opening shows its picture and a whole hook within 1.5 s.
+const words = (role, said, ink, opacity = 1) => ({ kind: "text", role, text: said, x: 60, y: 300, w: 960, h: 200, ink, opacity, order: 0 });
+const pic = (name) => ({ kind: "art", role: name, x: 200, y: 600, w: 600, h: 500, opacity: 1, order: 1 });
+const card = { kind: "decor", role: "card", x: 150, y: 290, w: 780, h: 760, opacity: 1, order: 0 };
+const opening = (hook, settled) => ({ id: "s1", duration: 120, late: [], checkpoints: [{ frame: 90, boxes: settled }], hook: { frame: hookFrame(30, 120), boxes: hook } });
+const word = (w) => words("stamp", "Hà Nội", { x: 300, y: 450, w, h: 140 });
+
+test("the hook is measured 1.5 s in, and never past the scene's last frame", () => {
+  assert.equal(HOOK_SECONDS, 1.5);
+  assert.equal(hookFrame(30, 120), 45);
+  assert.equal(hookFrame(30, 20), 19);
+});
+
+test("a hook that is whole and a picture that is there pass", () => {
+  assert.deepEqual(checkHook(opening([word(400), pic("cup")], [word(400), pic("cup")])), []);
+});
+
+test("a blank card fails: the card is there and the word is not", () => {
+  const found = checkHook(opening([card], [card, word(400)])).join();
+  assert.match(found, /scene s1, frame 45 \(1.5s\): no whole text yet.*\[check hook-first-frame\]/);
+});
+
+test("a word still being typed fails: 'Hà' of 'Hà Nội'", () => {
+  const found = checkHook(opening([word(90)], [word(400)])).join();
+  assert.match(found, /stamp "Hà Nội" still being drawn.*\[check hook-first-frame\]/);
+});
+
+test("a picture that comes in after the hook fails", () => {
+  assert.match(checkHook(opening([word(400)], [word(400), pic("cup")])).join(), /no illustration yet.*\[check hook-first-frame\]/);
+});
+
+test("a scene without a hook measurement is not the opening and is not checked; checkLayout runs the check", () => {
+  assert.deepEqual(checkHook({ id: "s2", duration: 90, checkpoints: [{ frame: 80, boxes: [] }] }), []);
+  assert.match(checkLayout([opening([card], [card, word(400)])]).join(), /\[check hook-first-frame\]/);
+});
+
+test("a project made before the check came in is only warned", () => {
+  const found = checkHook(opening([card], [card, word(400)]));
+  assert.equal(splitBySince(found, "2026-12-01").problems.length, 0);
+  assert.equal(splitBySince(found, "2026-12-09").problems.length, 1);
 });

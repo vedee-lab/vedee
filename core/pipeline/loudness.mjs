@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { tolerance } from "./tolerance.mjs";
 
 /**
  * Integrated loudness (LUFS, EBU R128) of the given audio files played one after another, measured with ffmpeg.
@@ -12,6 +13,22 @@ export const integratedLoudness = (files) => {
   if (r.error || r.status !== 0) return null;
   const value = Number(r.stderr.match(/I:\s+(-?[\d.]+) LUFS(?![\s\S]*I:)/)?.[1]);
   return Number.isFinite(value) && value > -70 ? value : null;
+};
+
+/** The loudness every video is brought to (LUFS, integrated): law L-007's `targetLufs` (-14, what short-video platforms play at). */
+export const TARGET_LUFS = tolerance("sound").targetLufs;
+/** A video within this many dB of the target is left as it is: L-007's `loudnessWithinDb`. */
+export const LOUDNESS_WITHIN_DB = tolerance("sound").loudnessWithinDb;
+/** The most the whole mix is raised or lowered to reach the target (dB): a mix further off than this has a fault no gain mends. */
+export const MAX_GAIN_DB = 12;
+
+/**
+ * The gain (dB) that brings a mix of `loudness` LUFS to the target: 0 when it is within LOUDNESS_WITHIN_DB of it or
+ * when none was measured, never more than MAX_GAIN_DB either way. The same loudness always gives the same gain.
+ */
+export const gainToTarget = (loudness, target = TARGET_LUFS, within = LOUDNESS_WITHIN_DB) => {
+  if (loudness === null || loudness === undefined || Math.abs(target - loudness) <= within) return 0;
+  return Math.round(Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, target - loudness)) * 10) / 10;
 };
 
 /** The highest the final mix may peak (true peak, dBFS). A channel video peaked at −0.1 dBFS, a breath from clipping (Q8). */
@@ -35,12 +52,13 @@ export const LIMITER_TRIES = 4;
 
 /**
  * The ffmpeg arguments that copy a video's picture as it is and pass its sound through a limiter set to `limitDb`
- * (sample peak, dBFS). Only the moments that would clip are turned down; the rest is untouched.
+ * (sample peak, dBFS), after raising or lowering the whole mix by `gainDb` (loudness to the target, `gainToTarget`).
+ * Only the moments that would clip are turned down; the rest is untouched.
  */
-export const limiterArgs = (input, output, limitDb = PEAK_CEILING_DB - LIMITER_MARGIN_DB) => [
+export const limiterArgs = (input, output, limitDb = PEAK_CEILING_DB - LIMITER_MARGIN_DB, gainDb = 0) => [
   "-v", "error", "-y", "-i", input,
   "-c:v", "copy",
-  "-af", `alimiter=limit=${(10 ** (limitDb / 20)).toFixed(4)}:attack=5:release=50:level=disabled`,
+  "-af", `${gainDb ? `volume=${gainDb}dB,` : ""}alimiter=limit=${(10 ** (limitDb / 20)).toFixed(4)}:attack=5:release=50:level=disabled`,
   "-c:a", "aac", "-b:a", "192k",
   "-movflags", "+faststart",
   output,
@@ -70,5 +88,5 @@ export const limitToCeiling = ({ input, output, limit, measure, ceilingDb = PEAK
   return { problem: `after ${LIMITER_TRIES} tries the sound still peaks at ${peak} dBFS, over ${ceilingDb} dBFS` };
 };
 
-/** True when a mix's true peak is above the ceiling and the limiter must run. */
+/** True when a mix's true peak is above the ceiling and the limiter must run (a mix that is gained always runs it, to hold the ceiling). */
 export const needsLimiter = (peak, ceilingDb = PEAK_CEILING_DB) => peak !== null && peak > ceilingDb;

@@ -33,6 +33,8 @@ export const STRUCTURAL_CHECKS = {
   "caption-zone-mask": { file: "core/renderer/stage.tsx", holds: "maskImage: CAPTION_ZONE_MASK" },
   "claim-hedge": { file: "core/renderer/register.tsx", holds: "hedgeStoryboard(input.storyboard" },
   "text-halo": { file: "core/renderer/scenes/parts.tsx", holds: "...textHalo(size)" },
+  "no-empty-card": { file: "core/renderer/chrome.tsx", holds: "isBlank(children)) return null" },
+  "pill-one-line": { file: "core/renderer/chrome.tsx", holds: "fitOneLine(text, 42" },
 };
 
 /**
@@ -52,7 +54,7 @@ export const unknownChecks = (laws, sources) =>
  * reports what the check finds there as a warning, not a problem (the owner's decision, 28/11/2026: old videos are
  * reviewed in stage C, not blocked). New work is always held to every check.
  */
-export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "voice-pace": "2026-12-08", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "music-motif": "2026-11-29", "loop-closure": "2026-11-29", register: "2026-11-29", "file-schema": "2026-11-29", "callout-part": "2026-11-29", "text-claims": "2026-11-29", tableau: "2026-11-30" };
+export const CHECK_SINCE = { "art-parts-named": "2026-11-28", "numbers-in-text": "2026-11-28", "font-glyphs": "2026-11-28", "certainty-from-verdict": "2026-11-28", layout: "2026-11-28", "caption-split": "2026-11-28", "hook-short": "2026-11-28", "hook-not-spot": "2026-11-28", "title-in-narration": "2026-11-28", "spot-share": "2026-11-28", "spot-numbers": "2026-11-28", "art-reuse": "2026-11-28", "cue-gap": "2026-11-28", "voice-pace": "2026-12-08", "container-pair": "2026-11-28", "backdrop-name": "2026-11-29", "music-motif": "2026-11-29", "loop-closure": "2026-11-29", register: "2026-11-29", "file-schema": "2026-11-29", "callout-part": "2026-11-29", "text-claims": "2026-11-29", tableau: "2026-11-30", "hook-first-frame": "2026-12-09" };
 
 /** The check a problem comes from, when it names one ("… [check art-parts-named]"). */
 export const checkOf = (problem) => problem.match(/\[check ([a-z0-9-]+)\]/)?.[1] ?? null;

@@ -6,6 +6,13 @@ export const LAYOUT_REPORT = "vedee-layout:";
 
 /** Frames an appearing element may still be arriving after the scene's last frame (L-006, group "timing"). */
 const LATE_FRAMES = tolerance("timing").lateFrames;
+/** By this many seconds the opening of the video shows its picture and its hook, whole (L-006, `hookSeconds`). */
+export const HOOK_SECONDS = tolerance("timing").hookSeconds;
+/** A text counts as whole when its letters take this share of the space they take once the scene has settled. */
+const WHOLE_SHARE = 0.95;
+
+/** The frame (in the opening scene) at which the hook is measured: HOOK_SECONDS in, and no later than the scene's last frame. */
+export const hookFrame = (fps, duration) => Math.min(Math.max(0, duration - 1), Math.round(HOOK_SECONDS * fps));
 /** Checkpoints closer than this many frames are measured once, at the later one. */
 export const MERGE_FRAMES = 3;
 /** At most this many checkpoints per scene. */
@@ -101,6 +108,37 @@ const named = (b) =>
 const COVERS = new Set(["art", "decor"]);
 
 /**
+ * Check "hook-first-frame" (law L-006): the opening scene, measured `hookSeconds` in (`sc.hook`, taken by `vedee layout`
+ * on the first scene only), shows what the viewer stays for. Compared with the same scene once it has settled:
+ * - at least one text is seen and whole (its letters take at least 95% of the room they take when settled): not an
+ *   empty card, not a word still being typed ("Hà" of "Hà Nội");
+ * - when the scene shows an illustration at all, one is already seen.
+ * Examples that were published or reviewed: a stamp scene opened on a blank card (cà phê phin) and a title opened on
+ * its first letters (bún chả). A scene without `hook` is not the opening and is not measured.
+ */
+export const checkHook = (sc, tol = T) => {
+  if (!sc.hook || !sc.checkpoints?.length) return [];
+  const seen = (boxes) => boxes.filter((b) => b.opacity >= tol.seenOpacity && b.w > 0 && b.h > 0);
+  const settled = seen(sc.checkpoints.at(-1).boxes);
+  const now = seen(sc.hook.boxes);
+  const at = `scene ${sc.id}, frame ${sc.hook.frame} (${HOOK_SECONDS}s)`;
+  const inkArea = (b) => ((b.ink ?? b).w || 0) * ((b.ink ?? b).h || 0);
+  const whole = now.filter((b) => {
+    if (b.kind !== "text" || !b.ink || !b.text) return false;
+    const final = settled.find((o) => o.kind === "text" && o.role === b.role && o.text === b.text && o.ink);
+    return !final || inkArea(b) >= WHOLE_SHARE * inkArea(final);
+  });
+  const problems = [];
+  // check "hook-first-frame"
+  if (!whole.length) {
+    const typing = now.filter((b) => b.kind === "text" && b.ink).map((b) => `${b.role} "${b.text}"`);
+    problems.push(`${at}: no whole text yet${typing.length ? ` (${typing.join(", ")} still being drawn)` : " (the card or picture is there, the words are not)"}; the opening shows its hook within ${HOOK_SECONDS}s: cue the word on the first words of the scene [law L-006] [check hook-first-frame]`);
+  }
+  if (settled.some((b) => b.kind === "art") && !now.some((b) => b.kind === "art")) problems.push(`${at}: no illustration yet; the opening shows its main picture within ${HOOK_SECONDS}s [law L-006] [check hook-first-frame]`);
+  return problems;
+};
+
+/**
  * Check "layout" (laws L-005, L-006) on what `vedee layout` measured. At the checkpoints of every scene:
  * - no text is covered by an illustration or decoration drawn over it, and no two texts overlap;
  * - every text's letters keep EDGE pixels from the frame's edges;
@@ -116,6 +154,7 @@ export const checkLayout = (scenes, tol = T) => {
   const tag = "[law L-005] [check layout]";
   const problems = [];
   for (const sc of scenes) {
+    problems.push(...checkHook(sc, tol));
     for (const s of sc.late ?? []) problems.push(`scene ${sc.id}: something that starts appearing at frame ${s.start} is still appearing at the cut (frame ${sc.duration - 1}, ends at ${s.end}); give it an earlier cue or a longer scene [law L-006] [check layout]`);
     /** fault key → { text, frames } */
     const found = new Map();

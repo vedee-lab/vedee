@@ -8,7 +8,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { QuestionPill } from "../renderer/chrome";
 import { TitleStyleContext } from "../renderer/gsap/titles";
 import { DrawContext, registerSvgArt } from "../renderer/registry";
-import { Poll } from "../renderer/scenes/core";
+import { Poll, StampScene } from "../renderer/scenes/core";
 import { Ambience } from "../renderer/stage";
 import { SceneContext, type SceneSlot } from "../renderer/timing";
 import { Effects } from "../renderer/vfx";
@@ -50,3 +50,16 @@ export const OutroTest: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// 9/12/2026: the question pill of a long question (a channel's, on a banh chung video) wrapped onto two lines and ran to
+// the left edge; it stays one line between its margins. Below it, a stamp scene whose word comes in at frame 8: its card
+// is not drawn before the word (check "no-empty-card").
+const stampSlot: SceneSlot = { spec: { id: "test-stamp", type: "stamp", beats: [], props: { word: "Bánh chưng", chips: [{ text: "Gói lá dong" }] } }, from: 0, duration: 90, words: [] };
+export const PillTest: React.FC = () => (
+  <AbsoluteFill style={{ background: "#BCC8CB" }}>
+    <SceneContext.Provider value={stampSlot}>
+      <StampScene word="Bánh chưng" chips={[{ text: "Gói lá dong" }]} />
+    </SceneContext.Provider>
+    <QuestionPill text="Vì sao bánh chưng phải luộc suốt mười hai tiếng đồng hồ?" />
+  </AbsoluteFill>
+);

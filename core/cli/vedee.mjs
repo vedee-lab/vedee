@@ -20,7 +20,7 @@ import { CORE_ROOT, WORKSPACE, channelPath, corePath, entryNameProblems, project
 import { codeIssuesOf, coreTasks, projectIssues } from "../pipeline/issues.mjs";
 import { visualMetrics } from "../pipeline/metrics.mjs";
 import { channelGlyphs } from "../pipeline/glyphs.mjs";
-import { integratedLoudness, limiterArgs, limitToCeiling, mixLevels, needsLimiter, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
+import { gainToTarget, integratedLoudness, limiterArgs, limitToCeiling, mixLevels, needsLimiter, PEAK_CEILING_DB, TARGET_LUFS } from "../pipeline/loudness.mjs";
 import { STAMP_FILE, coreVersion, nextStamp, readStamp, rendererFingerprint } from "../pipeline/stamp.mjs";
 import {
   artifactPath,
@@ -1186,14 +1186,16 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     }
     // The final mix: voice, music and effects summed must not clip. A peak above the ceiling goes through a limiter
     // before the video is recorded, so the approved file is the one with the safe sound (Q8: a video peaked at −0.1).
+    // Loudness first (law L-007, check "loudness-target"): the whole mix is raised or lowered to the target in the same pass.
     let levels = mixLevels(out);
-    if (needsLimiter(levels.peak)) {
+    const gain = gainToTarget(levels.loudness);
+    if (gain || needsLimiter(levels.peak)) {
       const limited = `${out}.limited.mp4`;
       const result = limitToCeiling({
         input: out,
         output: limited,
         limit: (input, output, limitDb) => {
-          const r = spawnSync("ffmpeg", limiterArgs(input, output, limitDb), { encoding: "utf8" });
+          const r = spawnSync("ffmpeg", limiterArgs(input, output, limitDb, gain), { encoding: "utf8" });
           return r.status === 0 ? null : (r.stderr ?? "").trim().split("\n").pop() || `ffmpeg exited with ${r.status}`;
         },
         measure: (file) => mixLevels(file).peak,
@@ -1205,8 +1207,10 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
       }
       fs.renameSync(limited, out);
       const before = levels.peak;
+      const loudBefore = levels.loudness;
       levels = mixLevels(out);
-      console.log(`sound: peak ${before} dBFS was over ${PEAK_CEILING_DB} dBFS; limited to ${levels.peak} dBFS${result.tries > 1 ? ` (limiter at ${result.limitDb.toFixed(1)} dBFS, try ${result.tries})` : ""}`);
+      if (gain) console.log(`sound: ${loudBefore} LUFS brought ${gain > 0 ? "up" : "down"} ${Math.abs(gain)} dB towards ${TARGET_LUFS} LUFS`);
+      console.log(`sound: peak ${before} dBFS, limited to ${levels.peak} dBFS (ceiling ${PEAK_CEILING_DB})${result.tries > 1 ? ` (limiter at ${result.limitDb.toFixed(1)} dBFS, try ${result.tries})` : ""}`);
     }
     setPhase(dir, "render", "done");
     record(id, "render");

@@ -3,7 +3,7 @@
 // encoder pushes back over the ceiling must come out under it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LIMITER_TRIES, limiterArgs, limitToCeiling, needsLimiter, PEAK_CEILING_DB } from "../pipeline/loudness.mjs";
+import { gainToTarget, LIMITER_TRIES, limiterArgs, limitToCeiling, MAX_GAIN_DB, needsLimiter, PEAK_CEILING_DB, TARGET_LUFS } from "../pipeline/loudness.mjs";
 
 test("the limiter runs only for a peak above the ceiling", () => {
   assert.equal(PEAK_CEILING_DB, -1);
@@ -35,4 +35,32 @@ test("the limiter aims lower until the encoded sound is under the ceiling", () =
   // A limiter that cannot get under the ceiling fails the render instead of passing a peak over it.
   assert.match(limitToCeiling({ input: "in", output: "out", limit: () => null, measure: () => -0.5 }).problem, new RegExp(`after ${LIMITER_TRIES} tries`));
   assert.match(limitToCeiling({ input: "in", output: "out", limit: () => "boom", measure: () => -2 }).problem, /limiter failed: boom/);
+});
+
+// Law L-007: every video is brought to about -14 LUFS, whatever mix it came out of the renderer with.
+test("the target is -14 LUFS and a video within a dB of it is left alone", () => {
+  assert.equal(TARGET_LUFS, -14);
+  assert.equal(gainToTarget(-14), 0);
+  assert.equal(gainToTarget(-14.9), 0);
+  assert.equal(gainToTarget(-13.2), 0);
+  assert.equal(gainToTarget(null), 0, "nothing measured, nothing to do");
+});
+
+test("a quiet video is raised and a loud one lowered, by what is missing", () => {
+  assert.equal(gainToTarget(-20), 6);
+  assert.equal(gainToTarget(-17.3), 3.3);
+  assert.equal(gainToTarget(-9), -5);
+});
+
+test("the gain never passes 12 dB either way", () => {
+  assert.equal(MAX_GAIN_DB, 12);
+  assert.equal(gainToTarget(-40), 12);
+  assert.equal(gainToTarget(5), -12);
+});
+
+test("the limiter pass applies the gain first, and not at all when there is none", () => {
+  const af = (args) => args[args.indexOf("-af") + 1];
+  assert.match(af(limiterArgs("in.mp4", "out.mp4", -1.5, 6)), /^volume=6dB,alimiter=/);
+  assert.match(af(limiterArgs("in.mp4", "out.mp4", -1.5, -3.5)), /^volume=-3.5dB,alimiter=/);
+  assert.match(af(limiterArgs("in.mp4", "out.mp4")), /^alimiter=/);
 });

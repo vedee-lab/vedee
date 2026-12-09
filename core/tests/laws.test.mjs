@@ -64,8 +64,8 @@ test("the tolerances the checks read are pinned: changing one is the owner's dec
   assert.deepEqual(t["respect-legal"], {});
   assert.deepEqual(t.readable, { contrastText: 7, contrastLarge: 3, contrastHighlight: 4.5, missingGlyphs: 0 });
   assert.deepEqual(t.layout, { coverShare: 0.15, coverTouch: 8, textTouch: 4, blockTouch: 0.25, edge: 24, titleOneLine: 24, seenOpacity: 0.5 });
-  assert.deepEqual(t.timing, { lateFrames: 0 });
-  assert.deepEqual(t.sound, { voiceOverMusicDb: 12, voicePaceMin: 3.2, voicePaceMax: 5 });
+  assert.deepEqual(t.timing, { lateFrames: 0, hookSeconds: 1.5 });
+  assert.deepEqual(t.sound, { voiceOverMusicDb: 12, voicePaceMin: 3.2, voicePaceMax: 5, targetLufs: -14, loudnessWithinDb: 1 });
   assert.deepEqual(t["calm-motion"], { cameraScale: 0.05, overshoot: 0.03, specialTransitionsPerVideo: 1, focusPerVideo: 2, morphPerVideo: 1 });
   assert.deepEqual(t.art, { artMaxScenes: 3 });
 });
