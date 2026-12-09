@@ -215,6 +215,7 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
   a storyteller uses (rồi, nhưng, thế là, cũng từ đó, đến khi…), carry a thread or an image through the whole
   piece, and let a chapter open by picking up where the previous one stopped. If the sentences could be shuffled
   without anyone noticing, it is not a story yet.
+- Recipe "qa" (Hỏi đáp theo chương): Chapters are small questions answered one after another, in the order a viewer would ask them. End on a question that invites a comment. Open with one curious question. Use 6 to 9 chapters. Where the channel format above describes a different chapter structure, this recipe wins; the length and the vertical frame still hold.
 - The first chapter (id "hook", empty label) is the hook: it states the tension and asks the core question.
   Its first sentence is at most 12 words: one idea, said at once (check "hook-short").
   The last chapter (id "outro") lands the story and asks the viewer a question to answer in the comments.

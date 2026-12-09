@@ -1,0 +1,47 @@
+{
+  "$comment": "Công thức biên tập (ADR 0020): cách một video được kể. Mỗi góc kể (2-angles.json) chọn một công thức; kịch bản và storyboard theo nó. Một video không có công thức là `qa`, cách kể cũ. Khoá là tên máy đọc (tiếng Anh); name và when là chữ người đọc (tiếng Việt); script, scenes và hook là lời dặn cho agent (tiếng Anh). `scenes.prefer` / `scenes.avoid` là loại cảnh (core/pipeline/scene-catalog.json) công thức này hợp / không hợp, chỉ là gợi ý cho storyboard. `sceneShareMax` là tỉ lệ tối đa một loại cảnh (trừ spot, có check riêng) chiếm trong một video (check scene-share); số này không phải luật, đổi nó không cần chủ kênh.",
+  "sceneShareMax": 0.4,
+  "default": "qa",
+  "recipes": {
+    "qa": {
+      "name": "Hỏi đáp theo chương",
+      "when": "Chủ đề có nhiều câu hỏi nhỏ độc lập, người xem cần được dẫn từng bước.",
+      "chapters": [6, 9],
+      "hook": "Open with one curious question.",
+      "script": "Chapters are small questions answered one after another, in the order a viewer would ask them. End on a question that invites a comment.",
+      "scenes": { "prefer": ["stamp", "callouts", "lineup"], "avoid": [] }
+    },
+    "countdown": {
+      "name": "Đếm ngược",
+      "when": "Chủ đề có thể xếp hạng hoặc liệt kê theo mức độ bất ngờ: những điều ít ai biết, các biến thể, các sai lầm.",
+      "chapters": [5, 7],
+      "hook": "Open by promising the count and teasing the last, most surprising item without giving it away.",
+      "script": "The middle chapters are a countdown (for example 5 to 1) of items, each one a different fact or thing, the most surprising last. Each chapter's label carries its place in the count and its question names the item. Do not frame the chapters as questions answered one by one. The outro pays off the teaser from the hook, then asks the viewer which item surprised them.",
+      "scenes": { "prefer": ["stamp", "spot", "stat"], "avoid": ["callouts"] }
+    },
+    "one-line": {
+      "name": "Một câu xuyên suốt",
+      "when": "Chủ đề có một câu nói, một cách gọi hay một thói quen lặp lại ở nhiều nơi, nhiều hoàn cảnh.",
+      "chapters": [4, 7],
+      "hook": "Open by saying the line itself, the way a person says it.",
+      "script": "One short line (a phrase people say, a name, an order at a stall) runs through every chapter, each chapter placing it in a different setting, place or era, so its meaning shifts or deepens. The line is quoted again at the start or end of each chapter. Chapters are settings, not questions. The outro returns to the line with its final meaning.",
+      "scenes": { "prefer": ["versus", "lineup", "tableau", "spot"], "avoid": [] }
+    },
+    "compare": {
+      "name": "So sánh hai bên",
+      "when": "Chủ đề có hai thứ hay hai vùng dễ bị lẫn hoặc hay bị đem ra so, mỗi bên có lý lẽ riêng.",
+      "chapters": [4, 7],
+      "hook": "Open by naming both sides and the one question that splits people.",
+      "script": "The video is a fair side-by-side of two things, one dimension per chapter (where it comes from, what goes in, how it is made, how it is eaten). Each chapter says what is true of each side before saying how they differ. Never pick a winner by region; the outro states what they share, then asks which side the viewer grew up with.",
+      "scenes": { "prefer": ["versus", "balance", "lineup", "compare"], "avoid": ["spot"] }
+    },
+    "myth-bust": {
+      "name": "Bóc tách hiểu lầm",
+      "when": "Chủ đề có một điều nhiều người tin nhưng nguồn nói khác, hoặc nói chỉ đúng một phần.",
+      "chapters": [4, 7],
+      "hook": "Open by stating the common belief plainly, as people say it.",
+      "script": "Each middle chapter takes one belief people hold, says it as they say it, then what the sources say, and what is left standing. Only claims the editor confirmed may be called true or false; a belief the sources cannot settle is said to be unsettled. The outro keeps the one belief that survives and asks the viewer what they had heard.",
+      "scenes": { "prefer": ["versus", "stamp", "balance"], "avoid": [] }
+    }
+  }
+}

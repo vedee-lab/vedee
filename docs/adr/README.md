@@ -32,6 +32,7 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0017](0017-video-profiles.md) | Hồ sơ video guide và viral: L-008 có số riêng cho kênh viral | Đề xuất |
 | [0018](0018-ai-clips.md) | Clip do công cụ AI làm đi qua `vedee next` và `vedee submit`, chưa gắn công cụ | Đề xuất |
 | [0019](0019-two-gates.md) | Hai cổng duyệt: góc kể và video cuối; cổng video chặn kịch bản còn lỗi hay khẳng định chưa kiểm chứng | Đã duyệt |
+| [0020](0020-editorial-recipes.md) | Công thức biên tập: góc kể chọn cách kể, check `scene-share`, hồ sơ theo từng video | Đề xuất |
 
 ## Mẫu
 
