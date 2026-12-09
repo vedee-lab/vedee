@@ -5,7 +5,7 @@ chủ kênh quyết định (08/12/2026) điều chỉnh chúng trong lúc làm 
 (`core/laws.json`) luôn thắng, và một tiêu chí chỉ thành máy kiểm khi đã chạy thử trên video thật và không báo sai
 video đã duyệt (xem [laws.md](laws.md)).
 
-Bộ này xếp tiêu chí theo công đoạn sản xuất, khớp 12 pha và 3 cổng duyệt của [pipeline](pipeline.md). Không thêm vai,
+Bộ này xếp tiêu chí theo công đoạn sản xuất, khớp 12 pha và 2 cổng duyệt của [pipeline](pipeline.md). Không thêm vai,
 không thêm cổng, không đổi hợp đồng tác nhân.
 
 ## 1. Năm lớp và pha
@@ -18,7 +18,7 @@ không thêm cổng, không đổi hợp đồng tác nhân.
 | 3. Trung kỳ | 8 `art`, 9 `sound`, 10 `voice` (song song) | Hoạ sĩ, Âm thanh, mã | Đạo diễn, máy | không |
 | 4. Hậu kỳ | 11 `render`, 12 `review` | mã, Đạo diễn | máy, Đạo diễn | 3 (video) |
 
-Khung hình, nghe thử giọng và bảng kiểm do Đạo diễn và máy nghiệm thu; người chỉ duyệt ba cổng.
+Khung hình, nghe thử giọng và bảng kiểm do Đạo diễn và máy nghiệm thu; người chỉ duyệt hai cổng.
 
 ## 2. Tiêu chí theo lớp
 

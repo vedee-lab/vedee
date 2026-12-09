@@ -26,7 +26,7 @@ Mọi hạng mục sáng tạo đi qua cùng một vòng:
    không.
 
 Việc bị trả tối đa hai lần; sau đó người dẫn nhận bản đang có và các ghi chú còn mở được giữ lại (`work/*.json`,
-`review.json`). **Không có gì trong vòng này chờ một người.** Bạn duyệt ba cổng: góc kể, kịch bản, video. Ở cổng video,
+`review.json`). **Không có gì trong vòng này chờ một người.** Bạn duyệt hai cổng: góc kể và video cuối ([ADR 0019](../adr/0019-two-gates.md)); kịch bản không còn cổng, biên tập trưởng và máy giữ, và cổng video từ chối một kịch bản còn lỗi hay còn dựa vào khẳng định chưa kiểm chứng. Ở cổng video,
 `vedee show <project> review` in ghi chú của đạo diễn.
 
 Đạo diễn không nhận một video còn lỗi chặn, dù ai phải sửa. Lỗi chặn mà không người làm nào với tới (mã của bộ dựng tự
@@ -81,7 +81,7 @@ nghệ thuật quyết **theo từng dự án**, từ chính chủ đề:
 | Lớp | File | Giữ | Ai ghi |
 |---|---|---|---|
 | Hằng số | `core/channel-defaults.json`, dưới `channels/<id>/channel.json` | khổ hình, giọng mặc định và các `voices` cho phép, quãng nghỉ, chế độ phụ đề, cách phát âm, theme, cổng: nền của Vedee, rồi phần kênh đổi | Vedee, rồi bạn |
-| Biên tập | `4-script.json` | chương → beat: `text` (phụ đề), `say` (giọng đọc, khi khác), `highlights`, `breath`, `claimIds`; `publish`; `pronunciations` | pha script, bạn duyệt |
+| Biên tập | `4-script.json` | chương → beat: `text` (phụ đề), `say` (giọng đọc, khi khác), `highlights`, `breath`, `claimIds`; `publish`; `pronunciations` | pha script, biên tập trưởng nghiệm thu (bạn xem lại ở cổng video) |
 | Trình bày | `6-storyboard.json` | cảnh: mỗi cảnh phủ những beat id nào, `type` + `props` của cảnh, cue | pha storyboard |
 | Đo được | `timeline.json` | một lần đọc cho mỗi chương; thời điểm từng từ phụ đề cho mỗi beat | bước voice, không bao giờ bằng tay |
 

@@ -1,6 +1,6 @@
 # Bản tổng hợp Vedee
 
-Vedee là một pipeline 12 pha với 3 cổng duyệt, nơi 8 vai tác nhân làm việc dưới 2 người giao và duyệt,
+Vedee là một pipeline 12 pha với 2 cổng duyệt, nơi 8 vai tác nhân làm việc dưới 2 người giao và duyệt,
 dựng ra video 10 lớp có cấu trúc chung của kênh và diện mạo riêng của từng đề tài.
 
 Tài liệu này là bản chuẩn về cấu trúc. Chi tiết vận hành ở `README.md`, từ vựng ở `glossary.md`,
@@ -81,7 +81,7 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
    kèm ghi chú làm được ngay.
 
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
-`work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng.
+`work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt hai cổng (góc kể, video).
 Còn lỗi chặn thì đạo diễn không chấp nhận video, kể cả lỗi không ai trong vòng sửa được vì nằm trong code dựng
 hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở.
 Hết lượt mà còn lỗi chặn thì bước review dừng ở `failed` kèm danh sách lỗi, không tới cổng video (D14). Cổng video
@@ -126,7 +126,7 @@ màu quá gần một dự án đã có.
 
 ## Provider và router
 
-Vedee giữ cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, ba cổng duyệt. Provider
+Vedee giữ cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, hai cổng duyệt. Provider
 (Anthropic, OpenAI, Google, Antigravity) và model của nó quyết làm thế nào. Provider registry
 (`core/pipeline/providers/`) biết bốn provider, tìm từng cách truy cập (subscription: CLI đã cài và đăng nhập; api:
 khoá trong biến môi trường), và chỉ tính một capability khi capability-probe đã xác minh trên máy đó
