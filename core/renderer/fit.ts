@@ -11,12 +11,13 @@ export const fitOneLine = (
   width: number,
   fontWeight: number,
   letterSpacing?: string,
+  family: string = fontFamily,
 ): number => {
   if (!text.trim()) return wanted;
   const { fontSize } = fitText({
     text,
     withinWidth: width,
-    fontFamily,
+    fontFamily: family,
     fontWeight,
     letterSpacing,
   });
@@ -49,23 +50,24 @@ export const fitLongestWord = (
   wanted: number,
   width: number,
   fontWeight: number,
+  family: string = fontFamily,
 ): number =>
   Math.min(
     wanted,
-    ...text.split(/\s+/).map((w) => fitOneLine(w, wanted, width, fontWeight)),
+    ...text.split(/\s+/).map((w) => fitOneLine(w, wanted, width, fontWeight, undefined, family)),
   );
 
 /**
  * The lines a text wraps into at `size` within `width`, breaking between words as the browser would. Used where
  * each line is drawn as its own block (a title revealed line by line), so the lines shown are the lines measured.
  */
-export const breakLines = (text: string, size: number, width: number, fontWeight: number): string[] => {
+export const breakLines = (text: string, size: number, width: number, fontWeight: number, family: string = fontFamily): string[] => {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let line = "";
   for (const word of words) {
     const candidate = line ? `${line} ${word}` : word;
-    if (line && measureText({ text: candidate, fontFamily, fontSize: size, fontWeight }).width > width) {
+    if (line && measureText({ text: candidate, fontFamily: family, fontSize: size, fontWeight }).width > width) {
       lines.push(line);
       line = word;
     } else {

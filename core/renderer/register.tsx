@@ -17,7 +17,7 @@ import { coreSceneClashes } from "./core-owned";
 import { mapNameClashes } from "./vietnam/owned";
 import { PaperSheet } from "./paper";
 import { ArtSheet, sheetSize } from "./sheet";
-import { applyTheme } from "./theme";
+import { applyTheme, applyTitleFont } from "./theme";
 import { applyFeel, buildSchedule } from "./timing";
 import type {
   ChannelConfig,
@@ -116,6 +116,7 @@ export const createRoot = (input: {
     });
   }
   registerExtension(input.projectExt);
+  applyTitleFont(input.projectExt.titleFont ?? input.channelExt.titleFont);
   const Root: React.FC = () => (
     <>
       <Composition id="PaperSheet" component={PaperSheet} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{ kind: "paper" as const, seed: 6 }} />

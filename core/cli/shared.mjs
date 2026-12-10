@@ -8,7 +8,7 @@ import { channelCatalogProblems, projectCatalogProblems } from "../pipeline/cata
 import { LlmError } from "../pipeline/llm.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { codeIssuesOf } from "../pipeline/issues.mjs";
-import { channelGlyphs } from "../pipeline/glyphs.mjs";
+import { channelGlyphs, titleFontProblems } from "../pipeline/glyphs.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
 import { artifactPath, BACKDROP_PREFIX, BACKDROP_VIEWBOX, checkArtBrief, checkDirection, checkMusic, checkSvg, checkMapNames, checkScript, checkStoryboard, checkOf, splitBySince, checkVoiceOverMusic, checkVoicePace, hasArtifact, loadCatalog, loadBaseLaws, loadLaws, PHASE_FN, projectVoice, rasterArt, readDirection, readVerification, usableClaimsOf, checkSilhouette } from "../pipeline/phases.mjs";
 import { HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject } from "../pipeline/host/host.mjs";
@@ -136,6 +136,8 @@ export const allProblems = (id, { anyCore = false, strictArt = false } = {}) => 
   // Check "callout-part": the data-part tags of each drawn illustration, for the labels that point at a part.
   const svgParts = new Map(fs.existsSync(artDir) ? fs.readdirSync(artDir).filter((f) => f.endsWith(".svg")).map((f) => [f.slice(0, -4), svgPartsOf(fs.readFileSync(path.join(artDir, f), "utf8"))]) : []);
   problems.push(...checkStoryboard(sb, script, storyCatalog, validateProps, { claims: research ? usableClaimsOf(dir) : null, artParts, svgParts, glyphs: channelGlyphs(WORKSPACE, project.channel), pace: channel, pairArt, rasterNames: new Set(Object.keys(rasterArt(dir))), ...(strictArt ? { knownArt: new Set([...Object.keys(storyCatalog.art), ...artBrief.map((a) => a.name)]) } : {}) }));
+  // Check "font-glyphs": a project's own title font draws all of Vietnamese.
+  problems.push(...titleFontProblems(dir, id));
   // Check "morph-silhouette": a morph's drawn art is a single path (the art phase checks it too, as it is drawn).
   for (const sc of sb.scenes.filter((s) => s.type === "morph")) {
     for (const side of ["from", "to"]) {

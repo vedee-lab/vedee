@@ -129,3 +129,38 @@ export const missingGlyphs = (text, draws) => {
   }
   return [...missing];
 };
+
+/** What a project's title font must draw: Basic Latin, every Vietnamese letter, and the punctuation a title uses. */
+export const TITLE_FONT_SET = ` !"#%&'()*+,-./0123456789:;?@ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz–—‘’“”…°` + "ĂÂĐÊÔƠƯăâđêôơư" + "ÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ" + "àáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ";
+
+/**
+ * The font file a project's `index.tsx` gives as its title font: `titleFont: { family, url: <import> }`, the import being
+ * a .ttf or .otf next to it. Null when the project has no title font of its own.
+ */
+export const projectTitleFontFile = (projectDir) => {
+  const index = path.join(projectDir, "index.tsx");
+  if (!fs.existsSync(index)) return null;
+  const src = fs.readFileSync(index, "utf8");
+  const block = src.match(/titleFont\s*:\s*\{([^}]*)\}/)?.[1];
+  if (!block) return null;
+  const used = block.match(/\burl\s*:\s*([A-Za-z_$][\w$]*)/)?.[1] ?? (/\burl\s*(,|$)/.test(block.trim()) ? "url" : null);
+  if (!used) return null;
+  const file = src.match(new RegExp(`import\\s+${used.replace(/\$/g, "\\$")}\\s+from\\s+["']([^"']+)["']`))?.[1];
+  return file ? path.resolve(path.dirname(index), file) : null;
+};
+
+/**
+ * Check "font-glyphs" (law L-004) for a project's own title font: a title or stamp word the font cannot draw would
+ * come out in a fallback font, so the font must draw the whole of TITLE_FONT_SET. Empty when there is no title font.
+ */
+export const titleFontProblems = (projectDir, projectId) => {
+  const file = projectTitleFontFile(projectDir);
+  if (!file) return [];
+  const where = `project ${projectId}: title font ${path.basename(file)}`;
+  if (!fs.existsSync(file)) return [`${where} does not exist [law L-004] [check font-glyphs]`];
+  if (!/\.(ttf|otf)$/i.test(file)) return [`${where} is not a .ttf or .otf file, so its glyphs cannot be checked [law L-004] [check font-glyphs]`];
+  const ranges = fontRanges(fs.readFileSync(file));
+  if (!ranges) return [`${where} is not a TrueType or OpenType font with a Unicode character map [law L-004] [check font-glyphs]`];
+  const missing = missingGlyphs(TITLE_FONT_SET, drawsWith(ranges));
+  return missing.length ? [`${where} cannot draw ${missing.slice(0, 12).map((c) => `"${c}"`).join(", ")}${missing.length > 12 ? ` and ${missing.length - 12} more` : ""} [law L-004] [check font-glyphs]; use a font with full Vietnamese`] : [];
+};

@@ -4,7 +4,7 @@ import { measureText } from "@remotion/layout-utils";
 import { breakLines, fitLongestWord, fitOneLine } from "../fit";
 import { SplitTitle, useTitleStyle } from "../gsap/titles";
 import { Marked, RING_PAD_X, RING_PAD_Y, roomForMark, type Mark } from "../marks";
-import { C, fontFamily } from "../theme";
+import { C, titleFontFamily } from "../theme";
 import { CameraContext, ease, tween } from "../timing";
 import { ClearingsContext, useTextZone } from "../zones";
 
@@ -60,7 +60,7 @@ export const Title: React.FC<{
   const split = style !== "pop" && at !== undefined && !mark && typeof children === "string";
   // A title may wrap, but no single word may be wider than the 960-wide line. A marked title is one line (the
   // mark is drawn around one box), so all of it has to fit, with room left for the mark.
-  const size = typeof children !== "string" ? wanted : mark ? fitOneLine(children, wanted, roomForMark(960, wanted), weight) : fitLongestWord(children, wanted, 960, weight);
+  const size = typeof children !== "string" ? wanted : mark ? fitOneLine(children, wanted, roomForMark(960, wanted), weight, undefined, titleFontFamily) : fitLongestWord(children, wanted, 960, weight, titleFontFamily);
   // A focus move zooms the scene; the title is scaled back about the same point, so it keeps its place and size
   // while the picture closes in. Without this a 960-wide title runs off both edges and into the chapter label.
   const camera = useContext(CameraContext);
@@ -69,11 +69,11 @@ export const Title: React.FC<{
   // A title with nothing written is not drawn, nor its clearing (check "no-empty-card", structural; ADR 0021).
   if (typeof children === "string" && !children.trim()) return null;
   // Its letters, centred on the 960-wide line: the lines it breaks into, each as wide as measured.
-  const lines = typeof children !== "string" ? 1 : mark ? 1 : breakLines(children.normalize("NFC"), size, 960, weight).length;
+  const lines = typeof children !== "string" ? 1 : mark ? 1 : breakLines(children.normalize("NFC"), size, 960, weight, titleFontFamily).length;
   const widest =
     typeof children !== "string"
       ? 960
-      : Math.min(960, Math.max(...(mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight)).map((l) => measureText({ text: l, fontFamily, fontSize: size, fontWeight: weight }).width)));
+      : Math.min(960, Math.max(...(mark ? [children] : breakLines(children.normalize("NFC"), size, 960, weight, titleFontFamily)).map((l) => measureText({ text: l, fontFamily: titleFontFamily, fontSize: size, fontWeight: weight }).width)));
   const textHeight = lines * size * 1.1;
   if (typeof children === "string") {
     // In the scene's coordinates: a title scaled back against a focus move covers less of the scene than it seems.
@@ -118,7 +118,7 @@ export const Title: React.FC<{
         right: 60,
         top: y,
         textAlign: "center",
-        fontFamily,
+        fontFamily: titleFontFamily,
         fontSize: size,
         fontWeight: weight,
         lineHeight: 1.1,
@@ -128,7 +128,7 @@ export const Title: React.FC<{
       }}
     >
       {split && style === "rise-lines" ? (
-        <RiseLines lines={breakLines(children.normalize("NFC"), size, 960, weight)} at={at} frame={frame} />
+        <RiseLines lines={breakLines(children.normalize("NFC"), size, 960, weight, titleFontFamily)} at={at} frame={frame} />
       ) : split ? (
         <SplitTitle text={children} at={at} />
       ) : (
@@ -177,14 +177,14 @@ export const Stamp: React.FC<{
   // border (20) stay inside the 780-wide card.
   const guess = Math.min(wanted, Math.floor(1080 / Math.max(word.length, 1)));
   // A marked stamp leaves room for the mark inside the card as well.
-  const fitted = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px");
+  const fitted = fitOneLine(word, guess, Math.min(780 - 40 - 20 - guess * 0.56, mark ? roomForMark(740, guess) : Infinity), 800, "4px", titleFontFamily);
   // A ring around the word reaches below it by half its height, about √2 times the word's box and padding (15% more
   // for the hand-drawn wobble), plus what the stamp's 7° tilt lowers its right end by. A tall word (粿條 in a fallback
   // font) crossed the chips under it (e2e, 28/11/2026), so a ringed word is set smaller until the ring clears them.
   const size =
     mark?.style === "circle" && ringBelow < Infinity
       ? (() => {
-          const m = measureText({ text: word, fontFamily, fontSize: fitted, fontWeight: 800, letterSpacing: "4px" });
+          const m = measureText({ text: word, fontFamily: titleFontFamily, fontSize: fitted, fontWeight: 800, letterSpacing: "4px" });
           const below =
             ((m.height + 2 * RING_PAD_Y * fitted) * Math.SQRT2 * 1.15) / 2 + ((m.width + 2 * RING_PAD_X * fitted) * Math.SQRT2 * 1.15 * Math.sin((7 * Math.PI) / 180)) / 2 + 0.1 * fitted;
           // Never below 90 px (or the fitted size, if that is smaller): the word stays readable at stamp size.
@@ -194,7 +194,7 @@ export const Stamp: React.FC<{
   const zone = useTextZone();
   {
     // The stamp's card, tilted 7°: its box grows by the tilt.
-    const m = measureText({ text: word, fontFamily, fontSize: size, fontWeight: 800, letterSpacing: "4px" });
+    const m = measureText({ text: word, fontFamily: titleFontFamily, fontSize: size, fontWeight: 800, letterSpacing: "4px" });
     const w = m.width + size * 0.56 + 20;
     const h = m.height + size * 0.1 + 20;
     const tilt = Math.sin((7 * Math.PI) / 180);
@@ -219,7 +219,7 @@ export const Stamp: React.FC<{
         border: `10px solid ${C.red}`,
         borderRadius: 22,
         padding: `${size * 0.05}px ${size * 0.28}px`,
-        fontFamily,
+        fontFamily: titleFontFamily,
         fontSize: size,
         fontWeight: 800,
         letterSpacing: 4,
