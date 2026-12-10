@@ -11,6 +11,7 @@ import { FeelsTest } from "./feels";
 import { FX_FRAMES } from "./fx-common";
 import { FxAmbient } from "./fx-ambient";
 import { MisprintTest } from "./misprint";
+import { TitleFontTest } from "./title-font";
 import { FxGlitch } from "./fx-glitch";
 import { FxAnticipationSquash } from "./fx-anticipation-squash";
 import { FxCastShadow } from "./fx-cast-shadow";
@@ -107,6 +108,7 @@ registerRoot(() => (
     <Composition id="FxImpactPuff" component={gate(FxImpactPuff)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxTrailFollow" component={gate(FxTrailFollow)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxWaterReflection" component={gate(FxWaterReflection)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="TitleFont" component={TitleFontTest} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Misprint" component={gate(MisprintTest)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={gate(FullVideoTest)} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
   </>

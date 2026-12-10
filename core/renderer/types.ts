@@ -124,6 +124,8 @@ export type Extension = {
   scenes?: Record<string, React.FC<any>>;
   art?: Record<string, ArtComponent>;
   fontUrl?: string;
+  /** A font for the large titles and stamp words only (a project's own, from its own file); the channel font stays for everything else. */
+  titleFont?: { family: string; url: string };
   /** URLs of the sound kit: a loopable music bed and named effects. */
   audio?: { music?: string; sfx?: Record<string, string> };
   /** Per scene type: which sound a cue at a given props path makes instead of the default ("" = silent). */

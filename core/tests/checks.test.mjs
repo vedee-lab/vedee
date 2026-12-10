@@ -11,7 +11,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
-import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs } from "../pipeline/glyphs.mjs";
+import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs, projectTitleFontFile, titleFontProblems } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
@@ -208,6 +208,33 @@ describe("font-glyphs (law L-004)", () => {
   test("a channel with no font file of its own is not checked; no glyph set, no check", () => {
     assert.equal(channelGlyphs(fs.mkdtempSync(path.join(os.tmpdir(), "vedee-font-")), "none"), null);
     assert.deepEqual(checkStoryboard({ scenes: [scene("s1", "stamp", ["b4"], { word: "粿條", chips: [] })] }, script, catalog, validateProps, {}).filter((p) => checkOf(p) === "font-glyphs"), []);
+  });
+});
+
+describe("font-glyphs: a project's own title font", () => {
+  const projectWith = (index, files = {}) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vedee-title-font-"));
+    fs.writeFileSync(path.join(dir, "index.tsx"), index);
+    for (const [name, data] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), data);
+    return dir;
+  };
+  const lexend = fs.readFileSync(channelFontFile(TEMPLATE, "example"));
+  const INDEX = 'import titleUrl from "./title.ttf";\nconst project = { scenes: {}, art: {}, titleFont: { family: "Title", url: titleUrl } };\nexport default project;\n';
+  test("no title font, no check", () => {
+    assert.equal(projectTitleFontFile(projectWith("export default { scenes: {}, art: {} };")), null);
+    assert.deepEqual(titleFontProblems(projectWith("export default { scenes: {}, art: {} };"), "p"), []);
+  });
+  test("a font that draws all of Vietnamese passes", () => {
+    const dir = projectWith(INDEX, { "title.ttf": lexend });
+    assert.equal(path.basename(projectTitleFontFile(dir)), "title.ttf");
+    assert.deepEqual(titleFontProblems(dir, "p"), []);
+  });
+  test("a file that is not a font, or is missing, fails", () => {
+    assert.match(titleFontProblems(projectWith(INDEX, { "title.ttf": "not a font" }), "p").join(), /not a TrueType or OpenType font.*\[check font-glyphs\]/);
+    assert.match(titleFontProblems(projectWith(INDEX), "p").join(), /does not exist.*\[check font-glyphs\]/);
+  });
+  test("a font missing Vietnamese letters is refused, naming them", () => {
+    assert.deepEqual(missingGlyphs("Phở ữ", () => false).sort(), ["P", "h", "ở", "ữ"].sort());
   });
 });
 
