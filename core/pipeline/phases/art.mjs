@@ -457,7 +457,9 @@ no XML declaration, comment or anything else before or after it.
   about 500 px wide or more should have at least 12 shapes, a smaller one fewer. The style brief decides how
   plain or how worked the result looks; within it, a flat single blob is not enough.
 - Where something in the picture would move a little by itself (a hanging lamp, a flag, steam, a leaf), put it in its
-  own <g> and give that <g> data-move="bob" (floats up and down) or data-move="drift" (slides slowly sideways). At most
+  own <g> and give that <g> data-move="bob" (floats up and down), "drift" (slides slowly sideways), "sway" (rocks slowly about a
+  pivot: a hanging lamp, a ladle, a leaf) or "pulse" (swells and settles about a pivot); for sway and pulse also give
+  data-pivot="x y", the point in the drawing's box it turns about (a hanging thing: where it hangs from). At most
   three parts per drawing, never the main body of the thing, and only when it is natural; most drawings have none.${todo.some((a) => a.current) ? RETURNED_RULE : ""}${lastProblems.length ? `\n\nA previous attempt had these problems; avoid them:\n- ${lastProblems.join("\n- ")}` : ""}`,
         });
       },

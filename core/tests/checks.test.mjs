@@ -11,7 +11,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
-import { MAX_MOVING_PARTS, moveOffset, moveProblems } from "../renderer/moves.mjs";
+import { MAX_MOVING_PARTS, moveOffset, moveProblems, moveTransform, pivotOf } from "../renderer/moves.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs, projectTitleFontFile, titleFontProblems } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
@@ -218,7 +218,7 @@ describe("art: parts that move (data-move)", () => {
     assert.deepEqual(checkSvg("lamp", svg('<g data-move="bob"><circle cx="9" cy="9" r="9"/></g><g data-move="drift"><rect x="1" y="1" width="9" height="9"/></g>')), []);
   });
   test("an unknown move and too many moving parts are refused", () => {
-    assert.match(checkSvg("lamp", svg('<g data-move="spin"><circle cx="9" cy="9" r="9"/></g>')).join(), /data-move="spin" is not one of bob, drift/);
+    assert.match(checkSvg("lamp", svg('<g data-move="spin"><circle cx="9" cy="9" r="9"/></g>')).join(), /data-move="spin" is not one of bob, drift, sway, pulse/);
     assert.match(moveProblems("lamp", '<g data-move="bob"/>'.repeat(MAX_MOVING_PARTS + 1)).join(), /4 parts move; at most 3/);
   });
   test("a move is calm: small, one axis, periodic, and the same every time", () => {
@@ -230,6 +230,18 @@ describe("art: parts that move (data-move)", () => {
     }
     assert.deepEqual(moveOffset("bob", 0.5, 0).dx, 0);
     assert.deepEqual(moveOffset("nonsense", 1), { dx: 0, dy: 0 });
+  });
+  test("sway turns and pulse swells about the part's pivot, calmly, and the same every time", () => {
+    assert.deepEqual(pivotOf("330 120"), [330, 120]);
+    assert.deepEqual(pivotOf("x"), [200, 200]);
+    assert.deepEqual(pivotOf(null), [200, 200]);
+    const angles = Array.from({ length: 200 }, (_, i) => Number(/rotate\((-?[\d.]+) /.exec(moveTransform("sway", i / 10, 1, [330, 120]))[1]));
+    assert.ok(angles.every((a) => Math.abs(a) <= 4.0001) && angles.some((a) => Math.abs(a) > 1), "sway stays within 4 degrees and does move");
+    const sizes = Array.from({ length: 200 }, (_, i) => Number(/scale\(([\d.]+)\)/.exec(moveTransform("pulse", i / 10, 1, [200, 340]))[1]));
+    assert.ok(sizes.every((k) => Math.abs(k - 1) <= 0.0301) && sizes.some((k) => Math.abs(k - 1) > 0.01), "pulse stays within 3% and does move");
+    assert.equal(moveTransform("sway", 1.2, 2, [10, 20]), moveTransform("sway", 1.2, 2, [10, 20]));
+    assert.equal(moveTransform("nonsense", 1), "");
+    assert.deepEqual(checkSvg("lamp", svg('<g data-move="sway" data-pivot="200 40"><rect x="1" y="1" width="9" height="9"/></g>')), []);
   });
 });
 

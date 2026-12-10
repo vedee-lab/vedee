@@ -65,7 +65,7 @@ Luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy
 
 ### Quyết định
 
-[adr/](adr/README.md): 0001 đến 0024. ADR 0014 bị 0016 thay (bỏ giao thức Orchestrator/Builder/Reviewer); ADR 0015 còn đúng
+[adr/](adr/README.md): 0001 đến 0025. ADR 0014 bị 0016 thay (bỏ giao thức Orchestrator/Builder/Reviewer); ADR 0015 còn đúng
 phần luồng sự kiện, phần "một người giữ `main`" thôi áp dụng từ 0016.
 
 ### Lưu trữ (`archive/`)
