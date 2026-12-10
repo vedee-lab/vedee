@@ -24,8 +24,16 @@
       "when": "Chủ đề có một câu nói, một cách gọi hay một thói quen lặp lại ở nhiều nơi, nhiều hoàn cảnh.",
       "chapters": [4, 7],
       "hook": "Open by saying the line itself, the way a person says it.",
-      "script": "One short line (a phrase people say, a name, an order at a stall) runs through every chapter, each chapter placing it in a different setting, place or era, so its meaning shifts or deepens. The line is quoted again at the start or end of each chapter. Chapters are settings, not questions. The outro returns to the line with its final meaning.",
+      "script": "One short line (a phrase people say, a name, an order at a stall) runs through the video, and its meaning shifts or deepens as the settings change. Say the line itself at the opening and again at the outro; in the middle chapters weave it into the sentence that carries the story, or point back to it by an image or a contrast, and never repeat it as a bare stand-alone sentence in chapter after chapter (check \"repeated-line\"). Chapters are settings, not questions. The outro returns to the line with its final meaning.",
       "scenes": { "prefer": ["versus", "lineup", "tableau", "spot"], "avoid": [] }
+    },
+    "untangle": {
+      "name": "Mạch gỡ nút",
+      "when": "Chủ đề có nhiều cách hiểu hoặc cách gọi mà nguồn không thống nhất: một điều ai cũng thấy quen nhưng không khớp ở mọi nơi.",
+      "chapters": [5, 7],
+      "hook": "Open with the knot: one plain question about something everyone thinks they know, in at most twelve words.",
+      "script": "Tell it as one thread that is untied step by step. (1) The knot: the question of the hook. (2) The anchor: one sure, sourced fact everyone shares. (3) The usual rule: the common belief or convention, said as people say it, marked as common and not as settled. (4) The crack: one sourced example that does not fit the rule; where sources disagree, say so here, it is the most interesting beat. (5) The climb: two or three more sourced examples, each stranger than the last. (6) The untying: one sentence that looks back over all of them and says only what the sources allow, never who is right. (7) The hand-back: a question inviting the viewer to tell theirs. Every sentence opens with a link to the one before it (nhưng, thế mà, còn, đi tiếp, vậy). The core question is said at the knot and at the untying, and in between only pointed back to, never repeated word for word (check \"repeated-line\"). Each chapter ends on a detail that makes the next one worth hearing. Mix short and long sentences. Where a source is weak, lower the voice (có thể, thường), never invent drama.",
+      "scenes": { "prefer": ["versus", "lineup", "tableau", "stamp", "spot"], "avoid": [] }
     },
     "compare": {
       "name": "So sánh hai bên",
