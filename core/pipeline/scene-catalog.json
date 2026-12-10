@@ -1240,6 +1240,10 @@
     "snappy": "things arrive at once, exact, no overshoot; brisk, for figures, news, technology",
     "soft": "things ease in slowly with no overshoot; calm, for history, memory, serious topics"
   },
+  "finishes": {
+    "none": "illustrations are printed clean, fills exactly inside their outlines",
+    "misprint": "the colour fills land a few pixels off the ink outlines, like a two-colour print or a risograph; flat, no blur; for prints, posters, woodblock and riso manners"
+  },
   "focus": "a focus move: the camera closes in on one point of the scene (target, as for effects) to zoom 1.2–2 as a phrase is spoken, over about a second, then holds; for the one detail the narration is pointing at. At most two in a video; it replaces the scene's slow camera move",
   "tableauLayouts": {
     "hero": "1 to 5 things in a row, large, at the hero line (where the eye lands first)",

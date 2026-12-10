@@ -165,6 +165,8 @@ const CASES = [
   { id: "FxImpactPuff", frames: [15, 30, 50, 65, 85], moving: [15, 30, 50, 65, 85], what: "impact puffs of dust" },
   { id: "FxTrailFollow", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50, 70, 85], what: "a bead chain following its leader" },
   { id: "FxWaterReflection", frames: [10, 30, 50, 70, 85], moving: [30, 50, 70], what: "a rippling water reflection" },
+  // The misprint finish (core/renderer/misprint.ts): fills and outlines are two 2D layers, drawn on, one compositor layer.
+  { id: "Misprint", frames: [3, 12, 30], moving: [3, 12], what: "an illustration printed with its fills off the outlines" },
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
   { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },

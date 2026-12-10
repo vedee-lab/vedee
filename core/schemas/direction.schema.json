@@ -152,6 +152,12 @@
             "snappy",
             "soft"
           ]
+        },
+        "finish": {
+          "enum": [
+            "none",
+            "misprint"
+          ]
         }
       }
     },

@@ -114,6 +114,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   if (d.motion.grain < 0 || d.motion.grain > 0.15) problems.push("motion.grain must be between 0 and 0.15");
   if (d.motion.markRoughness !== undefined && (d.motion.markRoughness < 0 || d.motion.markRoughness > 3)) problems.push("motion.markRoughness must be between 0 and 3");
   if (d.motion.feel !== undefined && !(d.motion.feel in catalog.feels)) problems.push(`motion.feel "${d.motion.feel}" is not one of ${Object.keys(catalog.feels).join(", ")}`);
+  if (d.motion.finish !== undefined && !(d.motion.finish in catalog.finishes)) problems.push(`motion.finish "${d.motion.finish}" is not one of ${Object.keys(catalog.finishes).join(", ")}`);
   if (d.motion.titleStyle !== undefined && !(d.motion.titleStyle in catalog.titleStyles)) problems.push(`motion.titleStyle "${d.motion.titleStyle}" is not one of ${Object.keys(catalog.titleStyles).join(", ")}`);
   // The paper texture is multiplied over everything, text included, and is darkest where it shows its shade.
   // Captions must stay readable there too (law L-004).
@@ -191,7 +192,7 @@ Fill in:
   stroke by stroke as it appears, outlines first and fills after (true suits a hand-drawn, storytelling manner;
   false keeps illustrations popping in whole, for a crisper, faster feel); titleStyle, how the large titles and words
   come in, from ${JSON.stringify(catalog.titleStyles)} (a title that carries a hand-drawn mark always pops); feel,
-  how labels, stamps and illustrations arrive, from ${JSON.stringify(catalog.feels)}. Choose for the mood: calm
+  how labels, stamps and illustrations arrive, from ${JSON.stringify(catalog.feels)}; finish (optional), how the illustrations are printed, from ${JSON.stringify(catalog.finishes)} (misprint suits a two-colour print or riso manner and makes the artStyle's "colour printed slightly off the outline" true on screen; leave it out for a clean flat manner). Choose for the mood: calm
   topics cut and move less.
 - acceptance: you are also the one who will accept or return each specialist's work, so say now what you will
   look for, beyond the obvious. For each of storyboard, art, music, sound and video give two to four concrete,

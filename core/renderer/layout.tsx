@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { continueRender, delayRender, useCurrentFrame } from "remotion";
-import { DrawContext } from "./registry";
+import { DrawContext, FinishContext } from "./registry";
 import { TitleStyleContext } from "./gsap/titles";
 import { MarkContext } from "./marks";
 import { useFontReady } from "./theme";
@@ -210,9 +210,11 @@ export const LayoutProbe: React.FC<VideoProps & { scene: string }> = ({ script, 
     <div ref={root} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, overflow: "hidden" }}>
       <MarkContext.Provider value={{ roughness: vfx.markRoughness ?? 1.5 }}>
         <DrawContext.Provider value={{ on: vfx.drawOn === true }}>
+          <FinishContext.Provider value={vfx.finish ?? "none"}>
           <TitleStyleContext.Provider value={vfx.titleStyle ?? "pop"}>
             <SceneVisual slot={placed.slot} transition={placed.arrival} motion={placed.motion} chapterId={placed.chapterId} stage={stage} leave={placed.leave} />
           </TitleStyleContext.Provider>
+          </FinishContext.Provider>
         </DrawContext.Provider>
       </MarkContext.Provider>
     </div>
