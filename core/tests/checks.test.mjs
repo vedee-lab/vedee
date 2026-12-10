@@ -19,6 +19,7 @@ import { makePng, subjectOn } from "./make-png.mjs";
 import { hasNumber, hedgeStoryboard, hedgeText, kindOf, startsNumber } from "../renderer/hedges.mjs";
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, checkVoicePace, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 import { checkTableau } from "../pipeline/phases/tableau.mjs";
+import { checkRepeatedLine } from "../pipeline/phases/words.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -1121,5 +1122,20 @@ describe("voice-pace (law L-007)", () => {
   test("no words or no time has nothing to check", () => {
     assert.deepEqual(checkVoicePace({ words: 0, seconds: 10 }), []);
     assert.deepEqual(checkVoicePace({ words: 10, seconds: 0 }), []);
+  });
+});
+
+describe("repeated-line (a short sentence stuck on chapter after chapter)", () => {
+  // 10/12/2026: "Gọi là gì?" said as a bare sentence at the end of every chapter.
+  const beatOf = (id, text) => ({ id, role: "body", text, say: "", highlights: [], breath: "short", claimIds: [], visual: "" });
+  const scriptOf = (texts) => ({ publish: { title: "t" }, chapters: texts.map((t, i) => ({ id: `c0${i}`, label: "", question: "?", beats: [beatOf(`c0${i}-b1`, t)] })) });
+  test("the same short sentence in three beats is refused", () => {
+    const p = checkRepeatedLine(scriptOf(["Một ý. Gọi là gì?", "Hai ý. Gọi là gì?", "Ba ý. Gọi là gì?"]));
+    assert.equal(p.length, 1);
+    assert.match(p[0], /"gọi là gì" is said word for word in 3 beats.*\[check repeated-line\]/);
+  });
+  test("twice (opening and outro) passes, and so does a longer sentence", () => {
+    assert.deepEqual(checkRepeatedLine(scriptOf(["Gọi là gì?", "Giữa chừng.", "Gọi là gì?"])), []);
+    assert.deepEqual(checkRepeatedLine(scriptOf(["Câu này dài hơn bốn từ rất nhiều.", "Câu này dài hơn bốn từ rất nhiều.", "Câu này dài hơn bốn từ rất nhiều."])), []);
   });
 });

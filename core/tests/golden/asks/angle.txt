@@ -55,6 +55,7 @@ The angles should be genuinely different ways into the topic (for example a comp
 - qa: Chủ đề có nhiều câu hỏi nhỏ độc lập, người xem cần được dẫn từng bước. (Hỏi đáp theo chương)
 - countdown: Chủ đề có thể xếp hạng hoặc liệt kê theo mức độ bất ngờ: những điều ít ai biết, các biến thể, các sai lầm. (Đếm ngược)
 - one-line: Chủ đề có một câu nói, một cách gọi hay một thói quen lặp lại ở nhiều nơi, nhiều hoàn cảnh. (Một câu xuyên suốt)
+- untangle: Chủ đề có nhiều cách hiểu hoặc cách gọi mà nguồn không thống nhất: một điều ai cũng thấy quen nhưng không khớp ở mọi nơi. (Mạch gỡ nút)
 - compare: Chủ đề có hai thứ hay hai vùng dễ bị lẫn hoặc hay bị đem ra so, mỗi bên có lý lẽ riêng. (So sánh hai bên)
 - myth-bust: Chủ đề có một điều nhiều người tin nhưng nguồn nói khác, hoặc nói chỉ đúng một phần. (Bóc tách hiểu lầm)
 Use ids a1, a2, … and set "recommended" to the id you would pick, weighing interest against evidence.

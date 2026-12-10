@@ -230,6 +230,32 @@ const checkHook = (s) => {
 };
 
 /**
+ * Check "repeated-line": a short sentence (at most REPEAT_WORDS words) that the narration says word for word in
+ * REPEAT_TIMES or more beats is a refrain stuck on, not a thread told: the viewer hears the same cut line chapter after
+ * chapter (the owner's note on 2026-12-van-hoa-banh-cuon-banh-uot, 10/12/2026). Said at the opening and at the outro
+ * (twice) it passes; the writer weaves it into a longer sentence or points back to it another way.
+ */
+export const REPEAT_WORDS = 4;
+export const REPEAT_TIMES = 3;
+const sentencesOf = (text) => (text.match(/[^.?!…]+[.?!…]*/g) ?? []).map((x) => x.trim()).filter(Boolean);
+export const checkRepeatedLine = (s) => {
+  const seen = new Map();
+  for (const c of s.chapters) {
+    for (const b of c.beats) {
+      const here = new Set();
+      for (const sentence of sentencesOf(b.text)) {
+        const words = sentence.split(/\s+/).map(normWord).filter(Boolean);
+        if (words.length === 0 || words.length > REPEAT_WORDS) continue;
+        here.add(words.join(" "));
+      }
+      for (const key of here) seen.set(key, [...(seen.get(key) ?? []), b.id]);
+    }
+  }
+  // check "repeated-line"
+  return [...seen].filter(([, ids]) => ids.length >= REPEAT_TIMES).map(([key, ids]) => `the short sentence "${key}" is said word for word in ${ids.length} beats (${ids.join(", ")}); say it at the opening and the outro, and elsewhere weave it into a longer sentence or point back to it another way [check repeated-line]`);
+};
+
+/**
  * Check "caption-split" (law L-002, 27/11/2026: "…vẫn chưa" | "được xác minh."). The renderer cuts
  * captions so that no phrase ends on a word that leans on the next one (a negation, an auxiliary, a preposition, a
  * conjunction, a classifier) whenever another cut exists (core/renderer/phrases.mjs). This is the net under that
@@ -297,6 +323,7 @@ export function checkScript(s, r, channel, verification = null) {
     }
   });
   problems.push(...checkHook(s));
+  problems.push(...checkRepeatedLine(s));
   const [min, max] = channel.format.durationSec;
   const est = estimateSeconds(s, channel);
   if (est.seconds < min || est.seconds > max) problems.push(`script would run about ${est.seconds.toFixed(0)}s (${est.words} words); channel allows ${min}–${max}s`);
