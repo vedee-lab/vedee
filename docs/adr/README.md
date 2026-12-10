@@ -29,10 +29,10 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0014](0014-agent-protocol.md) | Một giao thức chung cho Orchestrator, Builder, Reviewer, theo đơn vị đợt | Bị thay bởi 0016 |
 | [0015](0015-flow-v2.md) | Luồng v2: điều phối theo sự kiện, phiên rà mới, cổng chạy ở nơi chủ kênh trả lời | Đã duyệt (một phần thay bởi 0016) |
 | [0016](0016-drop-agent-protocol.md) | Bỏ giao thức ba vai Orchestrator, Builder, Reviewer và file gói | Đã duyệt |
-| [0017](0017-video-profiles.md) | Hồ sơ video guide và viral: L-008 có số riêng cho kênh viral | Đề xuất |
+| [0017](0017-video-profiles.md) | Hồ sơ video guide và viral: L-008 có số riêng cho kênh viral | Đã duyệt |
 | [0018](0018-ai-clips.md) | Clip do công cụ AI làm đi qua `vedee next` và `vedee submit`, chưa gắn công cụ | Đề xuất |
 | [0019](0019-two-gates.md) | Hai cổng duyệt: góc kể và video cuối; cổng video chặn kịch bản còn lỗi hay khẳng định chưa kiểm chứng | Đã duyệt |
-| [0020](0020-editorial-recipes.md) | Công thức biên tập: góc kể chọn cách kể, check `scene-share`, hồ sơ theo từng video | Đề xuất |
+| [0020](0020-editorial-recipes.md) | Công thức biên tập: góc kể chọn cách kể, check `scene-share`, hồ sơ theo từng video | Đã duyệt |
 | [0021](0021-no-empty-hook-or-card.md) | Khung đầu có hình và chữ hook, không vẽ thẻ trống, thanh câu hỏi một dòng, âm lượng -14 LUFS | Chấp nhận |
 
 ## Mẫu

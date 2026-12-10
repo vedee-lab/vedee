@@ -1,6 +1,6 @@
 # 0017. Hồ sơ video: guide và viral
 
-Trạng thái: đề xuất (08/12/2026), chờ chủ kênh merge
+Trạng thái: đã duyệt (10/12/2026, chủ kênh); code đã vào `main` ở #191
 Ngày: 08/12/2026
 
 ## Bối cảnh
