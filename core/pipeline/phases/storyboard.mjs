@@ -13,6 +13,7 @@ import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextCl
 import { KINDS, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { asksForMap, lawsFor } from "./laws.mjs";
 import { askOrder, makeChecked, system, workOrder } from "./work.mjs";
+import { moveProblems } from "../../renderer/moves.mjs";
 import { SCENE_SHARE_MAX, checkSceneShare, recentNote, recentVideos, recipeOf } from "../recipes.mjs";
 
 const sameLabel = (a, b) => a.normalize("NFC").trim().toLowerCase() === b.normalize("NFC").trim().toLowerCase();
@@ -477,6 +478,7 @@ export function checkSvg(name, svg, viewBox = "0 0 400 400") {
   ]) {
     if (bad.test(m[1])) problems.push(`art "${name}": ${why}`);
   }
+  problems.push(...moveProblems(name, svg));
   if (m[1].trim().length < 80) problems.push(`art "${name}": drawing is empty`);
   return problems;
 }

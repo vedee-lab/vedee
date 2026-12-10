@@ -1,8 +1,9 @@
 import React, { createContext, useContext } from "react";
-import { cancelRender, continueRender, delayRender } from "remotion";
+import { cancelRender, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Box } from "./camera";
 import { prepareDrawing } from "./draw";
 import { MISPRINT_SHIFT, splitPrint } from "./misprint";
+import { applyMoves } from "./moving";
 import { flattenNestedOpacity } from "./opacity";
 import { partBoxesOf, type ArtParts } from "./svg-parts";
 import { C } from "./theme";
@@ -147,11 +148,15 @@ const drawings = new Map<string, (progress: number) => string>();
 const SvgArtView: React.FC<{ name: string; viewBox: string; inner: string; x: number; y: number; scale: number; draw?: number }> = ({ name, viewBox, inner, x, y, scale, draw }) => {
   const { on } = useContext(DrawContext);
   const finish = useContext(FinishContext);
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   let markup = inner;
   if (on && draw !== undefined && draw < 1) {
     if (!drawings.has(name)) drawings.set(name, prepareDrawing(inner));
     markup = drawings.get(name)!(draw);
   }
+  // Parts the illustrator marked data-move sway a little, before the print layers are made so that both move together.
+  markup = applyMoves(markup, frame / fps);
   const printed = finish === "misprint" ? splitPrint(markup) : null;
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
