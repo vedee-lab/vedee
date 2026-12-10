@@ -17,7 +17,7 @@ thứ tự làm việc ở [docs/plan/roadmap.md](docs/plan/roadmap.md).
 | Kênh mẫu | 1 | `core/workspace/template/channels/example`; `vedee init` tạo workspace mới từ đây |
 | Lớp dữ liệu | 4 | Hằng số kênh, kịch bản, storyboard, số đo; nối bằng mã beat |
 | Pha | 12 | Xem mục "Luồng" |
-| Cổng duyệt của người | 3 | Góc kể, kịch bản, video |
+| Cổng duyệt của người | 2 | Góc kể, video cuối (ADR 0019) |
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
 | Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 5 phép xử lý |
@@ -28,12 +28,12 @@ thứ tự làm việc ở [docs/plan/roadmap.md](docs/plan/roadmap.md).
 ```
 từ khoá
   → 1 brief → 2 góc kể → ◆ CỔNG 1 (bạn chọn góc kể)
-  → 3 nghiên cứu → 4 đối chiếu nguồn → 5 kịch bản → ◆ CỔNG 2 (bạn duyệt kịch bản)
+  → 3 nghiên cứu → 4 đối chiếu nguồn → 5 kịch bản (biên tập trưởng và máy nghiệm thu, không chờ bạn)
   → 6 định hướng
   → ┌ 7 dựng cảnh → 8 vẽ ┐
     ├ 9 âm thanh          ├ ba nhánh chạy song song
     └ 10 giọng đọc        ┘
-  → 11 dựng video → 12 nghiệm thu → ◆ CỔNG 3 (bạn duyệt video)
+  → 11 dựng video → 12 nghiệm thu → ◆ CỔNG 2 (bạn duyệt video)
   → video + bài đăng + phụ đề .srt + ảnh bìa
 ```
 
@@ -43,14 +43,14 @@ từ khoá
 | 2 | `angle` | `2-angles.json` (mỗi góc chọn một công thức biên tập, `core/recipes.json`) | Chiến lược | bạn (cổng 1) |
 | 3 | `research` | `3-research.json` | Nghiên cứu | Biên tập trưởng, ở pha 4 |
 | 4 | `verify` | `3-verification.json` | Biên tập trưởng | máy |
-| 5 | `script` | `4-script.json` | Biên kịch | Biên tập trưởng, rồi bạn (cổng 2) |
+| 5 | `script` | `4-script.json` | Biên kịch | Biên tập trưởng và máy (không có cổng; cổng video chặn lại bằng máy) |
 | 6 | `direction` | `5-direction.json` | Đạo diễn | máy |
 | 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | Dựng cảnh | Đạo diễn, ở pha 12 |
 | 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
-| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng 3 |
+| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng video |
 | 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
 | 11 | `render` | `work/layout.json`, rồi `out/<id>.mp4`, `.publish.txt`, `.srt`; `media/paper-*.png` một lần nếu có giấy | mã (Remotion) | máy: bố cục trước khi render (`vedee layout`, L-005), âm lượng và đỉnh sau |
-| 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn (kể cả chọn cảnh làm bìa) | bạn (cổng 3) |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn (kể cả chọn cảnh làm bìa) | bạn (cổng video) |
 
 ## Tám vai tác nhân
 
@@ -157,7 +157,7 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/plan/roadmap.md](do
   [docs/plan/animation.md](docs/plan/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Thư
   viện chuyển động D (`core/renderer/fx/`, xuất qua `@vedee/core`) có tám hiệu ứng (chín mẫu trong `MOTION_PRESETS`); số do luật quyết đọc từ `tolerance` của L-008. Từ đợt lean-3
   `tableau` có tiếng động theo bước, có trong mẫu thử e2e (G4), và `vedee check` kiểm thời gian các bước khi đã có giọng (G5).
-- Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng 3.
+- Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng video.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
   (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).
 - Chưa hỗ trợ khổ hình khác 9:16.

@@ -2,7 +2,7 @@
 // Vedee in the middle, AI platforms around it as satellites (docs/plan/providers.md).
 //
 // Vedee keeps what is done and whether it passes: the work order, the schema, the laws, the machine checks, the
-// lock and the owner's three gates. A satellite (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…) decides how
+// lock and the owner's two gates. A satellite (Claude, ChatGPT, Gemini, Grok, Antigravity, Muse…) decides how
 // it does the work. This module describes both sides in data, so any agent can read them:
 //   - PHASE_INFO: for each phase, who makes it, who accepts it, what it writes and what it needs from the machine;
 //   - probeEnvironment(): what this machine has, what each missing thing stops, and what Vedee does instead.
@@ -39,7 +39,7 @@ export const PHASE_INFO = {
   direction: { maker: makerOf("direction"), acceptor: "machine", deliverable: "định hướng hình và tiếng của video", output: "5-direction.json", schema: fileSchemaOf("direction"), needs: ["llm"], satellite: true },
   storyboard: { maker: makerOf("storyboard"), acceptor: "director", deliverable: "storyboard và danh sách minh hoạ", output: "6-storyboard.json", schema: fileSchemaOf("storyboard"), needs: ["llm"], satellite: true },
   art: { maker: makerOf("art"), acceptor: "director", deliverable: "minh hoạ, phông cảnh, nền", output: "art/manifest.json", schema: fileSchemaOf("art"), needs: ["llm", "image-tool"], satellite: true },
-  sound: { maker: makerOf("sound"), acceptor: "machine", deliverable: "số đo; tai chủ kênh ở cổng 3", output: "music.json", schema: fileSchemaOf("sound"), needs: ["llm", "python"], satellite: true },
+  sound: { maker: makerOf("sound"), acceptor: "machine", deliverable: "số đo; tai chủ kênh ở cổng video", output: "music.json", schema: fileSchemaOf("sound"), needs: ["llm", "python"], satellite: true },
   voice: { maker: makerOf("voice"), acceptor: "machine", deliverable: "giọng đọc và mốc thời gian từng chữ", output: "timeline.json", schema: fileSchemaOf("voice"), needs: ["python"], satellite: false },
   render: { maker: makerOf("render"), acceptor: "machine", deliverable: "video, bài đăng, phụ đề", output: "out/<id>.mp4", schema: fileSchemaOf("render"), needs: ["ffmpeg"], satellite: false },
   review: { maker: makerOf("review"), acceptor: "owner", deliverable: "nghiệm thu video và chọn ảnh bìa", output: "review.json", schema: fileSchemaOf("review"), needs: ["llm"], satellite: true },

@@ -112,7 +112,7 @@ projects/2026-11-che-dau/   one video that went through all 12 phases (id: date 
   2-angles.json         phase 2 angles           (strategist; gate 1: you pick one)
   3-research.json       phase 3 research         (researcher)
   3-verification.json   phase 4 verification     (editor)
-  4-script.json         phase 5 script           (writer; editor accepts; gate 2: you approve)
+  4-script.json         phase 5 script           (writer; editor accepts; no owner gate)
   owner-notes.json      what you asked research to also answer when you returned the script (optional)
   5-direction.json      phase 6 direction        (director)
   6-storyboard.json     phase 7 storyboard       (scene designer; director accepts in phase 12)
@@ -122,7 +122,7 @@ projects/2026-11-che-dau/   one video that went through all 12 phases (id: date 
   timeline.json         phase 10 voice durations + word timestamps (generated; never hand-edit)
   media/                phase 9-10 voice takes and sound kit: kept in git, the voice cannot be re-synthesised identically
   out/                  phase 11 video, post text, captions, cover: not in git, download after approval
-  review.json           phase 12 director's review (gate 3: you approve the video)
+  review.json           phase 12 director's review (gate 2: you approve the video)
   work/                 work orders and the leads' reviews, kept as the video's record
   index.tsx, scenes/    what only this video needs in code (usually just index.tsx)
 plan/calendar.json      dated topics: { "date", "keyword", "channel"? }
@@ -139,7 +139,7 @@ records: [docs/guide/project-anatomy.md](docs/guide/project-anatomy.md) (Vietnam
 | 2 | `angle` | `2-angles.json` | **Strategist**: web scouting → 3–5 storytelling angles. **Gate: you pick one** |
 | 3 | `research` | `3-research.json` | **Researcher**: questions → sources → claims → gaps → insights |
 | 4 | `verify` | `3-verification.json` | **Editor**: opens every source and gives each claim a verdict (supported, partly, unsupported, unverified) |
-| 5 | `script` | `4-script.json` | **Writer**, then the editor reads the draft against the confirmed claims and returns beats (at most twice). **Gate: you approve**, or return it with what the video must also answer: `vedee research <id> --note "<topic>"` (kept in `owner-notes.json`, read on every research round), then `vedee run` |
+| 5 | `script` | `4-script.json` | **Writer**, then the editor reads the draft against the confirmed claims and returns beats (at most twice). No owner gate (ADR 0019); to make the video also answer something, `vedee research <id> --note "<topic>"` (kept in `owner-notes.json`, read on every research round), then `vedee run` |
 | 6 | `direction` | `5-direction.json` | **Director**: this video's own concept, palette, stage, drawing style, motion, music and sound briefs, and the criteria it will accept work on |
 | 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | **Scene designer**: which scene shows each beat; lists illustrations to make |
 | 8 | `art` | `art/*.svg`, `art/*.png` | **Illustrators**, in parallel batches; then the director looks at a sheet of the results and returns what is not right (at most twice) |
@@ -259,7 +259,7 @@ Trial and build (owner's decision 30/11/2026, [ADR 0013](docs/adr/0013-vedee-lea
   the core version names the renderer when versioning is enforced (`version.test.mjs`, `core/production.json`) and that the template channel is valid
   (`template.test.mjs`).
 - `npm run test:e2e` (about 3 min, needs the Python voice) does what a new user does without Claude: `vedee init`
-  a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the two first gates
+  a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the angle gate
   approved, a rendered video, `vedee check` and `vedee lint`. Run it after changing the CLI, the template or how
   the workspace is read.
 - `npm run test:render` (several minutes; CI splits it into three parallel parts) renders everything GSAP animates and a poll fading in under a rising title

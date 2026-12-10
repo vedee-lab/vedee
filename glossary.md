@@ -52,14 +52,14 @@ Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh
 | 2 | **Angle** | `2-angles.json` | Khảo sát sơ bộ → 3–5 góc kể. Cổng 1. |
 | 3 | **Research** | `3-research.json` | Câu hỏi → nguồn → dữ kiện → khoảng trống → insight. |
 | 4 | **Verify** | `3-verification.json` | Biên tập trưởng mở từng nguồn, cho mỗi dữ kiện một phán quyết. |
-| 5 | **Script** | `4-script.json` | Biên kịch viết, biên tập trưởng nghiệm thu. Cổng 2. |
+| 5 | **Script** | `4-script.json` | Biên kịch viết, biên tập trưởng nghiệm thu; không có cổng của chủ kênh (ADR 0019). |
 | 6 | **Direction** | `5-direction.json` | Định hướng sáng tạo riêng của video. |
 | 7 | **Storyboard** | `6-storyboard.json`, `6-art-brief.json` | Chọn cảnh cho từng beat, liệt kê hình cần vẽ. |
 | 8 | **Art** | `art/` | Vẽ minh hoạ, chất liệu nền, phông cảnh; đạo diễn nghiệm thu. |
 | 9 | **Sound** | `music.json`, `sfx.json`, `media/kit/` | Viết nhạc nền và chọn chất tiếng động. |
 | 10 | **Voice** | `timeline.json`, `media/audio/` | Đọc lời và đo mốc thời gian. |
 | 11 | **Render** | `out/<id>.mp4` | Dựng video và ghi bài đăng. |
-| 12 | **Review** | `review.json` | Đạo diễn xem từng cảnh, trả lại lỗi chặn, dựng lại và xem lần nữa. Cổng 3. |
+| 12 | **Review** | `review.json` | Đạo diễn xem từng cảnh, trả lại lỗi chặn, dựng lại và xem lần nữa. Cổng video. |
 
 ## 3a. Provider và router
 
@@ -108,7 +108,7 @@ Nguyên tắc: cấu trúc chung, giá trị sáng tạo riêng. Kênh khoá th�
 | **Structural guarantee** | bảo đảm bằng cấu trúc | Cách chặn lỗi mạnh nhất: mã được viết sao cho không thể làm sai. Ví dụ L-001: hình Việt Nam chỉ được vẽ qua một component luôn có Hoàng Sa và Trường Sa. |
 | **Creative direction** | định hướng sáng tạo | Quyết định riêng cho một video: ý tưởng, bảng màu, nền, nét vẽ, chuyển động, đề bài nhạc và tiếng động. `5-direction.json`. |
 | **Lead** | người giao và duyệt | Vai vừa giao việc vừa nghiệm thu cho một nửa của video. Có hai: biên tập trưởng (chữ) và đạo diễn (hình và tiếng). |
-| **Editor** | biên tập trưởng | Người giao và duyệt của nửa chữ: mở từng nguồn để đối chiếu dữ kiện, rồi nghiệm thu kịch bản trước cổng 2. |
+| **Editor** | biên tập trưởng | Người giao và duyệt của nửa chữ: mở từng nguồn để đối chiếu dữ kiện, rồi nghiệm thu kịch bản (không có cổng của chủ kênh). |
 | **Verdict** | phán quyết | Kết quả đối chiếu một dữ kiện với nguồn: `supported` (nguồn nói đúng vậy), `partly` (chỉ đúng một phần), `unsupported` (nguồn không nói vậy, bị loại khỏi kịch bản), `unverified` (không mở được nguồn). `3-verification.json`. |
 | **Director** | đạo diễn | Người giao và duyệt của nửa hình và tiếng, kiêm ba việc: đặt định hướng sáng tạo, giao việc, và nghiệm thu. Người làm không bao giờ tự duyệt việc của mình. |
 | **Work order** | phiếu giao việc | Phần mở đầu mọi yêu cầu gửi tác nhân làm: vai, sản phẩm phải nộp, vì sao cần, và sẽ bị chấm theo những điểm nào. |
