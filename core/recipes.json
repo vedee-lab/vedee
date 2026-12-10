@@ -9,7 +9,7 @@
       "chapters": [6, 9],
       "hook": "Open with one curious question.",
       "script": "Chapters are small questions answered one after another, in the order a viewer would ask them. End on a question that invites a comment.",
-      "scenes": { "prefer": ["stamp", "callouts", "lineup"], "avoid": [] }
+      "scenes": { "prefer": ["tableau", "stat", "journey", "lineup", "callouts"], "avoid": [] }
     },
     "countdown": {
       "name": "Đếm ngược",
@@ -17,7 +17,7 @@
       "chapters": [5, 7],
       "hook": "Open by promising the count and teasing the last, most surprising item without giving it away.",
       "script": "The middle chapters are a countdown (for example 5 to 1) of items, each one a different fact or thing, the most surprising last. Each chapter's label carries its place in the count and its question names the item. Do not frame the chapters as questions answered one by one. The outro pays off the teaser from the hook, then asks the viewer which item surprised them.",
-      "scenes": { "prefer": ["stamp", "spot", "stat"], "avoid": ["callouts"] }
+      "scenes": { "prefer": ["spot", "stat", "tableau", "stamp"], "avoid": ["callouts"] }
     },
     "one-line": {
       "name": "Một câu xuyên suốt",
@@ -41,7 +41,7 @@
       "chapters": [4, 7],
       "hook": "Open by stating the common belief plainly, as people say it.",
       "script": "Each middle chapter takes one belief people hold, says it as they say it, then what the sources say, and what is left standing. Only claims the editor confirmed may be called true or false; a belief the sources cannot settle is said to be unsettled. The outro keeps the one belief that survives and asks the viewer what they had heard.",
-      "scenes": { "prefer": ["versus", "stamp", "balance"], "avoid": [] }
+      "scenes": { "prefer": ["versus", "balance", "stat", "stamp"], "avoid": [] }
     }
   }
 }
