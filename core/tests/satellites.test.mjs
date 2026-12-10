@@ -118,7 +118,7 @@ test("next after the direction lists one work order per line of work, with their
   assert.ok(art.laws.some((l) => l.id === "L-001"));
   assert.ok(art.criteria.length > 0);
   assert.ok(art.missing.some((m) => m.key === "image-tool" && m.fallback));
-  // Sound is accepted by the machine's measurements; the owner's ear is at gate 3 (decision Q5).
+  // Sound is accepted by the machine's measurements; the owner's ear is at the video gate (decision Q5).
   assert.equal(n.items[1].acceptor, "machine");
 });
 

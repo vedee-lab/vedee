@@ -39,7 +39,7 @@ Từ đây `vedee run <id>` chạy từng pha cho tới khi xong, một kiểm t
 | 2 | `angle` | `2-angles.json` | Chiến lược | **bạn, cổng 1** |
 | 3 | `research` | `3-research.json` | Nghiên cứu | Biên tập trưởng, ở pha 4 |
 | 4 | `verify` | `3-verification.json` | Biên tập trưởng | máy |
-| 5 | `script` | `4-script.json` | Biên kịch | Biên tập trưởng, rồi **bạn, cổng 2** |
+| 5 | `script` | `4-script.json` | Biên kịch | Biên tập trưởng và máy (không có cổng riêng, ADR 0019) |
 
 - **`1-brief.json`**: từ khoá thành ý định, người xem, mục tiêu, giọng, độ dài nhắm tới (`targetSeconds`), điều
   phải có, điều tránh, và các câu hỏi còn mở kèm câu trả lời tạm (`questions`). `vedee brief <id> --ask` hỏi bạn
@@ -58,9 +58,9 @@ Từ đây `vedee run <id>` chạy từng pha cho tới khi xong, một kiểm t
 - **`4-script.json`**: tiêu đề, bài đăng (`publish`: tiêu đề, mô tả, hashtag), từ điển phát âm, và các chương →
   beat. Mỗi beat có `id` (mã beat, xương sống của cả dự án), `text` (phụ đề), `say` (lời đọc khi khác phụ đề),
   `highlights`, `breath`, `claimIds`. Biên kịch viết; Biên tập trưởng đọc từng beat với các dữ kiện nó dẫn và trả
-  lại beat có lỗi chặn, tối đa hai lần. **Cổng 2:** `vedee show <id> script`, `vedee approve <id> script`. Duyệt
-  là duyệt đúng nội dung này: sửa file sau khi duyệt thì phải duyệt lại.
-- **`owner-notes.json`**: chỉ có khi bạn trả kịch bản ở cổng 2 bằng `vedee research <id> --note "<chủ đề>"`. Mỗi
+  lại beat có lỗi chặn, tối đa hai lần. Không có cổng cho kịch bản: xong thì pha tự đánh dấu `done`. `vedee show <id> script` để đọc;
+  `vedee approve <id> script` báo lỗi. Cổng video chạy lại các kiểm tra của kịch bản và từ chối nếu còn khẳng định chưa kiểm chứng.
+- **`owner-notes.json`**: chỉ có khi bạn muốn video trả lời thêm điều gì và chạy `vedee research <id> --note "<chủ đề>"`. Mỗi
   ghi chú được đọc ở mọi vòng nghiên cứu sau; nghiên cứu và mọi pha sau nó được đặt lại. Cà phê trứng có ba ghi chú
   (vì sao không tanh, bản đầu tiên có tanh không, vì sao giống tiramisu).
 
@@ -71,10 +71,10 @@ Từ đây `vedee run <id>` chạy từng pha cho tới khi xong, một kiểm t
 | 6 | `direction` | `5-direction.json` | Đạo diễn | máy (`checkDirection`) |
 | 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | Dựng cảnh | Đạo diễn, ở pha 12 |
 | 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
-| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng 3 |
+| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng video |
 | 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
 | 11 | `render` | `out/`, `media/paper-*.png` | mã (Remotion) | máy (âm lượng, đỉnh) |
-| 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn | **bạn, cổng 3** |
+| 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn | **bạn, cổng video** |
 
 Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `voice`.
 
@@ -109,7 +109,7 @@ Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `vo
 - **`review.json`**: Đạo diễn xem mỗi cảnh một khung hình (và một khung giữa mỗi chuyển cảnh có chuyển động), trả
   lỗi chặn về Dựng cảnh (`fix: "storyboard"`) hoặc Hoạ sĩ (`fix: "art"`), dựng lại, xem lần nữa. File giữ các lần
   xem (`rounds`), các ghi chú còn mở (`open`) và cảnh được chọn làm bìa (`cover`); ảnh bìa ra
-  `out/<id>.cover.png`. Cà phê trứng: hai lần xem, bìa là cảnh `outro-s2`. **Cổng 3:** xem video và
+  `out/<id>.cover.png`. Cà phê trứng: hai lần xem, bìa là cảnh `outro-s2`. **Cổng video:** xem video và
   `vedee show <id> review`, rồi `vedee approve <id> video`. Cổng này chỉ mở khi đạo diễn đã chấp nhận đúng bản render
   đó; hết hai lần xem mà còn lỗi chặn thì `review` dừng ở `failed`, không tới cổng.
 - **`work/`**: nhật ký của hai người giao và duyệt: `verify.json`, `review-script.json`, `review-art.json`,
@@ -133,8 +133,7 @@ Claude, tìm kiếm web và giọng đọc không tất định, nên Vedee sinh
   (`channel.editorial`, `channel.voice`…), danh mục cảnh, và với `render`: kịch bản, storyboard, timeline, định
   hướng, `media/`, `art/`, mã của dự án và kênh, `channel.json` và **phiên bản core**; với `review`: chính video
   `out/<id>.mp4`. File không có thì ghi `missing`.
-- `approvals.<cổng>`: dấu vân tay của đúng thứ bạn đã duyệt (`angle` → `2-angles.json` kèm `pick`, `script` →
-  `4-script.json`, `video` → `review.json`) và lúc duyệt.
+- `approvals.<cổng>` (`angle`, `video`; `script` còn trong file khoá cũ thì vô hại): dấu vân tay của đúng thứ bạn đã duyệt (`angle` → `2-angles.json` kèm `pick`, `video` → `review.json`) và lúc duyệt.
 - `art`: dấu vân tay đề bài của từng minh hoạ, như trong `art/manifest.json`.
 - `core`: phiên bản Vedee đã ghi file khoá lần cuối.
 
