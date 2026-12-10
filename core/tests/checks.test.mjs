@@ -11,6 +11,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
+import { MAX_MOVING_PARTS, moveOffset, moveProblems } from "../renderer/moves.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs, projectTitleFontFile, titleFontProblems } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
@@ -208,6 +209,27 @@ describe("font-glyphs (law L-004)", () => {
   test("a channel with no font file of its own is not checked; no glyph set, no check", () => {
     assert.equal(channelGlyphs(fs.mkdtempSync(path.join(os.tmpdir(), "vedee-font-")), "none"), null);
     assert.deepEqual(checkStoryboard({ scenes: [scene("s1", "stamp", ["b4"], { word: "粿條", chips: [] })] }, script, catalog, validateProps, {}).filter((p) => checkOf(p) === "font-glyphs"), []);
+  });
+});
+
+describe("art: parts that move (data-move)", () => {
+  const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect x="40" y="200" width="320" height="150" fill="#c00"/><circle cx="200" cy="120" r="60" fill="#0a0"/>${inner}</svg>`;
+  test("bob and drift are allowed, up to the limit", () => {
+    assert.deepEqual(checkSvg("lamp", svg('<g data-move="bob"><circle cx="9" cy="9" r="9"/></g><g data-move="drift"><rect x="1" y="1" width="9" height="9"/></g>')), []);
+  });
+  test("an unknown move and too many moving parts are refused", () => {
+    assert.match(checkSvg("lamp", svg('<g data-move="spin"><circle cx="9" cy="9" r="9"/></g>')).join(), /data-move="spin" is not one of bob, drift/);
+    assert.match(moveProblems("lamp", '<g data-move="bob"/>'.repeat(MAX_MOVING_PARTS + 1)).join(), /4 parts move; at most 3/);
+  });
+  test("a move is calm: small, one axis, periodic, and the same every time", () => {
+    for (const kind of ["bob", "drift"]) {
+      const seen = Array.from({ length: 200 }, (_, i) => moveOffset(kind, i / 10, 1));
+      assert.ok(seen.every((o) => Math.hypot(o.dx, o.dy) <= 7.0001), `${kind} stays within 7 units`);
+      assert.ok(seen.some((o) => Math.hypot(o.dx, o.dy) > 1), `${kind} does move`);
+      assert.deepEqual(moveOffset(kind, 1.234, 2), moveOffset(kind, 1.234, 2));
+    }
+    assert.deepEqual(moveOffset("bob", 0.5, 0).dx, 0);
+    assert.deepEqual(moveOffset("nonsense", 1), { dx: 0, dy: 0 });
   });
 });
 
