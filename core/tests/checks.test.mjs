@@ -463,6 +463,10 @@ describe("direction checks", () => {
   test("mark roughness is bounded", () => {
     assert.match(directionProblems({ markRoughness: 4 }).join(), /markRoughness must be between 0 and 3/);
   });
+  test("the print finish is one the catalog knows", () => {
+    assert.match(directionProblems({ finish: "woodcut" }).join(), /motion.finish "woodcut" is not one of none, misprint/);
+    assert.equal(directionProblems({ finish: "misprint" }).join(), "");
+  });
 });
 
 describe("every law's check is real (Q7)", () => {

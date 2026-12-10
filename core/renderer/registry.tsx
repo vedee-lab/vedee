@@ -2,6 +2,7 @@ import React, { createContext, useContext } from "react";
 import { cancelRender, continueRender, delayRender } from "remotion";
 import type { Box } from "./camera";
 import { prepareDrawing } from "./draw";
+import { MISPRINT_SHIFT, splitPrint } from "./misprint";
 import { flattenNestedOpacity } from "./opacity";
 import { partBoxesOf, type ArtParts } from "./svg-parts";
 import { C } from "./theme";
@@ -137,19 +138,31 @@ export const registerSvgArt = (svgs: SvgArt) => {
 /** Whether illustrations are drawn on as they appear (the direction's motion.drawOn). */
 export const DrawContext = createContext({ on: false });
 
+/** The print finish of the illustrations (the direction's motion.finish): "misprint" lands the fills off the outlines (misprint.ts). */
+export const FinishContext = createContext<"none" | "misprint">("none");
+
 // One prepared drawing per illustration, made the first time it is drawn on.
 const drawings = new Map<string, (progress: number) => string>();
 
 const SvgArtView: React.FC<{ name: string; viewBox: string; inner: string; x: number; y: number; scale: number; draw?: number }> = ({ name, viewBox, inner, x, y, scale, draw }) => {
   const { on } = useContext(DrawContext);
+  const finish = useContext(FinishContext);
   let markup = inner;
   if (on && draw !== undefined && draw < 1) {
     if (!drawings.has(name)) drawings.set(name, prepareDrawing(inner));
     markup = drawings.get(name)!(draw);
   }
+  const printed = finish === "misprint" ? splitPrint(markup) : null;
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: markup }} />
+      {printed ? (
+        <>
+          <svg x={-200 + MISPRINT_SHIFT.dx} y={-200 + MISPRINT_SHIFT.dy} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: printed.fills }} />
+          <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: printed.lines }} />
+        </>
+      ) : (
+        <svg x={-200} y={-200} width={400} height={400} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: markup }} />
+      )}
     </g>
   );
 };

@@ -90,6 +90,8 @@ export type ChannelConfig = {
     titleStyle?: "pop" | "rise-words" | "rise-lines";
     /** Illustrations are drawn on, stroke by stroke, as they appear; off when the direction does not say. */
     drawOn?: boolean;
+    /** Print finish of the illustrations (misprint.ts); "none" when the direction does not say. */
+    finish?: "none" | "misprint";
     /** WebGL paper texture over the whole frame; none when the direction does not say. */
     paper?: { kind: "none" | "paper" | "crumpled"; amount: number; seed: number };
   };

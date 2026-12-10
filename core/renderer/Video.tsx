@@ -3,7 +3,7 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { boundView, type View } from "./camera";
-import { DrawContext, getScene, getSceneBoxes, getSceneVfx } from "./registry";
+import { DrawContext, FinishContext, getScene, getSceneBoxes, getSceneVfx } from "./registry";
 import { focusScale } from "./gsap/focus";
 import { TitleStyleContext } from "./gsap/titles";
 import { MarkContext } from "./marks";
@@ -264,6 +264,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
             <MarkContext.Provider value={marks}>
               <DrawContext.Provider value={drawing}>
+              <FinishContext.Provider value={vfx.finish ?? "none"}>
               <TitleStyleContext.Provider value={vfx.titleStyle ?? "pop"}>
                   <SceneVisual
                     slot={slot}
@@ -274,6 +275,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
                     leave={leave}
                   />
               </TitleStyleContext.Provider>
+              </FinishContext.Provider>
               </DrawContext.Provider>
             </MarkContext.Provider>
           </Sequence>

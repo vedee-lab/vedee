@@ -281,6 +281,12 @@
             "rise-lines"
           ]
         },
+        "finish": {
+          "enum": [
+            "none",
+            "misprint"
+          ]
+        },
         "feel": {
           "enum": [
             "smooth",

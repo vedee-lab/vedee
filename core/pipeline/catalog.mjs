@@ -85,5 +85,6 @@ export function loadCatalog(workspace, channelId, projectId = null) {
     paperShade: core.paperShade,
     titleStyles: core.titleStyles,
     feels: core.feels,
+    finishes: core.finishes,
   };
 }
