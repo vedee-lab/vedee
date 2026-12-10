@@ -1,6 +1,6 @@
 # 0020. Công thức biên tập: mỗi góc kể chọn cách kể của nó
 
-Trạng thái: đề xuất (09/12/2026), PR tự gộp (không chạm luật hay `CHECK_SINCE`)
+Trạng thái: đã duyệt (10/12/2026, chủ kênh); code đã vào `main` ở #195
 Ngày: 09/12/2026
 
 ## Bối cảnh
