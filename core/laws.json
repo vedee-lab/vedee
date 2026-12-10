@@ -134,7 +134,7 @@
       "id": "L-005",
       "tier": 2,
       "group": "layout",
-      "rule": "Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng.",
+      "rule": "Chữ không bị che đáng kể, không chồng chữ khác, không sát mép khung; tiêu đề ngắn không ngắt dòng; thẻ, biển, thanh câu hỏi không bao giờ hiện khi chưa có chữ, và thanh câu hỏi luôn một dòng.",
       "tolerance": {
         "coverShare": 0.15,
         "coverTouch": 8,
@@ -150,11 +150,13 @@
       ],
       "check": [
         "layout",
-        "text-halo"
+        "text-halo",
+        "no-empty-card",
+        "pill-one-line"
       ],
       "blocks": true,
       "why": "Chữ bị che hay bị cắt thì người xem không đọc được và video trông hỏng; đạo diễn chỉ xem một khung mỗi cảnh nên lỗi lọt qua nhiều lượt xem.",
-      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-015 cũ] 2026-11-27: một tiêu đề ngắt hai dòng, dòng dưới bị một hình minh hoạ che; ở video khác, hơi nước trang trí đè lên chữ; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render. 2026-11-28 (Q4b, O16): nền trang trí của chương chạm hay chạy sau chữ ở 7 chỗ (hai video); renderer làm quầng màu giấy quanh mọi chữ lớn (textHalo, kiểm tra cấu trúc text-halo). Vế \"hiện xong trước khi cảnh chuyển\" tách sang L-006.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-015 cũ] 2026-11-27: một tiêu đề ngắt hai dòng, dòng dưới bị một hình minh hoạ che; ở video khác, hơi nước trang trí đè lên chữ; đạo diễn nhiều lần ghi lỗi `code` đồ trang trí đè chữ. Q1 (28/11/2026, chủ kênh duyệt O10): renderer đo hộp bao ở các điểm kiểm tra của ADR 0006, kiểm tra layout chạy trước mỗi lần render. 2026-11-28 (Q4b, O16): nền trang trí của chương chạm hay chạy sau chữ ở 7 chỗ (hai video); renderer làm quầng màu giấy quanh mọi chữ lớn (textHalo, kiểm tra cấu trúc text-halo). Vế \"hiện xong trước khi cảnh chuyển\" tách sang L-006. 2026-12-09 (chủ kênh duyệt hướng): video cà phê phin mở bằng một tờ giấy trắng (thẻ của cảnh stamp hiện trước chữ), video bánh chưng có thanh câu hỏi xuống hai dòng và sát mép trái. Bảo đảm cấu trúc, không phải kiểm tra ước lượng: renderer không vẽ thẻ, biển, tiêu đề, chip không có chữ; thẻ của stamp hiện cùng chữ của nó; thanh câu hỏi tự thu chữ về một dòng giữa hai lề (no-empty-card, pill-one-line; ADR 0021).",
       "merged": [
         "L-015"
       ],
@@ -169,20 +171,22 @@
       "id": "L-006",
       "tier": 2,
       "group": "timing",
-      "rule": "Mọi thứ hiện xong trước khi cắt cảnh.",
+      "rule": "Mọi thứ hiện xong trước khi cắt cảnh; trong 1,5 giây đầu của video đã thấy hình chính và chữ hook, đủ chữ, không phải thẻ trống hay chữ đang gõ dở.",
       "tolerance": {
-        "lateFrames": 0
+        "lateFrames": 0,
+        "hookSeconds": 1.5
       },
       "applies": [
         "storyboard",
         "art"
       ],
       "check": [
-        "layout"
+        "layout",
+        "hook-first-frame"
       ],
       "blocks": true,
       "why": "Một thành phần còn đang hiện lúc cắt cảnh làm video trông hỏng, và đạo diễn chỉ xem một khung mỗi cảnh nên không thấy.",
-      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. Tách từ L-015 cũ; renderer đã bảo đảm phần lớn (#143), kiểm tra layout bắt phần còn lại.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. Tách từ L-015 cũ; renderer đã bảo đảm phần lớn (#143), kiểm tra layout bắt phần còn lại. 2026-12-09 (chủ kênh duyệt hướng): video cà phê phin mở bằng một tờ giấy trắng, video bún chả mở bằng chữ \"Hà\" đang gõ; khung đầu là thứ quyết định người xem ở lại hay lướt qua. Kiểm tra hook-first-frame đo cảnh mở đầu ở giây thứ hookSeconds (vedee layout) và so với khung đã dừng của cảnh (ADR 0021).",
       "merged": [
         "L-015"
       ]
@@ -191,11 +195,13 @@
       "id": "L-007",
       "tier": 2,
       "group": "sound",
-      "rule": "Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói.",
+      "rule": "Giọng đọc luôn nghe rõ: nhạc nền thấp hơn giọng, không lời hát, không tiếng chói. Độ lớn tổng của video về khoảng -14 LUFS.",
       "tolerance": {
         "voiceOverMusicDb": 12,
         "voicePaceMin": 3.2,
-        "voicePaceMax": 5
+        "voicePaceMax": 5,
+        "targetLufs": -14,
+        "loudnessWithinDb": 1
       },
       "applies": [
         "direction",
@@ -205,11 +211,12 @@
       ],
       "check": [
         "voice-over-music",
-        "voice-pace"
+        "voice-pace",
+        "loudness-target"
       ],
       "blocks": true,
       "why": "Giọng đọc là nội dung chính của video; nhạc to lấn giọng thì người xem bỏ lỡ chữ.",
-      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-012 cũ] 2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt: nhạc dưới giọng khoảng 17 dB, đạt. [L-008 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Phần không lời hát, không tiếng chói chưa có máy kiểm. [voice-pace] 2026-12-08: giọng đọc lưu sai tần số mẫu (24 kHz thay vì 48 kHz) nên chạy chậm một nửa và hạ một quãng tám; không máy kiểm nào bắt. Máy kiểm đo tốc độ đọc (chữ mỗi giây), ngưỡng đo trên 7 video studio.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-012 cũ] 2026-11-27, rà soát dự án: L-008 của kênh Vedee chỉ được nhắc trong lời dặn. Đo ba video đã duyệt: nhạc dưới giọng khoảng 17 dB, đạt. [L-008 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Phần không lời hát, không tiếng chói chưa có máy kiểm. [voice-pace] 2026-12-08: giọng đọc lưu sai tần số mẫu (24 kHz thay vì 48 kHz) nên chạy chậm một nửa và hạ một quãng tám; không máy kiểm nào bắt. Máy kiểm đo tốc độ đọc (chữ mỗi giây), ngưỡng đo trên 7 video studio. 2026-12-09 (chủ kênh duyệt hướng): âm lượng các video lệch nhau, mỗi video một mức. Sau khi dựng, Vedee đo độ lớn tổng (LUFS) và nâng hay hạ cả bản trộn về targetLufs (±loudnessWithinDb thì để nguyên), rồi qua bộ giới hạn đỉnh như cũ; nhạc nền hạ xuống dưới giọng ở core/renderer/sound.tsx (Music).",
       "merged": [
         "L-012",
         "L-008"

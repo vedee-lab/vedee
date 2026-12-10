@@ -2,7 +2,7 @@ import React, { useContext } from "react";
 import { evolvePath } from "@remotion/paths";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { artBox, titleBox } from "../camera";
-import { Chip, chipExtent, siblingSize } from "../chrome";
+import { Chip, chipExtent, isBlank, siblingSize } from "../chrome";
 import { leaderOf, placeCallouts, type Box } from "../callout-place";
 import { useMarks } from "../marks";
 import { Art, DrawContext, getArtParts } from "../registry";
@@ -75,11 +75,16 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
   const frame = useCurrentFrame();
   const { cue } = useScene();
   const mark = useMarks();
-  const card = ease(frame, 0, 12);
+  // The card comes in with its word, never before it: a card with nothing on it is not drawn (check "no-empty-card",
+  // structural; ADR 0021). A stamp with no word draws nothing at all.
+  const at = cue(p.at, 8);
+  const hasWord = !isBlank(p.word);
+  const card = hasWord ? ease(frame, at, 12) : 0;
   const chipSize = siblingSize(p.chips.map((c) => c.text), 44, 968, p.chips.map((_, i) => mark(`chips.${i}.text`)));
   return (
     <AbsoluteFill>
       <div
+        data-card="stamp"
         style={{
           position: "absolute",
           left: 150,
@@ -108,7 +113,7 @@ export const StampScene: React.FC<{ word: string; at?: string; chips: { text: st
         />
       </div>
       {/* The first chip's top is about 712 (760 less half a chip): a ring around the word stays above it. */}
-      <Stamp x={540} y={520} word={p.word} at={cue(p.at, 8)} size={170} path={"word"} mark={mark("word")} ringBelow={712 - 520 - 16} />
+      <Stamp x={540} y={520} word={p.word} at={at} size={170} path={"word"} mark={mark("word")} ringBelow={712 - 520 - 16} />
       {p.chips.map((c, i) => (
         <Chip key={i} x={540 + (i % 2 ? 60 : -60) * (i < 2 ? 1 : 0)} y={760 + i * 120} p={pop(frame, cue(c.at))} rotate={i % 2 ? 1.5 : -1.5} size={chipSize} path={`chips.${i}.text`} mark={mark(`chips.${i}.text`)}>
           {c.text}

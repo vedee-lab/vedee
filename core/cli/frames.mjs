@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { WORKSPACE, corePath } from "../pipeline/paths.mjs";
-import { checkLayout, checkpoints, LAYOUT_REPORT } from "../pipeline/layout.mjs";
+import { checkLayout, checkpoints, hookFrame, LAYOUT_REPORT } from "../pipeline/layout.mjs";
 import { loadCatalog, pictureTrace, readDirection, splitBySince } from "../pipeline/phases.mjs";
 import { planOfScene, stepFrames } from "../renderer/actors/plan.mjs";
 import { buildSchedule, findCue } from "../renderer/schedule.mjs";
@@ -254,7 +254,7 @@ export const frameCommands = {
    * checkpoint the box of every text, illustration and decoration. Needs the voice (the timeline gives the frames).
    */
   async layout(id) {
-    const { dir } = load(id);
+    const { dir, channel } = load(id);
     if (!fs.existsSync(path.join(dir, "timeline.json"))) fail(`${id} has no voice yet, so its scenes have no frames: vedee voice ${id}`);
     const sb = read(path.join(dir, "6-storyboard.json"));
     const { bundle } = coreRequire("@remotion/bundler");
@@ -298,7 +298,9 @@ export const frameCommands = {
         const { frames, settled, late } = checkpoints({ spans, duration: atEnd.duration, arrive: atEnd.arrive });
         const measured = [];
         for (const f of frames) measured.push(f === atEnd.frame ? atEnd : await report(composition, f));
-        scenes.push({ id: sc.id, type: sc.type, duration: atEnd.duration, arrive: atEnd.arrive, spans, settled, late, notes: atEnd.notes ?? [], checkpoints: measured.map((m) => ({ frame: m.frame, boxes: m.boxes })) });
+        // The opening scene is also measured where the viewer decides to stay (check "hook-first-frame", law L-006).
+        const hook = sc === sb.scenes[0] ? await report(composition, hookFrame(channel.format.fps, atEnd.duration)) : null;
+        scenes.push({ id: sc.id, type: sc.type, duration: atEnd.duration, arrive: atEnd.arrive, spans, settled, late, notes: atEnd.notes ?? [], checkpoints: measured.map((m) => ({ frame: m.frame, boxes: m.boxes })), ...(hook ? { hook: { frame: hook.frame, boxes: hook.boxes } } : {}) });
         for (const n of atEnd.notes ?? []) console.log(`${id}: warning: scene ${sc.id}: ${n}`);
         console.log(`  ${sc.id} (${sc.type}): ${frames.length} checkpoint(s) ${frames.join(", ")}${late.length ? `; ${late.length} span(s) end after the cut` : ""}`);
       }

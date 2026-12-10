@@ -20,7 +20,7 @@ import { FxTrailFollow } from "./fx-trail-follow";
 import { FxWaterReflection } from "./fx-water-reflection";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
-import { OutroTest } from "./outro";
+import { OutroTest, PillTest } from "./outro";
 import { TableauCrowdTest, TableauPanTest, TableauTest } from "./tableau";
 import { FocusTest, GhostTest, MorphEarlyTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
 
@@ -68,6 +68,7 @@ registerRoot(() => (
     <Composition id="Morph" component={gate(MorphTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Focus" component={gate(FocusTest)} durationInFrames={60} fps={30} width={1080} height={1920} />
     <Composition id="Outro" component={gate(OutroTest)} durationInFrames={50} fps={30} width={1080} height={1920} />
+    <Composition id="Pill" component={gate(PillTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Odometer" component={gate(OdometerTest)} durationInFrames={60} fps={30} width={1080} height={1920} />
     <Composition id="Ghost" component={gate(GhostTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="MorphEarly" component={gate(MorphEarlyTest)} durationInFrames={100} fps={30} width={1080} height={1920} />

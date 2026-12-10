@@ -100,6 +100,8 @@ const CASES = [
   { id: "Focus", frames: [5, 18, 30, 46, 58], moving: [5, 30, 58], what: "the focus move (GSAP ExpoScaleEase)" },
   { id: "Outro", frames: [3, 8, 12, 17, 24, 40], moving: [3, 12, 40], what: "the poll fading in under a rising title" },
   // R-MINOR: an illustration that spills over the whole frame stays out of the title's box and of the caption band.
+  // 9/12/2026: a long question stays on one line between its margins, and a stamp's card is not drawn before its word.
+  { id: "Pill", frames: [3, 40], moving: [3, 40], what: "the question pill on one line, the stamp card with its word", pill: true },
   { id: "ArtKeepOut", frames: [20, 60], moving: [20, 60], what: "the title over a spilling illustration", keepOut: true },
   // R-MINOR: the edge of the clearing fades softly: a long dark line of the backdrop does not step at it.
   { id: "ClearingSoft", frames: [40, 70], moving: [40, 70], what: "the clearing's soft edge over a long line", soft: true },
@@ -500,6 +502,22 @@ for (const c of mine) {
     const chips = await evaluate(`[...document.querySelectorAll('[data-role="label"]')].map((e) => { const st = getComputedStyle(e); return [e.getAttribute("data-path"), Number(st.opacity), Number(st.scale === "none" || st.scale === "" ? 1 : st.scale.split(" ")[0])]; })`);
     if (chips.length < 3) problems.push(`${c.id}: only ${chips.length} chips on the page at the scene's last frame`);
     for (const [name, opacity, scale] of chips) if (opacity < 0.999 || scale < 0.999) problems.push(`${c.id}: the chip ${name} is still appearing at the scene's last frame ${last} (opacity ${opacity.toFixed(2)}, scale ${scale.toFixed(3)})`);
+  }
+  if (c.pill) {
+    await shot(composition, 40);
+    const pill = await evaluate(`(() => { const e = document.querySelector('[data-pill="question"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, height: r.height }; })()`);
+    if (!pill) problems.push(`${c.id}: no question pill on the page`);
+    else {
+      // One line: the pill is about one line (54 px icon, 14 px padding twice and the border) high, not two lines of text.
+      if (pill.height > 54 + 28 + 8 + 12) problems.push(`${c.id}: the question pill is ${Math.round(pill.height)} px high: its text wrapped onto a second line`);
+      if (pill.left < 40 || pill.right > 1040) problems.push(`${c.id}: the question pill runs from ${Math.round(pill.left)} to ${Math.round(pill.right)}, inside 40 px of the frame's edge`);
+      if (Math.abs((pill.left + pill.right) / 2 - 540) > 2) problems.push(`${c.id}: the question pill is not centred (${Math.round(pill.left)} to ${Math.round(pill.right)})`);
+    }
+    const card = await evaluate(`(() => { const e = document.querySelector('[data-card="stamp"]'); return e ? Number(getComputedStyle(e).opacity) : null; })()`);
+    if (card === null || card < 0.99) problems.push(`${c.id}: the stamp's card is not whole at frame 40 (opacity ${card}), the check proves nothing`);
+    await shot(composition, 3);
+    const early = await evaluate(`(() => { const e = document.querySelector('[data-card="stamp"]'); return e ? Number(getComputedStyle(e).opacity) : null; })()`);
+    if (early !== null && early > 0.02) problems.push(`${c.id}: the stamp's card is drawn (opacity ${early}) at frame 3, before its word (frame 8): a card with nothing on it`);
   }
   if (c.balanceRing) {
     await shot(composition, c.frames.at(-1));
