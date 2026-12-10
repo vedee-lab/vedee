@@ -74,5 +74,10 @@ no XML declaration, comment or anything else before or after it.
 - Build shapes from path, ellipse, circle, rect, line, polygon and g with plain fill and stroke attributes. No
   text, ids (except the data-part tags an item asks for), gradients, filters, clip paths, <use>, <style>, images or links, because the files are inlined
   side by side into one page.
-- Aim for a clear silhouette first, then a few details that make the thing unmistakable. Draw back-to-front so
-  nearer shapes cover farther ones.
+- Aim for a clear silhouette first, then build the drawing in layers, back to front, so nearer shapes cover farther
+  ones: (1) the main shape with its outline; (2) the masses that give it structure (rim, handle, lid, contents,
+  legs); (3) a lit side and a shaded side as flat shapes in lighter and darker tints of the palette (no gradients);
+  (4) a pattern that suits its material (grain, dots, stripes, veins, steam lines); (5) a few small particular
+  details (highlight, crumbs, drips, seeds) that make this thing this thing, not a generic one. A picture shown
+  about 500 px wide or more should have at least 12 shapes, a smaller one fewer. The style brief decides how
+  plain or how worked the result looks; within it, a flat single blob is not enough.
