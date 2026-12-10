@@ -608,6 +608,10 @@ How to build it:
   one (law L-002).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
+- A stamp is a card that holds a word: use it when the point is the word itself (a name, a term, a year), not as the
+  default for a chapter. When the beats move along a path or through time use journey; when they show a figure use stat
+  (or compare, units); when they show things changing use tableau. Reach for stamp and callouts last, so the pictures,
+  not cards of text, carry the video.
 - A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
   two groups, one is picked out): use it for a process or a change in what is held, never for one picture. A process of
   three or more steps done in one place (crack the eggs → beat them → pour them into the pan) is a tableau: the things
