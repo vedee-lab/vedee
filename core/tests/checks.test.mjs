@@ -11,7 +11,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
-import { MAX_MOVING_PARTS, moveOffset, moveProblems, moveTransform, pivotOf } from "../renderer/moves.mjs";
+import { MAX_MOVING_PARTS, moveOffset, flipIndex, moveProblems, moveTransform, pivotOf } from "../renderer/moves.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs, projectTitleFontFile, titleFontProblems } from "../pipeline/glyphs.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
@@ -230,6 +230,14 @@ describe("art: parts that move (data-move)", () => {
     }
     assert.deepEqual(moveOffset("bob", 0.5, 0).dx, 0);
     assert.deepEqual(moveOffset("nonsense", 1), { dx: 0, dy: 0 });
+  });
+  test("a flip group shows its frames one after another and loops; bad seconds and a second group are refused", () => {
+    assert.deepEqual([0, 0.4, 0.5, 1.1, 1.6, 2.2].map((t) => flipIndex(0.5, 3, t)), [0, 0, 1, 2, 0, 1]);
+    assert.equal(flipIndex(0.5, 3, -1), 0);
+    assert.deepEqual(moveProblems("pot", '<g data-flip="0.6"><g/><g/></g>'), []);
+    assert.match(moveProblems("pot", '<g data-flip="0.01"><g/><g/></g>').join(), /seconds per frame from 0.2 to 3/);
+    assert.match(moveProblems("pot", '<g data-flip="1"><g/><g/></g><g data-flip="1"><g/><g/></g>').join(), /2 flip groups; at most 1/);
+    assert.match(moveProblems("pot", '<g data-flip="1"><g/><g/></g>' + '<g data-move="bob"/>'.repeat(3)).join(), /4 parts move or flip/);
   });
   test("sway turns and pulse swells about the part's pivot, calmly, and the same every time", () => {
     assert.deepEqual(pivotOf("330 120"), [330, 120]);
