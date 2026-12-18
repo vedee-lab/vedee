@@ -27,7 +27,7 @@ Chủ nhà dùng mọi mô hình nó có: Claude, Codex, Gemini, theo gói đăn
 công cụ vẽ ảnh của chính nó. Vedee **tự nhận ra** máy có những gì, mỗi thứ làm được gì, và **giao từng việc cho
 thứ phù hợp**. Đổi chủ nhà thì quy trình y hệt: cùng lệnh, cùng phiếu, cùng kiểm tra.
 
-Vedee vẫn giữ cứng: phiếu giao việc, schema, luật, kiểm tra máy, dấu vân tay và `project.lock.json`, ba cổng
+Vedee vẫn giữ cứng: phiếu giao việc, schema, luật, kiểm tra máy, dấu vân tay và `project.lock.json`, hai cổng
 duyệt của chủ kênh, người làm không tự duyệt, và mọi phần phải tất định (giọng đọc, căn chỉnh, dựng hình, bản đồ).
 
 **Điều kiện đi kèm:** video tới cổng của chủ kênh phải là video đạo diễn đã nhận. Chủ kênh duyệt nội dung, không

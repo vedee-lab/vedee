@@ -2,8 +2,8 @@
 
 Trạng thái: đã duyệt (28/11/2026, chủ kênh), bỏ hai mục tiêu đăng video và giữ chân người xem.
 
-Vedee làm ra video giải thích ngắn bằng tiếng Việt, đúng sự thật. Chủ kênh chỉ bỏ công ở ba cổng
-duyệt nội dung; mọi phần còn lại do máy và các vai tác nhân làm, có kiểm tra, và lặp lại được.
+Vedee làm ra video giải thích ngắn bằng tiếng Việt, đúng sự thật. Chủ kênh chỉ bỏ công ở hai cổng
+duyệt nội dung (góc kể, video cuối; [ADR 0019](../adr/0019-two-gates.md)); mọi phần còn lại do máy và các vai tác nhân làm, có kiểm tra, và lặp lại được.
 
 Thứ tự làm việc nằm ở [roadmap.md](roadmap.md); định nghĩa chỉ số nằm ở [metrics.md](metrics.md).
 
@@ -27,7 +27,7 @@ Các nguyên tắc này đã có trong `CLAUDE.md` và `blueprint.md`; mọi nâ
 2. **Tất định.** Mỗi khung hình là hàm thuần của số khung. Thứ không tất định (Claude, tìm web, giọng đọc) sinh một lần
    rồi đóng băng trong `project.lock.json`.
 3. **Người làm không tự duyệt.** Mọi hạng mục đi qua vòng giao, làm, máy kiểm, người giao nghiệm thu.
-4. **Ba cổng của chủ kênh**, không thêm cổng thứ tư.
+4. **Hai cổng của chủ kênh** (góc kể, video cuối), không thêm cổng thứ ba.
 5. **Phụ thuộc một chiều** dự án → kênh → core. Thứ mới bắt đầu ở dự án; dùng ở hai dự án thì lên kênh, ở hai kênh
    thì lên core (quy tắc thăng cấp trong `glossary.md`).
 6. **Đo trước khi tổng quát hoá.** Một kỹ thuật vào core khi đã có thí điểm đạt cổng, không phải vì nó hay trên giấy.
