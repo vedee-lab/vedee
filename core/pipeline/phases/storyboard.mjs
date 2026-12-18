@@ -7,7 +7,7 @@ import { corePath } from "../paths.mjs";
 import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
-import { checkTableau } from "./tableau.mjs";
+import { checkTableau, STEP_WORDS_APART } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
 import { checkBrandNames } from "../brands.mjs";
 import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextClaims, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
@@ -623,7 +623,10 @@ How to build it:
   (variants, a before/after), never for the steps of a process. Each step starts on a phrase of the narration and
   says which things stand in which layout and arrive how, and each step shows something new (a thing arrives, leaves,
   changes layout, pose or place, or is marked): an ingredient poured into the pan is a thing of its own, so the step
-  that names it brings it in (check "tableau"). Set the scene's motion to "none" and give it no focus. Layouts: ${JSON.stringify(catalog.tableauLayouts)}. Moves: ${JSON.stringify(catalog.tableauMoves)}.
+  that names it brings it in (check "tableau"). Steps start at least ${STEP_WORDS_APART} words apart in the narration, so a
+  list read quickly ("A, B, C, D") cannot be one step each: bring those things in together in one step, or give the
+  list its own scene. A layout holds only as many things as its range says (hero 5, row 14): count the "who" of every
+  step before you write it, and use rows, grid or pile for more. Set the scene's motion to "none" and give it no focus. Layouts: ${JSON.stringify(catalog.tableauLayouts)}. Moves: ${JSON.stringify(catalog.tableauMoves)}.
   Its things are code-drawn tokens or vector illustrations, asked for in newArt like any picture.
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
   picture of each thing that is named. Show one illustration in at most ${ART_SCENES} scenes, and never in two scenes
