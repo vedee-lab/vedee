@@ -9,6 +9,7 @@ import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
 import { checkTableau } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
+import { checkBrandNames } from "../brands.mjs";
 import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextClaims, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
 import { KINDS, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { asksForMap, lawsFor } from "./laws.mjs";
@@ -324,6 +325,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     problems.push(...checkFigures(sc, entry, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextFigures(sc, known.map((id) => beat.get(id)), claims));
     problems.push(...checkTextClaims(sc, known.map((id) => beat.get(id)), claims, { opening: sc.beats.includes(firstBeatId) }));
+    for (const t of screenTexts(sc.props, sc.type)) problems.push(...checkBrandNames(`scene ${sc.id}: ${t.path}`, t.text));
     if (glyphs) for (const t of screenTexts(sc.props, sc.type)) problems.push(...checkTextGlyphs(`scene ${sc.id}: ${t.path}`, t.text, glyphs));
     for (const s of sc.sfx ?? []) {
       if (!(s.sound in catalog.sounds)) problems.push(`scene ${sc.id}: sound "${s.sound}" is not in the channel's kit (${Object.keys(catalog.sounds).join(", ")})`);

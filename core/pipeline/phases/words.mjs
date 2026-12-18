@@ -8,6 +8,7 @@ import { askOrder, criteriaFor, logWork, makeChecked, system, workOrder } from "
 import { addUsage, artifactPath, callOf, hasArtifact, need, read, schemaOf, write } from "./shared.mjs";
 import { hasCue, normWord } from "./cues.mjs";
 import { lawsFor } from "./laws.mjs";
+import { checkBrandNames } from "../brands.mjs";
 import { RECIPES, recentNote, recentVideos, recipeId, recipeMenu, recipeOf } from "../recipes.mjs";
 
 // ------------------------------------------------------------------ 1. brief
@@ -290,7 +291,9 @@ export function checkScript(s, r, channel, verification = null) {
   const verdict = new Map((verification?.claims ?? []).map((v) => [v.id, v]));
   const ids = new Set();
   if (!s.publish.title.trim()) problems.push("publish.title is empty");
+  problems.push(...checkBrandNames("publish.title", s.publish.title));
   s.chapters.forEach((ch, ci) => {
+    problems.push(...checkBrandNames(`chapter ${ch.id}: question`, ch.question));
     if (!ch.question.trim()) problems.push(`chapter ${ch.id} has no question`);
     if (ch.beats.length === 0) problems.push(`chapter ${ch.id} has no beats`);
     if (ci === 0 && ch.beats.some((b) => b.role !== "hook")) problems.push(`chapter ${ch.id} is the opening: its beats must have role "hook"`);
@@ -303,6 +306,7 @@ export function checkScript(s, r, channel, verification = null) {
       if (countWords(spoken) > 32) problems.push(`beat ${b.id} is ${countWords(spoken)} words: split it (one breath, at most ~30)`);
       if (/\d/.test(spoken)) problems.push(`beat ${b.id}: the voice cannot read digits reliably; keep "${b.text.match(/\S*\d\S*/)?.[0] ?? "the number"}" in text and spell it out in say`);
       problems.push(...checkCaptionSplit(b));
+      problems.push(...checkBrandNames(`beat ${b.id}`, b.text));
       for (const h of b.highlights) if (!hasCue([b.text], h)) problems.push(`beat ${b.id}: highlight "${h}" is not a phrase of its text`);
       for (const cid of b.claimIds) {
         if (!r) continue;

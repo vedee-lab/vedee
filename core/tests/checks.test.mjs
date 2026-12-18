@@ -20,6 +20,7 @@ import { hasNumber, hedgeStoryboard, hedgeText, kindOf, startsNumber } from "../
 import { checkArtBrief, checkDirection, checkScript, HEDGES, isHedged, checkNames, checkOf, loadBaseLaws, STRUCTURAL_CHECKS, unknownChecks, splitBySince, withParts, checkMapNames, checkSilhouette, checkStoryboard, checkSvg, checkVoiceOverMusic, checkVoicePace, classifyReview, cleanSvg, figuresIn, loadCatalog, projectVoice } from "../pipeline/phases.mjs";
 import { checkTableau } from "../pipeline/phases/tableau.mjs";
 import { checkRepeatedLine } from "../pipeline/phases/words.mjs";
+import { brandsIn, checkBrandNames } from "../pipeline/brands.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -1137,5 +1138,30 @@ describe("repeated-line (a short sentence stuck on chapter after chapter)", () =
   test("twice (opening and outro) passes, and so does a longer sentence", () => {
     assert.deepEqual(checkRepeatedLine(scriptOf(["Gọi là gì?", "Giữa chừng.", "Gọi là gì?"])), []);
     assert.deepEqual(checkRepeatedLine(scriptOf(["Câu này dài hơn bốn từ rất nhiều.", "Câu này dài hơn bốn từ rất nhiều.", "Câu này dài hơn bốn từ rất nhiều."])), []);
+  });
+});
+
+describe("brand-names (law L-003)", () => {
+  test("a listed brand is found whatever the case, accents or hyphens", () => {
+    assert.deepEqual(brandsIn("Một ly ở HIGHLANDS giá vừa phải."), ["Highlands"]);
+    assert.deepEqual(brandsIn("cà phê trung nguyen pha phin"), ["Trung Nguyên"]);
+    assert.deepEqual(brandsIn("nước tương Chin su"), ["Chin-su"]);
+    assert.deepEqual(brandsIn("KFC và Lotteria"), ["KFC", "Lotteria"]);
+  });
+  test("text that names no brand passes, and a brand inside a longer word is not found", () => {
+    assert.deepEqual(brandsIn("Bánh cuốn chấm với nước mắm, cà phê phin ở Tây Nguyên."), []);
+    assert.deepEqual(brandsIn("Nhiều tiệm bán gà rán kfcx giả"), []);
+    assert.deepEqual(checkBrandNames("beat b1", "Phở gánh trên phố"), []);
+  });
+  test("a script line that names a brand is refused, with the law and the check in the message", () => {
+    const p = checkBrandNames("beat b1", "Ở Starbucks người ta uống cà phê sữa.");
+    assert.equal(p.length, 1);
+    assert.match(p[0], /beat b1 .* names the brand "Starbucks" \[law L-003\] \[check brand-names\]/);
+  });
+  test("a storyboard text that names a brand is refused", () => {
+    const scenes = [scene("s1", "stat", ["b1"], { label: "giá một bát ở Phở 24", value: 2, unit: "xu", claim: "c1" })];
+    assert.match(problemsOf(scenes).join(), /scene s1: label .* names the brand "Phở 24".*\[check brand-names\]/);
+    const clean = [scene("s1", "stat", ["b1"], { label: "giá một bát", value: 2, unit: "xu", claim: "c1" })];
+    assert.deepEqual(problemsOf(clean).filter((p) => checkOf(p) === "brand-names"), []);
   });
 });

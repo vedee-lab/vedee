@@ -78,10 +78,12 @@
         "sound",
         "script"
       ],
-      "check": null,
+      "check": [
+        "brand-names"
+      ],
       "blocks": true,
       "why": "Một video bị coi là xúc phạm, vi phạm bản quyền hay quảng cáo trá hình thì mất cả kênh chứ không chỉ một video; đây là rủi ro pháp lý và uy tín không thuộc về lựa chọn sáng tạo.",
-      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-005 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. [L-006 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. [L-007 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Chuyển từ luật kênh mẫu lên luật nền (chủ kênh quyết 29/11). Phần mới: thương hiệu cụ thể, chỉ dẫn địa lý, chính trị và tôn giáo. Không có máy kiểm: Biên tập trưởng và đạo diễn giữ.",
+      "origin": "2026-11-29, bộ luật v2 (chủ kênh duyệt, docs/laws-v2.md): gộp 16 luật cũ thành 9, đánh lại số L-001…L-009; số cũ ở trường `merged`. [L-005 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. [L-006 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. [L-007 cũ] Luật mẫu của kênh mẫu Vedee (quy tắc thương hiệu ban đầu). Kênh được sửa, bỏ hay thêm luật của mình; luật nền trong core thì không. Chuyển từ luật kênh mẫu lên luật nền (chủ kênh quyết 29/11). Phần mới: thương hiệu cụ thể, chỉ dẫn địa lý, chính trị và tôn giáo. Không có máy kiểm: Biên tập trưởng và đạo diễn giữ. 2026-12-18: kiểm tra brand-names chặn tên thương hiệu và cơ sở trong danh sách core/brand-names.json (danh sách khởi đầu giả định theo yêu cầu của chủ kênh, chờ chủ kênh sửa) ở lời, tiêu đề, câu hỏi chương và chữ trên màn hình; các vế còn lại của luật vẫn chỉ do Biên tập trưởng và đạo diễn giữ.",
       "merged": [
         "L-005",
         "L-006",
@@ -89,8 +91,8 @@
       ],
       "unchecked": [
         {
-          "part": "toàn bộ luật",
-          "heldBy": "Biên tập trưởng (lời) và đạo diễn (hình, tiếng)"
+          "part": "chế giễu vùng miền hay nhóm người; chân dung người thật; thứ có bản quyền; chính trị, tôn giáo; chê hay quảng cáo một thương hiệu không có trong danh sách",
+          "heldBy": "Biên tập trưởng (lời) và đạo diễn (hình, tiếng); máy chỉ chặn tên trong core/brand-names.json"
         },
         {
           "part": "người chỉ vẽ dạng hình đơn giản, không rõ mặt",

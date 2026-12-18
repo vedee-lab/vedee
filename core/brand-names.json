@@ -1,0 +1,15 @@
+{
+  "note": "Tên thương hiệu và cơ sở cụ thể mà kịch bản và chữ trên màn hình không được nhắc đến (luật L-003, check brand-names). Danh sách khởi đầu là 10 tên giả định theo yêu cầu của chủ kênh (18/12/2026), chờ chủ kênh sửa; thêm tên bằng cách sửa file này. So khớp không phân biệt hoa thường và dấu.",
+  "names": [
+    "Highlands",
+    "Starbucks",
+    "Trung Nguyên",
+    "Phúc Long",
+    "The Coffee House",
+    "Phở 24",
+    "KFC",
+    "Lotteria",
+    "Chin-su",
+    "Knorr"
+  ]
+}
