@@ -49,21 +49,34 @@ export const segmentHitsBox = (s: Segment, b: Box): boolean => {
   return true;
 };
 
+/** Do two segments cross (a touch at an end counts)? */
+export const segmentsCross = (a: Segment, b: Segment): boolean => {
+  const side = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px));
+  const d1 = side(a.x1, a.y1, a.x2, a.y2, b.x1, b.y1);
+  const d2 = side(a.x1, a.y1, a.x2, a.y2, b.x2, b.y2);
+  const d3 = side(b.x1, b.y1, b.x2, b.y2, a.x1, a.y1);
+  const d4 = side(b.x1, b.y1, b.x2, b.y2, a.x2, a.y2);
+  return d1 * d2 <= 0 && d3 * d4 <= 0;
+};
+
 /** What is land under a picture (place.ts): does a box touch any land, or touch an island. */
 export type Terrain = { land: (b: Box) => boolean; island: (b: Box) => boolean; sea: (x: number, y: number) => boolean };
+
+/** The old right edge of the frame names stand in; used only as the last resort past the label margin. */
+const WIDE_X1 = 1024;
 
 export type Placed = { x: number; y: number; moved: boolean };
 
 /**
  * A place for each marker's name. `pins` are the markers' pixel positions in the order they appear, `obstacles` are
- * what a name must not cover (the other pins are added here), `frame` is the area every chip stays inside.
+ * what a name must not cover (the other pins are added here), `frame` is the area every chip stays inside (its sides are LABEL_MARGIN of frame.ts: 56 and 1080 - 100; a test holds the two together).
  * Deterministic: markers are placed in order; a later one gives way to an earlier one.
  */
 export const placeMarkerLabels = (
   pins: { x: number; y: number; text: string }[],
   size: number,
   obstacles: Box[],
-  frame: Box = { x0: 56, y0: 200, x1: 1024, y1: 1190 },
+  frame: Box = { x0: 56, y0: 200, x1: 980, y1: 1190 },
   terrain?: Terrain,
 ): Placed[] => {
   const pinBoxes = pins.map((p) => around(p.x, p.y, 24));
@@ -97,20 +110,27 @@ export const placeMarkerLabels = (
       return !placed.some((b) => overlaps(box, b, gap)) && !obstacles.some((b) => overlaps(box, b, 6)) && (!pinsToo || !pinBoxes.some((b) => overlaps(box, b, 4)));
     };
     // Structural guarantee (issue #154): a line from a pin to its moved name never passes through another name or
-    // another pin, and a name never stands across a line already placed. `leaderSegment` is what MapScene draws.
-    const leaderOk = (c: [number, number]) => {
+    // another pin, two lines never cross, and a name never stands across a line already placed. `leaderSegment` is what MapScene draws.
+    const leaderOk = (c: [number, number], noCrossing = true) => {
       const box = grow(chipBox(c[0], c[1], p.text, size), 2);
       if (lines.some((l) => segmentHitsBox(l, box))) return false;
       const moved = c[0] !== oldPlace[0] || c[1] !== oldPlace[1];
       const seg = leaderSegment(p, { x: c[0], y: c[1], moved }, p.text, size);
-      return !seg || (!placed.some((b) => segmentHitsBox(seg, grow(b, 2))) && !pins.some((q, j) => j !== pi && Math.hypot(q.x - p.x, q.y - p.y) >= 36 && segmentHitsBox(seg, around(q.x, q.y, 16))));
+      return !seg || ((!noCrossing || !lines.some((l) => segmentsCross(l, seg))) && !placed.some((b) => segmentHitsBox(seg, grow(b, 2))) && !pins.some((q, j) => j !== pi && Math.hypot(q.x - p.x, q.y - p.y) >= 36 && segmentHitsBox(seg, around(q.x, q.y, 16))));
     };
     // Names and pins come before lines: only when no place keeps every line clear does a place with a crossing line win.
     const clearOfIslands = (c: [number, number]) => free(c, true) && !(terrain?.island(grow(chipBox(c[0], c[1], p.text, size), 8)) ?? false);
     const hard = (c: [number, number]) => clearOfIslands(c) && leaderOk(c);
+    // When no place keeps the lines from crossing, one that still crosses no name or pin comes before one that does.
+    const hardCrossing = (c: [number, number]) => clearOfIslands(c) && leaderOk(c, false);
     // The chip clamps itself into the frame; a candidate is tried where it will really be drawn.
     const clamp = ([cx, cy]: [number, number]): [number, number] => [Math.min(frame.x1 - hw, Math.max(frame.x0 + hw, cx)), cy];
-    const options = cands.map(clamp).filter(inside);
+    // The right margin (clear of the app's buttons) is kept whenever any place works; only when a crowded corner leaves
+    // no place that is clear of islands, pins and lines inside it, the places out to the old edge (1024) come after.
+    const clampWide = ([cx, cy]: [number, number]): [number, number] => [Math.min(WIDE_X1 - hw, Math.max(frame.x0 + hw, cx)), cy];
+    const insideWide = ([cx, cy]: [number, number]) => cx - hw >= frame.x0 && cx + hw <= Math.max(frame.x1, WIDE_X1) && cy - hh >= frame.y0 && cy + hh <= frame.y1;
+    const options = [...cands.map(clamp).filter(inside)];
+    for (const c of cands.map(clampWide).filter(insideWide)) if (!options.some((o) => o[0] === c[0] && o[1] === c[1])) options.push(c);
     const oldPlace = clamp(cands[0]);
     // Only a pin on the coast (open sea within a name's width of it) moves its name onto the sea; a pin deep inland
     // keeps its name where it was, so older videos change little.
@@ -118,8 +138,10 @@ export const placeMarkerLabels = (
     const pick =
       (coastal ? options.find((c) => hard(c) && !terrain.land(grow(chipBox(c[0], c[1], p.text, size), 4))) : undefined) ??
       options.find(hard) ??
+      options.find(hardCrossing) ??
       options.find(clearOfIslands) ??
-      (inside(oldPlace) && free(oldPlace, false) ? oldPlace : options.find((c) => free(c, true))) ??
+      options.find((c) => free(c, true)) ??
+      (inside(oldPlace) && free(oldPlace, false) ? oldPlace : undefined) ??
       options[0] ??
       oldPlace;
     placed.push(chipBox(pick[0], pick[1], p.text, size));

@@ -98,7 +98,7 @@ test("map: names of pins close together do not cover one another, the pins or th
   const out = placeMarkerLabels(pins, 40, [...sea, ...icons]);
   const boxes = out.map((o, i) => chipBox(o.x, o.y, pins[i].text, 40));
   for (let i = 0; i < boxes.length; i++) {
-    assert.ok(boxes[i].x0 >= 56 && boxes[i].x1 <= 1024, `${pins[i].text} leaves the frame`);
+    assert.ok(boxes[i].x0 >= 56 && boxes[i].x1 <= 980, `${pins[i].text} leaves the frame`);
     for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]), `${pins[i].text} covers ${pins[j].text}`);
     for (const s of sea) assert.ok(!overlap(boxes[i], s), `${pins[i].text} covers an island`);
     for (const ic of icons) assert.ok(!overlap(boxes[i], ic), `${pins[i].text} covers an icon`);
@@ -152,7 +152,42 @@ test("map: every name of the country's pins is placed, inside the frame across a
   out.forEach((o, i) => {
     assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), `${pins[i].text} has no place`);
     const b = chipBox(o.x, o.y, pins[i].text, 40);
-    assert.ok(b.x0 >= 56 && b.x1 <= 1024, `${pins[i].text} leaves the frame across (${Math.round(b.x0)} to ${Math.round(b.x1)})`);
+    assert.ok(b.x0 >= 56 && b.x1 <= 980, `${pins[i].text} leaves the frame across (${Math.round(b.x0)} to ${Math.round(b.x1)})`);
     assert.ok(b.y0 >= 200 && b.y1 <= 1190, `${pins[i].text} leaves the frame down (${Math.round(b.y0)} to ${Math.round(b.y1)}); the captions start at 1190`);
   });
+});
+
+// #169 (review of #167): two name-to-pin lines do not cross when a place keeps them apart. A seeded sweep of three
+// close pins; without the rule 2 of 60 sets cross. A crowded corner can still leave no place (names go in order,
+// a later one gives way), so this is a guarantee of the placer's choice, not of every input.
+const { leaderSegment, segmentsCross } = await load("labels");
+test("map: segmentsCross sees a crossing and a clear pair", () => {
+  assert.ok(segmentsCross({ x1: 0, y1: 0, x2: 10, y2: 10 }, { x1: 0, y1: 10, x2: 10, y2: 0 }));
+  assert.ok(!segmentsCross({ x1: 0, y1: 0, x2: 10, y2: 0 }, { x1: 0, y1: 5, x2: 10, y2: 5 }));
+});
+test("map: no two lines from a pin to its moved name cross (three pins within 160 px)", () => {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let crossed = 0;
+  for (let round = 0; round < 60; round++) {
+    const n = 3;
+    const cx = 300 + rnd() * 400;
+    const cy = 500 + rnd() * 400;
+    const pins = Array.from({ length: n }, (_, i) => ({ x: cx + (rnd() - 0.5) * 200, y: cy + (rnd() - 0.5) * 200, text: ["Phan Thiết", "Cà Ná", "Phú Quốc", "Hà Tiên", "Cam Ranh", "Mũi Né"][i] }));
+    const out = placeMarkerLabels(pins, 40, []);
+    const segs = out.map((o, i) => leaderSegment(pins[i], o, pins[i].text, 40)).filter(Boolean);
+    for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) if (segmentsCross(segs[i], segs[j])) crossed++;
+  }
+  assert.equal(crossed, 0, `${crossed} crossing lines`);
+});
+
+// #175: a label keeps clear of the buttons down the right edge. The map's default frame is the frame's label margins.
+test("map: the names' default frame is the label margins of frame.ts (right: clear of the app's buttons)", async () => {
+  const { outputText } = ts.transpileModule(fs.readFileSync(path.join(ROOT, "core/renderer/frame.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+  fs.writeFileSync(path.join(tmp, "frame.mjs"), outputText);
+  const { LABEL_MARGIN, FRAME } = await import(pathToFileURL(path.join(tmp, "frame.mjs")).href);
+  assert.ok(LABEL_MARGIN.right >= 96, "the right margin is narrower than the app's buttons");
+  const out = placeMarkerLabels([{ x: 960, y: 600, text: "Cà Mau" }], 40, []);
+  const b = chipBox(out[0].x, out[0].y, "Cà Mau", 40);
+  assert.ok(b.x0 >= LABEL_MARGIN.left && b.x1 <= FRAME.width - LABEL_MARGIN.right, `a name near the right edge stands at ${Math.round(b.x0)} to ${Math.round(b.x1)}`);
 });

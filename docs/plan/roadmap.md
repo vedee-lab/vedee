@@ -53,9 +53,8 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](../adr/0013-vedee-lean.md), thay làn t
 
 Việc còn mở từ các làn cũ, chưa giao vào đợt nào: N3 sổ nộp việc (schema `submission`); K-c `vedee metrics` trước mỗi
 lần đạo diễn xem (nhánh `claude/review-metrics`); H1 trên máy thật; H2–H3 provider ảnh (PR 7, PR 8); P2 nước mắm tới
-cổng video (studio); #152 còn: số `drift` vào `tolerance` của L-008 (chờ chủ kênh), danh từ đếm không phải đơn vị ("ba
-chén"), đổi tên `hedges.mjs`, hộp `lineup` 4 có tính chuyển động lúc vào không; #169 còn: hai đường nối tên–ghim cắt
-nhau; lề phải cho nhãn (#175); cảnh cuối đứng yên sau lời (#177); đường nối callout khi không có chỗ sạch (#178). K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản. N4 (storyboard áp ghi chú
+cổng video (studio); #152 còn: số `drift` vào `tolerance` của L-008 (chờ chủ kênh, đề xuất ở [l008-drift.md](l008-drift.md)), danh từ đếm không phải đơn vị ("ba
+chén"), đổi tên `hedges.mjs`, hộp `lineup` 4 có tính chuyển động lúc vào không; #169 và #175 xong (dọn nợ nhỏ 18/12/2026: đường nối tên–ghim không cắt nhau; lề phải 100 px cho nhãn, `LABEL_MARGIN`); cảnh cuối đứng yên sau lời (#177); đường nối callout khi không có chỗ sạch (#178). K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản. N4 (storyboard áp ghi chú
 đã lưu, cả của chủ kênh: `vedee storyboard <dự án> --note`) làm trong lean-4.
 
 Kế hoạch hợp đồng ([contracts-plan.md](../archive/contracts-plan.md)) thêm vào chuỗi việc của các làn khác: P · L1 (luật L-016, chủ kênh gộp), B5p (P2,

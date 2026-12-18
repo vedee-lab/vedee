@@ -1,5 +1,6 @@
 import React, { useContext, useMemo } from "react";
 import { useCurrentFrame } from "remotion";
+import { FRAME, LABEL_MARGIN, LABEL_MAX_WIDTH } from "./frame";
 import { fitLines, fitOneLine } from "./fit";
 import { Marked, RING_PAD_X, roomForMark, type Mark } from "./marks";
 import { bound, captionPhrases } from "./phrases.mjs";
@@ -21,8 +22,8 @@ export const isBlank = (content: React.ReactNode) => content === undefined || co
  */
 const chipFit = (text: string, wanted: number, maxWidth: number, ringed = false) =>
   Math.min(
-    fitOneLine(text, wanted, Math.min(maxWidth, 968) - wanted - 8, 600),
-    ringed ? fitOneLine(text, wanted, roomForMark(Math.min(1080 - 2 * RING_EDGE - 0.3 * wanted, maxWidth), wanted), 600) : wanted,
+    fitOneLine(text, wanted, Math.min(maxWidth, LABEL_MAX_WIDTH) - wanted - 8, 600),
+    ringed ? fitOneLine(text, wanted, roomForMark(Math.min(FRAME.width - RING_EDGE - LABEL_MARGIN.right - 0.3 * wanted, maxWidth), wanted), 600) : wanted,
   );
 
 /**
@@ -35,11 +36,11 @@ const ringHalf = (chars: number, size: number) => ((chars * size * 0.58 + 2 * RI
  * One font size for sibling chips (the two sides of a comparison, a lineup's labels, a picture's callouts): the size
  * at which the longest of them still fits, so that one long label does not leave its siblings looking louder.
  */
-export const siblingSize = (texts: (string | undefined)[], wanted: number, maxWidth = 968, marks: (Mark | undefined)[] = []) =>
+export const siblingSize = (texts: (string | undefined)[], wanted: number, maxWidth = LABEL_MAX_WIDTH, marks: (Mark | undefined)[] = []) =>
   Math.min(wanted, ...texts.map((t, i) => (t ? chipFit(t, wanted, maxWidth, marks[i]?.style === "circle") : wanted)));
 
 /** A chip's box (width and height, border included) from its text and size: an estimate on the generous side, as a chip cannot be measured before it is drawn. */
-export const chipExtent = (text: string, size: number) => ({ w: Math.min(920, text.length * size * 0.58 + size * 1.2) + 8, h: size * 1.44 + 24 });
+export const chipExtent = (text: string, size: number) => ({ w: Math.min(LABEL_MAX_WIDTH - 8, text.length * size * 0.58 + size * 1.2) + 8, h: size * 1.44 + 24 });
 
 /** Small label chip. Positioned by its centre. `p` is the pop-in progress. */
 export const Chip: React.FC<{
@@ -56,9 +57,9 @@ export const Chip: React.FC<{
   mark?: Mark;
   /** The text's path in the scene's props ("chips.1.text"), for the layout probe (data-path). */
   path?: string;
-}> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = 968, mark, path }) => {
+}> = ({ x, y, p, children, rotate = 0, size: wanted = 40, tone = "paper", maxWidth = LABEL_MAX_WIDTH, mark, path }) => {
   const zone = useTextZone();
-  // One line, never wider than its column nor than the frame minus its side margins (968).
+  // One line, never wider than its column nor than the frame minus its side margins (LABEL_MARGIN).
   const ringed = mark?.style === "circle";
   const size = typeof children === "string" ? chipFit(children, wanted, maxWidth, ringed) : wanted;
   // Keep the whole chip inside the side margins, whatever position a scene asked for, and a ring around its text
@@ -77,10 +78,10 @@ export const Chip: React.FC<{
     // ... and above the captions (the band from 1190 down, law L-004), which a zoom would push it into.
     y = Math.min(camera.y + (y - camera.y) * k, 1180 - (size * 1.44 + 24) / 2);
   }
-  x = Math.min(1080 - 56 - half, Math.max(56 + half, x));
+  x = Math.min(FRAME.width - LABEL_MARGIN.right - half, Math.max(LABEL_MARGIN.left + half, x));
   if (ringed) {
-    const ring = Math.min(540 - RING_EDGE, ringHalf(chars, size));
-    x = Math.min(1080 - RING_EDGE - ring, Math.max(RING_EDGE + ring, x));
+    const ring = Math.min((FRAME.width - RING_EDGE - LABEL_MARGIN.right) / 2, ringHalf(chars, size));
+    x = Math.min(FRAME.width - LABEL_MARGIN.right - ring, Math.max(RING_EDGE + ring, x));
   }
   // Registered before it appears, so decoration placed earlier does not sit where it will pop in; but only a label
   // that shows keeps steam off it, and illustrations are not cut for a card, which hides them anyway

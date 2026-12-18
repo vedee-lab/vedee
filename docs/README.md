@@ -62,6 +62,7 @@ Luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy
 | [plan/host-mode.md](plan/host-mode.md) | Chi tiết giai đoạn N, Q, H, C (nền móng, chất lượng, host-provider, video cũ) |
 | [plan/providers.md](plan/providers.md) | Provider registry, capability-probe, router, ảnh raster qua sync-call và async-submission |
 | [plan/animation.md](plan/animation.md) | Hệ thống hình động và thiết kế cảnh `tableau` |
+| [plan/l008-drift.md](plan/l008-drift.md) | Đề xuất đưa số `drift` vào `tolerance` của L-008 (chờ chủ kênh) |
 
 ### Quyết định
 
