@@ -79,6 +79,20 @@ export const motionView = (m: Motion, frame: number, duration: number): { scale:
   return { scale: c.scale[0] + (c.scale[1] - c.scale[0]) * t, x: c.x[0] + (c.x[1] - c.x[0]) * t };
 };
 
+/** Frames the opening settle lasts: 1.2 s, inside the first 1.5 s the hook is measured at (law L-006, check "hook-first-frame"). */
+export const OPENING_FRAMES = 36;
+
+/**
+ * The opening of the video (its first scene only): the camera starts as close as the slow moves ever get (L-008's
+ * `cameraScale`) and settles in `OPENING_FRAMES` with an ease-out, so the first second moves and the picture lands.
+ * It is the larger of this and the scene's own camera scale, never their product, so the reach stays one `cameraScale`;
+ * the camera bounds still cut it to what fits. A pure function of the frame number.
+ */
+export const openingScale = (frame: number): number => {
+  const t = Math.min(1, Math.max(0, frame / OPENING_FRAMES));
+  return 1 + CAMERA_SCALE * (1 - t) ** 3;
+};
+
 /** Offset of a short, decaying camera shake for impacts that land at the given frames. */
 export const shakeOffset = (frame: number, hits: number[]): string => {
   const [x, y] = shakeXY(frame, hits);

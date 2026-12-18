@@ -14,7 +14,7 @@ import { ArtClipContext, ClearingsContext, freeRects, FxClipContext, TextZonesCo
 import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
-import { Effects, Grain, motionView, MOTIONS, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
+import { Effects, Grain, motionView, MOTIONS, openingScale, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
 const oneOf = <T extends string>(names: readonly T[], value: string, what: string, sceneId: string): T => {
   if (!names.includes(value as T)) throw new Error(`Scene "${sceneId}": unknown ${what} "${value}". Known: ${names.join(", ")}`);
@@ -42,6 +42,8 @@ export const SceneVisual: React.FC<{
   slot: SceneSlot;
   transition: Transition;
   motion: Motion;
+  /** The first scene of the video: its camera settles in at the start (vfx.tsx `openingScale`). */
+  opening?: boolean;
   chapterId: string;
   stage: VideoProps["stage"];
   leave: { frames: number; holds: boolean };
@@ -50,6 +52,7 @@ export const SceneVisual: React.FC<{
   // eslint-disable-next-line @remotion/non-pure-animation -- a prop name, not a CSS transition
   transition,
   motion,
+  opening,
   chapterId,
   stage,
   leave,
@@ -71,7 +74,7 @@ export const SceneVisual: React.FC<{
   const boxes = getSceneBoxes(slot.spec.type, slot.spec.props ?? {});
   const want: View = focus
     ? { s: focusScale(frame, focus.at ? findCue(slot, focus.at) : 0, focus.zoom), ox: fx, oy: fy, tx: 0, ty: 0 }
-    : (({ scale, x }) => ({ s: scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration));
+    : (({ scale, x }) => ({ s: opening ? Math.max(scale, openingScale(frame)) : scale, ox: 540, oy: 1920 * 0.42, tx: x, ty: 0 }))(motionView(motion, frame, slot.duration));
   let view = boundView(want, boxes);
   if (focus) view = foldFocus(view);
   const zoom = focus ? view.s : 1;
@@ -224,7 +227,7 @@ export const playOrder = (chapters: ChapterSlot[], vfx: VideoProps["channel"]["v
   return scenes.map((sc, n) => {
     const motion = sc.slot.spec.motion ?? (vfx.motion === "auto" ? (n % 2 ? "pull-out" : "push-in") : vfx.motion);
     const next = scenes[n + 1]?.arrival ?? "fade";
-    return { ...sc, motion: oneOf(MOTIONS, motion, "motion", sc.slot.spec.id), leave: { frames: transitionFrames(next), holds: transitionHolds(next) } };
+    return { ...sc, opening: n === 0, motion: oneOf(MOTIONS, motion, "motion", sc.slot.spec.id), leave: { frames: transitionFrames(next), holds: transitionHolds(next) } };
   });
 };
 
@@ -259,7 +262,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       <Music chapters={chapters} total={durationInFrames} cfg={audio.music} />
 
       {/* Pictures. Later scenes sit above earlier ones, so an arriving scene covers the one leaving. */}
-      {scenes.map(({ slot, chapterId, arrival, motion, leave }) => {
+      {scenes.map(({ slot, chapterId, arrival, motion, opening, leave }) => {
         return (
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
             <MarkContext.Provider value={marks}>
@@ -270,6 +273,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
                     slot={slot}
                     transition={arrival}
                     motion={motion}
+                    opening={opening}
                     chapterId={chapterId}
                     stage={stage}
                     leave={leave}
