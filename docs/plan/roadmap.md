@@ -8,6 +8,10 @@ Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung 
 Cập nhật 09/12/2026: năm video ẩm thực đã release ngày 9/12; môi trường cloud của studio chạy qua studio#70; chế độ host
 (provider `host`) chạy trọn trên CI; duyệt còn hai cổng, góc kể và video ([ADR 0019](../adr/0019-two-gates.md)); `core/cli/vedee.mjs`
 tách thành `shared.mjs` và `commands/` (đợt `cli-split`).
+Cập nhật 18/12/2026: L-003 có check máy cho một vế (`brand-names`, danh sách ở `core/brand-names.json`, #209; các vế còn lại vẫn do
+Biên tập trưởng và đạo diễn giữ); studio ghim `49fc418` và `vedee check` đạt cả 14 dự án; mốc chỉ số hình mới cho 12 video
+(mốc cũ ở [metrics.md](metrics.md) là 4 video). Đến ngày này P2 (nước mắm) chưa tới cổng video và H1 máy thật chưa chạy: hai việc
+này, cùng E và F của `visual-upgrade`, là việc mở cho lộ trình tới.
 
 Đây là **nơi duy nhất ghi thứ tự làm việc** của Vedee. Chi tiết từng việc của Q, H, C nằm ở
 [host-mode.md](host-mode.md); chi tiết phần hình động (P, G) nằm ở [animation.md](animation.md); chuẩn hoá hợp đồng của tác nhân (làn X) nằm ở
