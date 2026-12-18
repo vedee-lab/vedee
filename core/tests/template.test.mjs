@@ -27,6 +27,17 @@ test("the template channel has its font and every sound its catalog names", () =
   for (const name of Object.keys(read(path.join(ch, "catalog.json")).sounds)) assert.ok(fs.existsSync(path.join(ch, "audio/sfx", `${name}.wav`)), name);
 });
 
+test("every sound in the template kit is either synthesised or listed with its CC0 source", () => {
+  const dir = path.join(TEMPLATE, "channels/example/audio/sfx");
+  const licence = fs.readFileSync(path.join(dir, "LICENSE.md"), "utf8");
+  assert.match(licence, /CC0 1\.0/);
+  const synthesised = new Set(["pop", "tick", "whoosh", "stamp", "ding"]);
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".wav"))) {
+    const name = f.slice(0, -4);
+    assert.ok(synthesised.has(name) || licence.includes(`\`${f}\``), `${f} has no source in LICENSE.md`);
+  }
+});
+
 test("the template gives a new workspace its working rules", () => {
   assert.ok(fs.readFileSync(path.join(TEMPLATE, "CLAUDE.md"), "utf8").includes("Hoàng Sa"));
 });

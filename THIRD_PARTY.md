@@ -15,7 +15,8 @@
 | GSAP 3.15.1 và plugin | "Standard No Charge License" của Webflow, không phải mã nguồn mở | Miễn phí, kể cả dùng thương mại; SplitText, MorphSVG, MotionPath được nêu rõ |
 | VieNeu 3.8.5 (giọng đọc) | Apache-2.0 cho mã và trọng số v3 | Thẻ mô hình cho phép dùng thương mại giọng mẫu và âm thanh tạo ra |
 | Lexend (font kênh mẫu) | SIL Open Font License | Kèm `OFL.txt` trong kênh mẫu |
-| Âm thanh kênh mẫu | Tổng hợp từ code (`soundkit.py`) | Không có bản quyền bên ngoài |
+| Âm thanh kênh mẫu: `pop`, `tick`, `whoosh`, `stamp`, `ding`, nhạc nền | Tổng hợp từ code (`soundkit.py`) | Không có bản quyền bên ngoài |
+| Âm thanh kênh mẫu: `click`, `tap`, `switch`, `latch` | CC0 1.0, bộ UI SFX Set của Kenney Vleugels (OpenGameArt, kiểm trên trang nguồn 18/12/2026) | Phạm vi công cộng, dùng thương mại được, không cần ghi công. Nguồn và cách xử lý ở `audio/sfx/LICENSE.md` trong kênh mẫu |
 
 **Chưa rõ, cần hỏi bên cấp phép (kho đã công khai, nên hỏi sớm):**
 

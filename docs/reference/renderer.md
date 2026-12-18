@@ -20,7 +20,7 @@ bị che ở dải nơi phụ đề và ô câu hỏi nằm (luật L-004), nên
 
 ## Âm thanh
 
-Một kênh sở hữu một bộ âm thanh ở `channels/<id>/audio/`: `music/bed.wav` (nền nhạc lặp được) và `sfx/*.wav`.
+Một kênh sở hữu một bộ âm thanh ở `channels/<id>/audio/`: `music/bed.wav` (nền nhạc lặp được) và `sfx/*.wav`. Kênh mẫu có thêm bốn tiếng CC0 của Kenney (`click`, `tap`, `switch`, `latch`), nguồn ở `audio/sfx/LICENSE.md`; `soundkit.py` không ghi đè chúng.
 `python core/pipeline/soundkit.py <channel>` tổng hợp một bộ khởi đầu từ code (giai điệu ngũ cung gảy trên một lớp pad;
 pop, tick, whoosh, stamp, ding). Thay bất kỳ file nào bằng file của bạn; tên mới là điều quan trọng.
 

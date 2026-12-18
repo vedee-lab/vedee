@@ -4,6 +4,10 @@
     "tick": "a small step or count",
     "whoosh": "movement, a route, a chapter turning (automatic at chapter changes)",
     "stamp": "a stamp or something heavy landing (automatic on the stamp scene)",
-    "ding": "a reveal, the point landing, a key year or name"
+    "ding": "a reveal, the point landing, a key year or name",
+    "click": "a precise small action: a button pressed, an item picked (CC0, Kenney)",
+    "tap": "a soft touch: something settling or being set down lightly (CC0, Kenney)",
+    "switch": "a state flipping: on and off, before and after (CC0, Kenney)",
+    "latch": "something locking in or closing: a lid, a box, a decision made (CC0, Kenney)"
   }
 }
