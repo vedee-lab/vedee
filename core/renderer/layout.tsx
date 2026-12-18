@@ -212,7 +212,7 @@ export const LayoutProbe: React.FC<VideoProps & { scene: string }> = ({ script, 
         <DrawContext.Provider value={{ on: vfx.drawOn === true }}>
           <FinishContext.Provider value={vfx.finish ?? "none"}>
           <TitleStyleContext.Provider value={vfx.titleStyle ?? "pop"}>
-            <SceneVisual slot={placed.slot} transition={placed.arrival} motion={placed.motion} chapterId={placed.chapterId} stage={stage} leave={placed.leave} />
+            <SceneVisual slot={placed.slot} transition={placed.arrival} motion={placed.motion} opening={placed.opening} chapterId={placed.chapterId} stage={stage} leave={placed.leave} />
           </TitleStyleContext.Provider>
           </FinishContext.Provider>
         </DrawContext.Provider>
