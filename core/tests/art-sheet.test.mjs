@@ -41,5 +41,5 @@ test("`vedee art` alone leaves a sheet that shows the art/ folder as drawn", () 
   const r = vedee("art", id);
   assert.ok(r.ok, r.out);
   assert.ok(fs.existsSync(path.join(dir, "art")) && fs.readdirSync(path.join(dir, "art")).some((f) => f.endsWith(".svg")), "pictures were drawn");
-  assert.ok(fs.existsSync(sheet), "the sheet was built by `vedee art` alone");
+  assert.ok(fs.existsSync(sheet), `the sheet was built by \`vedee art\` alone; its output:\n${r.out}`);
 });

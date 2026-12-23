@@ -6,7 +6,7 @@
       "beats": [
         "hook-b1"
       ],
-      "propsJson": "{\"word\": \"Giả lập\", \"at\": \"giả lập\", \"chips\": [{\"text\": \"kiểm tra\", \"at\": \"kiểm tra\"}]}",
+      "propsJson": "{\"word\": \"Giả lập\", \"at\": \"một câu\", \"chips\": [{\"text\": \"kiểm tra\", \"at\": \"kiểm tra\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
