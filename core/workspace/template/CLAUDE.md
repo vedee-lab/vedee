@@ -56,19 +56,18 @@ at once.
 
 ## Shipping
 
-- Work on a branch and open a pull request. When `vedee check` passes on every project and `vedee lint` passes,
-  merge it into `main` yourself and delete the branch; do not wait for the owner. The owner's two gates are not
-  part of this: never approve one in their place.
+- Videos and content need no pull request and no CI: run `vedee check` on every project and `vedee lint`, then commit
+  to `main` and push (pull first; never force-push). The owner's two gates are not part of this: never approve one in
+  their place.
 - `vedee lock` keeps an approved video as it is after a Vedee upgrade. Without the video in `projects/<id>/out/`
   it keeps the approved video's fingerprint, and refuses when more than Vedee changed since the render: then lock
   on the machine that has the video, or re-render. In `vedee status`, `○` means the video is not on this machine,
   not that it is out of date.
-- This workspace does not tag. It moves to a newer Vedee in its own pull request: `npm install`, then `vedee check`
+- This workspace does not tag. It moves to a newer Vedee like this: `npm install`, then `vedee check`
   every project (`vedee migrate <project>` when check says the project was made for an older core release). Until
   Vedee is in production it releases no tags: pin a commit of Vedee's `main` (`github:vedee-lab/vedee#<sha>`), and
   a new Vedee leaves rendered videos current (no `vedee lock` needed; Vedee's `core/production.json`).
-- Each video gets its own branch (`video/<project>`), merged into `main` after each of the owner's gates, so that
-  `main` always shows every video where it stands and an agent that starts from `main` finds it.
+- Commit after each of the owner's gates, so that `main` always shows every video where it stands.
 - Each session works in its own git worktree, never in a checkout another session may be using.
 
 ## Conventions

@@ -29,7 +29,7 @@ kênh xem.
 
 | Chỉ số | Định nghĩa | Nguồn | Mốc | Mục tiêu | Loại |
 |---|---|---|---|---|---|
-| CI xanh trên hai hệ điều hành | Tỉ lệ pull request gộp với CI xanh trên Ubuntu và Windows | GitHub Actions | Job `check` chạy Ubuntu và Windows từ N1 (27/11/2026); `test:render` và `test:e2e` còn chỉ chạy Ubuntu | 100% | Chặn |
+| Pull request gộp khi kiểm tra đã xanh | Tỉ lệ pull request ghi rõ đã chạy kiểm tra và đạt (không còn CI từ 23/12/2026, ADR 0029) | Mô tả pull request | — | 100% | Chặn |
 | Lỗi chỉ có trên Windows phát hiện sau khi gộp | | Báo cáo của chủ kênh | 6 trong ngày 27/11/2026 | 0 | Báo cáo |
 | Render lặp lại | Mọi composition trong `test:render` ra cùng khung khi render lại và khi render song song, vẽ trong một lớp | `npm run test:render` | Đạt (Ubuntu) | Đạt trên Ubuntu và Windows | Chặn |
 | Phiên bản làm cũ video | Số lần `picture` tăng giữa hai tag | `core/renderer.stamp.json`, lịch sử tag | — | ≤ 1 mỗi mốc | Báo cáo |

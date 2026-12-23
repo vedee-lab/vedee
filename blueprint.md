@@ -172,12 +172,11 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/plan/roadmap.md](do
 ## Dựng ở đâu
 
 Video phát hành chỉ dựng trên Linux (Ubuntu, hoặc WSL2 trên máy Windows): Chrome trên Windows vẽ cùng một khung
-khác nhau giữa hai lần dựng (quyết định O17). Windows chỉ để viết, xem thử, `vedee check` và `vedee lint`. CI chạy
-`check` trên Ubuntu và Windows, còn `test:render` và `test:e2e` chỉ chạy trên Ubuntu. Cách dựng máy WSL2 ở
+khác nhau giữa hai lần dựng (quyết định O17). Windows chỉ để viết, xem thử, `vedee check` và `vedee lint`. Không có CI: `test:render` và `test:e2e` do phiên làm việc chạy trên Linux. Cách dựng máy WSL2 ở
 [README.md](README.md).
 
-## Cách làm việc song song
+## Cách làm việc
 
-Nhiều phiên làm việc cùng lúc theo làn sở hữu file, có một phiên điều phối giữ lượt gộp; một pull request nhỏ cho mỗi
-việc, CI xanh mới gộp, và pull request chạm luật hay quy tắc nền thì chờ chủ kênh. Chi tiết ở `CLAUDE.md` (mục
-Shipping), [docs/plan/roadmap.md](docs/plan/roadmap.md) (mục "Làn") và ADR 0007.
+Video và nội dung làm thẳng trong workspace, không cần pull request. Chỉ thay đổi mã của Vedee mới đi qua một nhánh và một
+pull request; không có CI ([ADR 0029](docs/adr/0029-no-ci.md)), nên phiên làm việc tự chạy kiểm tra trước khi gộp, và
+pull request chạm luật hay quy tắc nền thì chờ chủ kênh. Chi tiết ở `CLAUDE.md` (mục Shipping).

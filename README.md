@@ -260,7 +260,7 @@ Trial and build (owner's decision 30/11/2026, [ADR 0013](docs/adr/0013-vedee-lea
   a workspace in a temporary folder, a project, the whole pipeline on the test fixtures with the angle gate
   approved, a rendered video, `vedee check` and `vedee lint`. Run it after changing the CLI, the template or how
   the workspace is read.
-- `npm run test:render` (several minutes; CI splits it into three parallel parts) renders everything GSAP animates and a poll fading in under a rising title
+- `npm run test:render` (several minutes) renders everything GSAP animates and a poll fading in under a rising title
   (`core/tests/outro.tsx`), and fails unless each frame is identical on repeat and in a parallel render, moves,
   and is drawn in one compositor layer (counted through Chrome's DevTools protocol). It also renders a whole
   `VedeeVideo` (`core/tests/full-video.tsx`: two chapters, transitions, the camera moving), at full size as videos

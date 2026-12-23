@@ -69,23 +69,22 @@ it and none can draw the country another way: the names `map` (scene) and `vietn
 Vedee is in trial and build, not production (owner's decisions 30/11/2026, [ADR 0013](docs/adr/0013-vedee-lean.md)).
 This is how work reaches `main` until the owner says production starts.
 
-- **One pull request per piece of work.** Make a branch from `origin/main`, open one pull request, and keep to
-  one session per branch. No fixed roles (orchestrator, builder, reviewer) and no work-package files: whoever does the
-  work owns the result. Ask for a second pair of eyes only when the owner asks for it.
-- **Open, enable auto-merge, move on.** When the work is done and pushed, open the pull request and turn on
-  auto-merge at once (squash; `enable_pr_auto_merge`), without asking the owner. CI runs once, on the pull request;
-  GitHub merges it when the required jobs (`check (ubuntu-latest)`, `check (windows-latest)`, `npm run test:render`,
-  `npm run test:e2e`, `guard`) pass. There is no merge queue, and no need to rebase or press "Update branch". Squash is
-  the only merge method and the branch is deleted on merge. Never merge on red or pending CI, never skip or disable a
-  test to get green (a test may be replaced only by one that checks the same thing), never push to `main` directly or
-  rewrite its history, never use the bypass button on a pull request that is not "cần chủ kênh". Once merged, wait
-  for Check on `main`; if `main` goes red, revert within 30 minutes instead of fixing on top. Re-run a red job at most
-  once; red twice is a bug.
-- **"cần chủ kênh".** The `guard` workflow labels a pull request that touches `core/laws.json`, a channel's
-  `laws.json`, `core/channel-defaults.json`, `core/production.json`, `CHECK_SINCE`, `.github/workflows/`,
-  `.github/actions/`, `STRUCTURAL_CHECKS` or `eslint.config.mjs`, or removes a test case, and its job fails. `guard` is
-  a required check, so such a pull request cannot auto-merge: do not enable auto-merge on it, tell the owner what it
-  changes and why, and the owner merges it. Every other pull request is yours to open and let merge.
+- **Pull requests are for the codebase only.** A change to this repository goes on a branch from `origin/main` with
+  one pull request; videos and other work in a workspace never need one. One session per branch. No fixed roles
+  (orchestrator, builder, reviewer) and no work-package files: whoever does the work owns the result. Ask for a second
+  pair of eyes only when the owner asks for it.
+- **No CI: you are the gate** (owner's decision 23/12/2026, [ADR 0029](docs/adr/0029-no-ci.md)). There is no GitHub
+  Actions workflow; do not add one unless the owner asks. Before merging, run on your branch with the latest `main`
+  merged in: `npx tsc && npx eslint core && npm test`; also `npm run test:render` when `core/renderer/`,
+  `remotion.config.ts` or a dependency changed, and `npm run test:e2e` when the command, the pipeline, the template
+  workspace or a dependency changed. State what you ran and its result in the pull request, then merge it yourself
+  (squash) and delete the branch. Never merge on a failing or unfinished run, never skip or disable a test to get green
+  (a test may be replaced only by one that checks the same thing), never push to `main` directly or rewrite its history.
+  If `main` turns out broken, revert first.
+- **"cần chủ kênh".** A pull request that touches `core/laws.json`, a channel's `laws.json`,
+  `core/channel-defaults.json`, `core/production.json`, `CHECK_SINCE`, `STRUCTURAL_CHECKS`, `eslint.config.mjs`,
+  `core/workspace/restrictions.mjs` or `core/tests/guard.test.mjs`, or removes a test case, is merged by the owner: tell
+  the owner what it changes and why. Nothing enforces this any more, so check your own diff for these files.
 - **Versioning is suspended** (`core/production.json`, `"enforceVersioning": false`). A renderer change needs no new
   `core/VERSION` and no `vedee stamp`, and a new core leaves rendered videos current: no `vedee lock` after an
   upgrade. Old studio videos may come out differently when re-rendered; that is accepted. Whoever finishes the work raises
@@ -95,8 +94,8 @@ This is how work reaches `main` until the owner says production starts.
   every renderer change raises the version and is stamped again (`docs/reference/releasing.md`).
 - **No tags until production.** The studio (`vedee-studio`) pins a commit of `main`
   (`github:vedee-lab/vedee#<sha>`) and moves the pin when it needs a newer Vedee. A law or check added after a
-  serious incident is merged at once, and the studio moves its pin and runs `vedee check` on every project. The
-  Release workflow (`.github/workflows/release.yml`) stays for production; a cloud session cannot push a tag.
+  serious incident is merged at once, and the studio moves its pin and runs `vedee check` on every project. How production tags and
+  releases is decided when production starts; a cloud session cannot push a tag.
 - Since 28/11/2026 the repository is public (MIT): no studio data in it (scripts, storyboards, art briefs, project
   ids), except where a document records a decision (`core/tests/no-studio-data.test.mjs` holds the list). Test data
   is synthetic (`core/tests/fixtures/synthetic/`).
@@ -157,5 +156,6 @@ File names, keys, enums, error codes and terms are English; descriptions and exp
   registered (`core/renderer/opacity.ts`).
 - Videos for release are rendered on Linux (Ubuntu, or WSL2 on a Windows PC), where a frame is the same on every
   render; Chrome on Windows is not (Q+4, 28/11/2026). Windows is for writing, previewing, `vedee check` and
-  `vedee lint`, and `vedee` must keep working there (CI runs `check` on Windows); `test:render` runs on Ubuntu only
+  `vedee lint`, and `vedee` must keep working there (nothing tests Windows any more, so write paths and processes
+  portably); `test:render` runs on Ubuntu only
   (owner's decision O17).
