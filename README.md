@@ -204,6 +204,7 @@ npm run vedee -- tools                           # Claude backend and image tool
 npm run vedee -- doctor [--json] [--probe]       # what this machine has, the way around what is missing, model providers
 npm run vedee -- next <project> [--json]         # the work the project waits for, as work orders any agent can follow
 npm run vedee -- show <project> review           # the director's notes on the finished video
+npm run vedee -- render <project> --draft          # a quick half-size look, out/<id>.draft.mp4; changes no phase
 npm run vedee -- approve <project> video           # only a render the director accepted; else --force --reason "<why>"
 npm run vedee -- redo <project> <phase>          # reset a phase and everything after it
 npm run vedee -- resolve <project> direction     # keep the direction after the script was reworded (checked against it)

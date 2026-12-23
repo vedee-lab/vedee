@@ -100,6 +100,12 @@ Các lớp trong `core/renderer/vfx.tsx` và `core/renderer/marks.tsx`, được
 
 Mọi thứ ngẫu nhiên (vị trí lấp lánh, confetti, nét của một mark) được gieo từ id cảnh, nên các lần dựng vẫn giống hệt.
 
+## Thế giới 3D của dự án
+
+Một cảnh riêng của dự án (hoặc kênh) có thể là một thế giới three.js do chính nó viết (`defineWorld`, `World`,
+`core/renderer/world.tsx`). Core đưa hình vào khung, cho đồng hồ và mốc lời; phụ đề, tiêu đề và bản đồ vẫn là của core, nằm trên
+hình. Cách viết, quy tắc và cách dựng nhanh: [guide/world.md](../guide/world.md); quyết định: [ADR 0030](../adr/0030-project-worlds.md).
+
 ## Cảnh và kiểm tra
 
 Các cảnh: core có `versus`, `stamp`, `spot`, `callouts`, `lineup`, `balance`, `poll`, và các cảnh số liệu `stat` (một con

@@ -130,7 +130,7 @@ Object.assign(commands, {
         // The notes are kept until the storyboard has applied them, so a run after a failure applies them again.
         if (stageNotes.length && !(await returnStoryboardScenes(dir, stageNotes, (notes) => runPhase(id, "storyboard", { notes })))) fail("the scene designer could not apply the director's notes");
         if (Object.keys(artNotes).length && !(await commands.artReviewed(id, artNotes))) fail("the illustrators could not apply the director's notes");
-        commands.render(id);
+        await commands.render(id);
         ({ open: openBlockers } = await watch());
       }
       const last = rounds[rounds.length - 1];
@@ -343,7 +343,7 @@ Object.assign(commands, {
       return true;
     }
     if (phase === "render") {
-      commands.render(id);
+      await commands.render(id);
       return true;
     }
     if (phase === "review") return commands.review(id);

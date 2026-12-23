@@ -163,6 +163,8 @@ const CASES = [
   { id: "Moves", frames: [5, 25, 50, 80], moving: [5, 25, 50], what: "illustration parts that bob and drift" },
   // The misprint finish (core/renderer/misprint.ts): fills and outlines are two 2D layers, drawn on, one compositor layer.
   { id: "Misprint", frames: [3, 12, 30], moving: [3, 12], what: "an illustration printed with its fills off the outlines" },
+  // A video's own 3D worlds (core/renderer/world.tsx): two of them on one renderer, one fading in over the other, under a title.
+  { id: "World", frames: [5, 25, 45, 55, 80], moving: [5, 25, 55], what: "two 3D worlds in a cross-fade" },
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
   { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },

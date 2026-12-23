@@ -36,6 +36,7 @@ Luật nằm trong [`core/laws.json`](../core/laws.json) (`vedee law list`); quy
 | [guide/project-anatomy.md](guide/project-anatomy.md) | Một thư mục dự án qua từng pha: file nào do ai ghi |
 | [guide/provider-guide.md](guide/provider-guide.md) | Agent làm việc với Vedee, nộp bằng async-submission; `next --json` trỏ tới trang này |
 | [guide/host-guide.md](guide/host-guide.md) | Agent lái Vedee: bật host, đọc phiếu, `vedee answer`, song song và khoá, phát lại |
+| [guide/world.md](guide/world.md) | Viết thế giới 3D riêng cho một video, dựng nháp, cho chạy nhanh |
 | [guide/windows-wsl2.md](guide/windows-wsl2.md) | Dựng video phát hành trên Windows qua WSL2 |
 
 ### Tra cứu (`reference/` và luật)

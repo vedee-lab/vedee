@@ -17,6 +17,7 @@ import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
 import { OutroTest, PillTest } from "./outro";
 import { TableauCrowdTest, TableauPanTest, TableauTest } from "./tableau";
+import { WorldTest } from "./world";
 import { FocusTest, GhostTest, MorphEarlyTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
 
 const ClearingPictureStill: React.FC = () => <ClearingPictureTest motion="none" />;
@@ -94,6 +95,7 @@ registerRoot(() => (
     <Composition id="TableauCrowd" component={gate(TableauCrowdTest)} durationInFrames={160} fps={30} width={1080} height={1920} />
     <Composition id="FxGlitch" component={gate(FxGlitch)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="TitleFont" component={TitleFontTest} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="World" component={gate(WorldTest)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Moves" component={gate(MovesTest)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Misprint" component={gate(MisprintTest)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={gate(FullVideoTest)} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
