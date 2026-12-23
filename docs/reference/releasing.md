@@ -10,7 +10,7 @@ stamp, trong một pull request: đặt `"enforceVersioning": true` và chạy `
 và mỗi workspace khoá hoặc dựng lại các video đã xong của mình một lần.
 
 `core/VERSION` (cùng `package.json`, `package-lock.json`, phải khớp nhau) tăng trong pull request cần nó, ngay trước khi
-bật auto-merge (`CLAUDE.md`, Shipping):
+gộp (`CLAUDE.md`, Shipping):
 
 ```sh
 npm run bump                     # a change that leaves finished videos as they are
@@ -21,14 +21,15 @@ npm run bump -- --keep-picture   # a renderer change that draws the same pixels 
 `npm run bump` (`core/cli/bump.mjs`) lấy `origin/main`, lấy `core/VERSION` của nó cộng một ở số cuối, ghi vào ba file,
 ghi lại bằng `vedee stamp` và in số mới. Đếm từ `main` giữ cho hai nhánh không lấy cùng một số (từng có lần cả hai lấy
 0.2.22). Chạy lại nếu `main` đã đi tiếp: nó đếm lại từ `main`, và giữ `--picture` hoặc `--keep-picture` nếu nhánh đã nói
-vậy. Hai pull request cùng tăng phiên bản thì xung đột trong hàng đợi, nên lần lượt từng cái.
+vậy. Hai pull request cùng tăng phiên bản thì xung đột, nên lần lượt từng cái.
 
 Đổi bộ dựng tự làm `picture` của dấu dịch đi mà không cần báo. Đổi bộ dựng mà vẽ cùng các pixel (một export mới, chú
 thích; `npm run test:render` xanh) giữ nó bằng `--keep-picture`: dấu khi đó ghi `keptPicture`, một lời khẳng định cần một
 người ngoài xem lại.
 
-Một tag (`v` + phiên bản, trên một commit của `main` có CI xanh) là một bản phát hành mà workspace cài; khi nào tag có ở
-`CLAUDE.md`, mục Shipping. Một phiên cloud tag qua workflow Release (`.github/workflows/release.yml`).
+Một tag (`v` + phiên bản, trên một commit của `main`) là một bản phát hành mà workspace cài; khi nào tag có ở
+`CLAUDE.md`, mục Shipping. Cách tag ở production sẽ quyết khi vào production (workflow Release đã gỡ,
+[ADR 0029](../adr/0029-no-ci.md)).
 
 Cho tới production, workspace cài một commit của `main`: `npm install github:vedee-lab/vedee#<sha>`, chạy lại với sha
 mới để chuyển. Sửa sha trong `package.json` rồi chạy `npm install` không chuyển được: npm giữ commit ghi trong

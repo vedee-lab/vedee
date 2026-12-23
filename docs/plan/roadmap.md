@@ -25,7 +25,7 @@ pull request.
 ## Các hạng mục đã dừng (23/12/2026)
 
 Chủ kênh dừng H1, G, D và H2–H3 ([ADR 0028](../adr/0028-stop-open-roadmap.md)). Những việc còn mở nhắc tới ở dưới
-(đợt, gói, "Để sau") thuộc các hạng mục này cũng dừng theo. Yêu cầu còn hiệu lực: mọi commit trên `main` có Check xanh;
+(đợt, gói, "Để sau") thuộc các hạng mục này cũng dừng theo. Yêu cầu còn hiệu lực: kiểm tra chạy xanh trước khi gộp vào `main` (không còn CI, [ADR 0029](../adr/0029-no-ci.md));
 không tag cho tới khi sản xuất (ADR 0013, 30/11/2026); studio ghim commit của `main`.
 
 ## Cách làm việc
