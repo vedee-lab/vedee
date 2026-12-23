@@ -13,6 +13,7 @@ import { readToolsConfig } from "../pipeline/providers/config.mjs";
 import { detectProviders } from "../pipeline/providers/detect.mjs";
 import { providerReport } from "../pipeline/providers/index.mjs";
 import { probeCacheFile, probeEntry, readProbeCache } from "../pipeline/providers/probe.mjs";
+import { capabilityProbes } from "../pipeline/providers/text-probes.mjs";
 import { CAPABILITIES, KNOWN_PROVIDERS, credentialOf, modelFor } from "../pipeline/providers/registry.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -37,33 +38,31 @@ const fakeFetch = (routes) => {
 };
 const echo = (body) => /exactly this word and nothing else: (VEDEE-[0-9A-F]+)/.exec(JSON.stringify(body))[1];
 
-test("the registry knows four providers, each claiming only known capabilities", () => {
-  assert.deepEqual(Object.keys(KNOWN_PROVIDERS), ["anthropic", "openai", "google", "antigravity"]);
+test("the registry knows two providers, each claiming only known capabilities", () => {
+  assert.deepEqual(Object.keys(KNOWN_PROVIDERS), ["anthropic", "antigravity"]);
   for (const p of Object.values(KNOWN_PROVIDERS)) for (const c of p.claims) assert.ok(CAPABILITIES.includes(c), c);
-  // Antigravity has no API; Anthropic draws no raster images.
+  // Antigravity has no API; Anthropic draws no raster images; neither edits a picture.
   assert.equal(KNOWN_PROVIDERS.antigravity.api, undefined);
   assert.ok(!KNOWN_PROVIDERS.anthropic.claims.includes("image-generation"));
-  // OpenAI and Google claim all three picture capabilities until a probe says otherwise; the others only generate or none.
-  for (const p of ["openai", "google"]) for (const c of ["image-generation", "image-edit", "image-reference"]) assert.ok(KNOWN_PROVIDERS[p].claims.includes(c), `${p} ${c}`);
-  for (const p of ["anthropic", "antigravity"]) assert.ok(!KNOWN_PROVIDERS[p].claims.includes("image-edit") && !KNOWN_PROVIDERS[p].claims.includes("image-reference"), p);
+  for (const p of Object.values(KNOWN_PROVIDERS)) assert.ok(!p.claims.includes("image-edit") && !p.claims.includes("image-reference"), p.name);
 });
 
 test("vedee.tools.json: the new picture keys are valid in models and quality; a file with only `image` still is; a bad key is refused", () => {
-  const ok = readToolsConfig(tmp(), { providers: [{ provider: "openai", models: { "image-edit": "gpt-image-1" } }], routing: { quality: { "image-reference": ["google", "openai"] } } });
+  const ok = readToolsConfig(tmp(), { providers: [{ provider: "antigravity", models: { "image-edit": "m-edit" } }], routing: { quality: { "image-reference": ["antigravity"] } } });
   assert.deepEqual(ok.problems ?? [], []);
   const onlyImage = readToolsConfig(tmp(), { image: [{ name: "m", satellite: true }] });
   assert.deepEqual(onlyImage.problems ?? [], []);
   assert.ok(onlyImage.custom[0].capabilities.every((c) => c === "image-generation"));
-  const bad = readToolsConfig(tmp(), { routing: { quality: { "image-paint": ["openai"] } } });
+  const bad = readToolsConfig(tmp(), { routing: { quality: { "image-paint": ["antigravity"] } } });
   assert.ok((bad.problems ?? []).length > 0);
 });
 
 test("a workspace's model choice wins over the table, and credentials come only from the environment", () => {
-  assert.equal(modelFor("openai", "image-generation"), "gpt-image-1");
-  assert.equal(modelFor("openai", "image-generation", { "image-generation": "gpt-image-2" }), "gpt-image-2");
+  assert.equal(modelFor("anthropic", "text", { text: "m-2" }), "m-2");
+  assert.equal(modelFor("anthropic", "probe"), KNOWN_PROVIDERS.anthropic.models.probe);
   assert.equal(modelFor("antigravity", "text"), null);
-  assert.equal(credentialOf("google", { GOOGLE_API_KEY: "k" }), "GOOGLE_API_KEY");
-  assert.equal(credentialOf("google", { GEMINI_API_KEY: "a", GOOGLE_API_KEY: "b" }), "GEMINI_API_KEY");
+  assert.equal(credentialOf("anthropic", { ANTHROPIC_AUTH_TOKEN: "k" }), "ANTHROPIC_AUTH_TOKEN");
+  assert.equal(credentialOf("anthropic", { ANTHROPIC_API_KEY: "a", ANTHROPIC_AUTH_TOKEN: "b" }), "ANTHROPIC_API_KEY");
   assert.equal(credentialOf("antigravity", { ANTIGRAVITY_API_KEY: "x" }), null);
 });
 
@@ -77,13 +76,13 @@ test("no vedee.tools.json: every known provider may be used, nothing is wrong", 
 
 test("the new form is read: providers, models, routing", () => {
   const c = readToolsConfig(tmp(), {
-    providers: [{ provider: "openai", access: "api", models: { "image-generation": "gpt-image-1" } }, { provider: "google", enabled: false }],
-    routing: { quality: { "image-generation": ["google", "openai"] }, budget: { apiTokensPerProject: 2000000 }, asyncSubmission: { art: { timeout: 45 } } },
+    providers: [{ provider: "anthropic", access: "api", models: { text: "m-1" } }, { provider: "antigravity", enabled: false }],
+    routing: { quality: { text: ["antigravity", "anthropic"] }, budget: { apiTokensPerProject: 2000000 }, asyncSubmission: { art: { timeout: 45 } } },
   });
   assert.deepEqual(c.problems, []);
-  assert.deepEqual(c.providers[0], { provider: "openai", access: "api", enabled: true, models: { "image-generation": "gpt-image-1" }, timeout: null });
+  assert.deepEqual(c.providers[0], { provider: "anthropic", access: "api", enabled: true, models: { text: "m-1" }, timeout: null });
   assert.equal(c.providers[1].enabled, false);
-  assert.deepEqual(c.routing.quality["image-generation"], ["google", "openai"]);
+  assert.deepEqual(c.routing.quality.text, ["antigravity", "anthropic"]);
   assert.deepEqual(c.routing.asyncSubmission.art, { enabled: true, timeout: 45 });
 });
 
@@ -108,7 +107,7 @@ test("a broken file is reported, never fatal", () => {
   const ws = tmp();
   fs.writeFileSync(path.join(ws, "vedee.tools.json"), "{ not json");
   assert.match(readToolsConfig(ws).problems[0], /not valid JSON/);
-  const bad = readToolsConfig(tmp(), { providers: [{ provider: "grok" }], image: [{ name: "half", detect: ["x"] }], extra: 1 });
+  const bad = readToolsConfig(tmp(), { providers: [{ provider: "openai" }], image: [{ name: "half", detect: ["x"] }], extra: 1 });
   assert.ok(bad.problems.some((p) => /providers\/0\/provider/.test(p)));
   assert.ok(bad.problems.some((p) => /"half": a command line tool needs/.test(p)));
   assert.ok(bad.problems.some((p) => /additional properties/.test(p)));
@@ -119,49 +118,56 @@ test("detection: a CLI that answers --version is a subscription, a set variable 
   const ws = tmp();
   const ran = [];
   const run = (argv) => (ran.push(argv.join(" ")), argv[0] === "claude");
-  const found = detectProviders({ workspace: ws, env: { OPENAI_API_KEY: "sk-test" }, run });
+  const found = detectProviders({ workspace: ws, env: { ANTHROPIC_API_KEY: "sk-test" }, run });
   const by = Object.fromEntries(found.map((e) => [e.id, e]));
-  assert.deepEqual(Object.keys(by), ["anthropic:subscription", "anthropic:api", "openai:subscription", "openai:api", "google:subscription", "google:api", "antigravity:subscription"]);
+  assert.deepEqual(Object.keys(by), ["anthropic:subscription", "anthropic:api", "antigravity:subscription"]);
   assert.equal(by["anthropic:subscription"].found, true);
   assert.equal(by["anthropic:subscription"].interface, "cli");
-  assert.equal(by["anthropic:api"].found, false);
-  assert.equal(by["openai:api"].found, true);
-  assert.equal(by["openai:api"].credential, "OPENAI_API_KEY");
-  assert.equal(by["openai:api"].interface, "http");
-  assert.deepEqual(ran, ["claude --version", "codex --version", "gemini --version", "agy --version"]);
+  assert.equal(by["anthropic:api"].found, true);
+  assert.equal(by["anthropic:api"].credential, "ANTHROPIC_API_KEY");
+  assert.equal(by["anthropic:api"].interface, "http");
+  assert.equal(by["antigravity:subscription"].found, false);
+  assert.deepEqual(ran, ["claude --version", "agy --version"]);
   // The credential's value is never part of what detection returns.
   assert.ok(!JSON.stringify(found).includes("sk-test"));
 });
 
 test("detection follows the workspace: listed providers only, enabled false, the host-provider, own tools", () => {
   const ws = tmp();
-  fs.writeFileSync(path.join(ws, "vedee.tools.json"), JSON.stringify({ providers: [{ provider: "google", access: "api" }], image: [{ name: "muse", satellite: true }] }));
+  fs.writeFileSync(path.join(ws, "vedee.tools.json"), JSON.stringify({ providers: [{ provider: "anthropic", access: "api" }], image: [{ name: "muse", satellite: true }] }));
   const ids = detectProviders({ workspace: ws, env: { VEDEE_LLM: "host" }, run: nothing }).map((e) => e.id);
-  assert.deepEqual(ids, ["google:api", "custom:muse", "host"]);
-  fs.writeFileSync(path.join(ws, "vedee.tools.json"), JSON.stringify({ providers: [{ provider: "openai", enabled: false }] }));
-  assert.ok(!detectProviders({ workspace: ws, env: NO_KEYS, run: nothing }).some((e) => e.provider === "openai"));
+  assert.deepEqual(ids, ["anthropic:api", "custom:muse", "host"]);
+  fs.writeFileSync(path.join(ws, "vedee.tools.json"), JSON.stringify({ providers: [{ provider: "antigravity", enabled: false }] }));
+  assert.ok(!detectProviders({ workspace: ws, env: NO_KEYS, run: nothing }).some((e) => e.provider === "antigravity"));
 });
 
 test("probe, API: the free model list proves the credential, then the text probe must echo a fresh word", async () => {
-  const doFetch = fakeFetch({ "GET /v1/models": () => [200, { data: [] }], "POST /v1/responses": (b) => [200, { output: [{ type: "message", content: [{ type: "output_text", text: echo(b) }] }] }] });
-  const entry = detectProviders({ workspace: tmp(), env: { OPENAI_API_KEY: "sk-test" }, run: nothing }).find((e) => e.id === "openai:api");
-  const r = await probeEntry(entry, { env: { OPENAI_API_KEY: "sk-test" }, fetch: doFetch });
+  const doFetch = fakeFetch({ "GET /v1/models": () => [200, { data: [] }], "POST /v1/messages": (b) => [200, { content: [{ type: "text", text: echo(b) }] }] });
+  const env = { ANTHROPIC_API_KEY: "sk-test" };
+  const entry = detectProviders({ workspace: tmp(), env, run: nothing }).find((e) => e.id === "anthropic:api");
+  const r = await probeEntry(entry, { env, fetch: doFetch, capabilities: ["text"] });
   assert.equal(r.access, true);
   assert.deepEqual(r.verified, ["text"]);
-  assert.equal(doFetch.calls[0].init.headers.authorization, "Bearer sk-test");
-  assert.equal(JSON.parse(doFetch.calls[1].init.body).model, "gpt-5-mini");
+  assert.equal(doFetch.calls[0].init.headers["x-api-key"], "sk-test");
+  assert.equal(JSON.parse(doFetch.calls[1].init.body).model, KNOWN_PROVIDERS.anthropic.models.probe);
 });
 
 test("probe, API: a rejected credential or a model that does not echo is reported, not counted", async () => {
-  const env = { GEMINI_API_KEY: "bad" };
-  const entry = detectProviders({ workspace: tmp(), env, run: nothing }).find((e) => e.id === "google:api");
-  const denied = await probeEntry(entry, { env, fetch: fakeFetch({ "GET /v1beta/models": () => [403, { error: "API key not valid" }] }) });
-  assert.match(denied.access, /GEMINI_API_KEY bị từ chối/);
+  const env = { ANTHROPIC_API_KEY: "bad" };
+  const entry = detectProviders({ workspace: tmp(), env, run: nothing }).find((e) => e.id === "anthropic:api");
+  const denied = await probeEntry(entry, { env, fetch: fakeFetch({ "GET /v1/models": () => [403, { error: "API key not valid" }] }) });
+  assert.match(denied.access, /ANTHROPIC_API_KEY bị từ chối/);
   assert.deepEqual(denied.verified, []);
-  const mute = await probeEntry(entry, { env, fetch: fakeFetch({ "GET /v1beta/models": () => [200, {}], "POST :generateContent": () => [200, { candidates: [{ content: { parts: [{ text: "hello" }] } }] }] }) });
+  const mute = await probeEntry(entry, { env, capabilities: ["text"], fetch: fakeFetch({ "GET /v1/models": () => [200, {}], "POST /v1/messages": () => [200, { content: [{ type: "text", text: "hello" }] }] }) });
   assert.equal(mute.access, true);
   assert.deepEqual(mute.verified, []);
   assert.match(mute.failed.text, /did not echo/);
+});
+
+test("probe, web search: a model that names the site from memory, without a searched page, does not get it", async () => {
+  const answering = (urls) => capabilityProbes("anthropic", async () => ({ text: "https://www.remotion.dev", urls }))["web-search"]({ models: {} }, {});
+  assert.equal(await answering(["https://www.remotion.dev/docs"]), true);
+  assert.match(await answering([]), /no searched page/);
 });
 
 test("probe, subscription: the CLI answering the word proves it is installed and logged in", async () => {
@@ -184,7 +190,7 @@ test("report: unprobed ways are unknown, probed ones carry what was verified, th
   const api = (r) => r.providers.find((p) => p.id === "anthropic:api");
   assert.equal(api(before).usable, null);
   assert.deepEqual(api(before).capabilities.verified, []);
-  assert.equal(before.providers.find((p) => p.id === "openai:subscription").usable, false);
+  assert.equal(before.providers.find((p) => p.id === "antigravity:subscription").usable, false);
 
   const after = await providerReport({ workspace: ws, probe: true, only: "anthropic", ctx });
   assert.equal(api(after).usable, true);
@@ -201,7 +207,7 @@ test("report: unprobed ways are unknown, probed ones carry what was verified, th
 
 // `vedee doctor` itself, on a machine where no provider is found: nothing is called, and --probe only records that.
 const doctor = (ws, ...args) => {
-  const env = { ...process.env, VEDEE_WORKSPACE: ws, PATH: "", Path: "", VEDEE_LLM: "", ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", GOOGLE_API_KEY: "", VEDEE_PYTHON: "" };
+  const env = { ...process.env, VEDEE_WORKSPACE: ws, PATH: "", Path: "", VEDEE_LLM: "", ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "", VEDEE_PYTHON: "" };
   return spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), "doctor", ...args], { cwd: ROOT, env, encoding: "utf8" });
 };
 
@@ -211,12 +217,12 @@ test("doctor --json lists every provider way with access, interface and what is 
   const r = doctor(ws, "--json");
   const report = JSON.parse(r.stdout);
   const ids = report.providers.map((p) => p.id);
-  assert.deepEqual(ids, ["anthropic:subscription", "anthropic:api", "openai:subscription", "openai:api", "google:subscription", "google:api", "antigravity:subscription", "custom:muse"]);
-  const openai = report.providers.find((p) => p.id === "openai:api");
-  assert.equal(openai.access, "api");
-  assert.equal(openai.interface, "http");
-  assert.equal(openai.usable, false);
-  assert.deepEqual(openai.capabilities.verified, []);
+  assert.deepEqual(ids, ["anthropic:subscription", "anthropic:api", "antigravity:subscription", "custom:muse"]);
+  const api = report.providers.find((p) => p.id === "anthropic:api");
+  assert.equal(api.access, "api");
+  assert.equal(api.interface, "http");
+  assert.equal(api.usable, false);
+  assert.deepEqual(api.capabilities.verified, []);
   // The older satellite entry is shown as what it is now, with its new name in a note.
   assert.equal(report.providers.find((p) => p.id === "custom:muse").interface, "async-submission");
   assert.match(report.toolsNotes[0], /async-submission/);
@@ -225,10 +231,10 @@ test("doctor --json lists every provider way with access, interface and what is 
 
 test("doctor --probe keeps its findings, refuses an unknown provider, and prints a readable table", () => {
   const ws = tmp();
-  const r = doctor(ws, "--probe", "openai");
+  const r = doctor(ws, "--probe", "anthropic");
   assert.match(r.stdout, /provider \(access, interface\)/);
-  assert.match(r.stdout, /✗ openai:api\s+api, http\s+chưa đặt OPENAI_API_KEY/);
-  assert.deepEqual(Object.keys(readProbeCache(ws).results).sort(), ["openai:api", "openai:subscription"]);
+  assert.match(r.stdout, /✗ anthropic:api\s+api, http\s+chưa đặt ANTHROPIC_API_KEY/);
+  assert.deepEqual(Object.keys(readProbeCache(ws).results).sort(), ["anthropic:api", "anthropic:subscription"]);
   const bad = doctor(ws, "--probe", "grok");
   assert.notEqual(bad.status, 0);
   assert.match(bad.stderr, /--probe takes a provider name/);

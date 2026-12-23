@@ -155,16 +155,8 @@ const CASES = [
   // #173 (b): a batter and a filling put into a pan with an opaque front are seen once they have come to rest.
   { id: "TableauPan", frames: [50, 100, 160, 190], moving: [50, 100, 160], what: "things put into a container with an opaque front", inside: true },
   { id: "TableauCrowd", frames: [20, 50, 90, 140], moving: [20, 50, 110], what: "forty tokens in a grid and in rows" },
-  // Stage D (29/11/2026): the motion library's presets (core/renderer/fx), each drawn in one layer and the same on every render.
-  { id: "FxFollowDepth", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50], what: "follow-through and depth tint" },
-  { id: "FxAmbient", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "ambient steam, smoke and sparkles" },
+  // The viral profile's glitch, drawn in one layer and the same on every render.
   { id: "FxGlitch", frames: [0, 2, 4, 6], moving: [0, 2, 4], what: "the viral glitch strips" },
-  { id: "FxCastShadow", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "cast shadows following height and the sun" },
-  { id: "FxParallax", frames: [5, 25, 45, 65, 85], moving: [5, 25, 45, 65, 85], what: "parallax layers under a slow camera" },
-  { id: "FxAnticipationSquash", frames: [8, 25, 45, 65, 85], moving: [8, 25, 45], what: "anticipation, stretch and squash" },
-  { id: "FxImpactPuff", frames: [15, 30, 50, 65, 85], moving: [15, 30, 50, 65, 85], what: "impact puffs of dust" },
-  { id: "FxTrailFollow", frames: [10, 30, 50, 70, 85], moving: [10, 30, 50, 70, 85], what: "a bead chain following its leader" },
-  { id: "FxWaterReflection", frames: [10, 30, 50, 70, 85], moving: [30, 50, 70], what: "a rippling water reflection" },
   // A project's own title font: titles measured and drawn in it, the same on every render.
   { id: "TitleFont", frames: [2, 6, 20], moving: [2, 6], what: "titles in a project's own title font" },
   // Parts that move by themselves (data-move): a lamp bobbing, steam drifting, in the one layer and the same on every render.

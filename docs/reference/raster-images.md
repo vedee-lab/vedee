@@ -5,8 +5,7 @@ Cách những hình vẽ ngoài pipeline vector đi vào: công cụ tạo ảnh
 Vedee không tự sinh ảnh. Với các minh hoạ mà người dựng cảnh đánh dấu `"medium": "raster"`, pha `art` dùng công cụ ảnh
 đầu tiên trong `vedee.tools.json` đã được cài, mỗi lần một ảnh, và quay về hình vector khi chưa cài công cụ nào hoặc một
 lần gọi thất bại. Một hình đã vẽ có nền phẳng (không trong suốt), nên được hiện như một thẻ bo góc. Đạo diễn xem hình đã
-vẽ trên cùng tờ với hình vẽ bằng code. Chuyển hình sang OpenAI, Google hay Antigravity qua bộ định tuyến provider là bước
-sau ([docs/plan/providers.md](../plan/providers.md), mục 6; thứ tự ở [docs/plan/roadmap.md](../plan/roadmap.md)).
+vẽ trên cùng tờ với hình vẽ bằng code.
 
 Mọi hình đã vẽ qua cùng các kiểm tra máy (`core/pipeline/raster.mjs`): PNG hoặc JPEG, cạnh ngắn ít nhất 1024 px, vuông,
 các mép là màu giấy, có thứ gì đó ở giữa. Hình không qua bị bỏ và minh hoạ đó được vẽ bằng vector. Ai vẽ từng hình được

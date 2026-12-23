@@ -127,8 +127,8 @@ màu quá gần một dự án đã có.
 ## Provider và router
 
 Vedee giữ cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, hai cổng duyệt. Provider
-(Anthropic, OpenAI, Google, Antigravity) và model của nó quyết làm thế nào. Provider registry
-(`core/pipeline/providers/`) biết bốn provider, tìm từng cách truy cập (subscription: CLI đã cài và đăng nhập; api:
+(Anthropic, Antigravity) và model của nó quyết làm thế nào. Provider registry
+(`core/pipeline/providers/`) biết hai provider, tìm từng cách truy cập (subscription: CLI đã cài và đăng nhập; api:
 khoá trong biến môi trường), và chỉ tính một capability khi capability-probe đã xác minh trên máy đó
 (`vedee doctor --probe`). Router chọn provider cho từng request: capability, quota, người duyệt khác người làm (D11),
 chất lượng, rồi subscription trước api; ảnh không ai vẽ được thì vẽ vector. Provider không vào dấu vân tay.
@@ -154,16 +154,14 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/plan/roadmap.md](do
 
 - Bố cục cảnh chọn từ 14 mẫu của core (thêm cảnh số liệu `stat`, `compare`, `units`, cảnh hành trình `journey`, cảnh
   biến hình `morph`, và từ đợt lean-2 cảnh `tableau`, trong đó đồ vật của đề tài biến đổi theo lời đọc;
-  [docs/plan/animation.md](docs/plan/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Thư
-  viện chuyển động D (`core/renderer/fx/`, xuất qua `@vedee/core`) có tám hiệu ứng (chín mẫu trong `MOTION_PRESETS`); số do luật quyết đọc từ `tolerance` của L-008. Từ đợt lean-3
+  [docs/plan/animation.md](docs/plan/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Từ đợt lean-3
   `tableau` có tiếng động theo bước, có trong mẫu thử e2e (G4), và `vedee check` kiểm thời gian các bước khi đã có giọng (G5).
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng video.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
   (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).
 - Chưa hỗ trợ khổ hình khác 9:16.
-- Router chưa được nối vào các pha: các lần hỏi chữ vẫn đi tới Anthropic (hoặc host-provider), và ảnh raster vẫn đi
-  qua công cụ tự khai trong `vedee.tools.json` (Antigravity CLI `agy`, mới thử với lệnh giả lập). Provider chữ và
-  provider ảnh qua router là các bước tiếp theo của làn M ([docs/plan/providers.md](docs/plan/providers.md), mục 6).
+- Router chưa được nối vào các pha: các lần hỏi chữ vẫn đi tới Anthropic (hoặc host-provider), và ảnh raster đi qua công cụ
+  tự khai trong `vedee.tools.json` (Antigravity CLI `agy`, mới thử với lệnh giả lập). H1, G, D, H2–H3 đã dừng ([ADR 0028](docs/adr/0028-stop-open-roadmap.md)).
 - Async-submission mới nhận ảnh raster (`vedee submit`).
 - Các tác nhân chưa nhận và nộp việc qua một phong bì chung: phiếu giao việc còn là văn xuôi trong prompt, bảng call và
   vai nằm ở sáu chỗ. Kế hoạch: `work-order`, `submission`, sổ `work/asks.json` ([ADR 0010](docs/adr/0010-agent-contracts.md),

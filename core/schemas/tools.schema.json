@@ -12,7 +12,7 @@
         "additionalProperties": false,
         "required": ["provider"],
         "properties": {
-          "provider": { "enum": ["anthropic", "openai", "google", "antigravity"] },
+          "provider": { "enum": ["anthropic", "antigravity"] },
           "access": { "enum": ["subscription", "api"] },
           "enabled": { "type": "boolean" },
           "models": {

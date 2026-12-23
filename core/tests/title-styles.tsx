@@ -9,18 +9,10 @@ import { Title } from "../renderer/scenes/parts";
 import { ArtKeepOutTest, BalanceRingTest, CalloutPartsTest, ClearingPictureTest, ClearingWordTest, ClearingSoftTest, CUE_FRAMES, CueSettlesTest, ClearingTest, FocusLabelsTest, FocusSpotTest, HighlightTest, MapBackdropTest, MapCloseTest, MapCrowdedTest, MapIslandsTest, MapLabelsTest, RingEdgeTest, ShadowLargeTest, ShadowSmallTest, VietnamCalloutsTest, VietnamSpotTest } from "./clearing";
 import { FeelsTest } from "./feels";
 import { FX_FRAMES } from "./fx-common";
-import { FxAmbient } from "./fx-ambient";
 import { MisprintTest } from "./misprint";
 import { MovesTest } from "./moves";
 import { TitleFontTest } from "./title-font";
 import { FxGlitch } from "./fx-glitch";
-import { FxAnticipationSquash } from "./fx-anticipation-squash";
-import { FxCastShadow } from "./fx-cast-shadow";
-import { FxFollowDepth } from "./fx-follow-depth";
-import { FxImpactPuff } from "./fx-impact-puff";
-import { FxParallax } from "./fx-parallax";
-import { FxTrailFollow } from "./fx-trail-follow";
-import { FxWaterReflection } from "./fx-water-reflection";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
 import { OutroTest, PillTest } from "./outro";
@@ -100,15 +92,7 @@ registerRoot(() => (
     <Composition id="Tableau" component={gate(TableauTest)} durationInFrames={260} fps={30} width={1080} height={1920} />
     <Composition id="TableauPan" component={gate(TableauPanTest)} durationInFrames={200} fps={30} width={1080} height={1920} />
     <Composition id="TableauCrowd" component={gate(TableauCrowdTest)} durationInFrames={160} fps={30} width={1080} height={1920} />
-    <Composition id="FxFollowDepth" component={gate(FxFollowDepth)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
-    <Composition id="FxAmbient" component={gate(FxAmbient)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="FxGlitch" component={gate(FxGlitch)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
-    <Composition id="FxCastShadow" component={gate(FxCastShadow)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
-    <Composition id="FxParallax" component={gate(FxParallax)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
-    <Composition id="FxAnticipationSquash" component={gate(FxAnticipationSquash)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
-    <Composition id="FxImpactPuff" component={gate(FxImpactPuff)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
-    <Composition id="FxTrailFollow" component={gate(FxTrailFollow)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
-    <Composition id="FxWaterReflection" component={gate(FxWaterReflection)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="TitleFont" component={TitleFontTest} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Moves" component={gate(MovesTest)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Misprint" component={gate(MisprintTest)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />

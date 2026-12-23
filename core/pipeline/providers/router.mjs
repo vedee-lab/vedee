@@ -17,14 +17,14 @@ import { modelFor } from "./registry.mjs";
 
 /** The core's order when the workspace sets none: quality first, before any measurement (O8). */
 export const DEFAULT_QUALITY = {
-  text: ["host", "anthropic", "openai", "google", "antigravity"],
-  "structured-output": ["host", "anthropic", "openai", "google"],
-  vision: ["host", "anthropic", "openai", "google"],
-  "web-search": ["host", "anthropic", "openai", "google"],
-  "svg-generation": ["host", "anthropic", "openai", "google", "antigravity"],
-  "image-generation": ["openai", "google", "antigravity"],
-  "image-edit": ["openai", "google"],
-  "image-reference": ["openai", "google"],
+  text: ["host", "anthropic", "antigravity"],
+  "structured-output": ["host", "anthropic"],
+  vision: ["host", "anthropic"],
+  "web-search": ["host", "anthropic"],
+  "svg-generation": ["host", "anthropic", "antigravity"],
+  "image-generation": ["antigravity"],
+  "image-edit": [],
+  "image-reference": [],
 };
 
 /** Which capability decides the order, when a request needs several: the rarest first. */
