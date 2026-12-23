@@ -153,7 +153,8 @@ The video:
 ${JSON.stringify({ title: s.title, brief: b ? { intent: b.intent, goal: b.goal, tone: b.tone } : undefined, narration: s.chapters.map((c) => ({ chapter: c.label || c.id, text: c.beats.map((x) => x.text).join(" ") })) }, null, 2)}
 
 What is fixed by the channel and not yours to change: the vertical format, the structure
-(hook, chapters, a closing question), the caption style, the chapter label and question pill.
+(hook, chapters, a closing question), the caption style, and the look of the chapter label and question pill
+(drawn only when the script gives them).
 ${lawsFor(workspace, channel, "direction")}
 
 Everything else is yours, and it should come from this topic, not from a house style: its era, its place, its

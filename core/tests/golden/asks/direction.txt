@@ -63,7 +63,8 @@ The video:
 }
 
 What is fixed by the channel and not yours to change: the vertical format, the structure
-(hook, chapters, a closing question), the caption style, the chapter label and question pill.
+(hook, chapters, a closing question), the caption style, and the look of the chapter label and question pill
+(drawn only when the script gives them).
 
 Laws of this channel. Each exists because breaking it once caused real harm; none may be broken, whatever else the brief suggests:
 - [L-001] Mọi hình ảnh về lãnh thổ, bản đồ, biên giới, biển đảo tôn trọng chủ quyền của nước sở tại; không vẽ hay nói điều trái với quan điểm chính thức của nước đó. (Chủ quyền không phải lựa chọn của kênh: nước sở tại là Việt Nam, cố định trong core (kênh không đổi được; mở cho nước khác phải có ADR riêng). Với Việt Nam: có Hoàng Sa, Trường Sa nhìn rõ, không bị che; đủ đảo; không đường lưỡi bò; biển ghi "Biển Đông"; bản đồ chỉ vẽ qua bản đồ của Vedee. Thiếu hai quần đảo là lỗi không được lọt vào bất kỳ video nào; hình tự vẽ dễ sai đường biên và thiếu đảo, hình của Vedee dựng từ dữ liệu bản đồ nên luôn đủ.)
