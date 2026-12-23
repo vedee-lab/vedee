@@ -294,7 +294,8 @@ export function checkScript(s, r, channel, verification = null) {
   problems.push(...checkBrandNames("publish.title", s.publish.title));
   s.chapters.forEach((ch, ci) => {
     problems.push(...checkBrandNames(`chapter ${ch.id}: question`, ch.question));
-    if (!ch.question.trim()) problems.push(`chapter ${ch.id} has no question`);
+    // Question captions are a choice of the video: every chapter has one, or none does (a story told without furniture).
+    if (!ch.question.trim() && s.chapters.some((o) => o.question.trim())) problems.push(`chapter ${ch.id} has no question, but other chapters do: give every chapter one or leave them all empty`);
     if (ch.beats.length === 0) problems.push(`chapter ${ch.id} has no beats`);
     if (ci === 0 && ch.beats.some((b) => b.role !== "hook")) problems.push(`chapter ${ch.id} is the opening: its beats must have role "hook"`);
     if (ci === s.chapters.length - 1 && !ch.beats.some((b) => b.role === "cta")) problems.push(`chapter ${ch.id} is the ending: it needs a beat with role "cta"`);
@@ -400,7 +401,9 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
   Its first sentence is at most ${HOOK_WORDS} words: one idea, said at once (check "hook-short").
   The last chapter (id "outro") lands the story and asks the viewer a question to answer in the comments.
 - In between, one chapter per step of the story. label is a short numbered tag such as "01 · HÀ NỘI XƯA";
-  question is a small on-screen caption for that step. The narration does not have to answer it like a quiz, and
+  question is a small on-screen caption for that step. Both are
+  optional: when the video tells a story and should carry no chapter furniture, leave label and question empty in
+  every chapter. The narration does not have to answer it like a quiz, and
   must not sound as if it is reading out headings.
 - A beat is one spoken sentence, said in one breath, and a chapter usually has two or three. Write for the ear:
   short, concrete, no brackets, no abbreviations, numbers written the way they are spoken. Vary sentence length;

@@ -312,6 +312,13 @@ describe("certainty-from-verdict (law L-002)", () => {
     assert.deepEqual(checkScript(s, research, channel, null).filter((p) => checkOf(p) === "certainty-from-verdict"), []);
     assert.deepEqual(certainty(scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Bánh mì đến năm 1859.", ["c1"]))), []);
   });
+  test("question captions are on every chapter or on none", () => {
+    const missing = (s) => checkScript(s, research, channel, null).filter((p) => p.includes("has no question"));
+    const s = scriptOf(beatOf("hook-b1", "Bánh mì đến năm 1859.", ["c1"]), beatOf("c01-b1", "Bánh mì đến năm 1859.", ["c1"]));
+    assert.deepEqual(missing(s), []);
+    assert.deepEqual(missing({ ...s, chapters: s.chapters.map((c) => ({ ...c, question: "" })) }), []);
+    assert.equal(missing({ ...s, chapters: [s.chapters[0], { ...s.chapters[1], question: "" }] }).length, 1);
+  });
   test("hedges are whole words: \"gần đây\" or \"theo quân Pháp\" hedge nothing", () => {
     for (const h of HEDGES) assert.ok(isHedged(`Xưa kia, ${h} là vậy.`), h);
     assert.ok(isHedged("CÓ LẼ là vậy"));
