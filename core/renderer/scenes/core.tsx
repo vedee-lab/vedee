@@ -6,7 +6,7 @@ import { Chip, chipExtent, isBlank, siblingSize } from "../chrome";
 import { leaderOf, placeCallouts, type Box } from "../callout-place";
 import { useMarks } from "../marks";
 import { Art, DrawContext, getArtParts } from "../registry";
-import { groundShadow } from "../fx/motion";
+import { groundShadow } from "../ground-shadow";
 import { C } from "../theme";
 import { drawIn, ease, pop, span, useScene } from "../timing";
 import { Journey } from "../gsap/journey";

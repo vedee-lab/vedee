@@ -17,15 +17,15 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "vedee-route-"));
 const ALL = ["text", "structured-output", "vision", "web-search", "svg-generation"];
 const way = (provider, access, iface, verified = ALL) => ({ id: `${provider}:${access}`, provider, access, interface: iface, usable: true, models: {}, capabilities: { verified, declared: [] } });
 const claude = way("anthropic", "subscription", "cli");
-const openai = way("openai", "api", "http");
+const second = way("antigravity", "api", "http");
 const report = (...providers) => ({ providers });
-const config = (json = { providers: [{ provider: "anthropic" }, { provider: "openai" }] }) => readToolsConfig(tmp(), json);
+const config = (json = { providers: [{ provider: "anthropic" }, { provider: "antigravity" }] }) => readToolsConfig(tmp(), json);
 const answer = (text) => async () => ({ text, data: null, urls: [], usage: { input: 10, output: 5, searches: 0 } });
 
 test("the router is used only when the workspace turns it on and no backend is forced", () => {
   assert.equal(wantsRouter({ env: {}, config: config({}) }), false);
   assert.equal(wantsRouter({ env: {}, config: config() }), true);
-  assert.equal(wantsRouter({ env: {}, config: config({ routing: { quality: { text: ["openai"] } } }) }), true);
+  assert.equal(wantsRouter({ env: {}, config: config({ routing: { quality: { text: ["antigravity"] } } }) }), true);
   assert.equal(wantsRouter({ env: { VEDEE_LLM: "cli" }, config: config() }), false);
   assert.equal(wantsRouter({ env: {}, config: config(), forcedBackend: "host" }), false);
   // The older image list alone does not turn the router on for words.
@@ -42,7 +42,7 @@ test("roles come from the call name unless the caller says", () => {
 
 test("the chosen adapter answers and the answer is recorded with provider, model and access", async () => {
   const work = tmp();
-  const res = await askRouted({ call: "script", system: "S", user: "U", schema: { type: "object" } }, { work, config: config(), report: report(openai, claude), adapters: { "anthropic:cli": async (req, o) => (assert.equal(req.role, undefined), assert.equal(o.model, "claude-opus-5-5"), { text: "", data: { ok: 1 }, urls: null, usage: { input: 1, output: 2, searches: 0 } }) }, now: new Date("2026-11-28T12:00:00Z") });
+  const res = await askRouted({ call: "script", system: "S", user: "U", schema: { type: "object" } }, { work, config: config(), report: report(second, claude), adapters: { "anthropic:cli": async (req, o) => (assert.equal(req.role, undefined), assert.equal(o.model, "claude-opus-5-5"), { text: "", data: { ok: 1 }, urls: null, usage: { input: 1, output: 2, searches: 0 } }) }, now: new Date("2026-11-28T12:00:00Z") });
   assert.deepEqual(res.data, { ok: 1 });
   const [a] = readAsks(work).asks;
   assert.deepEqual(
@@ -53,10 +53,10 @@ test("the chosen adapter answers and the answer is recorded with provider, model
 
 test("D11: the reviewer of an item is another provider than the one that made it", async () => {
   const work = tmp();
-  const adapters = { "anthropic:cli": answer("by claude"), "openai:http": answer("by openai") };
-  const o = { work, config: config(), report: report(claude, openai), adapters };
+  const adapters = { "anthropic:cli": answer("by claude"), "antigravity:http": answer("by the other") };
+  const o = { work, config: config(), report: report(claude, second), adapters };
   assert.equal((await askRouted({ call: "art", system: "S", user: "U" }, o)).text, "by claude");
-  assert.equal((await askRouted({ call: "review-art", system: "S", user: "U", images: [] }, o)).text, "by openai");
+  assert.equal((await askRouted({ call: "review-art", system: "S", user: "U", images: [] }, o)).text, "by the other");
   const asks = readAsks(work).asks;
   assert.equal(asks[1].route.d11, "applied");
   assert.deepEqual(historyOf(readAsks(work)).makers, { art: "anthropic" });
@@ -67,21 +67,21 @@ test("a provider whose key, quota or network fails is passed for the next; a ref
   const quota = async () => {
     throw new ProviderError("anthropic: 429", { kind: "quota" });
   };
-  const res = await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, openai), adapters: { "anthropic:cli": quota, "openai:http": answer("ok") } });
+  const res = await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, { ...second, models: { text: "m-2" } }), adapters: { "anthropic:cli": quota, "antigravity:http": answer("ok") } });
   assert.equal(res.text, "ok");
   assert.match(readAsks(work).asks[0].route.reason, /fell back past anthropic:subscription: anthropic: 429/);
   // The way that answered records the model it really used, not null.
-  assert.equal(readAsks(work).asks[0].by.model, "gpt-5");
+  assert.equal(readAsks(work).asks[0].by.model, "m-2");
   const long = async () => {
     throw new ProviderError(`anthropic: 500 ${"x".repeat(500)}\nsecond line`, { kind: "network" });
   };
-  await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, openai), adapters: { "anthropic:cli": long, "openai:http": answer("ok") } });
+  await askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, second), adapters: { "anthropic:cli": long, "antigravity:http": answer("ok") } });
   const reason = readAsks(work).asks.at(-1).route.reason;
   assert.ok(reason.length < 400 && !reason.includes("second line"), reason);
   const refuse = async () => {
     throw new ProviderError("brief: the model declined this request", { kind: "reply" });
   };
-  await assert.rejects(askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, openai), adapters: { "anthropic:cli": refuse, "openai:http": answer("ok") } }), /declined/);
+  await assert.rejects(askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude, second), adapters: { "anthropic:cli": refuse, "antigravity:http": answer("ok") } }), /declined/);
   await assert.rejects(askRouted({ call: "brief", system: "S", user: "U" }, { work, config: config(), report: report(claude), adapters: { "anthropic:cli": quota } }), /every provider that could answer failed/);
 });
 
@@ -94,15 +94,15 @@ test("the host waiting for an answer is not a failure to fall back from", async 
 });
 
 test("nothing can answer: the ask stops with the reason, it never hangs", async () => {
-  const noSearch = way("google", "subscription", "cli", ["text"]);
+  const noSearch = way("antigravity", "subscription", "cli", ["text"]);
   await assert.rejects(askRouted({ call: "research.notes", system: "S", user: "U", search: 15 }, { work: tmp(), config: config(), report: report(noSearch), adapters: {} }), (e) => e instanceof LlmError && /web-search/.test(e.message));
 });
 
 test("past the API token budget only subscriptions answer", async () => {
   const work = tmp();
-  fs.writeFileSync(path.join(work, "asks.json"), JSON.stringify({ version: 1, asks: [{ role: "maker", item: "brief", provider: "openai", access: "api", usage: { input: 600, output: 500 } }] }));
-  const cfg = config({ providers: [{ provider: "openai" }], routing: { quality: { text: ["openai", "anthropic"] }, budget: { apiTokensPerProject: 1000 } } });
-  const res = await askRouted({ call: "angle", system: "S", user: "U" }, { work, config: cfg, report: report(openai, claude), adapters: { "openai:http": answer("api"), "anthropic:cli": answer("plan") } });
+  fs.writeFileSync(path.join(work, "asks.json"), JSON.stringify({ version: 1, asks: [{ role: "maker", item: "brief", provider: "antigravity", access: "api", usage: { input: 600, output: 500 } }] }));
+  const cfg = config({ providers: [{ provider: "antigravity" }], routing: { quality: { text: ["antigravity", "anthropic"] }, budget: { apiTokensPerProject: 1000 } } });
+  const res = await askRouted({ call: "angle", system: "S", user: "U" }, { work, config: cfg, report: report(second, claude), adapters: { "antigravity:http": answer("api"), "anthropic:cli": answer("plan") } });
   assert.equal(res.text, "plan");
   assert.equal(historyOf(readAsks(work)).apiTokens, 1100);
 });
@@ -116,7 +116,7 @@ test("every routed ask leaves a valid submission v1 in the ledger, and an older 
   assert.deepEqual([a.version, a.via, a.agent, a.order, a.files, a.check], [1, "ask", "strategist", null, [], undefined]);
   assert.match(a.promptHash, /^[0-9a-f]{64}$/);
   // An entry from before submissions had a shape still counts for the router.
-  fs.writeFileSync(path.join(work, "asks.json"), JSON.stringify({ version: 1, asks: [{ role: "maker", item: "brief", provider: "openai", access: "api", usage: { input: 5, output: 5 } }, a] }));
+  fs.writeFileSync(path.join(work, "asks.json"), JSON.stringify({ version: 1, asks: [{ role: "maker", item: "brief", provider: "antigravity", access: "api", usage: { input: 5, output: 5 } }, a] }));
   assert.deepEqual(historyOf(readAsks(work)), { makers: { brief: "anthropic" }, apiTokens: 10, apiImages: 0 });
 });
 
@@ -145,7 +145,7 @@ test("the work order reaches the host adapter, whose ticket carries it, and no o
   assert.deepEqual(seen.order, order);
   await askRouted(request, { work: tmp(), config: config(), report: report(claude), adapters: { "anthropic:cli": spy } });
   assert.equal("order" in seen, false, "a provider that is not the host is not handed the order");
-  await askRouted(request, { work: tmp(), config: config(), report: report(openai), adapters: { "openai:http": spy } });
+  await askRouted(request, { work: tmp(), config: config(), report: report(second), adapters: { "antigravity:http": spy } });
   assert.equal("order" in seen, false);
 });
 

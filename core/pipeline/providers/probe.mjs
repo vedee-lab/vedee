@@ -16,10 +16,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { commandLine } from "../command.mjs";
-import { askGoogle } from "./google.mjs";
 import { LlmError } from "./errors.mjs";
 import { ProviderError, requestJson } from "./http.mjs";
-import { askOpenai } from "./openai.mjs";
 import { accessOf, modelFor } from "./registry.mjs";
 
 /** Where the probes' findings are kept: per workspace and machine. */
@@ -31,9 +29,6 @@ export const PROBE_STALE_DAYS = 30;
 /** The arguments that make each provider's command line tool answer one prompt and exit. */
 export const CLI_PROMPT = {
   claude: (prompt) => ["-p", prompt, "--no-session-persistence"],
-  // codex refuses to run outside a git repository unless told this is on purpose.
-  codex: (prompt) => ["exec", "--skip-git-repo-check", prompt],
-  gemini: (prompt) => ["-p", prompt],
   agy: (prompt) => ["-p", prompt],
 };
 
@@ -68,11 +63,9 @@ const HTTP_TEXT = {
     const r = await requestJson("anthropic", "/v1/messages", { ...o, method: "POST", body: { model, max_tokens: 32, messages: [{ role: "user", content: prompt }] } });
     return (r.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("");
   },
-  openai: async (model, prompt, o) => (await askOpenai({ call: "probe.text", system: "Reply exactly as asked.", user: prompt, effort: "low" }, { model, env: o.env, fetch: o.doFetch })).text,
-  google: async (model, prompt, o) => (await askGoogle({ call: "probe.text", system: "Reply exactly as asked.", user: prompt, effort: "low" }, { model, env: o.env, fetch: o.doFetch })).text,
 };
 /** The cheapest call that proves an API credential works: listing the models. */
-const HTTP_MODELS = { anthropic: "/v1/models", openai: "/v1/models", google: "/v1beta/models" };
+const HTTP_MODELS = { anthropic: "/v1/models" };
 
 /**
  * Probes for capabilities beyond access and text, keyed "<provider>:<interface>:<capability>". Each is

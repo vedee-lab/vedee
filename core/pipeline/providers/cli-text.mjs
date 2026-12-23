@@ -1,4 +1,4 @@
-// A provider's command line tool answering a plain text request (codex, gemini, agy), access "subscription"
+// A provider's command line tool answering a plain text request (agy), access "subscription"
 // (docs/plan/providers.md). Only `text` is probed for these tools, so the router never sends them a request that needs a
 // schema, a search or an image; if one arrives anyway it is refused here rather than answered badly.
 import { ProviderError } from "./http.mjs";

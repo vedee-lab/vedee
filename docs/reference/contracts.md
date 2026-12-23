@@ -283,7 +283,6 @@ Bốn nơi ghi:
 | `askRouted` (`route-ask.mjs`) | `ask` | `askFingerprint` của lần hỏi | bỏ trường: máy kiểm của pha chạy sau, không vào sổ |
 | `vedee answer` (`answer.mjs`) | `answer` | `fingerprint` của phiếu | bỏ trường |
 | `vedee submit` (`commands/work-orders.mjs`) | `submit` | `sha(prompt)` (sha1, 12 hex) | kết quả `checkRasterImage` (qua thì mới ghi); `order` là id phiếu `art-<vân tay>` |
-| `paintRaster` (`paint-raster.mjs`) | `ask` | sha256 của `[prompt, operation, preserve, composition, output]` | kết quả `checkRasterImage` thật |
 
 Quy tắc ghi (`ledger.mjs`): `appendSubmission` từ chối bản ghi phạm schema (`submissionProblems`); nhiều người ghi cùng
 lúc qua khoá `asks.json.lock` (khoá chết sau `LOCK_DEAD_MS` = 10 giây); `recordSubmission` chỉ in cảnh báo khi không ghi
@@ -350,15 +349,8 @@ cùng một hình dạng và không có schema chạy lúc ghi:
 |---|---|---|
 | `submit` (`commands/work-orders.mjs`) | sha1 12 hex của prompt như trên | chuỗi người nộp khai |
 | công cụ ảnh Vedee tự chạy (`phases/art.mjs`) | prompt `rasterPrompt` kèm ghi chú | `null` |
-| ảnh vẽ qua router (`phases/art.mjs`) | prompt của phiếu | model của nhà |
 
 Không có `version` trong `manifest.json` hay `provenance`. `references` luôn là mảng rỗng.
-
-Vẽ qua router (`paintRaster`, `providers/paint-raster.mjs`; gọi từ `phases/art.mjs` khi workspace bật router): hỏi
-`route` với `needsOf({output: "image", operation, references})`; từ chối phiếu cũ khi sha256 của ảnh nguồn không khớp;
-kiểm ảnh trước khi ghi, ảnh hỏng thì không ghi và rơi về vector; một lần sửa hỏng được đếm (`rejected`) và sau
-`MAX_REJECTED_EDITS` = 2 lần thì hình để lại cho một người. Chỉ hai cách vẽ có adapter ảnh: `openai:http` và
-`google:http` (`PAINTERS`; adapter ở `providers/images.mjs`).
 
 ### 5.8. Loại hình và schema của file dự án
 
@@ -431,7 +423,7 @@ lệnh; có `satellite: true` là nhà vẽ ngoài, `waitMinutes` đọc thành 
 | Vai và món | `roleOf` (`route-ask.mjs`) | `request.role`, `request.item` nếu có, không thì từ `CALL_ROLES` |
 | Ghi | `recordSubmission` | sổ `work/asks.json` (5.5) |
 
-Nhà (`ADAPTERS`): `anthropic` cli và http, `openai` http và cli, `google` http và cli, `antigravity` cli, `host`. Nhà không
+Nhà (`ADAPTERS`): `anthropic` cli và http, `antigravity` cli, `host`. Nhà không
 vào vân tay nào. `CALL_ROLES` có đủ 15 call, đọc từ `roles.json`; call vắng mặt thì rơi về maker với `item` là tên call.
 
 ### 5.12. Các file đếm lần trả (`work/`)
@@ -471,7 +463,7 @@ Một sự thật nằm ở nhiều chỗ thì mỗi chỗ có thể lệch. B�
 | Lock không băm prompt | Lock băm byte của file (`lock.mjs`), nên sửa `5-direction.json` làm `storyboard`, `art`, `sound` cũ |
 | Ba schema chưa nối vào `vedee check` | `art-manifest`, `image-requests`, `review-file` (5.8) |
 | Phần lớn schema không có `title` | 8 trong 26 schema có `title`; 18 chưa có |
-| Sổ không ghi kết quả máy kiểm của pha | `ask` và `answer` bỏ trường `check`; chỉ `paintRaster` và `submit` ghi kết quả kiểm thật. Câu trả lời chữ không có `files` trong sổ |
+| Sổ không ghi kết quả máy kiểm của pha | `ask` và `answer` bỏ trường `check`; chỉ `submit` ghi kết quả kiểm thật. Câu trả lời chữ không có `files` trong sổ |
 | Không ai nghe tiếng | `PHASE_INFO.sound.acceptor` là `machine`; `review-video` chỉ nhận ảnh |
 | Pha `direction` chỉ có máy nghiệm thu | `checkDirection` là người duy nhất; không có call review cho `direction` |
 | Phiếu raster chưa dùng hết khối `asset` | `references` luôn rỗng, `composition` luôn `null`, `kind` luôn `subject`; `image-reference` có ở router nhưng không phiếu nào đòi |

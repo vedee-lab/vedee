@@ -4,7 +4,7 @@
 
 Trạng thái: đã duyệt (28/11/2026, chủ kênh), gồm kế hoạch chung của hội đồng 6 chuyên gia cùng ngày; cập nhật theo
 `main` ngày 29/11/2026. Giai đoạn 0, N, Q, P0, P1, P0b và C xong (Q: tag v0.2.36; hợp đồng W1–W3: tag v0.2.43).
-Đang làm: H1 máy thật, H2–H3. P2 xong (23/12/2026). Đợt `lean-1` xong (#162).
+P2 xong (23/12/2026). H1, G, D, H2–H3 **đã dừng** (chủ kênh, 23/12/2026, [ADR 0028](../adr/0028-stop-open-roadmap.md)); không còn giai đoạn nào đang làm. Đợt `lean-1` xong (#162).
 Cập nhật 09/12/2026: năm video ẩm thực đã release ngày 9/12; môi trường cloud của studio chạy qua studio#70; chế độ host
 (provider `host`) chạy trọn trên CI; duyệt còn hai cổng, góc kể và video ([ADR 0019](../adr/0019-two-gates.md)); `core/cli/vedee.mjs`
 tách thành `shared.mjs` và `commands/` (đợt `cli-split`).
@@ -22,11 +22,11 @@ nằm ở [vision.md](vision.md) và [metrics.md](metrics.md). Khi một giai đ
 thái dưới đây trong cùng pull request. Bảng này chỉ giữ việc còn mở; việc đã xong và lịch sử nằm trong git và các
 pull request.
 
-## Mục tiêu đến 19/12/2026
+## Các hạng mục đã dừng (23/12/2026)
 
-Cổng Q và cổng P1 đã đạt (cơm tấm có `tableau`, chủ kênh duyệt video 29/11). Còn lại: P2 (nước mắm) tới cổng video
-và đạt cổng P2 để mở G; H1 chạy trọn một video qua provider `host` trên máy thật (trên CI đã chạy); mọi commit trên
-`main` có Check xanh. Không tag cho tới khi sản xuất (ADR 0013, 30/11/2026); studio ghim commit của `main`.
+Chủ kênh dừng H1, G, D và H2–H3 ([ADR 0028](../adr/0028-stop-open-roadmap.md)). Những việc còn mở nhắc tới ở dưới
+(đợt, gói, "Để sau") thuộc các hạng mục này cũng dừng theo. Yêu cầu còn hiệu lực: mọi commit trên `main` có Check xanh;
+không tag cho tới khi sản xuất (ADR 0013, 30/11/2026); studio ghim commit của `main`.
 
 ## Cách làm việc
 
@@ -53,7 +53,7 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](../adr/0013-vedee-lean.md), thay làn t
 | visual-upgrade | `claude/project-thread-fu91xc` | Nâng cấp hình ảnh theo kế hoạch 10/12/2026: nhóm A (công thức ưu tiên cảnh có hình, #200), B1 (hoạ sĩ vẽ theo lớp, #201), C (`motion.finish`, kiểu `misprint`, [ADR 0022](../adr/0022-print-finish.md), #202), D1 (`titleFont` của dự án, [ADR 0023](../adr/0023-project-title-font.md)); G (`data-move`, [ADR 0024](../adr/0024-moving-parts.md); `sway`, `pulse`, [ADR 0025](../adr/0025-sway-and-pulse.md); `data-flip`, [ADR 0026](../adr/0026-flip-frames.md)); công thức `untangle` và kiểm tra `repeated-line` ([ADR 0027](../adr/0027-untangle-recipe.md)); E1 (mở đầu chuyển động: camera lắng vào trong 1,2 giây đầu, `openingScale`); F xong (nhạc đã tự hạ khi có giọng; kênh mẫu thêm 4 tiếng động CC0 `click`, `tap`, `switch`, `latch`) | C xong (#202), D1 xong (#203), G xong (#204–#206), `untangle` xong (#207), F xong; E1 xong; E2 (chấm mở đầu bằng video bún bò Huế) còn lại |
 | hook-first | `claude/project-thread-0vtqgk` | Mục 5, 6, 7 của danh sách 09/12/2026: `hook-first-frame` (L-006, khung 1,5 giây đầu có chữ hook đủ và hình), renderer không vẽ thẻ, biển, chip trống và thẻ stamp hiện cùng chữ, thanh câu hỏi luôn một dòng, âm lượng về -14 LUFS ([ADR 0021](../adr/0021-no-empty-hook-or-card.md)). Mục 8 (rút cổng duyệt, ADR 0019, #194), 10 (tách `vedee.mjs`, #197) và 9 (đa dạng, ADR 0020, #195) ở các nhánh khác, đều đã gộp | Xong (#196, `main` f214feb) |
 
-Việc còn mở từ các làn cũ, chưa giao vào đợt nào: N3 sổ nộp việc (schema `submission`); K-c `vedee metrics` trước mỗi
+Việc còn mở từ các làn cũ, chưa giao vào đợt nào (phần thuộc H1, H2–H3 đã dừng 23/12/2026): N3 sổ nộp việc (schema `submission`); K-c `vedee metrics` trước mỗi
 lần đạo diễn xem (nhánh `claude/review-metrics`); H1 trên máy thật; H2–H3 provider ảnh (PR 7, PR 8); P2 nước mắm tới
 cổng video (studio); #152 còn: số `drift` vào `tolerance` của L-008 (chờ chủ kênh, đề xuất ở [l008-drift.md](l008-drift.md)), danh từ đếm không phải đơn vị ("ba
 chén"), đổi tên `hedges.mjs`, hộp `lineup` 4 có tính chuyển động lúc vào không; #169 và #175 xong (dọn nợ nhỏ 18/12/2026: đường nối tên–ghim không cắt nhau; lề phải 100 px cho nhãn, `LABEL_MARGIN`); cảnh cuối đứng yên sau lời (#177); đường nối callout khi không có chỗ sạch (#178). K-b `stamp` không cần nữa trong lúc tắt quản lý phiên bản. N4 (storyboard áp ghi chú
@@ -112,10 +112,10 @@ Mục tiêu đánh số theo [vision.md](vision.md).
 | P0b | Xem chuyển động: `vedee frames` thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ (mục "Trước P1") | 2 | Q+2, tách `vedee.mjs` | Như ở mục dưới | S | Xong: phần CLI (#74), lời dặn đạo diễn (#77); nghiệm thu trên lần đạo diễn xem cơm tấm |
 | P1 | Thí điểm `tableau` trong một dự án | — | Cổng Q, P0, P0b | Các điều kiện ở [animation.md](animation.md#cổng-thí-điểm) | M | Xong (29/11): cơm tấm có `tableau`, chủ kênh duyệt video (studio#56) |
 | P2 | Thí điểm thứ hai, `tableau` ở catalog kênh | — | Cổng P1 | Agent tự viết `tableau` đạt kiểm tra từ 80% số lần; luật dừng không kích hoạt | M | Xong (23/12): chủ kênh duyệt cổng P2; 8/10 lượt đầu qua `check tableau` trên cùng một phiếu; so sánh mù trên bản dựng thử của `2026-11-nuoc-mam`, không chấm từng câu (bản đã duyệt 18/12, studio#81, không có cảnh `tableau`) |
-| H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Tách `vedee.mjs`; phần máy thật chờ cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Đang làm: lõi (#46), móc `llm.mjs` (#71), CLI (#76: `vedee answer`, khoá dự án quanh mọi lệnh, `next --json` có `asks`; e2e trên CI chạy trọn đường host), hướng dẫn (#79) xong; máy thật còn chờ |
-| H2–H3 | Sổ năng lực, bộ phân việc (router, D11, ngân sách), provider chữ và ảnh | 4 | H1 | `doctor --json` trên máy chủ kênh đúng provider và năng lực đã xác minh; một video có hình raster qua provider ảnh; người duyệt khác người làm khi có từ hai provider | L | Đang làm (làn M), trước G: sổ provider (#63), router (#67), `doctor --probe` (#68, core 0.2.34), tài liệu và ADR 0008 (#70) xong; adapter chữ openai, google (#72), `ask()` qua router (#73, core 0.2.35) xong; provider ảnh (PR 7) và tên trong code (PR 8) hoãn theo chủ kênh (28/11) |
-| G | Đưa `tableau` vào core (G1–G5; phần O6 của G1 đã chuyển lên làn R) | — | Cổng P2, H1 | Các bước G1–G5 gộp, một tag mốc, 4 video cũ `vedee lock` không phát sinh lỗi mới | L | Chờ H1 (cổng P2 đã đạt 23/12), trừ G1: lịch khung thuần `core/renderer/schedule.mjs` (đợt lean-1); hiệu ứng D làm sau đợt tinh gọn (30/11) |
-| D | Chiều sâu và hoạt hình: 5 kỹ thuật ở [animation.md](animation.md#sau-g-chiều-sâu-và-hoạt-hình) | — | G | `test:render` có ca mới cho từng kỹ thuật, không tách lớp vẽ trên Ubuntu và Windows; đạo diễn nhận trong tối đa 2 lượt; chủ kênh chọn video có D trong so sánh mù ([animation.md](animation.md#cổng-thí-điểm)) | L | Thư viện preset đã vào renderer (lean-2, thư viện chuyển động); chờ G để dùng trong cảnh |
+| H1 | Chủ nhà: phiếu, `vedee answer`, khoá dự án | 4 | Tách `vedee.mjs`; phần máy thật chờ cổng Q | Một video chạy trọn qua provider `host` (CI và máy thật) | L | Đã dừng (23/12/2026). Lúc dừng: Đang làm: lõi (#46), móc `llm.mjs` (#71), CLI (#76: `vedee answer`, khoá dự án quanh mọi lệnh, `next --json` có `asks`; e2e trên CI chạy trọn đường host), hướng dẫn (#79) xong; máy thật còn chờ |
+| H2–H3 | Sổ năng lực, bộ phân việc (router, D11, ngân sách), provider chữ và ảnh | 4 | H1 | `doctor --json` trên máy chủ kênh đúng provider và năng lực đã xác minh; một video có hình raster qua provider ảnh; người duyệt khác người làm khi có từ hai provider | L | Đã dừng (23/12/2026). Lúc dừng: Đang làm (làn M), trước G: sổ provider (#63), router (#67), `doctor --probe` (#68, core 0.2.34), tài liệu và ADR 0008 (#70) xong; adapter chữ openai, google (#72), `ask()` qua router (#73, core 0.2.35) xong; provider ảnh (PR 7) và tên trong code (PR 8) hoãn theo chủ kênh (28/11) |
+| G | Đưa `tableau` vào core (G1–G5; phần O6 của G1 đã chuyển lên làn R) | — | Cổng P2, H1 | Các bước G1–G5 gộp, một tag mốc, 4 video cũ `vedee lock` không phát sinh lỗi mới | L | Đã dừng (23/12/2026). Lúc dừng: Chờ H1 (cổng P2 đã đạt 23/12), trừ G1: lịch khung thuần `core/renderer/schedule.mjs` (đợt lean-1); hiệu ứng D làm sau đợt tinh gọn (30/11) |
+| D | Chiều sâu và hoạt hình: 5 kỹ thuật ở [animation.md](animation.md#sau-g-chiều-sâu-và-hoạt-hình) | — | G | `test:render` có ca mới cho từng kỹ thuật, không tách lớp vẽ trên Ubuntu và Windows; đạo diễn nhận trong tối đa 2 lượt; chủ kênh chọn video có D trong so sánh mù ([animation.md](animation.md#cổng-thí-điểm)) | L | Đã dừng (23/12/2026). Lúc dừng: Thư viện preset đã vào renderer (lean-2, thư viện chuyển động); chờ G để dùng trong cảnh |
 | C | Video cũ: `vedee check` và `vedee lock` ở tag mốc Q | 1, 2 | Tag mốc Q | Chủ kênh quyết cả 4 video một lần; chỉ sửa nội dung video nào chủ kênh muốn | S | Xong (29/11): cà phê trứng chủ kênh duyệt, studio trên v0.2.43 |
 
 P1, P2, G và D phục vụ chặng "hình biết kể" của [vision.md](vision.md), không phục vụ một chỉ số người xem. Cỡ là ước

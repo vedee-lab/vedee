@@ -1,4 +1,4 @@
-/* global fetch, AbortSignal, process, FormData, Blob */
+/* global fetch, AbortSignal, process */
 // How Vedee sends a request to a provider's HTTP endpoint: the credential header each company expects, and an
 // error that says what to fix. The credential is read from the environment at the moment of the call and never
 // written anywhere (not in a log, a lock or a work file).
@@ -20,7 +20,6 @@ export function authHeaders(provider, env) {
   if (!api || !variable) throw new ProviderError(`${provider}: no credential (set ${(api?.credential ?? []).join(" or ")})`, { kind: "credential" });
   const value = env[variable];
   if (api.auth === "anthropic") return variable === "ANTHROPIC_AUTH_TOKEN" ? { authorization: `Bearer ${value}`, "anthropic-version": "2023-06-01" } : { "x-api-key": value, "anthropic-version": "2023-06-01" };
-  if (api.auth === "google") return { "x-goog-api-key": value };
   return { authorization: `Bearer ${value}` };
 }
 
@@ -61,16 +60,4 @@ async function send(provider, pathname, { method, headers, body, env, doFetch, t
 export async function requestJson(provider, pathname, { method = "GET", body, env = process.env, doFetch = fetch, timeoutMs = 120000 } = {}) {
   const headers = { ...authHeaders(provider, env), ...(body ? { "content-type": "application/json" } : {}) };
   return send(provider, pathname, { method, headers, body: body ? JSON.stringify(body) : undefined, env, doFetch, timeoutMs });
-}
-
-/**
- * One multipart/form-data POST (OpenAI's image edits). `fields` are text parts; `files` are
- * [{ name, bytes, filename, mediaType }]; a field name used twice (`image[]`) is sent twice. The content-type header
- * is left to fetch, which adds the boundary. Errors are the same as requestJson's.
- */
-export async function requestMultipart(provider, pathname, { fields = {}, files = [], env = process.env, doFetch = fetch, timeoutMs = 120000 } = {}) {
-  const form = new FormData();
-  for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
-  for (const f of files) form.append(f.name, new Blob([f.bytes], { type: f.mediaType }), f.filename);
-  return send(provider, pathname, { method: "POST", headers: authHeaders(provider, env), body: form, env, doFetch, timeoutMs });
 }

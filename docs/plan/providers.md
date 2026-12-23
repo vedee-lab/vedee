@@ -35,13 +35,11 @@ từng mục art brief; không làm ảnh bìa AI có chữ.
 
 ## 2. Provider registry
 
-Bốn provider đã biết (`core/pipeline/providers/registry.mjs`):
+Hai provider đã biết (`core/pipeline/providers/registry.mjs`):
 
 | Provider | subscription (interface `cli`) | api (interface `http`, credential) | Capability có thể có |
 |---|---|---|---|
 | `anthropic` | `claude` | `ANTHROPIC_API_KEY` hoặc `ANTHROPIC_AUTH_TOKEN` | text, structured-output, vision, svg-generation, web-search |
-| `openai` | `codex` | `OPENAI_API_KEY` | như trên, cộng image-generation |
-| `google` | `gemini` | `GEMINI_API_KEY` hoặc `GOOGLE_API_KEY` | như trên, cộng image-generation |
 | `antigravity` | `agy` | không có API | text, image-generation, svg-generation |
 
 Thêm hai loại không phải hãng:
@@ -61,7 +59,7 @@ rõ:
 ```bash
 vedee doctor --json            # đọc kết quả đã có; không gọi model nào
 vedee doctor --probe           # dò mọi provider tìm thấy
-vedee doctor --probe openai    # chỉ một provider
+vedee doctor --probe anthropic    # chỉ một provider
 ```
 
 Kết quả giữ ở `.vedee/providers.json` của workspace (theo máy, không vào git, không chứa khoá). Ô chưa dò thì coi
@@ -75,11 +73,10 @@ là không có (`usable: null`).
 {
   "providers": [
     { "provider": "anthropic", "access": "subscription" },
-    { "provider": "openai", "access": "api", "models": { "image-generation": "gpt-image-1" } },
-    { "provider": "google", "enabled": false }
+    { "provider": "antigravity", "enabled": false }
   ],
   "routing": {
-    "quality": { "image-generation": ["google", "openai", "antigravity"] },
+    "quality": { "svg-generation": ["anthropic", "antigravity"] },
     "budget": { "apiTokensPerProject": 2000000, "apiImagesPerProject": 12 },
     "asyncSubmission": { "art": { "timeout": 30 } }
   }
@@ -106,7 +103,7 @@ chọn. Theo thứ tự (quyết định của chủ kênh O8 và 28/11/2026):
 3. **D11.** Lần duyệt (reviewer) loại provider đã làm hạng mục đó, khi còn provider khác đủ capability; không còn thì
    dùng provider có và ghi `single-provider`.
 4. **Chất lượng trước.** Thứ tự `routing.quality` của capability chính, không có thì mặc định của core (chữ:
-   host → anthropic → openai → google; ảnh: openai → google → antigravity). Cùng hạng thì subscription trước api.
+   host → anthropic → antigravity; ảnh: antigravity). Cùng hạng thì subscription trước api.
    Nơi vẽ async-submission chỉ được dùng khi không còn nơi vẽ sync-call.
 5. **Fallback.** Ảnh không ai vẽ được thì vẽ vector (`svg-generation`); chữ không ai trả lời được thì dừng ở
    `waiting` kèm lý do, không treo.
@@ -137,8 +134,7 @@ Trần số ảnh API (`apiImagesPerProject`) chỉ có hiệu lực khi pha `ar
 
 Hạng mục art brief có `"medium": "raster"` cần một ảnh vẽ. Hai cửa, cùng một phiếu và cùng một kiểm tra máy:
 
-- **sync-call**: Vedee gọi provider ảnh (hiện là công cụ tự khai trong `image[]`; qua router tới openai, google,
-  antigravity ở bước tiếp theo của làn M), từng ảnh một;
+- **sync-call**: Vedee gọi provider ảnh (công cụ tự khai trong `image[]`), từng ảnh một;
 - **async-submission**: nơi vẽ ngoài Vedee đọc phiếu bằng `vedee next <project> --json` (phần tử `orders` có `handIn.via: "submit"`, trường `order`, một work-order v1 có khối
   `asset`, prompt dựng bằng đúng `rasterPrompt()` của đường sync-call, nằm trong `instructions.user`), vẽ, rồi nộp
   bằng `vedee submit <project> art/<name> <file> --provider <p> --model <m>`. Cách làm ở
@@ -170,12 +166,12 @@ hai lần; quá `timeout` (mặc định 30 phút) kể từ lần hỏi đầu 
 | Registry | bốn provider, cấu hình mới và cũ, capability-probe (#63) | xong |
 | Router | capability, quota, D11, chất lượng, subscription trước api (#67) | xong |
 | `doctor --probe` | bảng provider trong `vedee doctor` (#68) | xong |
-| Adapter chữ | openai (Responses API), google (generateContent): chữ, JSON theo schema, ảnh, tìm web; probe structured-output, vision, web-search qua chính adapter đó (#72) | xong |
+| Adapter chữ | openai, google (#72); gỡ 23/12/2026 (ADR 0028) | đã gỡ |
 | Provider chữ | `ask()` hỏi router khi workspace bật; anthropic thành adapter, có probe; `work/asks.json`; ngân sách theo token (#73) | xong |
-| Provider ảnh | pha `art` gọi router; openai, google, antigravity; provenance có access | chưa làm |
-| Tên trong code | `next --json` dùng tên mới (`who: "provider"`, `waiting-for-submission`), giữ tên cũ một bản phát hành | chưa làm |
+| Provider ảnh | pha `art` gọi router | dừng (23/12/2026) |
+| Tên trong code | `next --json` dùng tên mới (`who: "provider"`, `waiting-for-submission`), giữ tên cũ một bản phát hành | dừng (23/12/2026) |
 
-Tới khi bước cuối xong, `vedee next --json` vẫn dùng tên cũ: `who: "satellite"`, trạng thái `waiting-for-satellite`,
+Bước đổi tên đã dừng, nên `vedee next --json` vẫn dùng tên cũ: `who: "satellite"`, trạng thái `waiting-for-satellite`,
 trường `satellite`. Chúng nghĩa là "chờ một ảnh nộp bằng async-submission".
 
 ## 7. Tương thích lâu dài

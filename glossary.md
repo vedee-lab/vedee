@@ -68,8 +68,8 @@ Thuật ngữ theo cách các nhà cung cấp model và agent dùng ([ADR 0008](
 
 | Thuật ngữ | Tiếng Việt | Nghĩa trong Vedee |
 |---|---|---|
-| **Provider** | nhà cung cấp | Hãng có model Vedee gọi được: `anthropic`, `openai`, `google`, `antigravity` (`core/pipeline/providers/registry.mjs`). |
-| **Model** | mô hình | Một model cụ thể của provider (`claude-opus-5-5`, `gpt-image-1`…). Mặc định nằm ở bảng của registry, đè bằng `providers[].models` trong `vedee.tools.json`. |
+| **Provider** | nhà cung cấp | Hãng có model Vedee gọi được: `anthropic`, `antigravity` (`core/pipeline/providers/registry.mjs`). |
+| **Model** | mô hình | Một model cụ thể của provider (`claude-opus-5-5`…). Mặc định nằm ở bảng của registry, đè bằng `providers[].models` trong `vedee.tools.json`. |
 | **Access** | cách truy cập | `subscription` (CLI đã cài và đăng nhập, tính vào gói của chủ kênh) hoặc `api` (khoá trong biến môi trường, tính tiền theo lần gọi). |
 | **Interface** | giao diện gọi | `cli` (dòng lệnh), `http` (endpoint của provider) hoặc `host` (agent đang lái Vedee trả lời qua phiếu). Công cụ tự khai còn có `async-submission`. |
 | **Endpoint** | điểm gọi | Địa chỉ HTTP của API một provider. |

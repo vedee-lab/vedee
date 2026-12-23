@@ -7,7 +7,7 @@ Project vocabulary (Vietnamese): [glossary.md](glossary.md).
 ## Bắt đầu nhanh
 
 Vedee là một công cụ dòng lệnh: bạn đưa một từ khoá, nó nghiên cứu, viết kịch bản, vẽ minh hoạ, lồng tiếng và dựng
-thành video dọc. Bạn chỉ duyệt ba lần: góc kể, kịch bản, video. Vedee theo giấy phép MIT (xem `LICENSE`); các thành phần bên thứ ba có giấy phép riêng, xem
+thành video dọc. Bạn chỉ duyệt hai lần: góc kể và video. Vedee theo giấy phép MIT (xem `LICENSE`); các thành phần bên thứ ba có giấy phép riêng, xem
 [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Cần có: Node.js 20.19+, 22.13+ hoặc 24+, `ffmpeg`, Python 3 cho giọng đọc VieNeu, và Claude (đăng nhập Claude Code
@@ -84,8 +84,6 @@ Rules:
    Every text, illustration and decoration a scene draws carries `data-box` (`text`, `art`, `decor`): the
    `Layout` composition (`core/renderer/layout.tsx`) stages one scene alone at a frame and reports, on the browser
    console, its spans and the box of each of them, for the layout check.
-   The motion library (`MOTION_PRESETS` in `@vedee/core`, `core/renderer/fx/`; docs/plan/animation.md, "Thư viện chuyển động (D)")
-   holds the approved effects: follow-through, depth tint, ambient, cast shadow, parallax, squash-stretch, puff, trail, reflection.
 3. A project plugs in through `index.tsx` (`scenes`, `art`). Nobody edits core for one video.
 4. Promotion: used by two projects → move to the channel; used by two channels → move to core.
 5. `project.json` records the core version it was made with; `vedee check` flags a mismatch.
@@ -231,7 +229,7 @@ it. Only one `vedee` works on a project at a time (`work/.running`); reading com
 subagents can answer side by side. `npm run test:e2e` runs the whole pipeline this way, with a fake host answering
 from the test fixtures.
 
-Vedee keeps what is made and whether it passes; model providers (Anthropic, OpenAI, Google, Antigravity) decide how.
+Vedee keeps what is made and whether it passes; model providers (Anthropic, Antigravity, or the agent driving Vedee) decide how.
 `doctor` lists each provider with its access (subscription or API), interface and the capabilities a probe has
 verified on this machine (`--probe [<provider>]` runs the probes; nothing is called without it); `next` gives any
 agent the work a project waits for. See [docs/plan/providers.md](docs/plan/providers.md) for the registry and the router

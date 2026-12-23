@@ -10,10 +10,8 @@ import { askAnthropicApi, askAnthropicCli } from "./anthropic.mjs";
 import { cliText } from "./cli-text.mjs";
 import { readToolsConfig } from "./config.mjs";
 import { LlmError } from "./errors.mjs";
-import { askGoogle } from "./google.mjs";
 import { ProviderError } from "./http.mjs";
 import { providerReport } from "./index.mjs";
-import { askOpenai } from "./openai.mjs";
 import { modelFor } from "./registry.mjs";
 import { recordSubmission, historyOf, SUBMISSION_VERSION, projectOfWork, readAsks } from "./ledger.mjs";
 import { mainCapability, needsOf, route } from "./router.mjs";
@@ -22,10 +20,6 @@ import { mainCapability, needsOf, route } from "./router.mjs";
 export const ADAPTERS = {
   "anthropic:cli": askAnthropicCli,
   "anthropic:http": askAnthropicApi,
-  "openai:http": askOpenai,
-  "google:http": askGoogle,
-  "openai:cli": cliText("codex"),
-  "google:cli": cliText("gemini"),
   "antigravity:cli": cliText("agy"),
   "host:host": askHost,
 };

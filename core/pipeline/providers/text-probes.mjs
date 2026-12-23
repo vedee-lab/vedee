@@ -8,8 +8,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { askAnthropicApi, askAnthropicCli } from "./anthropic.mjs";
-import { askGoogle } from "./google.mjs";
-import { askOpenai } from "./openai.mjs";
 import { registerProbe } from "./probe.mjs";
 import { modelFor } from "./registry.mjs";
 import { PROBE_RED_PNG } from "./request.mjs";
@@ -59,7 +57,5 @@ export function capabilityProbes(provider, ask) {
 for (const [provider, iface, ask] of [
   ["anthropic", "cli", askAnthropicCli],
   ["anthropic", "http", askAnthropicApi],
-  ["openai", "http", askOpenai],
-  ["google", "http", askGoogle],
 ])
   for (const [capability, fn] of Object.entries(capabilityProbes(provider, ask))) registerProbe(provider, iface, capability, fn);

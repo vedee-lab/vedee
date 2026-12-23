@@ -30,20 +30,6 @@ export const KNOWN_PROVIDERS = {
     claims: ["text", "structured-output", "vision", "svg-generation", "web-search"],
     models: { text: "claude-opus-5-5", probe: "claude-haiku-5-5" },
   },
-  openai: {
-    name: "OpenAI",
-    subscription: { interface: "cli", command: "codex", version: ["--version"] },
-    api: { interface: "http", endpoint: "https://api.openai.com", credential: ["OPENAI_API_KEY"], auth: "bearer" },
-    claims: ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"],
-    models: { text: "gpt-5", probe: "gpt-5-mini", "image-generation": "gpt-image-1", "image-edit": "gpt-image-1", "image-reference": "gpt-image-1" },
-  },
-  google: {
-    name: "Google",
-    subscription: { interface: "cli", command: "gemini", version: ["--version"] },
-    api: { interface: "http", endpoint: "https://generativelanguage.googleapis.com", credential: ["GEMINI_API_KEY", "GOOGLE_API_KEY"], auth: "google" },
-    claims: ["text", "structured-output", "vision", "image-generation", "image-edit", "image-reference", "svg-generation", "web-search"],
-    models: { text: "gemini-2.5-pro", probe: "gemini-2.5-flash", "image-generation": "imagen-4.0-generate-001", "image-edit": "gemini-2.5-flash-image", "image-reference": "gemini-2.5-flash-image" },
-  },
   antigravity: {
     name: "Antigravity",
     // No public API: reached only through its command line tool, on the owner's plan.
