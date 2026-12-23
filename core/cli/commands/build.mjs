@@ -14,6 +14,13 @@ import { record } from "../lock.mjs";
 import { commands } from "../commands.mjs";
 import { paperOf, check } from "../shared.mjs";
 
+/**
+ * One `remotion still`, tried a second time when it fails. Every bundle of the Remotion CLI that finds another
+ * project's webpack cache deletes the whole cache folder first, so two `vedee` commands bundling at once can fail
+ * each other: on Windows the delete meets files still being written (ENOTEMPTY, CI, 23/12/2026).
+ */
+const still = (args) => run(process.execPath, args) || run(process.execPath, args);
+
 Object.assign(commands, {
   async voice(id, ...flags) {
     const { dir } = load(id);
@@ -171,7 +178,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     const { dir } = load(id);
     const out = path.join(dir, "out", "art-sheet.png");
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
+    const ok = still([binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "ArtSheet", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
     if (!ok) {
       if (soft) return console.warn(`${id}: warning: could not render the illustration sheet (out/art-sheet.png); the art itself is done`);
       fail("could not render the illustration sheet");
@@ -195,7 +202,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     commands.paper(id);
     const out = path.join(dir, "out", `${id}.cover.png`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
+    const ok = still([binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "Video", out, `--frame=${settled[scene]}`, `--props=${JSON.stringify({ still: true })}`, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag]);
     if (!ok) fail("could not render the cover");
     console.log(`cover: ${path.relative(WORKSPACE, out)} (scene ${scene})`);
     return out;
@@ -232,7 +239,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     if (!sheet) return null;
     const out = path.join(dir, "media", sheet.file);
     if (fs.existsSync(out)) return out;
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error", ...concurrencyFlag]);
+    const ok = still([binOf("@remotion/cli", "remotion-cli.js"), "still", commands.entry(id), "PaperSheet", out, `--props=${JSON.stringify({ kind: sheet.kind, seed: sheet.seed })}`, `--gl=${process.env.VEDEE_GL ?? "swangle"}`, "--log=error", ...concurrencyFlag]);
     if (!ok) fail("could not draw the paper sheet");
     console.log(`paper: ${path.relative(WORKSPACE, out)} (drawn once, kept with the project)`);
     return out;
