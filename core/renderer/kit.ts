@@ -12,3 +12,10 @@ export { Art } from "./registry";
 export { Stamp, Svg, Title, textHalo } from "./scenes/parts";
 export type { LayoutBox } from "./layout";
 export type { ArtComponent, Extension } from "./types";
+// A video's own 3D world (docs/guide/world.md). three.js comes from here, so a project needs no package of its own.
+export { defineWorld, wordTexture, World } from "./world";
+export type { WorldDef, WorldHandle, WorldSetup, WorldShot } from "./world";
+export { bakeNoise, NOISE_GLSL } from "./world-noise";
+export * as THREE from "three";
+export { Reflector } from "three/examples/jsm/objects/Reflector.js";
+export { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";

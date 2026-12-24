@@ -312,6 +312,8 @@ tên cũ (đổi tên thì phải dựng lại video).
 | **Package: director** (Đạo diễn) | gói Đạo diễn | Đạo diễn thấy `work/metrics.json`, lỗi nhỏ loại `storyboard` đi kèm lượt làm lại, brief nhạc chỉ nhắc cái bộ tổng hợp có, `label-size-even`. Làn P. |
 | **Package: on-screen text** (Chữ trên màn) | gói Chữ trên màn | Phần renderer vẽ chữ: chia phụ đề không cắt sau chữ phủ định, nhãn anh em cùng cỡ, gạch chân và vòng khoanh đúng chỗ. Làn R. |
 | **Blind comparison** | so sánh mù | Chủ kênh xem hai đoạn khoảng 20 giây không ghi tên (một có `tableau`, một dùng mẫu cảnh thường) và chấm 1–5 theo năm câu; cổng thí điểm P1 (`docs/plan/animation.md`). |
+| **World** | thế giới 3D | Cảnh three.js do chính dự án (hoặc kênh) viết bằng `defineWorld`; core chỉ đưa hình vào khung ([ADR 0030](docs/adr/0030-project-worlds.md)). |
+| **Draft render** | bản nháp | `vedee render <dự án> --draft`: nửa cỡ, để xem chuyển động và nhịp; không thay video chờ duyệt. |
 | **Project scene catalog** | danh mục cảnh của dự án | `projects/<id>/catalog.json`: cảnh riêng của một dự án, `loadCatalog` đọc thêm vào danh mục core và kênh, chỉ nhận tên chưa dùng; tên của bản đồ vẫn là của core (giai đoạn P0, `core/pipeline/catalog.mjs`). |
 | **Pilot** | thí điểm | Thử một kỹ thuật mới trong một dự án trước khi đưa lên kênh hoặc core. |
 | **Spike** | chạy thử | Việc nghiên cứu ngắn trong worktree tạm, không gộp, để trả lời một câu hỏi kỹ thuật. |

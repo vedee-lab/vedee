@@ -35,6 +35,7 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0020](0020-editorial-recipes.md) | Công thức biên tập: góc kể chọn cách kể, check `scene-share`, hồ sơ theo từng video | Đã duyệt |
 | [0021](0021-no-empty-hook-or-card.md) | Khung đầu có hình và chữ hook, không vẽ thẻ trống, thanh câu hỏi một dòng, âm lượng -14 LUFS | Chấp nhận |
 | [0029](0029-no-ci.md) | Bỏ GitHub Actions; pull request chỉ cho mã nguồn, phiên tự chạy kiểm tra | Chấp nhận |
+| [0030](0030-project-worlds.md) | Mỗi video tự dựng thế giới 3D của nó; core chỉ giữ phần không có diện mạo; bản nháp | Đề xuất |
 
 ## Mẫu
 

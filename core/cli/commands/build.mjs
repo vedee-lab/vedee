@@ -9,6 +9,7 @@ import { CORE_ROOT, WORKSPACE, corePath, entryNameProblems, projectsPath } from 
 import { gainToTarget, limiterArgs, limitToCeiling, mixLevels, needsLimiter, PEAK_CEILING_DB, TARGET_LUFS } from "../../pipeline/loudness.mjs";
 import { artifactPath, hasArtifact, rasterArt, readDirection, usableClaimsOf, svgArtNames } from "../../pipeline/phases.mjs";
 import { read, write, fail, load, setPhase, concurrencyFlag, run, runAsync, python, binOf } from "../context.mjs";
+import { framesFlag, renderInPieces, usesWorld } from "../pieces.mjs";
 import { settledFrames } from "../frames.mjs";
 import { record } from "../lock.mjs";
 import { commands } from "../commands.mjs";
@@ -20,6 +21,23 @@ import { paperOf, check } from "../shared.mjs";
  * each other: on Windows the delete meets files still being written (ENOTEMPTY, CI, 23/12/2026).
  */
 const still = (args) => run(process.execPath, args) || run(process.execPath, args);
+
+/** The picture and the raw sound of the video: in pieces when it has a 3D world of its own (cli/pieces.mjs). True when it worked. */
+const renderVideo = async (id, dir, channelId, out, { draft, flags }) => {
+  const publicDir = path.join(dir, "media");
+  if (usesWorld(WORKSPACE, id, channelId)) {
+    const range = framesFlag(flags);
+    try {
+      await renderInPieces({ entry: commands.entry(id), publicDir, out, draft, range });
+      return true;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+  }
+  const look = draft ? ["--scale=0.5", "--crf=26", "--x264-preset=veryfast"] : [];
+  return run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "render", commands.entry(id), "Video", out, `--public-dir=${publicDir}`, "--log=error", ...look, ...concurrencyFlag, ...flags]);
+};
 
 Object.assign(commands, {
   async voice(id, ...flags) {
@@ -119,12 +137,27 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     return file;
   },
 
-  render(id, ...flags) {
-    const { dir } = load(id);
+  /**
+   * `--draft` is for judging movement, cuts and light while the video is still being made: the same video at
+   * half size, with no layout check and no levelling of the sound. It goes to out/<id>.draft.mp4 and leaves the
+   * render phase and the lock as they are, so it can never stand in for the video the owner approves.
+   */
+  async render(id, ...args) {
+    const { dir, project } = load(id);
+    const draft = args.includes("--draft");
+    const flags = args.filter((a) => a !== "--draft");
     const problems = check(id);
     if (problems.length) {
-      setPhase(dir, "render", "failed", problems[0]);
+      if (!draft) setPhase(dir, "render", "failed", problems[0]);
       fail(`${id} is not ready to render:\n  - ${problems.join("\n  - ")}`);
+    }
+    if (draft) {
+      const started = Date.now();
+      const file = path.join(dir, "out", `${id}.draft.mp4`);
+      commands.paper(id);
+      if (!(await renderVideo(id, dir, project.channel, file, { draft, flags }))) fail("the draft could not be rendered");
+      console.log(`draft: ${path.relative(WORKSPACE, file)} in ${Math.round((Date.now() - started) / 1000)}s (half size; the layout is not checked and the sound is not levelled: vedee render ${id} does both)`);
+      return;
     }
     // Check "layout" (law L-005): every scene measured at its checkpoints in a browser, before the long render.
     if (!run(process.execPath, [corePath("cli", "vedee.mjs"), "layout", id])) {
@@ -133,7 +166,7 @@ registerRoot(createRoot({ channel, channelExt, projectExt, script, storyboard, t
     }
     const out = path.join(dir, "out", `${id}.mp4`);
     commands.paper(id);
-    const ok = run(process.execPath, [binOf("@remotion/cli", "remotion-cli.js"), "render", commands.entry(id), "Video", out, `--public-dir=${path.join(dir, "media")}`, "--log=error", ...concurrencyFlag, ...flags]);
+    const ok = await renderVideo(id, dir, project.channel, out, { draft, flags });
     if (!ok) {
       setPhase(dir, "render", "failed");
       fail("render failed");

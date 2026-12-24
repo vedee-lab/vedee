@@ -44,6 +44,7 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee migrate <project>                   move a project made for an older core release to this one, once it passes every check
   vedee voice <project> [--force]           synthesise voice + word timings
   vedee render <project>                    check, then render the video and write the post text and .srt captions
+  vedee render <project> --draft            a quick half-size look (out/<project>.draft.mp4); changes no phase, never the video to approve
   vedee paper <project>                     draw the paper sheet once (render does it when needed)
   vedee cover <project> [scene]             render the cover picture (default: the director's pick)
   vedee studio <project>                    preview in Remotion Studio

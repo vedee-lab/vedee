@@ -63,6 +63,11 @@ Cài bằng `npx remotion add`, cùng phiên bản với Remotion của dự án
 | `@remotion/captions` | file phụ đề `.srt` (`core/pipeline/captions.mjs`) |
 | `@remotion/gsap` | nối GSAP với khung hình của Remotion (`core/renderer/gsap/`) |
 
+## three.js
+
+`three` (0.188.0, ghim cố định, giấy phép MIT) dùng cho thế giới 3D của dự án (`core/renderer/world.tsx`), cùng `Reflector` và
+`mergeGeometries` trong phần `examples/jsm` của chính gói đó. Không chép mã nào vào Vedee.
+
 ## GSAP
 
 `gsap` (3.15.1, ghim cố định) dùng cho kiểu hiện tiêu đề (`core/renderer/gsap/titles.tsx`, plugin SplitText) và

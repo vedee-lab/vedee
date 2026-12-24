@@ -80,6 +80,10 @@ at once.
   `opacity` on an SVG `<g>`: an SVG opacity inside another one (an illustration's shapes often have their own) makes
   Chrome draw that part on a layer of its own, and the video then comes out a little differently from one render
   to the next.
+- A video may draw its own 3D world (`defineWorld` and `World` from `@vedee/core`, three.js as `THREE`): Vedee's
+  `docs/guide/world.md` (`node_modules/vedee/docs/guide/world.md`). Its picture is a pure function of the time it is given;
+  what the viewer reads goes over it with `Title`, `Chip` or the captions; it never draws a map (law L-001, which no check can
+  verify inside a 3D picture). `vedee render <project> --draft` gives a quick half-size look and is never the video to approve.
 - User-facing text and field values are Vietnamese.
 - Names are English, words are Vietnamese. Everything a machine reads as a name is English kebab-case: folder and
   file names, channel ids, art names, JSON keys and enum values (a voice's `region` is `north`, `central` or
