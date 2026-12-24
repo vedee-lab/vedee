@@ -11,12 +11,12 @@
 //
 // A tab builds a world once and draws any frame of it in any order, so `draw` sets everything that moves from the time
 // it is given and keeps nothing from the frame before (docs/guide/world.md).
-import { useLayoutEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { cancelRender, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
 import { FRAME } from "./frame";
-import { fontFamily } from "./theme";
-import { useScene } from "./timing";
+import { C, fontFamily } from "./theme";
+import { CaptionsContext, HELD_CAPTION, useScene, type SceneSlot } from "./timing";
 
 export type WorldSetup = {
   /** Shared by every world of the tab. A world may change its settings: each world gets it back as it set it up. */
@@ -213,6 +213,25 @@ const queue = (job: () => Promise<void>): Promise<void> => {
   return run;
 };
 
+/** 0→1: how much of the ground behind the captions is there. It comes with the first word and goes with the last caption. */
+export const captionGround = (frame: number, { words, hold }: Pick<SceneSlot, "words" | "hold">) => {
+  if (words.length === 0) return 0;
+  const arrives = (frame - words[0].start + 8) / 6;
+  const leaves = hold ? (words[words.length - 1].end + HELD_CAPTION + 8 - frame) / 8 : 1;
+  return Math.max(0, Math.min(1, arrives, leaves));
+};
+
+/**
+ * The video's paper colour, soft, behind the captions: a world puts anything there (a lamp, a white wall, wires), and
+ * paper is the ground its ink was checked against (law L-004). Its alpha is in the colours, not in CSS opacity, so it is
+ * drawn in the same layer as the picture.
+ */
+const CaptionGround: React.FC<{ shown: number }> = ({ shown }) => {
+  if (shown <= 0) return null;
+  const at = (alpha: number) => `${C.paper}${Math.round(alpha * shown * 255).toString(16).padStart(2, "0")}`;
+  return <div style={{ position: "absolute", left: 0, top: 1185, width: FRAME.width, height: 300, background: `radial-gradient(ellipse closest-side, ${at(0.8)} 0%, ${at(0.76)} 45%, ${at(0.42)} 72%, ${at(0.12)} 90%, ${at(0)} 100%)` }} />;
+};
+
 /**
  * A world's picture, over the whole frame. Put it first in the scene and the words after it: what comes later is drawn
  * over it. In the storyboard give the scene `motion: "none"`: the world has a camera of its own.
@@ -221,6 +240,7 @@ export const World = <P,>({ world, props }: { world: WorldHandle<P>; props: P })
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const { slot, cue } = useScene();
+  const captions = useContext(CaptionsContext);
   const picture = useRef<HTMLImageElement>(null);
   const [ready, setReady] = useState(() => world.isReady());
   // A pass that only collects the sound (cli/pieces.mjs) needs no picture.
@@ -268,8 +288,9 @@ export const World = <P,>({ world, props }: { world: WorldHandle<P>; props: P })
   });
 
   return (
-    // Not Remotion's <Img>: the frame already waits for this picture above, and its address changes on every frame.
-    // eslint-disable-next-line @remotion/warn-native-media-tag
+    <>
+    {/* Not Remotion's <Img>: the frame already waits for this picture above, and its address changes on every frame. */}
+    {/* eslint-disable-next-line @remotion/warn-native-media-tag */}
     <img
       ref={picture}
       alt=""
@@ -277,5 +298,7 @@ export const World = <P,>({ world, props }: { world: WorldHandle<P>; props: P })
       data-name="world"
       style={{ position: "absolute", left: 0, top: 0, width: FRAME.width, height: FRAME.height }}
     />
+    {captions ? <CaptionGround shown={captionGround(frame, slot)} /> : null}
+    </>
   );
 };

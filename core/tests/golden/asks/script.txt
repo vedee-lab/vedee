@@ -2,7 +2,7 @@ call: script
 search: 0
 effort: high
 images: 0
-schema-sha256: 52d82b7199b8f613a24a2622cbfd6146fa27c3004f76cf0b0a6cdc8773698d98
+schema-sha256: 546b02c90f08984b4d4f16e53981f1666a36193eb523e2639f5d28c34fcafa92
 --- system ---
 You work on Vedee, a pipeline that turns a keyword into a short narrated explainer video.
 You are writing for this channel:
@@ -247,6 +247,9 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - role: "hook" for the opening chapter's beats, "cta" for the beat that asks viewers to comment, "body" otherwise.
 - breath: the pause after the beat. "none" when the next sentence follows straight on, "short" for a normal
   sentence break, "long" only before a turn in the story.
+- hold: leave it out. Only when something other than the voice must be heard or watched after a chapter's last word (a call
+  sung in full, a machine starting, a silence the story needs) give that chapter hold, in seconds (at most 15). It
+  counts in the length, so it takes words away: the picture must have something to do for all of it.
 - highlights: the one or two words of text that carry the beat (a year, a name, the surprising word); may be empty.
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.

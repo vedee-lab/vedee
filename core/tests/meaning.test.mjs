@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { captionPhrases, videoSrt } from "../pipeline/captions.mjs";
 import { captionRun, CHECK_SINCE, checkOf, checkScript, checkStoryboard, loadCatalog } from "../pipeline/phases.mjs";
+import { estimateSeconds } from "../pipeline/phases/words.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(path.join(ROOT, "package.json"));
@@ -75,6 +76,19 @@ describe("caption-split (law L-002)", () => {
     assert.deepEqual(split("Người Sài Gòn ăn bánh mì với pa tê và chả lụa mỗi sáng."), []);
     assert.deepEqual(split("Ông nói: “Nguồn gốc bánh mì đến nay vẫn chưa rõ.” Rồi ông im lặng hồi lâu."), []);
     assert.deepEqual(split("Có phải phở gà không? Không."), []);
+  });
+});
+
+describe("a chapter's hold", () => {
+  const held = (hold) => { const s = story(["Đêm có người gọi.", "Bạn nghĩ sao?"]); s.chapters[0].hold = hold; return s; };
+  test("a silence within the limit passes; an empty, negative or endless one does not", () => {
+    const found = (hold) => checkScript(held(hold), null, channel).filter((p) => p.includes("hold is"));
+    assert.deepEqual([2.5, 15].flatMap(found), []);
+    for (const bad of [0, -1, 15.5]) assert.equal(found(bad).length, 1, String(bad));
+  });
+  test("it counts in the estimated length", () => {
+    const plain = story(["Đêm có người gọi.", "Bạn nghĩ sao?"]);
+    assert.equal(estimateSeconds(held(4), channel).seconds, estimateSeconds(plain, channel).seconds + 4);
   });
 });
 

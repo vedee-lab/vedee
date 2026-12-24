@@ -15,7 +15,14 @@ export type Beat = {
   visual: string;
 };
 
-export type ScriptChapter = { id: string; label: string; question: string; beats: Beat[] };
+export type ScriptChapter = {
+  id: string;
+  label: string;
+  question: string;
+  beats: Beat[];
+  /** Seconds the picture goes on without the voice after the chapter's last word (a song, a sound, a silence). */
+  hold?: number;
+};
 
 export type Script = {
   title: string;

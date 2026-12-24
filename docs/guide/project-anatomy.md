@@ -57,7 +57,7 @@ Từ đây `vedee run <id>` chạy từng pha cho tới khi xong, một kiểm t
   đối chiếu, 10 `supported`, 6 `partly`. Dữ kiện `unsupported` không được dùng trong kịch bản (`vedee check` từ chối).
 - **`4-script.json`**: tiêu đề, bài đăng (`publish`: tiêu đề, mô tả, hashtag), từ điển phát âm, và các chương →
   beat. Mỗi beat có `id` (mã beat, xương sống của cả dự án), `text` (phụ đề), `say` (lời đọc khi khác phụ đề),
-  `highlights`, `breath`, `claimIds`. Biên kịch viết; Biên tập trưởng đọc từng beat với các dữ kiện nó dẫn và trả
+  `highlights`, `breath`, `claimIds`. Một chương có thể có `hold`: số giây hình chạy tiếp sau chữ cuối (ADR 0031). Biên kịch viết; Biên tập trưởng đọc từng beat với các dữ kiện nó dẫn và trả
   lại beat có lỗi chặn, tối đa hai lần. Không có cổng cho kịch bản: xong thì pha tự đánh dấu `done`. `vedee show <id> script` để đọc;
   `vedee approve <id> script` báo lỗi. Cổng video chạy lại các kiểm tra của kịch bản và từ chối nếu còn khẳng định chưa kiểm chứng.
 - **`owner-notes.json`**: chỉ có khi bạn muốn video trả lời thêm điều gì và chạy `vedee research <id> --note "<chủ đề>"`. Mỗi

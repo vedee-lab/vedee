@@ -189,6 +189,7 @@ export function estimateSeconds(s, channel) {
   let words = 0;
   let pauses = (s.chapters.length * (lead + gap)) / channel.format.fps;
   for (const ch of s.chapters) {
+    pauses += ch.hold ?? 0;
     ch.beats.forEach((b, i) => {
       words += countWords(spokenOf(b));
       // A chapter is read in one take; the breath after its last beat is the chapter gap.
@@ -284,6 +285,9 @@ export const captionSplits = (beats) => {
 /** Before there is a storyboard, each beat is cut on its own; a beat that ends a sentence is cut the same in its scene. */
 export const checkCaptionSplit = (b) => captionSplits([b]);
 
+/** The longest silence a chapter may hold after its last word, in seconds (`hold`, ADR 0031). */
+export const HOLD_MAX = 15;
+
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
   const problems = [];
@@ -297,6 +301,7 @@ export function checkScript(s, r, channel, verification = null) {
     // Question captions are a choice of the video: every chapter has one, or none does (a story told without furniture).
     if (!ch.question.trim() && s.chapters.some((o) => o.question.trim())) problems.push(`chapter ${ch.id} has no question, but other chapters do: give every chapter one or leave them all empty`);
     if (ch.beats.length === 0) problems.push(`chapter ${ch.id} has no beats`);
+    if (ch.hold !== undefined && !(ch.hold > 0 && ch.hold <= HOLD_MAX)) problems.push(`chapter ${ch.id}: hold is ${ch.hold}s; it is a silence of more than 0 and at most ${HOLD_MAX} seconds after the chapter's last word (leave it out for none)`);
     if (ci === 0 && ch.beats.some((b) => b.role !== "hook")) problems.push(`chapter ${ch.id} is the opening: its beats must have role "hook"`);
     if (ci === s.chapters.length - 1 && !ch.beats.some((b) => b.role === "cta")) problems.push(`chapter ${ch.id} is the ending: it needs a beat with role "cta"`);
     for (const b of ch.beats) {
@@ -428,6 +433,9 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
 - role: "hook" for the opening chapter's beats, "cta" for the beat that asks viewers to comment, "body" otherwise.
 - breath: the pause after the beat. "none" when the next sentence follows straight on, "short" for a normal
   sentence break, "long" only before a turn in the story.
+- hold: leave it out. Only when something other than the voice must be heard or watched after a chapter's last word (a call
+  sung in full, a machine starting, a silence the story needs) give that chapter hold, in seconds (at most ${HOLD_MAX}). It
+  counts in the length, so it takes words away: the picture must have something to do for all of it.
 - highlights: the one or two words of text that carry the beat (a year, a name, the surprising word); may be empty.
 - publish: the post's title, a two or three sentence description, and 4 to 8 hashtags without the # sign.
 Use ids c01, c02, … for chapters and <chapterId>-b1, -b2, … for beats.`;

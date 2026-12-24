@@ -68,6 +68,26 @@ describe("schedule", () => {
     assert.equal(t, durationInFrames);
   });
 
+  test("a chapter's hold lengthens its last scene only, moves what follows, and leaves words and voice where they were", () => {
+    const script = read(join(fixtures, "script.json"));
+    const storyboard = read(join(fixtures, "storyboard.json"));
+    const tl = timelineOf(script);
+    const plain = buildSchedule(script, storyboard, tl, 30, pacing);
+    const held = buildSchedule({ ...script, chapters: script.chapters.map((c, i) => (i === 1 ? { ...c, hold: 2.5 } : c)) }, storyboard, tl, 30, pacing);
+    assert.equal(held.durationInFrames, plain.durationInFrames + 75);
+    held.chapters.forEach((c, i) => {
+      const was = plain.chapters[i];
+      assert.equal(c.from, was.from + (i > 1 ? 75 : 0));
+      assert.deepEqual(c.audio, was.audio);
+      c.scenes.forEach((sc, k) => {
+        const longer = i === 1 && k === c.scenes.length - 1;
+        assert.equal(sc.duration, was.scenes[k].duration + (longer ? 75 : 0));
+        assert.equal(sc.hold, longer ? 75 : undefined);
+        assert.deepEqual(sc.words, was.scenes[k].words);
+      });
+    });
+  });
+
   test("findCue finds a phrase, counts matches, ignores accents' case and punctuation, and names the scene when absent", () => {
     const words = ["Tô", "phở,", "tô", "bún"].map((w, i) => ({ w, norm: norm(w), start: i * 10, end: i * 10 + 8, highlight: false }));
     const slot = { spec: { id: "s1" }, from: 0, duration: 50, words };

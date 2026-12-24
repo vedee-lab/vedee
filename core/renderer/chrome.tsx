@@ -5,7 +5,7 @@ import { fitLines, fitOneLine } from "./fit";
 import { Marked, RING_PAD_X, roomForMark, type Mark } from "./marks";
 import { bound, captionPhrases } from "./phrases.mjs";
 import { C, fontFamily } from "./theme";
-import { CameraContext, ease, pop, useScene } from "./timing";
+import { HELD_CAPTION, CameraContext, ease, pop, useScene } from "./timing";
 import { useTextZone } from "./zones";
 
 // A ring drawn around a chip's text keeps this far from the frame's edges: the safe area (frame.ts, 60) and the room
@@ -231,6 +231,8 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off" }> = ({ mod
   }
   if (idx < 0 || mode === "off") return null;
   const chunk = chunks[idx];
+  // In a held silence the last phrase leaves a moment after it is said: what goes on there is not what the voice said.
+  if (slot.hold && idx === chunks.length - 1 && frame > chunk[chunk.length - 1].end + HELD_CAPTION) return null;
   // Two lines at most in the 900-wide caption band; a phrase that needs more is set smaller.
   const size = fitLines(chunk.map((w) => w.w).join(" "), 62, 900, 2, 700);
   return (
