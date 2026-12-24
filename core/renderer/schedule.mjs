@@ -27,7 +27,8 @@ const highlightMask = (words, phrases) => {
 /**
  * Join the four layers into an absolute frame schedule.
  * Chapters and their order come from the script; a chapter's narration is one continuous take;
- * the storyboard's scenes are cut to its words and add no silence.
+ * the storyboard's scenes are cut to its words and add no silence. Silence is the script's: a chapter's `hold` keeps its
+ * last scene on screen for that many seconds after the voice has stopped (ADR 0031).
  */
 export const buildSchedule = (script, sb, tl, fps, pacing) => {
   const beatInfo = new Map();
@@ -46,7 +47,8 @@ export const buildSchedule = (script, sb, tl, fps, pacing) => {
     if (specs.length === 0) throw new Error(`Chapter ${ch.id} has no scene in the storyboard`);
     // Frame, relative to the chapter, of a time in the take.
     const f = (sec) => pacing.lead + Math.round(sec * fps);
-    const duration = pacing.lead + Math.ceil(clip.duration * fps) + (ci === script.chapters.length - 1 ? pacing.tail : pacing.gap);
+    const hold = Math.round((ch.hold ?? 0) * fps);
+    const duration = pacing.lead + Math.ceil(clip.duration * fps) + hold + (ci === script.chapters.length - 1 ? pacing.tail : pacing.gap);
     // Where each scene starts: just before its first word, but never before the previous scene's last word ends.
     const cuts = specs.map((sc, i) => {
       if (i === 0) return 0;
@@ -66,7 +68,7 @@ export const buildSchedule = (script, sb, tl, fps, pacing) => {
           highlight: mask[k],
         }));
       });
-      return { spec, from: t + cuts[i], duration: (cuts[i + 1] ?? duration) - cuts[i], words };
+      return { spec, from: t + cuts[i], duration: (cuts[i + 1] ?? duration) - cuts[i], words, ...(hold && i === specs.length - 1 ? { hold } : {}) };
     });
     const slot = { spec: ch, from: t, duration, scenes, audio: { file: clip.file, from: pacing.lead, duration: Math.ceil(clip.duration * fps) } };
     t += duration;

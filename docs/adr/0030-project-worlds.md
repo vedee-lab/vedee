@@ -1,6 +1,6 @@
 # 0030. Mỗi video tự dựng thế giới 3D của nó bằng three.js; core chỉ giữ phần không có diện mạo
 
-Trạng thái: đề xuất (chủ kênh chọn hướng ngày 24/12/2026; duyệt khi gộp pull request)
+Trạng thái: đã duyệt (chủ kênh, 24/12/2026, #223)
 Ngày: 24/12/2026
 
 ## Bối cảnh

@@ -222,7 +222,7 @@ export const allProblems = (id, { anyCore = false, strictArt = false } = {}) => 
   }
   const { fps, durationSec } = channel.format;
   const { lead, gap } = channel.pacing;
-  const total = speech + (script.chapters.length * (lead + gap)) / fps;
+  const total = speech + (script.chapters.length * (lead + gap)) / fps + script.chapters.reduce((n, ch) => n + (ch.hold ?? 0), 0);
   if (total < durationSec[0] || total > durationSec[1])
     problems.push(`video would be ${total.toFixed(1)}s, channel allows ${durationSec[0]}–${durationSec[1]}s`);
   // Check "voice-pace" (law L-007): words per second of the voice, from the beats' own timings.

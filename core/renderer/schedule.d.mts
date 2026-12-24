@@ -6,6 +6,8 @@ export type SceneSlot = {
   from: number;
   duration: number;
   words: SWord[];
+  /** Frames of silence the script holds this scene for after its last word (the chapter's `hold`); absent when none. */
+  hold?: number;
 };
 export type ChapterSlot = {
   spec: ScriptChapter;
@@ -21,7 +23,7 @@ export function norm(w: string): string;
 /**
  * Join the four layers into an absolute frame schedule.
  * Chapters and their order come from the script; a chapter's narration is one continuous take;
- * the storyboard's scenes are cut to its words and add no silence.
+ * the storyboard's scenes are cut to its words and add no silence; a chapter's `hold` does.
  */
 export function buildSchedule(
   script: Script,

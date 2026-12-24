@@ -11,7 +11,7 @@ import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
 import { ArtClipContext, ClearingsContext, freeRects, FxClipContext, TextZonesContext, type Clearing, type Zone } from "./zones";
-import { buildSchedule, CameraContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
+import { buildSchedule, CameraContext, CaptionsContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
 import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
 import { Effects, Grain, motionView, MOTIONS, openingScale, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
@@ -211,6 +211,10 @@ const Clearings: React.FC<{ clearings: Clearing[]; view: { s: number; ox: number
   </>
 );
 
+/** Whether a chapter arrives with the chapter sound: a plain cut has nothing arriving, so it makes none. */
+export const chapterSounds = (scenes: { chapterId: string; arrival: string }[], chapterId: string) =>
+  scenes.find((sc) => sc.chapterId === chapterId)?.arrival !== "cut";
+
 /**
  * Scenes in playing order, each with the transition it arrives with, its camera move, and how it leaves: the next
  * scene's transition decides how long this one stays underneath it, and whether it fades. The video and the layout
@@ -265,6 +269,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {scenes.map(({ slot, chapterId, arrival, motion, opening, leave }) => {
         return (
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
+            <CaptionsContext.Provider value={!still && channel.captions.mode !== "off"}>
             <MarkContext.Provider value={marks}>
               <DrawContext.Provider value={drawing}>
               <FinishContext.Provider value={vfx.finish ?? "none"}>
@@ -282,6 +287,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
               </FinishContext.Provider>
               </DrawContext.Provider>
             </MarkContext.Provider>
+            </CaptionsContext.Provider>
           </Sequence>
         );
       })}
@@ -296,7 +302,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
             <Sequence from={ch.audio.from} durationInFrames={ch.audio.duration + 4} layout="none" name="voice">
               <Audio src={staticFile(ch.audio.file)} />
             </Sequence>
-            {i > 0 && audio.sfx.onChapter ? <Sfx events={[{ frame: 0, sound: audio.sfx.onChapter }]} volume={audio.sfx.volume * 0.7} /> : null}
+            {i > 0 && audio.sfx.onChapter && chapterSounds(scenes, ch.spec.id) ? <Sfx events={[{ frame: 0, sound: audio.sfx.onChapter }]} volume={audio.sfx.volume * 0.7} /> : null}
             <Sequence from={sameQuestion ? -30 : 0} layout="none">
               {still ? null : <QuestionPill text={ch.spec.question} />}
             </Sequence>

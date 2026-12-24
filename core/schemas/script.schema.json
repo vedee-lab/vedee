@@ -75,6 +75,10 @@
           "question": {
             "type": "string"
           },
+          "hold": {
+            "type": "number",
+            "description": "Số giây hình chạy tiếp mà không có lời, sau chữ cuối của chương (một câu hát, một tiếng động, một khoảng lặng); bỏ trống là không có."
+          },
           "beats": {
             "type": "array",
             "items": {

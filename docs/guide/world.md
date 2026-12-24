@@ -56,6 +56,19 @@ gọi `World` với cùng `world` và props khác nhau.
 
 Dùng thêm được từ `@vedee/core`: `Reflector`, `mergeGeometries`, `bakeNoise` và `NOISE_GLSL`, `wordTexture`.
 
+## Khoảng lặng và tiếng riêng
+
+Muốn hình chạy tiếp khi không có lời (một câu hát, một tiếng máy), đặt `"hold": 6` ở chương trong `4-script.json`: cảnh cuối của
+chương ở lại thêm 6 giây sau chữ cuối ([ADR 0031](../adr/0031-held-silence.md)). Trong khoảng đó `time` vẫn chạy.
+
+Tiếng riêng để trong `media/sound/` và phát ngay trong cảnh, `Audio` và `staticFile` lấy từ `remotion`:
+
+```tsx
+<Sequence from={cue("chữ cuối") + 20} layout="none"><Audio src={staticFile("sound/call.wav")} /></Sequence>
+```
+
+Không máy nào đo tiếng riêng so với giọng đọc: đặt nó vào khoảng lặng, và nghe lại.
+
 ## Quy tắc
 
 - **`draw` là hàm thuần của thời gian.** Nhiều trình duyệt vẽ các khung không theo thứ tự. Đặt lại mọi thứ chuyển động ở mỗi lần
@@ -63,6 +76,8 @@ Dùng thêm được từ `@vedee/core`: `Reflector`, `mergeGeometries`, `bakeNo
 - **Chữ người xem cần đọc nằm trên thế giới**, bằng `Title`, `Chip` hoặc phụ đề, đặt sau `<World>`. Kiểm tra bố cục (L-005) chỉ
   đo được chữ ở đó. Chữ là một phần của hình (câu rao bay trong ngõ, biển hiệu) thì dùng `wordTexture`; không máy nào kiểm chữ
   này, đạo diễn phải nhìn.
+- **Phụ đề có nền riêng.** `World` tự phủ một mảng mềm màu `paper` sau phụ đề khi có lời, vì hình 3D có thể sáng hay rối ở đúng chỗ
+  đó. Chọn `paper` gần màu tối (hay sáng) chung của thế giới để mảng này không lộ.
 - **Không vẽ bản đồ trong thế giới 3D** (L-001). Bản đồ chỉ qua cảnh `map` của core. Chưa có máy nào nhìn được vào hình 3D để
   kiểm điều này.
 - **Kích thước tính từ `width`, `height`.** Bản nháp vẽ ở nửa cỡ; một render target ghi cứng 1080 sẽ chậm và lệch.
