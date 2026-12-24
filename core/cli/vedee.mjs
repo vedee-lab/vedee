@@ -28,7 +28,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
 
   vedee init <folder> [--channel <id>] [--name "<name>"]
                                             create a new workspace with a template channel
-  vedee new "<keyword>" [--channel <id>]   create a project folder
+  vedee new "<keyword>" [--channel <id>] [--form own|catalog]
+                                            create a project folder; own (default): the video gets a world of its own
   vedee status                              list projects and their phases
   vedee run <project>                       advance until done, a failed check, or an approval gate
   vedee brief|angle|research|verify|script|direction|storyboard|art|sound <project>   run one phase (brief takes --ask)

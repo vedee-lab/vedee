@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { channelCatalogProblems, projectCatalogProblems } from "../pipeline/catalog.mjs";
+import { worldNotBuilt } from "../pipeline/own-form.mjs";
 import { LlmError } from "../pipeline/llm.mjs";
 import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pipeline/paths.mjs";
 import { codeIssuesOf } from "../pipeline/issues.mjs";
@@ -181,6 +182,7 @@ export const allProblems = (id, { anyCore = false, strictArt = false } = {}) => 
     problems.push(...checkMapNames({ scenes: Object.keys(c.scenes ?? {}), art: Object.keys(c.art ?? {}) }, `channel ${project.channel}:`));
   }
   problems.push(...channelCatalogProblems(WORKSPACE, project.channel), ...projectCatalogProblems(WORKSPACE, project.channel, id));
+  problems.push(...worldNotBuilt(dir));
   if (fs.existsSync(path.join(dir, "art"))) {
     const drawn = fs.readdirSync(path.join(dir, "art")).filter((f) => /\.(svg|png|jpe?g|webp)$/i.test(f));
     problems.push(...checkMapNames({ art: drawn.map((f) => path.parse(f).name) }, "project"));

@@ -62,11 +62,15 @@ Object.assign(commands, {
   },
 
   new(keyword, ...flags) {
-    if (!keyword) fail('usage: vedee new "<keyword>" [--channel <id>]');
+    if (!keyword) fail('usage: vedee new "<keyword>" [--channel <id>] [--form own|catalog]');
     const ci = flags.indexOf("--channel");
     const channels = fs.readdirSync(path.join(WORKSPACE, "channels"));
     const channel = ci >= 0 ? flags[ci + 1] : channels[0];
     if (!channels.includes(channel)) fail(`unknown channel "${channel}". Have: ${channels.join(", ")}`);
+    // ADR 0032: a new video has its own form unless asked for the ready-made scenes.
+    const fi = flags.indexOf("--form");
+    const form = fi >= 0 ? flags[fi + 1] : "own";
+    if (!["own", "catalog"].includes(form)) fail(`--form is "own" or "catalog", not "${form}"`);
     const id = `${today().slice(0, 7)}-${slugify(keyword)}`;
     const dir = projectsPath(WORKSPACE, id);
     if (fs.existsSync(dir)) fail(`project "${id}" already exists`);
@@ -76,6 +80,7 @@ Object.assign(commands, {
       title: keyword,
       keyword,
       channel,
+      form,
       core: CORE_VERSION,
       created: today(),
       phases: Object.fromEntries(PHASES.map((p) => [p, { status: "pending" }])),

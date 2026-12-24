@@ -37,6 +37,7 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0029](0029-no-ci.md) | Bỏ GitHub Actions; pull request chỉ cho mã nguồn, phiên tự chạy kiểm tra | Chấp nhận |
 | [0030](0030-project-worlds.md) | Mỗi video tự dựng thế giới 3D của nó; core chỉ giữ phần không có diện mạo; bản nháp | Đã duyệt |
 | [0031](0031-held-silence.md) | Một chương giữ được khoảng lặng sau lời (`hold`); tiếng riêng của video nằm trong cảnh của nó | Đề xuất |
+| [0032](0032-own-form-by-default.md) | Video mới mặc định có thế giới riêng do storyboard đề xuất; người chạy dự án viết code | Đề xuất |
 
 ## Mẫu
 

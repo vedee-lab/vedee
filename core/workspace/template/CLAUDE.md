@@ -84,6 +84,9 @@ at once.
   `docs/guide/world.md` (`node_modules/vedee/docs/guide/world.md`). Its picture is a pure function of the time it is given;
   what the viewer reads goes over it with `Title`, `Chip` or the captions; it never draws a map (law L-001, which no check can
   verify inside a 3D picture). `vedee render <project> --draft` gives a quick half-size look and is never the video to approve.
+- A new project has its own form (`project.json` `"form": "own"`, `vedee new`): the storyboard proposes a world for that video
+  alone (`6-world.json`), and whoever runs the project writes `scenes/<name>.tsx` from it and registers it in `index.tsx`
+  before the render. Do not copy another video's world. `vedee new "…" --form catalog` stages from the ready-made scenes.
 - User-facing text and field values are Vietnamese.
 - Names are English, words are Vietnamese. Everything a machine reads as a name is English kebab-case: folder and
   file names, channel ids, art names, JSON keys and enum values (a voice's `region` is `north`, `central` or

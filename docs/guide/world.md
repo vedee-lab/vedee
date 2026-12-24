@@ -9,6 +9,14 @@ không có mẫu cảnh 3D nào, để không video nào giống video nào. Quy
 | Phụ đề, tiêu đề, nhãn, bản đồ, giọng, nhạc | Ánh sáng, màu, máy quay, lối vẽ |
 | Kiểm tra luật, bản nháp, chia đoạn khi dựng | Chuyển động theo thời gian |
 
+## Storyboard đề xuất thế giới
+
+`vedee new` tạo dự án với `"form": "own"` ([ADR 0032](../adr/0032-own-form-by-default.md)): storyboard đề xuất một thế giới cho riêng
+video đó, ghi bản mô tả vào `6-world.json` và khai cảnh cùng tên trong `catalog.json`. Người chạy dự án viết
+`scenes/<tên>.tsx` theo bản đó và đăng ký trong `index.tsx` (import từ `./scenes/<tên>`); chưa viết thì `vedee check` chặn
+render (check `form-built`). Props của cảnh luôn là `part`, `title`, `labels` (chữ trên màn, hiện theo `at`), `moves`; mọi chữ
+người xem đọc lấy từ props. Muốn dựng từ cảnh có sẵn: `vedee new "..." --form catalog`.
+
 ## Viết một cảnh
 
 Trong `projects/<id>/scenes/alley.tsx`:
