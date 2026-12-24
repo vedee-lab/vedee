@@ -83,6 +83,11 @@
       "enum": ["guide", "viral"],
       "description": "Hồ sơ video của riêng dự án này (ADR 0017, 0020); bỏ trống là theo kênh. Để thử viral trên một video mà không đổi kênh."
     },
+    "form": {
+      "type": "string",
+      "enum": ["own", "catalog"],
+      "description": "Hình thức của video (ADR 0032): own là storyboard đề xuất một thế giới riêng; catalog hay bỏ trống là dựng từ cảnh có sẵn."
+    },
     "decisions": {
       "type": "object"
     }

@@ -25,7 +25,7 @@ projects/2026-11-che-dau/
 thư mục `art/`, `scenes/`, `media/`, `out/`, và hai file:
 
 - `project.json`: `id`, `title`, `keyword`, `channel` (kênh đầu tiên trong `channels/` nếu không ghi
-  `--channel`), `core` (phiên bản Vedee lúc tạo), `created`, và `phases`: mười hai pha, pha nào cũng `pending`.
+  `--channel`), `form` (`own` là video có thế giới riêng, [ADR 0032](../adr/0032-own-form-by-default.md); `--form catalog` để dựng từ cảnh có sẵn), `core` (phiên bản Vedee lúc tạo), `created`, và `phases`: mười hai pha, pha nào cũng `pending`.
 - `index.tsx`: chỗ dự án cắm minh hoạ và cảnh bằng mã của riêng nó (`scenes: {}, art: {}`). Cà phê trứng để trống:
   mọi hình của nó là file SVG trong `art/`.
 

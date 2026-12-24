@@ -41,7 +41,7 @@ const vedee = (...args) => {
   assert.equal(r.status, 0, `vedee ${args.join(" ")}:\n${r.stdout}${r.stderr}`);
 };
 vedee("init", ws, "--channel", "test-channel", "--name", "Kênh thử");
-vedee("new", "thử nghiệm");
+vedee("new", "thử nghiệm", "--form", "catalog");
 const id = fs.readdirSync(path.join(ws, "projects"))[0];
 
 // The modules read VEDEE_WORKSPACE and VEDEE_LLM when they are loaded.

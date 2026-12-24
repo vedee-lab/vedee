@@ -3,9 +3,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { channelGlyphs } from "../glyphs.mjs";
-import { corePath } from "../paths.mjs";
+import { NAME, corePath } from "../paths.mjs";
 import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
+import { WORLD_SCHEMA, checkOwnForm, earlierWorlds, readWorld, wantsWorld, worldAsk, worldBuilt, worldEntry, writeWorld } from "../own-form.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
 import { checkTableau, STEP_WORDS_APART } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
@@ -370,7 +371,7 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
   const morphs = sb.scenes.filter((sc) => sc.type === "morph");
   if (morphs.length > calm.morphPerVideo) problems.push(`scenes ${morphs.map((sc) => sc.id).join(", ")} are morphs; at most ${word(calm.morphPerVideo)} in a video [law L-008]`);
   problems.push(...checkMeaning(sb.scenes, beat, script, artParts));
-  problems.push(...checkSceneShare(sb.scenes));
+  problems.push(...checkSceneShare(sb.scenes, undefined, new Set(catalog.ownScenes)));
   if (pace) problems.push(...checkCueGaps(sb.scenes, script, pace));
   const marks = sb.scenes.reduce((n, sc) => n + (sc.marks?.length ?? 0), 0);
   if (marks > MARKS_PER_VIDEO) problems.push(`${marks} marks in the video; at most ${MARKS_PER_VIDEO}, kept for the few words that matter most`);
@@ -560,7 +561,13 @@ export const scopeToReturned = ({ previous, previousArt = [], sb, newArt, notes,
 export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
   const catalog = loadCatalog(workspace, channel.id, path.basename(dir));
-  const draftSchema = schemaOf("storyboard");
+  // ADR 0032: a video of form "own" is staged in a world proposed for it; one already written in code is kept.
+  const own = wantsWorld(dir);
+  const before = own ? readWorld(dir) : null;
+  const fixed = before && worldBuilt(dir, before.name) ? before : null;
+  const earlier = own ? earlierWorlds(workspace, channel.id, path.basename(dir)) : [];
+  const baseSchema = schemaOf("storyboard");
+  const draftSchema = own ? { ...baseSchema, required: [...baseSchema.required, "world"], properties: { ...baseSchema.properties, world: WORLD_SCHEMA } } : baseSchema;
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
   // every time; the art phase decides what is already drawn in the current style and what must be redrawn.
   const existingArt = { ...catalog.art };
@@ -589,7 +596,7 @@ ${JSON.stringify(facts, null, 2)}
 ${readDirection(dir) ? `The art director's concept for this video, which your staging and your illustration requests should serve:
 ${readDirection(dir).concept}
 
-` : ""}Scene types you can use, with what each is for and the JSON Schema of its props:
+` : ""}${own ? `${worldAsk({ earlier, fixed })}\n` : ""}Scene types you can use, with what each is for and the JSON Schema of its props:
 ${JSON.stringify(catalog.scenes, null, 2)}
 
 Conventions: ${catalog.conventions}
@@ -707,14 +714,25 @@ How to build it:
     for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be English kebab-case ASCII`);
     if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
     errors.push(...checkArtBrief(draft.newArt));
+    // The video's world is a scene of the catalog from here on, so its props are checked like any other.
+    const world = own ? (fixed ?? draft.world ?? null) : null;
+    let checked = catalog;
+    // A name or parts that cannot go into a catalog are left to check "own-form" below.
+    if (world?.parts?.length && NAME.test(world.name)) {
+      for (const sc of sb.scenes) if (sc.type === world.name) sc.motion = "none";
+      const taken = new Set([...Object.keys(catalog.scenes).filter((n) => n !== before?.name), ...Object.keys(catalog.art)]);
+      if (!taken.has(world.name)) checked = { ...catalog, scenes: { ...catalog.scenes, [world.name]: fixed ? catalog.scenes[world.name] : worldEntry(world) }, ownScenes: [...catalog.ownScenes, world.name] };
+    }
     // A redo after the director's review changes only the scenes that were returned; the rest stay as they were.
     const scoped = previous ? scopeToReturned({ previous, previousArt: previousArt(), sb, newArt: draft.newArt, notes, script: s }) : { sb, art: draft.newArt };
     const artParts = new Map(scoped.art.map((a) => [a.name, a.parts ?? null]));
-    return { sb: scoped.sb, art: scoped.art, problems: [...errors, ...checkStoryboard(scoped.sb, s, catalog, validateProps, { knownArt: new Set([...usedNames(draft), ...scoped.art.map((a) => a.name)]), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
+    if (own) errors.push(...checkOwnForm(world, scoped.sb.scenes, { taken: new Set([...Object.keys(catalog.scenes).filter((n) => n !== before?.name), ...Object.keys(catalog.art)]), earlier, built: Boolean(fixed) }));
+    return { sb: scoped.sb, art: scoped.art, world: checked === catalog ? null : world, problems: [...errors, ...checkStoryboard(scoped.sb, s, checked, validateProps, { knownArt: new Set([...usedNames(draft), ...scoped.art.map((a) => a.name)]), strictTypes: true, claims, artParts, glyphs, pace: channel })] };
   };
 
   let sb;
   let art;
+  let world;
   const { usage, problems } = await makeChecked({
     redo: 2,
     make: (redo) =>
@@ -729,6 +747,7 @@ How to build it:
       const converted = convert(out.data);
       sb = converted.sb;
       art = converted.art;
+      world = converted.world;
       return converted.problems;
     },
   });
@@ -741,10 +760,11 @@ How to build it:
     write(path.join(dir, "work", "storyboard-rejected.json"), { notes, storyboard: sb, art, problems });
     return { problems, usage, summary: `kept the storyboard that was reviewed; the attempt is in work/storyboard-rejected.json (${problems.length} problem(s))` };
   }
+  if (world) writeWorld(dir, world);
   write(path.join(dir, "6-storyboard.json"), sb);
   write(path.join(dir, "6-art-brief.json"), { art: art.map(withParts) });
   // The notes are answered, and a rejected attempt is no longer the story.
   for (const f of [notesFile, path.join(dir, "work", "storyboard-notes.sha"), path.join(dir, "work", "storyboard-rejected.json")]) fs.rmSync(f, { force: true });
-  const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${art.length} new illustrations`;
+  const summary = `${scenes.length} scenes (${[...new Set(scenes.map((x) => x.type))].join(", ")}), ${art.length} new illustrations${world ? `; own world "${world.name}"${worldBuilt(dir, world.name) ? "" : " (its code is still to be written: 6-world.json)"}` : ""}`;
   return { problems, usage, summary };
 }

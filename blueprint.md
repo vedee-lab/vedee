@@ -157,7 +157,8 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/plan/roadmap.md](do
   [docs/plan/animation.md](docs/plan/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Từ đợt lean-3
   `tableau` có tiếng động theo bước, có trong mẫu thử e2e (G4), và `vedee check` kiểm thời gian các bước khi đã có giọng (G5).
 - Một dự án tự viết được thế giới 3D của nó ([ADR 0030](docs/adr/0030-project-worlds.md), [docs/guide/world.md](docs/guide/world.md)),
-  nhưng storyboard chưa tự đề xuất, và không máy nào kiểm được thứ vẽ bên trong hình 3D.
+  và với video mới storyboard tự đề xuất thế giới đó ([ADR 0032](docs/adr/0032-own-form-by-default.md)); không máy nào kiểm được thứ vẽ
+  bên trong hình 3D.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng video.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
   (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).

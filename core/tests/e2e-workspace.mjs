@@ -34,7 +34,8 @@ const fail = (msg) => {
 
 const started = Date.now();
 if (!vedee("init", ws, "--channel", "test-channel", "--name", "Kênh thử").ok) fail("vedee init");
-if (!vedee("new", "thử nghiệm").ok) fail("vedee new");
+// The fixtures stage the video from core's scenes; a world of its own needs code written for it (ADR 0032).
+if (!vedee("new", "thử nghiệm", "--form", "catalog").ok) fail("vedee new");
 const id = fs.readdirSync(path.join(ws, "projects"))[0];
 if (!id) fail("no project folder was created");
 // The fake host: run, answer every ticket that waits, run again, until the project stops with none waiting (a gate,

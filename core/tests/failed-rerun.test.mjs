@@ -91,7 +91,7 @@ const failedProject = async () => {
   delete env.VEDEE_LOCK_TOKEN;
   const vedee = (...args) => spawnSync(process.execPath, [path.join(ROOT, "core/cli/vedee.mjs"), ...args], { cwd: ROOT, encoding: "utf8", env });
   assert.equal(vedee("init", ws, "--channel", "test-channel", "--name", "Kênh thử").status, 0);
-  assert.equal(vedee("new", "thử nghiệm").status, 0);
+  assert.equal(vedee("new", "thử nghiệm", "--form", "catalog").status, 0);
   const id = fs.readdirSync(path.join(ws, "projects"))[0];
   const dir = path.join(ws, "projects", id);
   for (const [file, name] of [["1-brief.json", "brief"], ["2-angles.json", "angle"], ["3-research.json", "research"], ["3-verification.json", "verification"], ["4-script.json", "script"], ["5-direction.json", "direction"]]) fs.copyFileSync(path.join(FIX, `${name}.json`), path.join(dir, file));

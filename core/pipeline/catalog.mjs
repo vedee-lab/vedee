@@ -64,6 +64,8 @@ export function loadCatalog(workspace, channelId, projectId = null) {
   const own = projectCatalog(workspace, projectId);
   const fresh = (kind) => Object.fromEntries(Object.entries(own[kind] ?? {}).filter(([n]) => !(n in (core[kind] ?? {})) && !(n in (ch[kind] ?? {})) && !CORE_MAP[kind].includes(n)));
   return {
+    // The scene names this project adds itself.
+    ownScenes: Object.keys(fresh("scenes")),
     conventions: core.conventions,
     // Core's map entries come last, so a channel's catalog cannot redefine them (check "core-map").
     scenes: { ...core.scenes, ...ch.scenes, ...fresh("scenes"), ...pick(core.scenes, [...CORE_MAP.scenes, ...CORE_OWNED]) },
