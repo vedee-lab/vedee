@@ -98,46 +98,33 @@ const motionSteps = ({ spans = [], duration, arrive = 0 }) => {
  */
 const settledFrames = (channel, script, sb, tl) => {
   const { fps } = channel.format;
-  const { lead, gap, tail } = channel.pacing;
-  const start = {};
-  let t = 0;
-  script.chapters.forEach((ch, i) => {
-    start[ch.id] = t;
-    t += lead + Math.ceil(tl.clips[ch.id].duration * fps) + (i === script.chapters.length - 1 ? tail : gap);
-  });
+  const { lead } = channel.pacing;
+  // The renderer's own schedule: it knows the silences (`hold`, ADR 0031) a chapter adds, so no frame drifts after one.
+  const { chapters, durationInFrames } = buildSchedule(script, sb, tl, fps, channel.pacing);
+  const start = Object.fromEntries(chapters.map((c) => [c.spec.id, c.from]));
   return Object.fromEntries(
     sb.scenes.map((sc) => {
       const last = tl.beats[sc.beats[sc.beats.length - 1]];
-      return [sc.id, Math.max(0, Math.min(t - 2, start[last.chapter] + lead + Math.round(last.end * fps) - 3))];
+      return [sc.id, Math.max(0, Math.min(durationInFrames - 2, start[last.chapter] + lead + Math.round(last.end * fps) - 3))];
     }),
   );
 };
 
 /**
- * Each scene with the transition it arrives with and how long it lasts, in frames, cut the way the renderer
- * cuts them (timing.ts): a scene starts 6 frames before its first word, never before the previous one's last word.
- * `from` is the frame of the whole video at which the scene starts.
+ * Each scene with the transition it arrives with, the frame of the whole video at which it starts (`from`) and how
+ * long it lasts, in frames: the times are the renderer's own schedule (schedule.mjs).
  */
 const sceneTimes = (dir, channel, script, sb, tl) => {
   const d = readDirection(dir);
   const defaults = d ? { scene: d.motion.sceneTransition, chapter: d.motion.chapterTransition } : channel.vfx.transition;
-  const { fps } = channel.format;
-  const { lead, gap, tail } = channel.pacing;
-  const chapterOf = new Map(script.chapters.flatMap((ch) => ch.beats.map((b) => [b.id, ch.id])));
-  const out = [];
-  let t = 0;
-  script.chapters.forEach((ch, ci) => {
-    const f = (sec) => lead + Math.round(sec * fps);
-    const length = lead + Math.ceil(tl.clips[ch.id].duration * fps) + (ci === script.chapters.length - 1 ? tail : gap);
-    const specs = sb.scenes.filter((sc) => chapterOf.get(sc.beats[0]) === ch.id);
-    const cuts = specs.map((sc, i) => (i === 0 ? 0 : Math.max(f(tl.beats[specs[i - 1].beats.at(-1)].end), f(tl.beats[sc.beats[0]].start) - 6)));
-    specs.forEach((sc, i) => {
-      const transition = ci === 0 && i === 0 ? "fade" : (sc.transition ?? (i === 0 ? defaults.chapter : defaults.scene));
-      out.push({ id: sc.id, transition, from: t + cuts[i], duration: (cuts[i + 1] ?? length) - cuts[i] });
-    });
-    t += length;
-  });
-  return out;
+  return buildSchedule(script, sb, tl, channel.format.fps, channel.pacing).chapters.flatMap((chapter, ci) =>
+    chapter.scenes.map((sc, i) => ({
+      id: sc.spec.id,
+      transition: ci === 0 && i === 0 ? "fade" : (sc.spec.transition ?? (i === 0 ? defaults.chapter : defaults.scene)),
+      from: sc.from,
+      duration: sc.duration,
+    })),
+  );
 };
 
 /**
