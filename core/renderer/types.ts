@@ -99,6 +99,8 @@ export type ChannelConfig = {
     drawOn?: boolean;
     /** Print finish of the illustrations (misprint.ts); "none" when the direction does not say. */
     finish?: "none" | "misprint";
+    /** Cinematic light and depth (light.tsx, ADR 0033); "none" when the direction does not say. */
+    light?: "none" | "warm" | "cool" | "arc";
     /** WebGL paper texture over the whole frame; none when the direction does not say. */
     paper?: { kind: "none" | "paper" | "crumpled"; amount: number; seed: number };
   };
