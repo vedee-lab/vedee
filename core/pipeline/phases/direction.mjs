@@ -193,7 +193,7 @@ Fill in:
   stroke by stroke as it appears, outlines first and fills after (true suits a hand-drawn, storytelling manner;
   false keeps illustrations popping in whole, for a crisper, faster feel); titleStyle, how the large titles and words
   come in, from ${JSON.stringify(catalog.titleStyles)} (a title that carries a hand-drawn mark always pops); feel,
-  how labels, stamps and illustrations arrive, from ${JSON.stringify(catalog.feels)}; finish (optional), how the illustrations are printed, from ${JSON.stringify(catalog.finishes)} (misprint suits a two-colour print or riso manner and makes the artStyle's "colour printed slightly off the outline" true on screen; leave it out for a clean flat manner). Choose for the mood: calm
+  how labels, stamps and illustrations arrive, from ${JSON.stringify(catalog.feels)}; finish (optional), how the illustrations are printed, from ${JSON.stringify(catalog.finishes)} (misprint suits a two-colour print or riso manner and makes the artStyle's "colour printed slightly off the outline" true on screen; leave it out for a clean flat manner); light (optional), film light and depth: "warm" or "cool" puts a soft pool of light behind the subject, darkens the corners, brings the lights up at the start and lets the backdrop move slower than the pictures; "arc" starts cool and ends warm, for a story that goes from night to morning or from a question to its answer; "none" for a flat printed manner. Choose for the mood: calm
   topics cut and move less.
 - acceptance: you are also the one who will accept or return each specialist's work, so say now what you will
   look for, beyond the obvious. For each of storyboard, art, music, sound and video give two to four concrete,

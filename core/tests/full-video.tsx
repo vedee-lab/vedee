@@ -60,3 +60,7 @@ applyTheme(channel.theme, fontUrl);
 export const fullVideoFrames = buildSchedule(script, storyboard, timeline, 30, channel.pacing).durationInFrames;
 
 export const FullVideoTest: React.FC = () => <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={channel} />;
+
+// The same video under the film light (light.tsx, ADR 0033): the pool of light, the parallax backdrop and the vignette.
+const lit = { ...channel, vfx: { ...channel.vfx, light: "arc" } } as ChannelConfig;
+export const FullVideoLitTest: React.FC = () => <VedeeVideo script={script} storyboard={storyboard} timeline={timeline} channel={lit} />;
