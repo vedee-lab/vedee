@@ -3,7 +3,7 @@ import { Easing, interpolate } from "remotion";
 import { findCue, type SceneSlot } from "./schedule.mjs";
 import { feelOf, type Feel } from "./gsap/feel";
 
-export { buildSchedule, findCue, norm } from "./schedule.mjs";
+export { buildSchedule, findCue, norm, waitFrames } from "./schedule.mjs";
 export type { ChapterSlot, SceneSlot, SWord } from "./schedule.mjs";
 
 export const SceneContext = React.createContext<SceneSlot | null>(null);
