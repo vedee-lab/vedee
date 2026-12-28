@@ -15,6 +15,8 @@ import { CORE_VERSION, coreAliasOverride, coreRequire, fail, load, projectDir, r
 
 /** Frames in a scene's strip for the director: its last checkpoints, at most this many (Q+2). */
 const STRIP_FRAMES = 6;
+/** An open stage changes all the way through: its strip is this many checkpoints, spread from its first to its last. */
+const STAGE_FRAMES = 8;
 
 /**
  * The frame, relative to its scene, at which each step of a scene with several steps begins, as the scene cues it
@@ -34,7 +36,7 @@ const stepCues = (slot) => {
  * of a scene with many). A tableau gives one per step, the frame that step has settled (review of #171). A lineup or a
  * callouts scene gives one per item or label: the last checkpoint of the layout check before the next one begins, when
  * that one has come to rest (or a little after its cue, when no checkpoint falls there). A journey gives the frame it
- * sets off and the frame it arrives. Any other scene gives its last STRIP_FRAMES checkpoints (Q+2).
+ * sets off and the frame it arrives. An open stage gives STAGE_FRAMES of its checkpoints, spread over the scene. Any other scene gives its last STRIP_FRAMES checkpoints (Q+2).
  * @param {{ checkpoints?: { frame: number }[] }} measured  the scene in work/layout.json
  * @param {object | undefined} slot  the scene's slot in the video's schedule
  * @param {number} fps  the video's frames per second
@@ -43,6 +45,7 @@ export const stripFrames = (measured, slot, fps = 30) => {
   const checks = (measured.checkpoints ?? []).map((c) => c.frame);
   try {
     if (slot?.spec.type === "tableau") return stepFrames(planOfScene(slot), slot.duration);
+    if (slot?.spec.type === "open-stage" && checks.length > STAGE_FRAMES) return Array.from({ length: STAGE_FRAMES }, (_, i) => checks[Math.round((i * (checks.length - 1)) / (STAGE_FRAMES - 1))]);
     if (slot?.spec.type === "journey") {
       const p = slot.spec.props ?? {};
       const start = p.at ? findCue(slot, p.at) : 12;

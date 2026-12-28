@@ -13,6 +13,7 @@ import { Journey } from "../gsap/journey";
 import { Morph } from "../gsap/morph";
 import { Units } from "../gsap/units";
 import { Compare, Stat } from "./data";
+import { OpenStage } from "./open-stage";
 import { Stamp, Svg, Title } from "./parts";
 import { drawnBox, Tableau } from "./tableau";
 
@@ -409,4 +410,5 @@ export const coreScenes = {
   units: Units,
   morph: Morph,
   tableau: Tableau,
+  "open-stage": OpenStage,
 };

@@ -7,6 +7,7 @@ import { corePath } from "../paths.mjs";
 import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
+import { checkOpenStage } from "./open-stage.mjs";
 import { checkTableau, STEP_WORDS_APART } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
 import { checkBrandNames } from "../brands.mjs";
@@ -130,7 +131,9 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   // the same picture look like one scene that did not change.
   const seen = new Map();
   scenes.forEach((sc, i) => {
-    for (const a of artOf(sc).all) seen.set(a, [...(seen.get(a) ?? []), sc.id]);
+    // Open stages one after the other play on one set, like one take (ADR 0035): a picture that stays on it counts once.
+    const held = i > 0 && sc.type === "open-stage" && scenes[i - 1].type === "open-stage" ? artOf(scenes[i - 1]).all : null;
+    for (const a of artOf(sc).all) if (!held?.has(a)) seen.set(a, [...(seen.get(a) ?? []), sc.id]);
     const main = artOf(sc).main;
     if (i > 0 && main && main === artOf(scenes[i - 1]).main) problems.push(`scenes ${scenes[i - 1].id} and ${sc.id}, one after the other, both show "${main}" [law L-009] [check art-reuse]; change the picture when the scene changes, or hold one scene across both`);
   });
@@ -357,6 +360,8 @@ export function checkStoryboard(sb, script, catalog, validateProps, { knownArt =
     problems.push(...checkContainerPairs(sc, pairArt));
     // check "tableau": a tableau scene's things, steps and cues (phases/tableau.mjs).
     problems.push(...checkTableau(sc, texts, { rasterNames }));
+    // check "open-stage": a scene that stages itself (phases/open-stage.mjs).
+    problems.push(...checkOpenStage(sc, texts, { rasterNames }));
     // A step's accent that carries a claim is a figure like any other (law L-002): the claim must be one the scene cites.
     const accented = sc.type === "tableau" && Array.isArray(sc.props?.steps) ? sc.props.steps.filter((st) => st?.accent?.claim) : [];
     if (accented.length) problems.push(...checkFigures({ ...sc, props: { steps: accented } }, { figures: { "steps[].accent.count": "steps[].accent.claim" } }, known.map((id) => beat.get(id)), claims));
@@ -632,6 +637,15 @@ How to build it:
   default for a chapter. When the beats move along a path or through time use journey; when they show a figure use stat
   (or compare, units); when they show things changing use tableau. Reach for stamp and callouts last, so the pictures,
   not cards of text, carry the video: at most ${STAMP_SHARE * 100}% of the scenes are stamps (check "stamp-share").
+- An open-stage scene has no layout: you direct it yourself. Reach for it first whenever something happens in the
+  narration (it boils, dries, falls, breaks, is lifted out, is fought over), and let the action tell the point instead of
+  a label. Think as an animator: one thing leads the eye at a time; a thing gathers itself before it goes (a small
+  squash, k 0.85) and gives when it lands; heavy things fall, light ones float; the camera goes in for a detail and comes
+  out for the result; a scene can begin exactly where the one before it ended (same place, same size, transition "cut"),
+  so the story reads as one take. Never let a scene be things fading in where they stand. Ask in newArt for the layers
+  you will move apart (the pot, its lid, the water, the rice), say in each description that they share one 400-unit box,
+  the pot's, so that laid over each other they make one picture, and put them on the pot with x 0 and y 0 (check
+  "open-stage").
 - A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
   two groups, one is picked out): use it for a process or a change in what is held, never for one picture. A process of
   three or more steps done in one place (crack the eggs → beat them → pour them into the pan) is a tableau: the things

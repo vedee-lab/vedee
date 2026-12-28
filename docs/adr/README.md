@@ -40,6 +40,7 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0032](0032-own-form-by-default.md) | Video mới mặc định có hình thức riêng do storyboard đề xuất | Thay bởi 0034 |
 | [0033](0033-film-light.md) | Bản chỉ đạo chọn thêm ánh sáng điện ảnh (`motion.light`) | Thay bởi 0034 |
 | [0034](0034-one-drawn-flow.md) | Một luồng dựng hình duy nhất: hình vẽ phẳng theo storyboard; bỏ thế giới 3D và lớp 2.5D | Đã duyệt |
+| [0035](0035-open-stage.md) | Sân khấu mở `open-stage`: storyboard tự đặt chỗ, đường đi, nhịp và máy quay | Đề xuất |
 
 ## Mẫu
 

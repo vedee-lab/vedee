@@ -1132,6 +1132,435 @@
       "figures": {
         "cast[].tally": "cast[].claim"
       }
+    },
+    "open-stage": {
+      "use": "A stage with no layout of its own: you place every thing, move it along its own way, turn it, stretch it, reveal it, move the camera in and out, and add small matter (steam, bubbles, grains, crumbs, sparks). The first choice whenever something happens: it boils, falls, breaks, fills, is lifted out, is fought over. actors are drawn in the order listed, each an illustration's 400-unit box placed by its centre (s 1 = 400 px): x, y, s scale, r degrees, k stretch (above 1 taller and thinner, under 1 squashed), o opacity, show 0 to 1 how much of it is revealed, from the side wipe names (up = from the bottom, a rising level). An actor on another one is placed in that one's box from its centre (-200 to 200) and goes with it: a lid, the water and the rice on a pot. moves change any of these on a cue (at, plus delay in frames), over frames, with an ease (soft, glide, fall gathers speed, snap, settle, linear); bend bows the way (px). camera looks at a point x, y with a zoom. life is what a thing keeps doing: tremble, float, sway (degrees), breathe (share), hop. emit sends out count pieces from x, y (w, h wide) towards dx, dy, with spread and gravity, all at once or until a cue; on puts it in an actor's box, under draws it behind that actor. words are few: a label or one title. Something is on stage from the first frame. Set motion to none and give no focus: the scene has its own camera. Its sounds are yours to add with sfx.",
+      "props": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actors"
+        ],
+        "properties": {
+          "actors": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "art"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 24
+                },
+                "art": {
+                  "type": "string"
+                },
+                "on": {
+                  "type": "string"
+                },
+                "wipe": {
+                  "enum": [
+                    "up",
+                    "down",
+                    "left",
+                    "right",
+                    "iris"
+                  ]
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 2600
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 2600
+                },
+                "s": {
+                  "type": "number",
+                  "minimum": 0.02,
+                  "maximum": 8
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": -1440,
+                  "maximum": 1440
+                },
+                "k": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 2
+                },
+                "o": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "show": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          },
+          "moves": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "who"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "delay": {
+                  "type": "integer",
+                  "minimum": -30,
+                  "maximum": 150
+                },
+                "who": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "stagger": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "frames": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 150
+                },
+                "ease": {
+                  "enum": [
+                    "soft",
+                    "glide",
+                    "fall",
+                    "snap",
+                    "settle",
+                    "linear"
+                  ]
+                },
+                "bend": {
+                  "type": "number",
+                  "minimum": -900,
+                  "maximum": 900
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 2600
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 2600
+                },
+                "s": {
+                  "type": "number",
+                  "minimum": 0.02,
+                  "maximum": 8
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": -1440,
+                  "maximum": 1440
+                },
+                "k": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 2
+                },
+                "o": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "show": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          },
+          "camera": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "delay": {
+                  "type": "integer",
+                  "minimum": -30,
+                  "maximum": 150
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -500,
+                  "maximum": 1600
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -500,
+                  "maximum": 1900
+                },
+                "zoom": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 6
+                },
+                "frames": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 150
+                },
+                "ease": {
+                  "enum": [
+                    "soft",
+                    "glide",
+                    "fall",
+                    "snap",
+                    "settle",
+                    "linear"
+                  ]
+                }
+              }
+            }
+          },
+          "life": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "who",
+                "kind"
+              ],
+              "properties": {
+                "who": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "tremble",
+                    "float",
+                    "sway",
+                    "breathe",
+                    "hop"
+                  ]
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "every": {
+                  "type": "number",
+                  "minimum": 0.08,
+                  "maximum": 10
+                },
+                "at": {
+                  "type": "string"
+                },
+                "until": {
+                  "type": "string"
+                },
+                "delay": {
+                  "type": "integer",
+                  "minimum": -30,
+                  "maximum": 150
+                }
+              }
+            }
+          },
+          "emit": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x",
+                "y"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "puff",
+                    "bubble",
+                    "grain",
+                    "crumb",
+                    "spark",
+                    "drop"
+                  ]
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 2600
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 2600
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1080
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1080
+                },
+                "dx": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 1500
+                },
+                "dy": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 1500
+                },
+                "spread": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 900
+                },
+                "gravity": {
+                  "type": "number",
+                  "minimum": -1500,
+                  "maximum": 1500
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 80
+                },
+                "frames": {
+                  "type": "integer",
+                  "minimum": 4,
+                  "maximum": 120
+                },
+                "size": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 120
+                },
+                "color": {
+                  "type": "string"
+                },
+                "over": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 120
+                },
+                "on": {
+                  "type": "string"
+                },
+                "under": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "until": {
+                  "type": "string"
+                },
+                "delay": {
+                  "type": "integer",
+                  "minimum": -30,
+                  "maximum": 150
+                }
+              }
+            }
+          },
+          "words": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "style",
+                "y"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                "style": {
+                  "enum": [
+                    "label",
+                    "title"
+                  ]
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 80,
+                  "maximum": 1000
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 190,
+                  "maximum": 1130
+                },
+                "size": {
+                  "type": "number",
+                  "minimum": 36,
+                  "maximum": 170
+                },
+                "at": {
+                  "type": "string"
+                },
+                "until": {
+                  "type": "string"
+                },
+                "claim": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "marks": {}
     }
   },
   "art": {
