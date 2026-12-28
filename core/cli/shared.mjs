@@ -10,6 +10,7 @@ import { CORE_ROOT, WORKSPACE, channelPath, corePath, projectsPath } from "../pi
 import { codeIssuesOf } from "../pipeline/issues.mjs";
 import { channelGlyphs, titleFontProblems } from "../pipeline/glyphs.mjs";
 import { integratedLoudness } from "../pipeline/loudness.mjs";
+import { checkPlace, isPlace } from "../pipeline/phases/open-stage.mjs";
 import { artifactPath, BACKDROP_PREFIX, BACKDROP_VIEWBOX, checkArtBrief, checkDirection, checkMusic, checkSvg, checkMapNames, checkScript, checkStoryboard, checkOf, splitBySince, checkVoiceOverMusic, checkVoicePace, hasArtifact, loadCatalog, loadBaseLaws, loadLaws, PHASE_FN, projectVoice, rasterArt, readDirection, readVerification, usableClaimsOf, checkSilhouette } from "../pipeline/phases.mjs";
 import { HostWaiting, ProjectBusy, clearStaleTickets, hostScope, lockProject } from "../pipeline/host/host.mjs";
 import { CORE_VERSION, GATE_AFTER, SCHEMA_OF, read, write, fail, projectDir, load, setPhase, setDecision, validateFile, validateProps, runAsync, python, coreRequire, binOf } from "./context.mjs";
@@ -163,11 +164,12 @@ export const allProblems = (id, { anyCore = false, strictArt = false } = {}) => 
       ...schemaProblems("direction", direction, project.created).map((m) => `5-direction.json: ${m}`),
       ...checkDirection(direction, catalog, [], script, channel).map((m) => `5-direction.json: ${m}`),
     );
-  const viewBoxOf = new Map([...brief.map((a) => [a.name, a.viewBox]), ...(direction?.backdrops ?? []).map((b) => [`${BACKDROP_PREFIX}${b.name}`, BACKDROP_VIEWBOX])]);
+  const viewBoxOf = new Map([...brief.map((a) => [a.name, isPlace(a.name) ? BACKDROP_VIEWBOX : a.viewBox]), ...(direction?.backdrops ?? []).map((b) => [`${BACKDROP_PREFIX}${b.name}`, BACKDROP_VIEWBOX])]);
   if (fs.existsSync(path.join(dir, "art"))) {
     for (const f of fs.readdirSync(path.join(dir, "art")).filter((f) => f.endsWith(".svg"))) {
       const name = path.parse(f).name;
       problems.push(...checkSvg(name, fs.readFileSync(path.join(dir, "art", f), "utf8"), viewBoxOf.get(name) ?? "0 0 400 400"));
+      if (isPlace(name)) problems.push(...checkPlace(name, fs.readFileSync(path.join(dir, "art", f), "utf8")));
     }
   }
   if (fs.existsSync(path.join(dir, "music.json"))) {

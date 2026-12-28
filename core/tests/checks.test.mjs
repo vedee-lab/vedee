@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { MAX_MOVING_PARTS, moveOffset, flipIndex, moveProblems, moveTransform, pivotOf } from "../renderer/moves.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs, projectTitleFontFile, titleFontProblems } from "../pipeline/glyphs.mjs";
+import { checkPlace } from "../pipeline/phases/open-stage.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
@@ -873,7 +874,8 @@ describe("tableau (a scene of things that live through steps)", () => {
 
 describe("open-stage (a scene that stages itself, ADR 0035)", () => {
   const good = () => ({
-    actors: [{ name: "pot", art: "a" }, { name: "lid", art: "b", on: "pot", y: -120 }],
+    places: [{ art: "place-kitchen" }, { art: "place-yard", at: "biển hiệu" }],
+    actors: [{ name: "pot", art: "a", s: 1.5 }, { name: "lid", art: "b", on: "pot", y: -120 }],
     moves: [{ at: "phở dần", who: ["lid"], y: -300, r: 40 }],
     camera: [{ at: "biển hiệu", zoom: 1.4 }],
     life: [{ who: ["pot"], kind: "tremble", at: "gánh", until: "phở dần" }],
@@ -883,7 +885,7 @@ describe("open-stage (a scene that stages itself, ADR 0035)", () => {
   const run = (f = () => {}, extra = { motion: "none" }, opts = {}) => {
     const props = good();
     f(props);
-    return checkStoryboard({ scenes: [scene("c1-s1", "open-stage", ["b4"], props, extra)] }, script, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam"]), ...opts }).filter(
+    return checkStoryboard({ scenes: [scene("c1-s1", "open-stage", ["b4"], props, extra)] }, script, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam", "place-kitchen", "place-yard"]), ...opts }).filter(
       (p) => !p.includes("must cover the script") && !p.includes("cover the script's") && !MEANING_CHECKS.includes(checkOf(p)),
     );
   };
@@ -898,6 +900,33 @@ describe("open-stage (a scene that stages itself, ADR 0035)", () => {
     assert.match(tagged((p) => (p.moves[0].who = ["spoon"])), /move 0 names "spoon"/);
     assert.match(tagged((p) => (p.life[0].who = ["spoon"])), /life 0 names "spoon"/);
     assert.match(tagged((p) => (p.emit[0].on = "spoon")), /emit 0 names "spoon"/);
+  });
+  test("a stage has its place, a picture of the whole frame, there from the start", () => {
+    assert.match(run((p) => delete p.places).join(), /places/);
+    assert.match(tagged((p) => (p.places[0].art = "b")), /place 0 is "b"; a place is a picture of the whole frame/);
+    assert.match(tagged((p) => (p.places[0].at = "gánh")), /first place is there from the first frame/);
+    assert.match(tagged((p) => delete p.places[1].at), /place 1 \("place-yard"\) would hide the first one/);
+    assert.match(tagged((p) => (p.actors[0].art = "place-yard")), /is the place "place-yard"/);
+  });
+  test("what the scene is about is large at some moment, by its size or by the camera", () => {
+    assert.match(tagged((p) => (p.actors[0].s = 0.5)), /ever wider than \d+ px/);
+    assert.equal(tagged((p) => ((p.actors[0].s = 0.9), (p.camera[0] = { zoom: 1.5, frames: 1 }))), "");
+  });
+  test("no word of the stage goes under the captions' plate", () => {
+    assert.match(tagged((p) => (p.words[0].y = 1210)), /the label "Một gánh" reaches y 1257, under the captions' plate/);
+    assert.match(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1130, size: 96 })), /the title "Một gánh" reaches y 1255/);
+    assert.equal(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1040, size: 96 })), "");
+  });
+  test("the plate the check knows is the one the captions stand on", () => {
+    assert.match(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../renderer/chrome.tsx"), "utf8"), /CAPTION_PLATE = \{ left: 60, top: 1236,/);
+  });
+  test("a place's drawing covers the frame and is more than a coloured field", () => {
+    const svg = (first, n) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${first}${'<circle cx="9" cy="9" r="4"/>'.repeat(n)}</svg>`;
+    const full = '<rect width="1080" height="1920" fill="#123"/>';
+    assert.deepEqual(checkPlace("place-a", svg(full, 80)), []);
+    assert.match(checkPlace("place-a", svg(full, 10)).join(), /has 11 shapes/);
+    for (const bad of ["", '<rect width="1080" height="1200"/>', '<rect width="1080" height="1920" opacity="0.5"/>', '<rect y="100" width="1080" height="1920"/>'])
+      assert.match(checkPlace("place-a", svg(bad, 80)).join(), /starts with a plain <rect>/, bad);
   });
   test("a move that changes nothing is caught", () => assert.match(tagged((p) => (p.moves[0] = { at: "phở dần", who: ["lid"] })), /changes nothing/));
   test("L-001: the country is never an actor; a raster picture is not one either", () => {

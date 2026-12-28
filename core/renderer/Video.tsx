@@ -323,7 +323,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {scenes.map(({ slot }) => (
         <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration} name={`${slot.spec.id} captions`}>
           <SceneContext.Provider value={slot}>
-            {still ? null : <Caption mode={channel.captions.mode} />}
+            {still ? null : <Caption mode={channel.captions.mode} plate={slot.spec.type === "open-stage"} />}
             <Sfx events={sceneSfxEvents(slot, audio.sfx)} volume={audio.sfx.volume} />
           </SceneContext.Provider>
         </Sequence>

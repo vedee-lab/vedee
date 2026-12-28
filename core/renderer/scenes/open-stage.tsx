@@ -1,18 +1,32 @@
 import React, { useId } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { cameraAt, cameraTransform, FLOOR, openPlanOf, piecesAt, placeOf, posesAt, type Matter, type OpenProps, type Wipe } from "../actors/open.mjs";
+import { cameraAt, cameraTransform, openPlanOf, piecesAt, placeOf, placesAt, posesAt, type Matter, type OpenProps, type Wipe } from "../actors/open.mjs";
 import { Chip } from "../chrome";
-import { Art } from "../registry";
+import { applyMoves } from "../moving";
+import { Art, getSvgArt } from "../registry";
 import { C } from "../theme";
 import { ease, pop, span, useScene } from "../timing";
 import { ArtClipContext } from "../zones";
 import { Svg, Title } from "./parts";
 
 // The open stage (ADR 0035): the storyboard places and moves everything itself. What stays fixed is what the laws ask:
-// nothing of the picture reaches the captions (it fades out above them, law L-004), the words are drawn over the picture
-// and outside the camera (law L-005), and every frame is a function of its number (actors/open.mjs).
+// the captions stand on a plate of their own (chrome.tsx, law L-004), so the picture can fill the whole frame; the words
+// are drawn over the picture and outside the camera (law L-005), and every frame is a function of its number
+// (actors/open.mjs). Behind everything is the place where the story happens, always covering the frame.
 
-const FADE = `linear-gradient(to bottom, #000 0px, #000 ${FLOOR.from}px, transparent ${FLOOR.to}px)`;
+/** A place: a drawing of the whole frame that stands still. Only what its illustrator marked data-move moves in it. */
+const Place: React.FC<{ name: string; o: number; camera: string }> = ({ name, o, camera }) => {
+  const seconds = useCurrentFrame() / useVideoConfig().fps;
+  const art = getSvgArt(name);
+  if (!art) throw new RangeError(`open-stage: the place "${name}" has no drawing`);
+  return (
+    <Svg opacity={o}>
+      <g transform={camera}>
+        <svg x={0} y={0} width={1080} height={1920} viewBox={art.viewBox} dangerouslySetInnerHTML={{ __html: applyMoves(art.inner, seconds) }} />
+      </g>
+    </Svg>
+  );
+};
 
 /** What of an actor's 400-unit box is shown: from one side, or from its centre. */
 const Reveal: React.FC<{ id: string; wipe: Wipe; show: number }> = ({ id, wipe, show }) => {
@@ -48,6 +62,7 @@ export const OpenStage: React.FC<OpenProps> = () => {
   const plan = openPlanOf(slot);
   for (const m of plan.moves) span(m.start, m.end, true);
   for (const t of Object.values(plan.camera).flat()) span(t.start, t.end, true);
+  for (const p of plan.places.slice(1)) span(p.start, p.end, true);
   const poses = posesAt(plan, frame, fps);
   const camera = cameraTransform(cameraAt(plan, frame));
 
@@ -78,8 +93,11 @@ export const OpenStage: React.FC<OpenProps> = () => {
 
   return (
     <AbsoluteFill>
-      <AbsoluteFill style={{ maskImage: FADE, WebkitMaskImage: FADE }}>
-        {/* The stage has its own edge above the captions, and its words are drawn over it: no hole is cut for them. */}
+      <AbsoluteFill>
+        {placesAt(plan, frame).map((p) => (
+          <Place key={`place-${p.i}`} name={p.art} o={p.o} camera={camera} />
+        ))}
+        {/* The words are drawn over the stage and the captions on their plate: no hole is cut for them. */}
         <ArtClipContext.Provider value={null}>
           {plan.actors.map((a) => {
             const { transform, o } = placeOf(plan, poses, a.name);

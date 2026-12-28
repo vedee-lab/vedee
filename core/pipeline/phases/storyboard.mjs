@@ -7,7 +7,8 @@ import { corePath } from "../paths.mjs";
 import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
-import { checkOpenStage } from "./open-stage.mjs";
+import { PLACE_PREFIX } from "../../renderer/actors/open.mjs";
+import { checkOpenStage, isPlace } from "./open-stage.mjs";
 import { checkTableau, STEP_WORDS_APART } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
 import { checkBrandNames } from "../brands.mjs";
@@ -138,7 +139,8 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   scenes.forEach((sc, i) => {
     // Open stages one after the other play on one set, like one take (ADR 0035): a picture that stays on it counts once.
     const held = i > 0 && sc.type === "open-stage" && scenes[i - 1].type === "open-stage" ? artOf(scenes[i - 1]).all : null;
-    for (const a of artOf(sc).all) if (!held?.has(a)) seen.set(a, [...(seen.get(a) ?? []), sc.id]);
+    // A place is where we are, not a picture that says something: the kitchen may come back as often as the story does.
+    for (const a of artOf(sc).all) if (!held?.has(a) && !isPlace(a)) seen.set(a, [...(seen.get(a) ?? []), sc.id]);
     const main = artOf(sc).main;
     if (i > 0 && main && main === artOf(scenes[i - 1]).main) problems.push(`scenes ${scenes[i - 1].id} and ${sc.id}, one after the other, both show "${main}" [law L-009] [check art-reuse]; change the picture when the scene changes, or hold one scene across both`);
   });
@@ -649,9 +651,15 @@ How to build it:
   out for the result; a scene can begin exactly where the one before it ended (same place, same size, transition "cut"),
   so the story reads as one take. Never let a scene be things fading in where they stand. A cue is the first time its words
   are said in the scene: when a word comes twice, quote enough of the phrase to name the one you mean. A thing grows from
-  its centre, so what stands on something (a flame, a plant) also needs a y that keeps its foot in place. What stands
-  behind is the place where the story happens (a kitchen, a yard), named by the narration, and it stays still: never turn,
-  spin or slide a whole background, and keep the camera's moves few and slow. Time passes in the light, not by turning the sky. Ask in newArt for the layers
+  its centre, so what stands on something (a flame, a plant) also needs a y that keeps its foot in place. Every open
+  stage has its place ("places"): where the story happens at that moment, named or clearly meant by the narration (the
+  hearth where the pan stands, the yard by the creek where the crackers dry), never a plain coloured field. Ask for each
+  in newArt with a name starting "${PLACE_PREFIX}" ("${PLACE_PREFIX}kitchen-day") and describe the whole tall frame, 1080 by 1920: what is far, what
+  is near, the ground or table the things stand on (its back edge at about y 960, so they stand between there and y 1190),
+  what lies in front of it down to the bottom, the light, and at least eight things that belong to that place and that
+  work. A place stays still: never turn, spin or slide it, and keep the camera's moves few and slow. Time passes in the light:
+  the same place again, drawn at night. What the scene is about stands in front of it, large (400 px wide is small; aim for
+  600 to 900), on that ground, in colours the place does not have. Things leave the stage by its sides. Ask in newArt for the layers
   you will move apart (the pot, its lid, the water, the rice), say in each description that they share one 400-unit box,
   the pot's, so that laid over each other they make one picture, and put them on the pot with x 0 and y 0 (check
   "open-stage").

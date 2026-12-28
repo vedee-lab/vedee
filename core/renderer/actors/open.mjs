@@ -14,8 +14,12 @@ const REST_ON = { ...REST, x: 0, y: 0 };
 export const CHANNELS = Object.keys(REST);
 /** Where the camera looks when the scene does not say; that point is drawn at the same place of the frame. */
 export const VIEW = { x: 540, y: 690, zoom: 1 };
-/** The stage ends where the captions begin (law L-004): what is on it fades out over these rows. */
-export const FLOOR = { from: 1110, to: 1190 };
+/** Where the caption band begins: a thing below this row is not what the scene shows. */
+export const FLOOR = 1190;
+/** A place's name begins with this: a picture of the whole frame, not of a 400-unit box. */
+export const PLACE_PREFIX = "place-";
+/** How long one place takes to turn into the next (another room, the same yard at night), in frames. */
+export const PLACE_FRAMES = 30;
 /** A move's length when it gives none, in frames. */
 export const MOVE_FRAMES = 18;
 
@@ -119,14 +123,30 @@ export const planOpen = (props, cueOf) => {
     return { ...d, w: 0, h: 0, dx: 0, dy: 0, spread: 0, gravity: 0, count: 12, ...e, seed: seed + 1, start, end: e.until ? Math.max(start + 1, Math.round(cueOf(e.until))) : start + (e.over ?? 4) };
   });
   const words = (props.words ?? []).map((w) => ({ ...w, start: w.at ? cueOf(w.at) : 0, end: w.until ? cueOf(w.until) : null }));
-  return { actors, moves: moves.map(({ name, start, end }) => ({ name, start, end })), camera, life, emit, words };
+  const places = (props.places ?? [])
+    .map((p) => ({ art: p.art, start: when(p), end: when(p) + (p.frames ?? PLACE_FRAMES) }))
+    .sort((a, b) => a.start - b.start);
+  return { places, actors, moves: moves.map(({ name, start, end }) => ({ name, start, end })), camera, life, emit, words };
 };
 
 /** The plan of a scheduled scene, cued on the words of its slot. */
 export const openPlanOf = (slot) => planOpen(slot.spec.props ?? {}, (at) => findCue(slot, at));
 
-/** Where the camera is at `frame`. */
-export const cameraAt = (plan, frame) => ({ x: valueOf(plan.camera.x, VIEW.x, frame), y: valueOf(plan.camera.y, VIEW.y, frame), zoom: valueOf(plan.camera.zoom, VIEW.zoom, frame) });
+/**
+ * Where the camera is at `frame`. It never looks past the place it is in: whatever it is asked for, the place covers the
+ * whole frame, and moves with the things that stand in it.
+ */
+export const cameraAt = (plan, frame) => {
+  const zoom = Math.max(1, valueOf(plan.camera.zoom, VIEW.zoom, frame));
+  const within = (v, centre, size) => Math.min(size - (size - centre) / zoom, Math.max(centre / zoom, v));
+  return { x: within(valueOf(plan.camera.x, VIEW.x, frame), VIEW.x, 1080), y: within(valueOf(plan.camera.y, VIEW.y, frame), VIEW.y, 1920), zoom };
+};
+
+/** The places to draw at `frame`, back to front, each with how much of it is there. What the last one covers is left out. */
+export const placesAt = (plan, frame) => {
+  const shown = plan.places.map((p, i) => ({ i, art: p.art, o: i === 0 ? 1 : clamp01((frame - p.start) / (p.end - p.start)) })).filter((p) => p.o > 0);
+  return shown.slice(Math.max(0, shown.findLastIndex((p) => p.o >= 1)));
+};
 
 /** Every actor's own place at `frame`, by name: its channels with what it does on its own added. */
 export const posesAt = (plan, frame, fps = 30) =>
@@ -206,5 +226,5 @@ export const boxOf = (plan, frame, name) => {
 /** Whether an actor can be seen at `frame`: not faded out, some of it on the stage above the captions. */
 export const seenAt = (plan, frame, name) => {
   const b = boxOf(plan, frame, name);
-  return b.o > 0.3 && b.right > 40 && b.left < 1040 && b.bottom > 40 && b.top < FLOOR.from;
+  return b.o > 0.3 && b.right > 40 && b.left < 1040 && b.bottom > 40 && b.top < FLOOR;
 };

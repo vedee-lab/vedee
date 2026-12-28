@@ -5,16 +5,21 @@ import { AbsoluteFill } from "remotion";
 import type { OpenProps } from "../renderer/actors/open.mjs";
 import { registerSvgArt } from "../renderer/registry";
 import { norm } from "../renderer/schedule.mjs";
+import { Caption } from "../renderer/chrome";
 import { OpenStage } from "../renderer/scenes/open-stage";
 import { SceneContext, type SceneSlot } from "../renderer/timing";
 
 registerSvgArt({
   "os-box": { viewBox: "0 0 400 400", inner: '<rect x="80" y="140" width="240" height="180" rx="20" fill="#C65A34" stroke="#3B2A1D" stroke-width="6"/><rect x="110" y="170" width="180" height="60" fill="#FFFFFF" opacity="0.4"/>' },
   "os-lid": { viewBox: "0 0 400 400", inner: '<path d="M70 230 Q200 130 330 230 Z" fill="#D6412A" stroke="#3B2A1D" stroke-width="6"/>' },
+  // A place is drawn on the whole frame: a wall, a table down to the bottom, a lamp that sways.
+  "place-day": { viewBox: "0 0 1080 1920", inner: '<rect width="1080" height="1920" fill="#CFE3D8"/><rect y="960" width="1080" height="960" fill="#B98D55"/><g data-move="sway" data-pivot="200 0"><path d="M200 0V220" stroke="#3B2A1D" stroke-width="6"/><circle cx="200" cy="250" r="40" fill="#F0A93A"/></g><rect x="700" y="1500" width="260" height="300" fill="#C65A34" opacity="0.6"/>' },
+  "place-night": { viewBox: "0 0 1080 1920", inner: '<rect width="1080" height="1920" fill="#17403D"/><rect y="960" width="1080" height="960" fill="#5F4530"/><circle cx="800" cy="300" r="70" fill="#FFF1DC"/>' },
   "os-disc": { viewBox: "0 0 400 400", inner: '<circle cx="200" cy="200" r="120" fill="#F0A93A" stroke="#3B2A1D" stroke-width="6"/>' },
 });
 
 const props: OpenProps = {
+  places: [{ art: "place-day" }, { art: "place-night", at: "mở", frames: 40 }],
   actors: [
     { name: "box", art: "os-box", y: 800, s: 1.4 },
     { name: "fill", art: "os-disc", on: "box", y: 40, s: 0.4, wipe: "up", show: 0 },
@@ -61,6 +66,7 @@ export const OpenStageTest: React.FC = () => (
   <AbsoluteFill style={{ background: "#FBF6E9" }}>
     <SceneContext.Provider value={slot}>
       <OpenStage {...props} />
+      <Caption plate />
     </SceneContext.Provider>
   </AbsoluteFill>
 );
