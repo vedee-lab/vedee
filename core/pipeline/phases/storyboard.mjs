@@ -56,6 +56,10 @@ const checkCalloutPartTags = (sc, svgParts) => {
   return problems;
 };
 
+/** At most this share of a video's scenes are stamps: a card of text, not a picture (check "stamp-share"). */
+const STAMP_SHARE = 0.2;
+/** The scenes that show words or figures and no illustration: none of them opens a chapter (check "chapter-opens-drawn"). */
+const UNDRAWN = ["stamp", "stat", "compare", "units"];
 /** At most this share of a video's scenes are spot scenes (check "spot-share"). */
 export const SPOT_SHARE = 0.25;
 /** At most this many scenes show one illustration (check "art-reuse"). */
@@ -108,11 +112,20 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   // check "hook-not-spot": the opening scene shows the story's tension, not one picture and one word.
   const firstBeat = script.chapters[0]?.beats[0]?.id;
   const opening = scenes.find((sc) => sc.beats.includes(firstBeat));
-  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, stamp, stat, lineup…), with no figure from a partly or unverified claim (law L-002)`);
+  if (opening?.type === "spot") problems.push(`scene ${opening.id} opens the video with a spot scene [check hook-not-spot]; open on a scene that shows the hook's tension (versus, lineup, tableau…), with no figure from a partly or unverified claim (law L-002)`);
   // check "spot-share": one picture and one word is a pause, not the way a video tells its story.
   const spots = scenes.filter((sc) => sc.type === "spot");
   const allowed = Math.max(1, Math.floor(scenes.length * SPOT_SHARE));
   if (spots.length > allowed) problems.push(`${spots.length} of ${scenes.length} scenes are spot (${spots.map((sc) => sc.id).join(", ")}); at most ${allowed} (${SPOT_SHARE * 100}%) [check spot-share]; stage the others with a scene that shows how things relate`);
+  // check "chapter-opens-drawn" (owner, 28/12/2026): the viewer sees what a chapter is about before reading about it.
+  for (const ch of script.chapters) {
+    const first = scenes.find((sc) => sc.beats.includes(ch.beats[0]?.id));
+    if (first && UNDRAWN.includes(first.type)) problems.push(`scene ${first.id} opens chapter ${ch.id} with a ${first.type}, which shows no illustration [check chapter-opens-drawn]; open the chapter on a picture of what it is about (spot, callouts, lineup, versus, tableau, journey, map…) and bring the word or figure in after it`);
+  }
+  // check "stamp-share": pictures carry the video, not cards of text.
+  const stamps = scenes.filter((sc) => sc.type === "stamp");
+  const stampsAllowed = Math.max(1, Math.floor(scenes.length * STAMP_SHARE));
+  if (stamps.length > stampsAllowed) problems.push(`${stamps.length} of ${scenes.length} scenes are stamps (${stamps.map((sc) => sc.id).join(", ")}); at most ${stampsAllowed} (${STAMP_SHARE * 100}%) [check stamp-share]; show the others as pictures`);
   // check "art-reuse" (law L-009): a picture that keeps coming back stops saying anything, and two scenes in a row on
   // the same picture look like one scene that did not change.
   const seen = new Map();
@@ -607,15 +620,18 @@ How to build it:
   three times in a row feels like a slideshow, and no one type is more than ${Math.round(SCENE_SHARE_MAX * 100)}% of the scenes (check "scene-share").
   This video is told as "${recipe.name}": it suits ${recipe.scenes.prefer.join(", ")}${recipe.scenes.avoid.length ? ` and does not suit ${recipe.scenes.avoid.join(", ")}` : ""}; let that lead the staging so it does not look like the videos before it.${recent ? `\n  The channel's last videos, to avoid repeating (recipe and scene counts):\n${recent.split("\n").map((l) => `  ${l}`).join("\n")}` : ""} A spot scene (one picture, one word) is a pause, not a way to tell:
   at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
-  or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, stamp, stat,
-  lineup…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
+  or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, lineup,
+  tableau…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
   one (law L-002).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
+- Every chapter, the hook and the outro included, opens on an illustration of what it is about, on screen as the
+  chapter starts: never on ${UNDRAWN.slice(0, -1).join(", ")} or ${UNDRAWN.at(-1)}, which come after the picture (check "chapter-opens-drawn"). When
+  a lineup or a tableau opens a chapter, cue its first thing on the first words.
 - A stamp is a card that holds a word: use it when the point is the word itself (a name, a term, a year), not as the
   default for a chapter. When the beats move along a path or through time use journey; when they show a figure use stat
   (or compare, units); when they show things changing use tableau. Reach for stamp and callouts last, so the pictures,
-  not cards of text, carry the video.
+  not cards of text, carry the video: at most ${STAMP_SHARE * 100}% of the scenes are stamps (check "stamp-share").
 - A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
   two groups, one is picked out): use it for a process or a change in what is held, never for one picture. A process of
   three or more steps done in one place (crack the eggs → beat them → pour them into the pan) is a tableau: the things

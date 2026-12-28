@@ -8,6 +8,8 @@ export type SceneSlot = {
   words: SWord[];
   /** Frames of silence the script holds this scene for after its last word (the chapter's `hold`); absent when none. */
   hold?: number;
+  /** The cue moved to OPEN_BY because this scene opens a chapter and would draw its first picture late. */
+  opener?: string;
 };
 export type ChapterSlot = {
   spec: ScriptChapter;
@@ -32,7 +34,9 @@ export function buildSchedule(
   fps: number,
   pacing: ChannelConfig["pacing"],
 ): { chapters: ChapterSlot[]; durationInFrames: number };
-/** Frame (relative to the scene) at which a phrase starts being spoken. "tô#2" = 2nd match. */
+/** The frame by which a chapter's first picture is on its way. */
+export const OPEN_BY: number;
+/** Frame (relative to the scene) of a cue: where its phrase starts being spoken ("tô#2" = 2nd match), or OPEN_BY for the slot's `opener`. */
 export function findCue(slot: SceneSlot, at: string): number;
 /** Frames a scene waits before it arrives, so that it does not open on an empty middle. */
 export function waitFrames(slot: SceneSlot, opens: { at?: string; fallback: number }[] | null, effects: number[], arrival: number): number;

@@ -24,6 +24,33 @@ const highlightMask = (words, phrases) => {
   return mask;
 };
 
+/** A chapter's first picture is on its way by this frame, whatever word it was cued on. */
+export const OPEN_BY = 8;
+
+/**
+ * The cues of what a scene draws first, for the scenes that draw nothing (or only a title) until a cue; the others have
+ * their picture up from the first frame.
+ */
+const FIRST_CUES = {
+  stamp: (p) => [p.at, ...(p.chips ?? []).map((c) => c.at)],
+  lineup: (p) => (p.items ?? []).slice(0, 4).map((it) => it.at),
+  tableau: (p) => (p.steps ?? []).slice(0, 1).map((st) => st.at),
+};
+
+/**
+ * The cue a chapter's first scene draws its first picture on, when that comes later than OPEN_BY: `findCue` moves it to
+ * OPEN_BY, so a chapter never opens on an empty middle (28/12/2026: two seconds of it) and its sound, effects and marks
+ * on the same cue move with it. Undefined when something is drawn in time, or when a cue is not in the captions (the
+ * scene itself reports that).
+ */
+const lateOpener = (slot) => {
+  const cues = FIRST_CUES[slot.spec.type]?.(slot.spec.props ?? {}) ?? [];
+  if (!cues.length || cues.some((c) => !c)) return undefined;
+  const at = cues.map((c) => cueFrame(slot, c));
+  const first = Math.min(...at.map((f) => f ?? -1));
+  return first > OPEN_BY ? cues[at.indexOf(first)] : undefined;
+};
+
 /**
  * Join the four layers into an absolute frame schedule.
  * Chapters and their order come from the script; a chapter's narration is one continuous take;
@@ -68,7 +95,9 @@ export const buildSchedule = (script, sb, tl, fps, pacing) => {
           highlight: mask[k],
         }));
       });
-      return { spec, from: t + cuts[i], duration: (cuts[i + 1] ?? duration) - cuts[i], words, ...(hold && i === specs.length - 1 ? { hold } : {}) };
+      const slot = { spec, from: t + cuts[i], duration: (cuts[i + 1] ?? duration) - cuts[i], words, ...(hold && i === specs.length - 1 ? { hold } : {}) };
+      const opener = i === 0 ? lateOpener(slot) : undefined;
+      return opener ? { ...slot, opener } : slot;
     });
     const slot = { spec: ch, from: t, duration, scenes, audio: { file: clip.file, from: pacing.lead, duration: Math.ceil(clip.duration * fps) } };
     t += duration;
@@ -77,8 +106,8 @@ export const buildSchedule = (script, sb, tl, fps, pacing) => {
   return { chapters, durationInFrames: t };
 };
 
-/** Frame (relative to the scene) at which a phrase starts being spoken. "tô#2" = 2nd match. */
-export const findCue = (slot, at) => {
+/** Frame (relative to the scene) at which a phrase starts being spoken, or null when it is not in the captions. */
+const cueFrame = (slot, at) => {
   const [phrase, nth] = at.split("#");
   const tokens = phrase.split(/\s+/).map(norm).filter(Boolean);
   let seen = 0;
@@ -88,6 +117,16 @@ export const findCue = (slot, at) => {
       if (seen === Number(nth ?? 1)) return slot.words[i].start;
     }
   }
+  return null;
+};
+
+/**
+ * Frame (relative to the scene) of a cue: where its phrase starts being spoken ("tô#2" = 2nd match), or OPEN_BY for
+ * the cue that opens a chapter late (lateOpener).
+ */
+export const findCue = (slot, at) => {
+  const frame = cueFrame(slot, at);
+  if (frame !== null) return at === slot.opener ? Math.min(frame, OPEN_BY) : frame;
   throw new Error(
     `Scene "${slot.spec.id}": cue "${at}" is not in its captions: ${slot.words.map((w) => w.w).join(" ")}`,
   );

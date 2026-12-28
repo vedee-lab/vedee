@@ -39,7 +39,7 @@ const found = (name, scenes, texts, artParts = null) =>
 const filler = (n) => Array.from({ length: n }, (_, i) => `Câu số ${i + 1} kể tiếp chuyện.`);
 
 test("every check of the pack blocks new work only, from the day it came in", () => {
-  for (const name of ["caption-split", "hook-short", "hook-not-spot", "title-in-narration", "spot-share", "spot-numbers", "art-reuse"]) assert.ok(CHECK_SINCE[name], name);
+  for (const name of ["caption-split", "hook-short", "hook-not-spot", "title-in-narration", "spot-share", "spot-numbers", "art-reuse", "chapter-opens-drawn", "stamp-share"]) assert.ok(CHECK_SINCE[name], name);
 });
 
 describe("caption-split (law L-002)", () => {
@@ -104,6 +104,26 @@ describe("hook-short and hook-not-spot", () => {
   test("an opening spot scene fails; another type passes, and a spot later is not the opening", () => {
     assert.match(found("hook-not-spot", [spot(1), stamp(2)], filler(2)).join(), /scene s1 opens the video with a spot scene/);
     assert.deepEqual(found("hook-not-spot", [stamp(1), spot(2)], filler(2)), []);
+  });
+});
+
+describe("chapter-opens-drawn and stamp-share", () => {
+  test("a chapter that opens on a card of text or a figure fails, the hook included, naming the scene and its chapter", () => {
+    assert.match(found("chapter-opens-drawn", [stamp(1), spot(2)], filler(2)).join(), /scene s1 opens chapter c1 with a stamp/);
+    const stat = scene("s2", "stat", ["b2"], { value: 5, label: "tô" });
+    assert.match(found("chapter-opens-drawn", [spot(1), stat], filler(2)).join(), /scene s2 opens chapter c2 with a stat/);
+  });
+  test("a picture first and the card after it in the same chapter passes", () => {
+    const s = story(filler(2));
+    s.chapters[1].beats.push(beatOf("b3", "Câu số ba kể tiếp chuyện."));
+    const p = checkStoryboard({ scenes: [spot(1), spot(2), stamp(3)] }, s, catalog, validateProps, { knownArt: ART });
+    assert.deepEqual(p.filter((x) => checkOf(x) === "chapter-opens-drawn"), []);
+  });
+  const video = (n, stamps) => Array.from({ length: n }, (_, i) => (stamps.includes(i + 1) ? stamp(i + 1) : spot(i + 1)));
+  test("more than a fifth of the scenes as stamps fails; a fifth passes, and one always may", () => {
+    assert.match(found("stamp-share", video(10, [3, 6, 9]), filler(10)).join(), /3 of 10 scenes are stamps \(s3, s6, s9\); at most 2 \(20%\)/);
+    assert.deepEqual(found("stamp-share", video(10, [3, 6]), filler(10)), []);
+    assert.deepEqual(found("stamp-share", video(3, [2]), filler(3)), []);
   });
 });
 

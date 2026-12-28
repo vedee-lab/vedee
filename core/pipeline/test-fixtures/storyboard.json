@@ -2,26 +2,99 @@
   "scenes": [
     {
       "id": "hook-s1",
-      "type": "stamp",
+      "type": "tableau",
       "beats": [
         "hook-b1"
       ],
-      "propsJson": "{\"word\": \"Giả lập\", \"at\": \"một câu\", \"chips\": [{\"text\": \"kiểm tra\", \"at\": \"kiểm tra\"}]}",
+      "propsJson": "{\"title\": \"Giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"câu thoại\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"labels\": [\"kiểm tra\"], \"at\": \"kiểm tra\", \"who\": [\"dots\"], \"layout\": \"row\", \"move\": \"slide\"}]}",
       "sfx": [],
       "transition": "",
-      "motion": "",
+      "motion": "none",
       "effects": [],
       "marks": [],
       "focus": []
     },
     {
       "id": "c01-s1",
-      "type": "stamp",
+      "type": "tableau",
       "beats": [
         "c01-b1",
         "c01-b2"
       ],
-      "propsJson": "{\"word\": \"1911\", \"claim\": \"c1\", \"at\": \"năm 1911\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
+      "propsJson": "{\"title\": \"Giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"luồng xử lý\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"at\": \"năm 1911\", \"who\": [\"dots\"], \"layout\": \"row\", \"move\": \"slide\"}, {\"at\": \"dữ liệu giả lập\", \"who\": [\"dots\"], \"layout\": \"rows\", \"split\": 6, \"move\": \"slide\", \"labels\": [\"hai hàng\"]}]}",
+      "sfx": [],
+      "transition": "",
+      "motion": "none",
+      "effects": [],
+      "marks": [],
+      "focus": []
+    },
+    {
+      "id": "c02-s1",
+      "type": "tableau",
+      "beats": [
+        "c02-b1",
+        "c02-b2"
+      ],
+      "propsJson": "{\"title\": \"Giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"luồng xử lý\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"at\": \"năm 1912\", \"who\": [\"dots\"], \"layout\": \"row\", \"move\": \"slide\"}, {\"at\": \"dữ liệu giả lập\", \"who\": [\"dots\"], \"layout\": \"rows\", \"split\": 6, \"move\": \"slide\", \"labels\": [\"hai hàng\"]}]}",
+      "sfx": [],
+      "transition": "",
+      "motion": "none",
+      "effects": [],
+      "marks": [],
+      "focus": []
+    },
+    {
+      "id": "c03-s1",
+      "type": "tableau",
+      "beats": [
+        "c03-b1",
+        "c03-b2"
+      ],
+      "propsJson": "{\"title\": \"Giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"luồng xử lý\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"at\": \"năm 1913\", \"who\": [\"dots\"], \"layout\": \"row\", \"move\": \"slide\"}, {\"at\": \"dữ liệu giả lập\", \"who\": [\"dots\"], \"layout\": \"rows\", \"split\": 6, \"move\": \"slide\", \"labels\": [\"hai hàng\"]}]}",
+      "sfx": [],
+      "transition": "",
+      "motion": "none",
+      "effects": [],
+      "marks": [],
+      "focus": []
+    },
+    {
+      "id": "c04-s1",
+      "type": "tableau",
+      "beats": [
+        "c04-b1",
+        "c04-b2"
+      ],
+      "propsJson": "{\"title\": \"Giả lập\", \"cast\": [{\"name\": \"dots\", \"token\": \"dot\", \"count\": 12}], \"steps\": [{\"at\": \"luồng xử lý\", \"who\": [\"dots\"], \"layout\": \"grid\", \"move\": \"pop\", \"stagger\": true}, {\"at\": \"năm 1914\", \"who\": [\"dots\"], \"layout\": \"row\", \"move\": \"slide\"}, {\"at\": \"dữ liệu giả lập\", \"who\": [\"dots\"], \"layout\": \"rows\", \"split\": 6, \"move\": \"slide\", \"labels\": [\"hai hàng\"]}]}",
+      "sfx": [],
+      "transition": "",
+      "motion": "none",
+      "effects": [],
+      "marks": [],
+      "focus": []
+    },
+    {
+      "id": "c05-s1",
+      "type": "tableau",
+      "beats": [
+        "c05-b1"
+      ],
+      "propsJson": "{\"title\":\"Giả lập\",\"cast\":[{\"name\":\"dots\",\"token\":\"dot\",\"count\":12}],\"steps\":[{\"at\":\"câu thoại\",\"who\":[\"dots\"],\"layout\":\"grid\",\"move\":\"pop\",\"stagger\":true},{\"at\":\"luồng xử lý\",\"who\":[\"dots\"],\"layout\":\"row\",\"move\":\"slide\"}]}",
+      "sfx": [],
+      "transition": "",
+      "motion": "none",
+      "effects": [],
+      "marks": [],
+      "focus": []
+    },
+    {
+      "id": "c05-s2",
+      "type": "stamp",
+      "beats": [
+        "c05-b2"
+      ],
+      "propsJson": "{\"word\":\"1915\",\"claim\":\"c5\",\"at\":\"năm 1915\",\"chips\":[{\"text\":\"giả lập\",\"at\":\"dữ liệu giả lập\"}]}",
       "sfx": [],
       "transition": "",
       "motion": "",
@@ -30,69 +103,9 @@
         {
           "target": "word",
           "style": "circle",
-          "at": "năm 1911"
+          "at": "năm 1915"
         }
       ],
-      "focus": []
-    },
-    {
-      "id": "c02-s1",
-      "type": "stamp",
-      "beats": [
-        "c02-b1",
-        "c02-b2"
-      ],
-      "propsJson": "{\"word\": \"1912\", \"claim\": \"c2\", \"at\": \"năm 1912\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
-      "sfx": [],
-      "transition": "",
-      "motion": "",
-      "effects": [],
-      "marks": [],
-      "focus": []
-    },
-    {
-      "id": "c03-s1",
-      "type": "stamp",
-      "beats": [
-        "c03-b1",
-        "c03-b2"
-      ],
-      "propsJson": "{\"word\": \"1913\", \"claim\": \"c3\", \"at\": \"năm 1913\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
-      "sfx": [],
-      "transition": "",
-      "motion": "",
-      "effects": [],
-      "marks": [],
-      "focus": []
-    },
-    {
-      "id": "c04-s1",
-      "type": "stamp",
-      "beats": [
-        "c04-b1",
-        "c04-b2"
-      ],
-      "propsJson": "{\"word\": \"1914\", \"claim\": \"c4\", \"at\": \"năm 1914\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
-      "sfx": [],
-      "transition": "",
-      "motion": "",
-      "effects": [],
-      "marks": [],
-      "focus": []
-    },
-    {
-      "id": "c05-s1",
-      "type": "stamp",
-      "beats": [
-        "c05-b1",
-        "c05-b2"
-      ],
-      "propsJson": "{\"word\": \"1915\", \"claim\": \"c5\", \"at\": \"năm 1915\", \"chips\": [{\"text\": \"luồng xử lý\", \"at\": \"luồng xử lý\"}, {\"text\": \"giả lập\", \"at\": \"dữ liệu giả lập\"}]}",
-      "sfx": [],
-      "transition": "",
-      "motion": "",
-      "effects": [],
-      "marks": [],
       "focus": []
     },
     {

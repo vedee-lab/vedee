@@ -28,7 +28,10 @@ Vedee, và ánh sáng, chiều sâu chọn theo video (`motion.light`, #227, [AD
 - Gỡ `defineWorld`, `World`, `own-form.mjs`, trường `form` và cờ `--form`, `6-world.json`, `cli/pieces.mjs`, phụ thuộc `three`,
   các check `own-form` và `form-built`.
 - Gỡ `motion.light` của #227 (gộp cùng ngày). Giữ hai phần còn lại của nó: lời dặn hoạ sĩ vẽ theo một nguồn sáng, và bản sửa cảnh chưa có gì để vẽ thì chờ, cảnh trước trong
-  cùng chương ở lại (`waitFrames`). Cảnh đầu chương chưa được che: nó vẫn có thể mở ra trên khung trống.
+  cùng chương ở lại (`waitFrames`). Cảnh đầu chương không có cảnh nào của
+  chương ở lại, nên hình đầu tiên của nó được đưa lên đầu cảnh, tiếng động và hiệu ứng cùng mốc đi theo (`OPEN_BY`).
+- Mỗi chương, kể cả hook và outro, mở bằng một hình vẽ: `chapter-opens-drawn` chặn chương mở bằng `stamp`, `stat`,
+  `compare` hay `units`; `stamp-share` giữ thẻ chữ ở tối đa 20% số cảnh. Dự án tạo trước 28/12/2026 chỉ bị nhắc.
 - Giữ những thứ dùng cho mọi video: `vedee render --draft`, khoảng lặng `hold` ([ADR 0031](0031-held-silence.md)).
 - Khác biệt giữa các video đến từ công thức kể (ADR 0020), định hướng riêng của mỗi dự án và cảnh vẽ riêng, không từ bộ dựng khác.
 

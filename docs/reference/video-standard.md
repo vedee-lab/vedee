@@ -54,7 +54,7 @@ kèm số đo vào `review.json`; điều chưa chắc ghi ⚠.
 | Số từ mỗi câu, số viết bằng chữ, độ dài video | `caption-split`, `numbers-in-text` (một phần) | số từ mỗi câu, độ dài tổng |
 | Tốc độ đọc, tần số mẫu | căn chỉnh và điểm khớp chữ ở pha `voice` | tốc độ âm tiết mỗi giây, tần số mẫu |
 | Bảng màu, tương phản | `checkDirection`, `contrast` (L-004) | khoá "nhân vật chuẩn" |
-| Cảnh ngắn, hình đều | `cue-gap` (3,5 giây không có gì mới), `spot-share`, `art-reuse` | độ dài tối đa của một cảnh |
+| Cảnh ngắn, hình đều | `cue-gap` (3,5 giây không có gì mới), `spot-share`, `art-reuse`; mỗi chương mở bằng hình vẽ (`chapter-opens-drawn`), thẻ chữ tối đa 20% số cảnh (`stamp-share`) | độ dài tối đa của một cảnh |
 | Chữ đọc được, an toàn, không chồng | `contrast`, `caption-zone-mask`, `layout` (L-005, L-006), `font-glyphs` | giới hạn 4 từ trên hình |
 | Hình không chứa chữ, một hình tối đa 3 cảnh | `art-parts-named`, `distinct-art-in-scene`, `art-reuse` (L-009) | không |
 | Chuyển động | `calm-motion` (L-008) | hồ sơ Viral, chờ quyết định về L-008 |
