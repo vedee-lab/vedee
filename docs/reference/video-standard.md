@@ -65,8 +65,8 @@ kèm số đo vào `review.json`; điều chưa chắc ghi ⚠.
 ## 4. Hai hồ sơ và L-008
 
 - **Hướng dẫn** (hiện hành): tăng cường hình trong giới hạn L-008 (chuyển động nhẹ, tối đa 1 chuyển cảnh đặc biệt,
-  2 nhấn, 1 morph mỗi video): SVG chuyển động, nét vẽ hiện dần, 3D nhẹ nếu đạt các ngưỡng đó.
-- **Viral** (đề xuất, **chưa quyết định**): camera zoom mạnh, rung, speed ramp, chuyển cảnh nối hình, glitch, cảnh 3D,
+  2 nhấn, 1 morph mỗi video): SVG chuyển động, nét vẽ hiện dần (không 3D, [ADR 0034](../adr/0034-one-drawn-flow.md)).
+- **Viral** (đề xuất, **chưa quyết định**): camera zoom mạnh, rung, speed ramp, chuyển cảnh nối hình, glitch,
   video ngắn hơn, đổi hướng nhanh hơn. Mâu thuẫn L-008, nên chưa làm trong core; cần ADR mới và quyết định của chủ kênh
   (sửa `core/laws.json` là việc "cần chủ kênh").
 - Đường clip AI cho lớp 3 chưa có trong pipeline (ảnh raster có cửa `vedee submit`, video clip chưa); cần ADR và chọn

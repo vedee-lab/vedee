@@ -1,6 +1,6 @@
 # 0032. Video mới mặc định có hình thức riêng do storyboard đề xuất
 
-Trạng thái: đề xuất (duyệt khi gộp pull request)
+Trạng thái: thay bởi [0034](0034-one-drawn-flow.md)
 Ngày: 24/12/2026
 
 ## Bối cảnh
@@ -32,6 +32,6 @@ storyboard tự đề xuất hình thức (24/12/2026).
 ## Hệ quả
 
 - `vedee run` một mạch không còn ra video mới nếu chưa ai viết thế giới; phần chữ, tiếng và giọng vẫn chạy.
-- Dựng 3D không có card đồ hoạ tốn khoảng 0,3 đến 0,45 giây một khung ([guide/world.md](../guide/world.md)); xem nháp bằng
+- Dựng 3D không có card đồ hoạ tốn khoảng 0,3 đến 0,45 giây một khung (trang hướng dẫn đã bỏ cùng đường này); xem nháp bằng
   `vedee render --draft`.
 - Máy không nhìn được vào hình 3D (ADR 0030); đạo diễn và chủ kênh xem.

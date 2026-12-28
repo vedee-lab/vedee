@@ -6,14 +6,13 @@ import { boundView, type View } from "./camera";
 import { DrawContext, FinishContext, getScene, getSceneBoxes, getSceneOpens, getSceneVfx } from "./registry";
 import { focusScale } from "./gsap/focus";
 import { TitleStyleContext } from "./gsap/titles";
-import { KeyLight, Vignette } from "./light";
 import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
 import { ArtClipContext, ClearingsContext, freeRects, FxClipContext, TextZonesContext, type Clearing, type Zone } from "./zones";
-import { buildSchedule, CameraContext, CaptionsContext, ease, findCue, SceneContext, waitFrames, type ChapterSlot, type SceneSlot } from "./timing";
-import { C, useFontReady } from "./theme";
+import { buildSchedule, CameraContext, ease, findCue, SceneContext, waitFrames, type ChapterSlot, type SceneSlot } from "./timing";
+import { useFontReady } from "./theme";
 import type { VideoProps } from "./types";
 import { Effects, Grain, motionView, MOTIONS, openingScale, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
@@ -247,10 +246,9 @@ export const playOrder = (chapters: ChapterSlot[], vfx: VideoProps["channel"]["v
 };
 
 /** One chapter's backdrop: fades in as the chapter starts and out as the next one takes over. */
-const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number; parallax: boolean }> = ({ name, from, duration, parallax }) => {
+const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number }> = ({ name, from, duration }) => {
   const frame = useCurrentFrame();
-  const dolly = parallax ? Math.min(1, frame / (duration + 14)) : undefined;
-  return <Backdrop name={name} absFrame={from + frame} opacity={Math.min(ease(frame, 0, 14), 1 - ease(frame, duration, 14))} dolly={dolly} />;
+  return <Backdrop name={name} absFrame={from + frame} opacity={Math.min(ease(frame, 0, 14), 1 - ease(frame, duration, 14))} />;
 };
 
 export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline, channel, stage, still = false }) => {
@@ -265,18 +263,15 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
   const marks = { roughness: vfx.markRoughness ?? 1.5 };
   const drawing = { on: vfx.drawOn === true };
   const scenes = playOrder(chapters, vfx);
-  const light = vfx.light ?? "none";
-  const chapterFrom = chapters.reduce((from, ch) => (ch.from <= frame ? ch.from : from), 0);
   return (
     <AbsoluteFill>
       {/* The stage: base and texture, each chapter's backdrop cross-fading into the next, then the ambience. */}
       <Background />
       {chapters.map((ch) => (
         <Sequence key={ch.spec.id} from={ch.from} durationInFrames={ch.duration + 14} name={`backdrop ${ch.spec.id}`}>
-          <ChapterBackdrop name={stage?.backdrops[ch.spec.id]} from={ch.from} duration={ch.duration} parallax={light !== "none"} />
+          <ChapterBackdrop name={stage?.backdrops[ch.spec.id]} from={ch.from} duration={ch.duration} />
         </Sequence>
       ))}
-      <KeyLight light={light} frame={frame} total={durationInFrames} chapterFrame={frame - chapterFrom} paper={C.paper} />
       {stage ? <Ambience type={stage.ambience} amount={stage.amount} absFrame={frame} /> : null}
       <Music chapters={chapters} total={durationInFrames} cfg={audio.music} />
 
@@ -284,7 +279,6 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {scenes.map(({ slot, chapterId, arrival, motion, opening, wait, leave }) => {
         return (
           <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.after + leave.frames} name={slot.spec.id}>
-            <CaptionsContext.Provider value={!still && channel.captions.mode !== "off"}>
             <MarkContext.Provider value={marks}>
               <DrawContext.Provider value={drawing}>
               <FinishContext.Provider value={vfx.finish ?? "none"}>
@@ -303,12 +297,9 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
               </FinishContext.Provider>
               </DrawContext.Provider>
             </MarkContext.Provider>
-            </CaptionsContext.Provider>
           </Sequence>
         );
       })}
-
-      <Vignette light={light} frame={frame} />
 
       {/* Chapter furniture and the narration: one continuous take per chapter; scenes are cut to it. */}
       {chapters.map((ch, i) => {

@@ -14,9 +14,6 @@ export const SceneContext = React.createContext<SceneSlot | null>(null);
  */
 export const CameraContext = React.createContext({ scale: 1, x: 540, y: 806 });
 
-/** Whether the video shows captions (`captions.mode`): a world leaves out the ground behind them when it does not. */
-export const CaptionsContext = React.createContext(true);
-
 /** Frames the last caption stays after its last word when its chapter holds a silence (schedule.mjs `hold`). */
 export const HELD_CAPTION = 20;
 

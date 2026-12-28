@@ -1,6 +1,6 @@
 # 0033. Ánh sáng điện ảnh là một lựa chọn của bản chỉ đạo
 
-Trạng thái: đề xuất (duyệt khi gộp pull request)
+Trạng thái: thay bởi [0034](0034-one-drawn-flow.md) (đã gộp 28/12/2026, #227); lời dặn hoạ sĩ về một nguồn sáng vẫn giữ
 Ngày: 26/12/2026
 
 ## Bối cảnh
