@@ -168,6 +168,7 @@ const CASES = [
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
   { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },
+  { id: "FullVideoLit", frames: [10, 61, 90, 133, 200], moving: [61, 90, 133], what: "a whole video under the film light", cost: 2 },
 ];
 
 // RENDER_SHARD=k/n (CI runs the parts side by side) runs only part k of n. The cases are dealt out by their expected

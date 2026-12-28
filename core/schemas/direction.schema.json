@@ -153,6 +153,14 @@
             "soft"
           ]
         },
+        "light": {
+          "enum": [
+            "none",
+            "warm",
+            "cool",
+            "arc"
+          ]
+        },
         "finish": {
           "enum": [
             "none",

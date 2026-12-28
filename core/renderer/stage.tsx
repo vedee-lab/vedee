@@ -66,7 +66,7 @@ export const Background: React.FC = () => {
 };
 
 /** Tier 3: a chapter's scenery. It drifts a little with the absolute frame, so it reads as farther away. */
-export const Backdrop: React.FC<{ name?: string; absFrame: number; opacity?: number }> = ({ name, absFrame, opacity = 1 }) => {
+export const Backdrop: React.FC<{ name?: string; absFrame: number; opacity?: number; dolly?: number }> = ({ name, absFrame, opacity = 1, dolly }) => {
   const art = name ? getBackdrop(name) : null;
   if (!art || opacity <= 0) return null;
   return (
@@ -76,7 +76,12 @@ export const Backdrop: React.FC<{ name?: string; absFrame: number; opacity?: num
         width="100%"
         height="100%"
         preserveAspectRatio="xMidYMid slice"
-        style={{ scale: 1.05, translate: `${(Math.sin(absFrame / 260) * 16).toFixed(2)}px 0` }}
+        // `dolly` (0 to 1 over the chapter): the scenery closes in and slides past, slower than the pictures (parallax).
+        style={
+          dolly === undefined
+            ? { scale: 1.05, translate: `${(Math.sin(absFrame / 260) * 16).toFixed(2)}px 0` }
+            : { scale: Number((1.07 + 0.07 * dolly).toFixed(4)), translate: `${(30 - 60 * dolly).toFixed(2)}px 0` }
+        }
         dangerouslySetInnerHTML={{ __html: art.inner }}
       />
     </AbsoluteFill>

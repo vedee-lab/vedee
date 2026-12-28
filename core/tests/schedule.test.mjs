@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { describe, test } from "node:test";
-import { buildSchedule, findCue, norm } from "../renderer/schedule.mjs";
+import { buildSchedule, findCue, norm, waitFrames } from "../renderer/schedule.mjs";
 
 const read = (f) => JSON.parse(readFileSync(f, "utf8"));
 const fixtures = join(import.meta.dirname, "..", "pipeline", "test-fixtures");
@@ -104,5 +104,24 @@ describe("schedule", () => {
     const tl = timelineOf(script);
     delete tl.clips[script.chapters[0].id];
     assert.throws(() => buildSchedule(script, storyboard, tl, 30, pacing), /vedee voice/);
+  });
+});
+
+// A scene that draws nothing until a late cue used to open on an empty middle: a lineup without a title, its two
+// pictures cued well into its sentence.
+describe("a scene waits for its first picture", () => {
+  const slot = { spec: { id: "s" }, duration: 150, words: ["chuyên", "gia", "nói", "từ", "xương"].map((w, i) => ({ w, norm: norm(w), start: 6 + i * 18 })) };
+  test("until the arrival is halfway as the first cue lands", () => {
+    assert.equal(waitFrames(slot, [{ at: "từ xương", fallback: 8 }, { fallback: 90 }], [], 9), 56);
+  });
+  test("not at all when something is drawn from the first frame, or early", () => {
+    assert.equal(waitFrames(slot, null, [], 9), 0);
+    assert.equal(waitFrames(slot, [{ fallback: 4 }], [], 9), 0);
+  });
+  test("an effect that starts earlier ends the wait", () => {
+    assert.equal(waitFrames(slot, [{ at: "xương", fallback: 8 }], [30], 9), 26);
+  });
+  test("never past the point where the picture could settle before the cut", () => {
+    assert.equal(waitFrames({ ...slot, duration: 80 }, [{ at: "xương", fallback: 8 }], [], 0), 40);
   });
 });

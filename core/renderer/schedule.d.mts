@@ -34,3 +34,5 @@ export function buildSchedule(
 ): { chapters: ChapterSlot[]; durationInFrames: number };
 /** Frame (relative to the scene) at which a phrase starts being spoken. "tô#2" = 2nd match. */
 export function findCue(slot: SceneSlot, at: string): number;
+/** Frames a scene waits before it arrives, so that it does not open on an empty middle. */
+export function waitFrames(slot: SceneSlot, opens: { at?: string; fallback: number }[] | null, effects: number[], arrival: number): number;

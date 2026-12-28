@@ -92,3 +92,19 @@ export const findCue = (slot, at) => {
     `Scene "${slot.spec.id}": cue "${at}" is not in its captions: ${slot.words.map((w) => w.w).join(" ")}`,
   );
 };
+
+// A cue this close to the end of its scene is drawn earlier (timing.ts `useScene`); the longest any feel needs.
+const LATE_CUE = 40;
+
+/**
+ * How many frames a scene waits before it arrives, while the scene before it stays on screen: a scene that draws
+ * nothing until a cue would otherwise leave the middle of the frame empty (bún bò Huế, 26/12/2026). `opens` are the
+ * cues of what it draws first (a scene component's `opens`; null when it draws something from its first frame),
+ * `effects` the frames its effects start at. The arrival is halfway as the first of them starts to appear, so the
+ * scene before is still there to cross over to it.
+ */
+export const waitFrames = (slot, opens, effects, arrival) => {
+  if (!opens?.length) return 0;
+  const frames = opens.map(({ at, fallback }) => Math.min(at ? findCue(slot, at) : fallback, Math.max(0, slot.duration - LATE_CUE)));
+  return Math.max(0, Math.min(...frames, ...effects) - Math.floor(arrival / 2));
+};

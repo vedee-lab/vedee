@@ -3,16 +3,17 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { boundView, type View } from "./camera";
-import { DrawContext, FinishContext, getScene, getSceneBoxes, getSceneVfx } from "./registry";
+import { DrawContext, FinishContext, getScene, getSceneBoxes, getSceneOpens, getSceneVfx } from "./registry";
 import { focusScale } from "./gsap/focus";
 import { TitleStyleContext } from "./gsap/titles";
+import { KeyLight, Vignette } from "./light";
 import { MarkContext } from "./marks";
 import { PaperFinish } from "./paper";
 import { Music, sceneSfxEvents, Sfx } from "./sound";
 import { Ambience, Backdrop, Background, Stage } from "./stage";
 import { ArtClipContext, ClearingsContext, freeRects, FxClipContext, TextZonesContext, type Clearing, type Zone } from "./zones";
-import { buildSchedule, CameraContext, CaptionsContext, ease, findCue, SceneContext, type ChapterSlot, type SceneSlot } from "./timing";
-import { useFontReady } from "./theme";
+import { buildSchedule, CameraContext, CaptionsContext, ease, findCue, SceneContext, waitFrames, type ChapterSlot, type SceneSlot } from "./timing";
+import { C, useFontReady } from "./theme";
 import type { VideoProps } from "./types";
 import { Effects, Grain, motionView, MOTIONS, openingScale, TARGETS, resolveEffects, shakeOffset, shakeXY, transitionFrames, transitionHolds, TRANSITIONS, transitionStyle, type Motion, type Transition } from "./vfx";
 
@@ -46,7 +47,9 @@ export const SceneVisual: React.FC<{
   opening?: boolean;
   chapterId: string;
   stage: VideoProps["stage"];
-  leave: { frames: number; holds: boolean };
+  leave: { frames: number; holds: boolean; after?: number };
+  /** Frames before this scene arrives: the scene before it stays meanwhile (schedule.mjs `waitFrames`). */
+  wait?: number;
 }> = ({
   slot,
   // eslint-disable-next-line @remotion/non-pure-animation -- a prop name, not a CSS transition
@@ -56,17 +59,18 @@ export const SceneVisual: React.FC<{
   chapterId,
   stage,
   leave,
+  wait = 0,
 }) => {
   const frame = useCurrentFrame();
   const Scene = getScene(slot.spec.type, slot.spec.id);
   const effects = useMemo(() => resolveEffects(slot, getSceneVfx(slot.spec.type)), [slot]);
   const hits = effects.filter((e) => e.type === "shake").map((e) => e.frame);
-  const { style, covers } = transitionStyle(transition, frame);
+  const { style, covers } = transitionStyle(transition, frame - wait);
   // A new list each frame: filled by the scene's texts while it renders, read by its effects (zones.ts).
   const zones: Zone[] = [];
   const clearings: Clearing[] = [];
   const clipId = `art-clip-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration, leave.frames);
+  const leaving = leave.holds ? 1 : 1 - ease(frame, slot.duration + (leave.after ?? 0), leave.frames);
   // A focus move (the camera closing in on one point on a cue) takes the place of the scene's slow camera move.
   const focus = slot.spec.focus;
   const [fx, fy] = focus ? TARGETS[focus.target as keyof typeof TARGETS] ?? TARGETS.center : [540, 806];
@@ -86,6 +90,7 @@ export const SceneVisual: React.FC<{
   const [shx, shy] = shakeXY(frame, hits);
   view.tx += view.s * shx;
   view.ty += view.s * shy;
+  if (frame < wait) return null;
   return (
     <SceneContext.Provider value={slot}>
       <CameraContext.Provider value={{ scale: zoom, x: focus ? view.ox : fx, y: focus ? view.oy : fy }}>
@@ -228,17 +233,24 @@ export const playOrder = (chapters: ChapterSlot[], vfx: VideoProps["channel"]["v
       return { slot, chapterId: ch.spec.id, arrival: oneOf(TRANSITIONS, name, "transition", slot.spec.id) };
     }),
   );
+  // A scene that would open on an empty middle waits, the one before it of the same chapter still on screen.
+  const waits = scenes.map((sc, n) =>
+    n === 0 || scenes[n - 1].chapterId !== sc.chapterId
+      ? 0
+      : waitFrames(sc.slot, getSceneOpens(sc.slot.spec.type, sc.slot.spec.props ?? {}), resolveEffects(sc.slot, getSceneVfx(sc.slot.spec.type)).map((e) => e.frame), transitionFrames(sc.arrival)),
+  );
   return scenes.map((sc, n) => {
     const motion = sc.slot.spec.motion ?? (vfx.motion === "auto" ? (n % 2 ? "pull-out" : "push-in") : vfx.motion);
     const next = scenes[n + 1]?.arrival ?? "fade";
-    return { ...sc, opening: n === 0, motion: oneOf(MOTIONS, motion, "motion", sc.slot.spec.id), leave: { frames: transitionFrames(next), holds: transitionHolds(next) } };
+    return { ...sc, opening: n === 0, motion: oneOf(MOTIONS, motion, "motion", sc.slot.spec.id), wait: waits[n], leave: { frames: transitionFrames(next), holds: transitionHolds(next), after: waits[n + 1] ?? 0 } };
   });
 };
 
 /** One chapter's backdrop: fades in as the chapter starts and out as the next one takes over. */
-const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number }> = ({ name, from, duration }) => {
+const ChapterBackdrop: React.FC<{ name?: string; from: number; duration: number; parallax: boolean }> = ({ name, from, duration, parallax }) => {
   const frame = useCurrentFrame();
-  return <Backdrop name={name} absFrame={from + frame} opacity={Math.min(ease(frame, 0, 14), 1 - ease(frame, duration, 14))} />;
+  const dolly = parallax ? Math.min(1, frame / (duration + 14)) : undefined;
+  return <Backdrop name={name} absFrame={from + frame} opacity={Math.min(ease(frame, 0, 14), 1 - ease(frame, duration, 14))} dolly={dolly} />;
 };
 
 export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline, channel, stage, still = false }) => {
@@ -253,22 +265,25 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
   const marks = { roughness: vfx.markRoughness ?? 1.5 };
   const drawing = { on: vfx.drawOn === true };
   const scenes = playOrder(chapters, vfx);
+  const light = vfx.light ?? "none";
+  const chapterFrom = chapters.reduce((from, ch) => (ch.from <= frame ? ch.from : from), 0);
   return (
     <AbsoluteFill>
       {/* The stage: base and texture, each chapter's backdrop cross-fading into the next, then the ambience. */}
       <Background />
       {chapters.map((ch) => (
         <Sequence key={ch.spec.id} from={ch.from} durationInFrames={ch.duration + 14} name={`backdrop ${ch.spec.id}`}>
-          <ChapterBackdrop name={stage?.backdrops[ch.spec.id]} from={ch.from} duration={ch.duration} />
+          <ChapterBackdrop name={stage?.backdrops[ch.spec.id]} from={ch.from} duration={ch.duration} parallax={light !== "none"} />
         </Sequence>
       ))}
+      <KeyLight light={light} frame={frame} total={durationInFrames} chapterFrame={frame - chapterFrom} paper={C.paper} />
       {stage ? <Ambience type={stage.ambience} amount={stage.amount} absFrame={frame} /> : null}
       <Music chapters={chapters} total={durationInFrames} cfg={audio.music} />
 
       {/* Pictures. Later scenes sit above earlier ones, so an arriving scene covers the one leaving. */}
-      {scenes.map(({ slot, chapterId, arrival, motion, opening, leave }) => {
+      {scenes.map(({ slot, chapterId, arrival, motion, opening, wait, leave }) => {
         return (
-          <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.frames} name={slot.spec.id}>
+          <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration + leave.after + leave.frames} name={slot.spec.id}>
             <CaptionsContext.Provider value={!still && channel.captions.mode !== "off"}>
             <MarkContext.Provider value={marks}>
               <DrawContext.Provider value={drawing}>
@@ -282,6 +297,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
                     chapterId={chapterId}
                     stage={stage}
                     leave={leave}
+                    wait={wait}
                   />
               </TitleStyleContext.Provider>
               </FinishContext.Provider>
@@ -291,6 +307,8 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
           </Sequence>
         );
       })}
+
+      <Vignette light={light} frame={frame} />
 
       {/* Chapter furniture and the narration: one continuous take per chapter; scenes are cut to it. */}
       {chapters.map((ch, i) => {
