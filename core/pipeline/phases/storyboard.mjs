@@ -63,6 +63,11 @@ const STAMP_SHARE = 0.2;
 const UNDRAWN = ["stamp", "stat", "compare", "units"];
 /** At most this share of a video's scenes are spot scenes (check "spot-share"). */
 export const SPOT_SHARE = 0.25;
+/** How many illustrations a storyboard may ask for, and how many when it has an open stage, whose layers count one by one. */
+const NEW_ART = 12;
+const STAGE_ART = 30;
+/** The most illustrations a storyboard with these scenes may ask for: an open stage moves layers apart (ADR 0035). */
+export const artLimit = (scenes) => (scenes.some((sc) => sc.type === "open-stage") ? STAGE_ART : NEW_ART);
 /** At most this many scenes show one illustration (check "art-reuse"). */
 export const ART_SCENES = tolerance("art").artMaxScenes;
 
@@ -642,7 +647,9 @@ How to build it:
   a label. Think as an animator: one thing leads the eye at a time; a thing gathers itself before it goes (a small
   squash, k 0.85) and gives when it lands; heavy things fall, light ones float; the camera goes in for a detail and comes
   out for the result; a scene can begin exactly where the one before it ended (same place, same size, transition "cut"),
-  so the story reads as one take. Never let a scene be things fading in where they stand. Ask in newArt for the layers
+  so the story reads as one take. Never let a scene be things fading in where they stand. A cue is the first time its words
+  are said in the scene: when a word comes twice, quote enough of the phrase to name the one you mean. A thing grows from
+  its centre, so what stands on something (a flame, a plant) also needs a y that keeps its foot in place. Ask in newArt for the layers
   you will move apart (the pot, its lid, the water, the rice), say in each description that they share one 400-unit box,
   the pot's, so that laid over each other they make one picture, and put them on the pot with x 0 and y 0 (check
   "open-stage").
@@ -705,7 +712,7 @@ How to build it:
   picture's "parts" (instead of the label texts); the illustrator tags that element with its name and Vedee places the
   label beside it with a line to it, so name the part, never the position. Something the
   picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
-  the same thing; ask for at most 12. Every name you reference must either be a shared illustration listed above
+  the same thing; ask for at most ${NEW_ART} (${STAGE_ART} when the video has open-stage scenes, whose layers count one by one). Every name you reference must either be a shared illustration listed above
   or be in newArt.`;
 
   const previousArt = () => (fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : []);
@@ -735,7 +742,8 @@ How to build it:
       }),
     };
     for (const a of draft.newArt) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.name)) errors.push(`newArt name "${a.name}" must be English kebab-case ASCII`);
-    if (draft.newArt.length > 12) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is 12`);
+    const limit = artLimit(draft.scenes);
+    if (draft.newArt.length > limit) errors.push(`asked for ${draft.newArt.length} new illustrations; the limit is ${limit}`);
     errors.push(...checkArtBrief(draft.newArt));
     // A redo after the director's review changes only the scenes that were returned; the rest stay as they were.
     const scoped = previous ? scopeToReturned({ previous, previousArt: previousArt(), sb, newArt: draft.newArt, notes, script: s }) : { sb, art: draft.newArt };

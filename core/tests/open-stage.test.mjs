@@ -2,11 +2,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { stripFrames } from "../cli/frames.mjs";
+import { artLimit } from "../pipeline/phases/storyboard.mjs";
 import { boxOf, cameraAt, EASES, FLOOR, piecesAt, placeOf, planOpen, posesAt, seenAt } from "../renderer/actors/open.mjs";
 
 const cues = { one: 30, two: 90 };
 const plan = (props) => planOpen({ actors: [{ name: "a", art: "x" }], ...props }, (at) => cues[at]);
 const at = (p, f, name = "a") => posesAt(p, f).get(name);
+
+test("a storyboard with an open stage may ask for more illustrations: each layer is one", () => {
+  assert.equal(artLimit([{ type: "spot" }]), 12);
+  assert.equal(artLimit([{ type: "spot" }, { type: "open-stage" }]), 30);
+});
 
 describe("open stage plan", () => {
   test("a move starts on its cue, ends after its frames and stays there", () => {

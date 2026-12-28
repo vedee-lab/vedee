@@ -39,7 +39,8 @@ Các cảnh mẫu cũ **chưa bị gỡ**. Việc gỡ mẫu nào do chủ kênh
 
 ## Hệ quả
 
-- Hình phải vẽ theo lớp (nắp, nước, vật bên trong tách rời) thì mới có gì để chuyển động; hoạ sĩ có thêm việc.
+- Hình phải vẽ theo lớp (nắp, nước, vật bên trong tách rời) thì mới có gì để chuyển động; hoạ sĩ có thêm việc. Mỗi lớp là một
+  hình, nên storyboard có `open-stage` được đặt tối đa 30 hình thay vì 12.
 - L-008 là hướng dẫn về phong cách "chuyển động nhẹ". Phần có số (vượt đích tối đa 3%) vẫn giữ; vật xoay vòng và máy quay lao vào
   thì mạnh hơn tinh thần của luật. Nếu chủ kênh chọn hướng này, câu chữ của L-008 cần được xem lại.
 - Máy chỉ biết sân khấu không trống và chữ không ra khỏi khung. Nó không biết một chuyển động có đẹp hay đúng nghĩa không; Đạo
