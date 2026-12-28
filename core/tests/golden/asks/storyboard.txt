@@ -1888,7 +1888,9 @@ How to build it:
   out for the result; a scene can begin exactly where the one before it ended (same place, same size, transition "cut"),
   so the story reads as one take. Never let a scene be things fading in where they stand. A cue is the first time its words
   are said in the scene: when a word comes twice, quote enough of the phrase to name the one you mean. A thing grows from
-  its centre, so what stands on something (a flame, a plant) also needs a y that keeps its foot in place. Ask in newArt for the layers
+  its centre, so what stands on something (a flame, a plant) also needs a y that keeps its foot in place. What stands
+  behind is the place where the story happens (a kitchen, a yard), named by the narration, and it stays still: never turn,
+  spin or slide a whole background, and keep the camera's moves few and slow. Time passes in the light, not by turning the sky. Ask in newArt for the layers
   you will move apart (the pot, its lid, the water, the rice), say in each description that they share one 400-unit box,
   the pot's, so that laid over each other they make one picture, and put them on the pot with x 0 and y 0 (check
   "open-stage").
