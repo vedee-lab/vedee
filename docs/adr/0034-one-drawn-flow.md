@@ -1,6 +1,6 @@
-# 0033. Một luồng dựng hình duy nhất: hình vẽ phẳng theo storyboard
+# 0034. Một luồng dựng hình duy nhất: hình vẽ phẳng theo storyboard
 
-Trạng thái: đề xuất (duyệt khi chủ kênh gộp pull request)
+Trạng thái: đã duyệt (chủ kênh, 28/12/2026, #228)
 Ngày: 28/12/2026
 
 ## Bối cảnh
@@ -8,7 +8,7 @@ Ngày: 28/12/2026
 Từ 24/12/2026 Vedee có hai đường dựng hình. Đường cũ: storyboard chọn cảnh, hoạ sĩ vẽ minh hoạ SVG, Remotion dựng. Đường mới,
 mặc định cho mọi dự án mới ([ADR 0030](0030-project-worlds.md), [ADR 0032](0032-own-form-by-default.md)): storyboard đề xuất một
 thế giới 3D, người chạy dự án viết code three.js, một bộ dựng riêng chia đoạn. Song song có các bản thử 2.5D nhiều lớp dựng ngoài
-Vedee, và một đề xuất thêm ánh sáng, chiều sâu (`motion.light`, #227).
+Vedee, và ánh sáng, chiều sâu chọn theo video (`motion.light`, #227, [ADR 0033](0033-film-light.md)).
 
 - Với dự án `own`, `vedee run` không ra được video khi chưa ai viết code; kiểm tra máy không nhìn được vào hình 3D.
 - Chỉ hai dự án dùng thế giới 3D; các dự án còn lại đi đường hình vẽ.
@@ -27,7 +27,7 @@ Vedee, và một đề xuất thêm ánh sáng, chiều sâu (`motion.light`, #2
   thu (cổng 2). Hình là minh hoạ do hoạ sĩ vẽ, đặt vào cảnh của core, của kênh hay cảnh vẽ riêng của dự án.
 - Gỡ `defineWorld`, `World`, `own-form.mjs`, trường `form` và cờ `--form`, `6-world.json`, `cli/pieces.mjs`, phụ thuộc `three`,
   các check `own-form` và `form-built`.
-- Không nhận `motion.light` của #227. Nhận bản sửa trong đó: cảnh chưa có gì để vẽ thì chờ, cảnh trước trong
+- Gỡ `motion.light` của #227 (gộp cùng ngày). Giữ hai phần còn lại của nó: lời dặn hoạ sĩ vẽ theo một nguồn sáng, và bản sửa cảnh chưa có gì để vẽ thì chờ, cảnh trước trong
   cùng chương ở lại (`waitFrames`). Cảnh đầu chương chưa được che: nó vẫn có thể mở ra trên khung trống.
 - Giữ những thứ dùng cho mọi video: `vedee render --draft`, khoảng lặng `hold` ([ADR 0031](0031-held-silence.md)).
 - Khác biệt giữa các video đến từ công thức kể (ADR 0020), định hướng riêng của mỗi dự án và cảnh vẽ riêng, không từ bộ dựng khác.

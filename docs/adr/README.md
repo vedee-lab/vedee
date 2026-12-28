@@ -35,10 +35,11 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0020](0020-editorial-recipes.md) | Công thức biên tập: góc kể chọn cách kể, check `scene-share`, hồ sơ theo từng video | Đã duyệt |
 | [0021](0021-no-empty-hook-or-card.md) | Khung đầu có hình và chữ hook, không vẽ thẻ trống, thanh câu hỏi một dòng, âm lượng -14 LUFS | Chấp nhận |
 | [0029](0029-no-ci.md) | Bỏ GitHub Actions; pull request chỉ cho mã nguồn, phiên tự chạy kiểm tra | Chấp nhận |
-| [0030](0030-project-worlds.md) | Mỗi video tự dựng thế giới 3D của nó; core chỉ giữ phần không có diện mạo; bản nháp | Thay bởi 0033 |
+| [0030](0030-project-worlds.md) | Mỗi video tự dựng thế giới 3D của nó; core chỉ giữ phần không có diện mạo; bản nháp | Thay bởi 0034 |
 | [0031](0031-held-silence.md) | Một chương giữ được khoảng lặng sau lời (`hold`); tiếng riêng của video nằm trong cảnh của nó | Đề xuất |
-| [0032](0032-own-form-by-default.md) | Video mới mặc định có hình thức riêng do storyboard đề xuất | Thay bởi 0033 |
-| [0033](0033-one-drawn-flow.md) | Một luồng dựng hình duy nhất: hình vẽ phẳng theo storyboard; bỏ thế giới 3D và lớp 2.5D | Đề xuất |
+| [0032](0032-own-form-by-default.md) | Video mới mặc định có hình thức riêng do storyboard đề xuất | Thay bởi 0034 |
+| [0033](0033-film-light.md) | Bản chỉ đạo chọn thêm ánh sáng điện ảnh (`motion.light`) | Thay bởi 0034 |
+| [0034](0034-one-drawn-flow.md) | Một luồng dựng hình duy nhất: hình vẽ phẳng theo storyboard; bỏ thế giới 3D và lớp 2.5D | Đã duyệt |
 
 ## Mẫu
 

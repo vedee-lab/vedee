@@ -1,6 +1,6 @@
 # 0032. Video mới mặc định có hình thức riêng do storyboard đề xuất
 
-Trạng thái: thay bởi [0033](0033-one-drawn-flow.md)
+Trạng thái: thay bởi [0034](0034-one-drawn-flow.md)
 Ngày: 24/12/2026
 
 ## Bối cảnh

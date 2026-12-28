@@ -38,7 +38,7 @@ từ khoá
 ```
 
 Đây là luồng duy nhất: mọi video dựng bằng hình vẽ của Hoạ sĩ đặt vào các cảnh, qua cùng một bộ dựng và cùng các kiểm tra
-([ADR 0033](docs/adr/0033-one-drawn-flow.md)).
+([ADR 0034](docs/adr/0034-one-drawn-flow.md)).
 
 | # | Pha | File ghi ra | Ai làm | Ai nghiệm thu |
 |---|---|---|---|---|

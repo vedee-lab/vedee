@@ -24,7 +24,7 @@ video cần nghe trọn một câu hát, một tiếng máy hay một khoảng l
 - Khoảng lặng tính vào độ dài ước ở kịch bản và độ dài `vedee check` đo.
 - Tiếng riêng của video (hát, tiếng động, tiếng nền) là `<Audio>` của Remotion trong cảnh của dự án, file nằm trong `media/sound/`. Core không thêm lớp âm thanh nào.
 - Chương đến bằng `cut` không có tiếng chuyển chương: không có gì trượt vào thì không có tiếng.
-- `World` phủ một mảng mềm màu nền sau phụ đề khi có lời, để chữ đọc được trên mọi hình 3D (L-004). (Bỏ cùng `World`, [ADR 0033](0033-one-drawn-flow.md).)
+- `World` phủ một mảng mềm màu nền sau phụ đề khi có lời, để chữ đọc được trên mọi hình 3D (L-004). (Bỏ cùng `World`, [ADR 0034](0034-one-drawn-flow.md).)
 
 ## Hệ quả
 
