@@ -5,7 +5,7 @@ import { artBox, titleBox } from "../camera";
 import { Chip, chipExtent, isBlank, siblingSize } from "../chrome";
 import { leaderOf, placeCallouts, type Box } from "../callout-place";
 import { useMarks } from "../marks";
-import { Art, DrawContext, getArtParts } from "../registry";
+import { Art, DrawContext, getArtParts, type Opening } from "../registry";
 import { groundShadow } from "../ground-shadow";
 import { C } from "../theme";
 import { drawIn, ease, pop, span, useScene } from "../timing";
@@ -385,6 +385,15 @@ bounded<{ title?: string; items: unknown[] }>(Lineup, (p) => {
   const art = layout.at.slice(0, Math.min(4, p.items.length)).map(([x, y]) => artBox(x, y, layout.scale));
   return p.title ? [titleBox(p.title, 270, 84), ...art] : art;
 });
+
+/**
+ * The cues of what a scene draws first, for one that can open on an empty frame (schedule.mjs `waitFrames`): set
+ * beside the scene like its boxes. null: something is drawn from the first frame.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const opening = <P,>(scene: React.FC<any>, opens: (props: P) => Opening[] | null) => Object.assign(scene, { opens });
+opening<{ at?: string; chips: { at?: string }[] }>(StampScene, (p) => [{ at: p.at, fallback: 8 }, ...p.chips.map((c) => ({ at: c.at, fallback: 4 }))]);
+opening<{ title?: string; items: { at?: string }[] }>(Lineup, (p) => (p.title ? null : p.items.slice(0, 4).map((it, i) => ({ at: it.at, fallback: 8 + i * 8 }))));
 
 export const coreScenes = {
   versus: Versus,

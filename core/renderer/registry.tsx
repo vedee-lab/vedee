@@ -37,6 +37,9 @@ export const getSounds = () => sounds;
 export const getSceneSfx = (type: string) => sceneSfx[type] ?? {};
 /** The boxes the camera keeps inside the frame for a scene (camera.ts): the scene component's `boxes`, if it has one. */
 export const getSceneBoxes = (type: string, props: object): Box[] | undefined => (scenes[type] as { boxes?: (p: object) => Box[] } | undefined)?.boxes?.(props);
+/** The cues of what a scene draws first (schedule.mjs `waitFrames`): the scene component's `opens`, if it has one. */
+export type Opening = { at?: string; fallback: number };
+export const getSceneOpens = (type: string, props: object): Opening[] | null => (scenes[type] as { opens?: (p: object) => Opening[] | null } | undefined)?.opens?.(props) ?? null;
 export const getSceneVfx = (type: string) => sceneVfx[type] ?? {};
 
 export const getScene = (type: string, sceneId: string) => {

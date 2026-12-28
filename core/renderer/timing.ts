@@ -3,7 +3,7 @@ import { Easing, interpolate } from "remotion";
 import { findCue, type SceneSlot } from "./schedule.mjs";
 import { feelOf, type Feel } from "./gsap/feel";
 
-export { buildSchedule, findCue, norm } from "./schedule.mjs";
+export { buildSchedule, findCue, norm, waitFrames } from "./schedule.mjs";
 export type { ChapterSlot, SceneSlot, SWord } from "./schedule.mjs";
 
 export const SceneContext = React.createContext<SceneSlot | null>(null);
@@ -13,9 +13,6 @@ export const SceneContext = React.createContext<SceneSlot | null>(null);
  * they are: a title spans the frame, so any zoom would push it past both edges and into the chapter label.
  */
 export const CameraContext = React.createContext({ scale: 1, x: 540, y: 806 });
-
-/** Whether the video shows captions (`captions.mode`): a world leaves out the ground behind them when it does not. */
-export const CaptionsContext = React.createContext(true);
 
 /** Frames the last caption stays after its last word when its chapter holds a silence (schedule.mjs `hold`). */
 export const HELD_CAPTION = 20;

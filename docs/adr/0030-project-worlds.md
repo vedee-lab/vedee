@@ -1,6 +1,6 @@
 # 0030. Mỗi video tự dựng thế giới 3D của nó bằng three.js; core chỉ giữ phần không có diện mạo
 
-Trạng thái: đã duyệt (chủ kênh, 24/12/2026, #223)
+Trạng thái: thay bởi [0033](0033-one-drawn-flow.md) (từng duyệt 24/12/2026, #223)
 Ngày: 24/12/2026
 
 ## Bối cảnh
@@ -33,7 +33,7 @@ theo giọng, không qua kiểm tra luật và không tới được cổng vide
 
 - Dự án không có thế giới 3D vẫn dựng như cũ, từng byte.
 - Máy không nhìn được vào hình 3D: chữ vẽ trong thế giới và một bản đồ tự vẽ không bị kiểm tra nào bắt. Hai điều này chỉ được dặn
-  ([guide/world.md](../guide/world.md)) và do đạo diễn nhìn.
+  (trang hướng dẫn đã bỏ cùng đường này) và do đạo diễn nhìn.
 - File ra chỉ giống nhau khi dựng bằng cùng một trình duyệt (`VEDEE_BROWSER`).
 - Storyboard chưa tự đề xuất thế giới 3D: dự án khai cảnh trong `catalog.json` thì storyboard mới chọn được.
 - Thêm phụ thuộc `three` (MIT). Xem lại khi có máy dựng dùng card đồ hoạ.
