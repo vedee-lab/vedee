@@ -117,7 +117,10 @@ export const hedgeText = (text, verdict) => {
  * cast names are identifiers its steps use ("lo 2"), its tokens, layouts and moves are names from a list, `in` names a
  * container of the cast, and a step's `note` is for the people making the video. They hold no number shown on screen.
  */
-export const UNDRAWN = { tableau: { cast: ["name", "token"], steps: ["layout", "move", "in", "note"] } };
+export const UNDRAWN = {
+  tableau: { cast: ["name", "token"], steps: ["layout", "move", "in", "note"] },
+  "open-stage": { actors: ["name", "on", "wipe"], moves: ["ease"], camera: ["ease"], life: ["kind"], emit: ["kind", "on", "under", "color"], words: ["style"] },
+};
 /** Whether the string at `at` + `key` in a scene of type `type` is drawn on screen as text (cue, art and claim keys never are). */
 export const isDrawn = (type, at, key) => !isCueKey(key) && !isArtKey(key) && key !== "claim" && !(at.length === 2 && typeof at[1] === "number" && UNDRAWN[type]?.[at[0]]?.includes(key));
 

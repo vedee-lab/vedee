@@ -38,6 +38,9 @@ export const sceneSfxEvents = (slot: SceneSlot, cfg: ChannelConfig["audio"]["sfx
     // soundEvents); a sound the channel's kit does not have is the cue sound.
     const kit = new Set(Object.keys(getSounds().sfx));
     for (const e of stepSounds(planOfScene(slot), kit, cfg.onCue, { max: MAX_PER_SCENE, gap: MIN_SPACING, length: slot.duration })) events.push({ ...e, rank: 1 });
+  } else if (slot.spec.type === "open-stage") {
+    // Its moves are many and overlap: only its words make the routine sound; the storyboard gives the rest with `sfx`.
+    walk((slot.spec.props as { words?: unknown }).words, "words");
   } else walk(slot.spec.props, "");
   for (const s of slot.spec.sfx ?? []) events.push({ frame: s.at ? findCue(slot, s.at) : 2, sound: s.sound, rank: 2 });
   // Keep the more specific sound when two land together, then thin out what is too dense.

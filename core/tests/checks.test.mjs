@@ -871,6 +871,51 @@ describe("tableau (a scene of things that live through steps)", () => {
   });
 });
 
+describe("open-stage (a scene that stages itself, ADR 0035)", () => {
+  const good = () => ({
+    actors: [{ name: "pot", art: "a" }, { name: "lid", art: "b", on: "pot", y: -120 }],
+    moves: [{ at: "phở dần", who: ["lid"], y: -300, r: 40 }],
+    camera: [{ at: "biển hiệu", zoom: 1.4 }],
+    life: [{ who: ["pot"], kind: "tremble", at: "gánh", until: "phở dần" }],
+    emit: [{ kind: "puff", on: "pot", x: 0, y: -100, at: "phở dần" }],
+    words: [{ text: "Một gánh", style: "label", y: 300, at: "gánh" }],
+  });
+  const run = (f = () => {}, extra = { motion: "none" }, opts = {}) => {
+    const props = good();
+    f(props);
+    return checkStoryboard({ scenes: [scene("c1-s1", "open-stage", ["b4"], props, extra)] }, script, catalog, validateProps, { claims, knownArt: new Set(["a", "b", "vietnam"]), ...opts }).filter(
+      (p) => !p.includes("must cover the script") && !p.includes("cover the script's") && !MEANING_CHECKS.includes(checkOf(p)),
+    );
+  };
+  const tagged = (...args) => run(...args).filter((p) => checkOf(p) === "open-stage").join("\n");
+  test("a stage that follows the rules has no problem, from any check", () => assert.deepEqual(run(), []));
+  test("the scene's own camera is the only one", () => {
+    assert.match(tagged(undefined, { motion: "push-in" }), /sets motion "none"/);
+  });
+  test("names: listed once, what is stood on first, no move, life or matter for a thing that is not there", () => {
+    assert.match(tagged((p) => (p.actors[1].name = "pot")), /listed twice/);
+    assert.match(tagged((p) => p.actors.reverse()), /not an actor listed before it/);
+    assert.match(tagged((p) => (p.moves[0].who = ["spoon"])), /move 0 names "spoon"/);
+    assert.match(tagged((p) => (p.life[0].who = ["spoon"])), /life 0 names "spoon"/);
+    assert.match(tagged((p) => (p.emit[0].on = "spoon")), /emit 0 names "spoon"/);
+  });
+  test("a move that changes nothing is caught", () => assert.match(tagged((p) => (p.moves[0] = { at: "phở dần", who: ["lid"] })), /changes nothing/));
+  test("L-001: the country is never an actor; a raster picture is not one either", () => {
+    assert.match(tagged((p) => (p.actors[0].art = "vietnam")), /only by the map scene \[law L-001\]/);
+    assert.match(tagged(undefined, undefined, { rasterNames: new Set(["a"]) }), /raster picture/);
+  });
+  test("the stage is never empty: at the first frame, or later", () => {
+    assert.match(tagged((p) => (p.actors[0].o = 0)), /nothing is on the stage at its first frame/);
+    assert.match(tagged((p) => (p.moves = [{ at: "phở dần", who: ["pot"], x: 2000 }])), /nothing can be seen about/);
+  });
+  test("art-reuse: stages one after the other are one set; the same picture in scenes apart still counts", () => {
+    const reuse = (types) =>
+      checkStoryboard({ scenes: types.map((t, i) => scene(`c1-s${i + 1}`, t, ["b4"], t === "open-stage" ? good() : { text: "x" }, { motion: "none" })) }, script, catalog, () => [], { claims, knownArt: new Set(["a", "b"]) }).filter((p) => /"a" is in \d+ scenes/.test(p));
+    assert.deepEqual(reuse(Array(6).fill("open-stage")), []);
+    assert.equal(reuse(["open-stage", "stamp", "open-stage", "stamp", "open-stage", "stamp", "open-stage"]).length, 1);
+  });
+});
+
 describe("container-pair (a tableau container is two pictures)", () => {
   const tableau = (cast, art) => {
     const sb = { scenes: [scene("c1-s1", "tableau", ["b1"], { cast })] };

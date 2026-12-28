@@ -28,7 +28,7 @@ const ART_BATCH = 4;
  * Batches are drawn by separate calls in parallel; the direction's style brief is what keeps them one set.
  */
 // Roughly how large an illustration appears in each place it can be used, in screen pixels of 1080.
-const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640, tableau: 260 };
+const USED_SIZE = { versus: 450, spot: 600, callouts: 600, balance: 240, poll: 410, map: 110, lineup: 320, journey: 220, morph: 640, tableau: 260, "open-stage": 800 };
 
 /** What the illustrator is told about a part a callouts label points at; the same words are read back to check the drawing. */
 const CALLOUT_PART_TAG = "tag with data-part=";

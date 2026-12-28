@@ -16,6 +16,7 @@ import { FxGlitch } from "./fx-glitch";
 import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
 import { OutroTest, PillTest } from "./outro";
+import { OpenStageTest } from "./open-stage";
 import { TableauCrowdTest, TableauPanTest, TableauTest } from "./tableau";
 import { FocusTest, GhostTest, MorphEarlyTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
 
@@ -91,6 +92,7 @@ registerRoot(() => (
     <Composition id="ClearingPictureDrift" component={gate(ClearingPictureDrift)} durationInFrames={90} fps={30} width={1080} height={1920} />
     <Composition id="Tableau" component={gate(TableauTest)} durationInFrames={260} fps={30} width={1080} height={1920} />
     <Composition id="TableauPan" component={gate(TableauPanTest)} durationInFrames={200} fps={30} width={1080} height={1920} />
+    <Composition id="OpenStage" component={gate(OpenStageTest)} durationInFrames={160} fps={30} width={1080} height={1920} />
     <Composition id="TableauCrowd" component={gate(TableauCrowdTest)} durationInFrames={160} fps={30} width={1080} height={1920} />
     <Composition id="FxGlitch" component={gate(FxGlitch)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="TitleFont" component={TitleFontTest} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />

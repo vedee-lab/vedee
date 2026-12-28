@@ -46,12 +46,12 @@ export const recentNote = (recent) =>
     ? recent.map((v) => `- ${v.id}: recipe ${v.recipe}; scenes ${Object.entries(v.mix).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${t} ${k}`).join(", ") || "none yet"}`).join("\n")
     : "";
 
-/** Check "scene-share": no scene type takes more than SCENE_SHARE_MAX of the video (spot has its own check). */
+/** Check "scene-share": no scene type takes more than SCENE_SHARE_MAX of the video (spot has its own check; an open stage is no template). */
 export const checkSceneShare = (scenes, max = SCENE_SHARE_MAX) => {
   if (scenes.length < MIN_SCENES) return []; // a very short video is not a template
   const count = {};
   for (const sc of scenes) count[sc.type] = (count[sc.type] ?? 0) + 1;
   const allowed = Math.max(2, Math.floor(scenes.length * max));
   // check "scene-share"
-  return Object.entries(count).filter(([t, k]) => t !== "spot" && k > allowed).map(([t, k]) => `${k} of ${scenes.length} scenes are ${t}; at most ${allowed} (${Math.round(max * 100)}%) [check scene-share]; stage some of them with another scene type so the video does not look like one template`);
+  return Object.entries(count).filter(([t, k]) => t !== "spot" && t !== "open-stage" && k > allowed).map(([t, k]) => `${k} of ${scenes.length} scenes are ${t}; at most ${allowed} (${Math.round(max * 100)}%) [check scene-share]; stage some of them with another scene type so the video does not look like one template`);
 };

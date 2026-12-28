@@ -155,6 +155,8 @@ const CASES = [
   // #173 (b): a batter and a filling put into a pan with an opaque front are seen once they have come to rest.
   { id: "TableauPan", frames: [50, 100, 160, 190], moving: [50, 100, 160], what: "things put into a container with an opaque front", inside: true },
   { id: "TableauCrowd", frames: [20, 50, 90, 140], moving: [20, 50, 110], what: "forty tokens in a grid and in rows" },
+  // ADR 0035: the open stage: things in one another's boxes, turning, bending and wiped in, matter, and its own camera.
+  { id: "OpenStage", frames: [5, 30, 50, 75, 110, 140], moving: [5, 50, 110], what: "the open stage's actors, matter and camera" },
   // The viral profile's glitch, drawn in one layer and the same on every render.
   { id: "FxGlitch", frames: [0, 2, 4, 6], moving: [0, 2, 4], what: "the viral glitch strips" },
   // A project's own title font: titles measured and drawn in it, the same on every render.

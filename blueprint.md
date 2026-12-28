@@ -159,6 +159,7 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/plan/roadmap.md](do
   biến hình `morph`, và từ đợt lean-2 cảnh `tableau`, trong đó đồ vật của đề tài biến đổi theo lời đọc;
   [docs/plan/animation.md](docs/plan/animation.md)). `tableau` là tên của core: kênh hay dự án không đặt cảnh riêng trùng tên. Từ đợt lean-3
   `tableau` có tiếng động theo bước, có trong mẫu thử e2e (G4), và `vedee check` kiểm thời gian các bước khi đã có giọng (G5).
+  Cảnh `open-stage` (đề xuất, [ADR 0035](docs/adr/0035-open-stage.md)) không có bố cục sẵn: storyboard tự đặt vật, đường đi, nhịp và máy quay.
 - Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng video.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
   (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).
