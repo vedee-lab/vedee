@@ -6,10 +6,11 @@ import { channelGlyphs } from "../glyphs.mjs";
 import { corePath } from "../paths.mjs";
 import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
+import { repertoire } from "../repertoire.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
 import { PLACE_PREFIX } from "../../renderer/actors/open.mjs";
-import { checkOpenStage, isPlace } from "./open-stage.mjs";
-import { checkTableau, STEP_WORDS_APART } from "./tableau.mjs";
+import { checkOpenStage, isPlace, PLACE_SHAPES, SHADE_TOP, SUBJECT } from "./open-stage.mjs";
+import { checkTableau } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
 import { checkBrandNames } from "../brands.mjs";
 import { MARKS_PER_SCENE, MARKS_PER_VIDEO, checkFigures, checkMarks, checkTextClaims, checkTextFigures, checkTextGlyphs, screenTexts } from "./figures.mjs";
@@ -127,7 +128,7 @@ const checkMeaning = (scenes, beat, script, artParts) => {
   // check "chapter-opens-drawn" (owner, 28/12/2026): the viewer sees what a chapter is about before reading about it.
   for (const ch of script.chapters) {
     const first = scenes.find((sc) => sc.beats.includes(ch.beats[0]?.id));
-    if (first && UNDRAWN.includes(first.type)) problems.push(`scene ${first.id} opens chapter ${ch.id} with a ${first.type}, which shows no illustration [check chapter-opens-drawn]; open the chapter on a picture of what it is about (spot, callouts, lineup, versus, tableau, journey, map…) and bring the word or figure in after it`);
+    if (first && UNDRAWN.includes(first.type)) problems.push(`scene ${first.id} opens chapter ${ch.id} with a ${first.type}, which shows no illustration [check chapter-opens-drawn]; open the chapter on a picture of what it is about (open-stage, map…) and bring the word or figure in after it`);
   }
   // check "stamp-share": pictures carry the video, not cards of text.
   const stamps = scenes.filter((sc) => sc.type === "stamp");
@@ -584,11 +585,10 @@ export const scopeToReturned = ({ previous, previousArt = [], sb, newArt, notes,
 
 export async function storyboard({ workspace, dir, channel, validateProps, notes = [] }) {
   const s = need(dir, "script");
-  const catalog = loadCatalog(workspace, channel.id, path.basename(dir));
   const draftSchema = schemaOf("storyboard");
   // Only the channel's shared art counts as existing. Everything specific to this video is requested here,
   // every time; the art phase decides what is already drawn in the current style and what must be redrawn.
-  const existingArt = { ...catalog.art };
+  const existingArt = { ...loadCatalog(workspace, channel.id, path.basename(dir)).art };
   // The facts the narration rests on, by id: figures shown on screen may come only from these (law L-002).
   const claims = hasArtifact(dir, "research") ? usableClaimsOf(dir) : null;
   const glyphs = channelGlyphs(workspace, channel.id);
@@ -601,6 +601,8 @@ export async function storyboard({ workspace, dir, channel, validateProps, notes
   const recent = recentNote(recentVideos(workspace, channel.id, path.basename(dir)));
 
   const previous = notes.length && fs.existsSync(path.join(dir, "6-storyboard.json")) ? read(path.join(dir, "6-storyboard.json")) : null;
+  const catalog = repertoire(loadCatalog(workspace, channel.id, path.basename(dir)), previous);
+  const undrawn = UNDRAWN.filter((t) => t in catalog.scenes);
   const base = `${workOrder(dir, "storyboard", { deliverable: "the storyboard for the whole video, and the list of illustrations it needs", purpose: "it decides what the viewer sees while each sentence is spoken" })}
 ${notes.length && !previous ? `Notes for this storyboard (from the owner or the director). Follow them; a note that starts with a scene id is about the scene with that id:\n${notes.map((n) => `- ${n}`).join("\n")}\n\n` : ""}${previous ? `The director reviewed the finished video and returned these scenes. Change what the notes ask for and leave the other scenes as they are (keep their ids, types and illustration names):\n${notes.map((n) => `- ${n}`).join("\n")}\n\nThe storyboard that was reviewed:\n${JSON.stringify(previous, null, 2)}\n\nThe illustrations it used (list every one you still use in newArt, with its description unchanged unless a note asks for a change):\n${JSON.stringify(read(path.join(dir, "6-art-brief.json")).art, null, 2)}\n\n` : ""}Turn this narration script into a storyboard: decide, scene by scene, what is on screen while each beat is spoken.
 
@@ -628,81 +630,64 @@ How to build it:
   scene across the beats that make one point, and cut only when the picture has to change. Chapter labels,
   questions and the narration itself come from the script and are not repeated here.
   Scene ids: <chapterId>-s1, <chapterId>-s2, <chapterId>-s3.
-- Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
-  three times in a row feels like a slideshow, and no one type is more than ${Math.round(SCENE_SHARE_MAX * 100)}% of the scenes (check "scene-share").
-  This video is told as "${recipe.name}": it suits ${recipe.scenes.prefer.join(", ")}${recipe.scenes.avoid.length ? ` and does not suit ${recipe.scenes.avoid.join(", ")}` : ""}; let that lead the staging so it does not look like the videos before it.${recent ? `\n  The channel's last videos, to avoid repeating (recipe and scene counts):\n${recent.split("\n").map((l) => `  ${l}`).join("\n")}` : ""} A spot scene (one picture, one word) is a pause, not a way to tell:
-  at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
-  or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, lineup,
-  tableau…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
-  one (law L-002).
+- Tell the video on the open stage. A figure the narration says may take a stat, compare or units scene, and a story
+  that crosses the country a map; nothing else interrupts the drawing, and no one of those types is more than
+  ${Math.round(SCENE_SHARE_MAX * 100)}% of the scenes (check "scene-share"). This video is told as "${recipe.name}": it suits ${recipe.scenes.prefer.join(", ")}.${recent ? `\n  The channel's last videos, to avoid repeating (recipe and scene counts):\n${recent.split("\n").map((l) => `  ${l}`).join("\n")}` : ""}
+  The opening scene shows the hook's tension in one picture; a figure there comes only from a claim the editor
+  confirmed in full, never a "partly" or "unverified" one (law L-002).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
 - Every chapter, the hook and the outro included, opens on an illustration of what it is about, on screen as the
-  chapter starts: never on ${UNDRAWN.slice(0, -1).join(", ")} or ${UNDRAWN.at(-1)}, which come after the picture (check "chapter-opens-drawn"). When
-  a lineup or a tableau opens a chapter, cue its first thing on the first words.
-- A stamp is a card that holds a word: use it when the point is the word itself (a name, a term, a year), not as the
-  default for a chapter. When the beats move along a path or through time use journey; when they show a figure use stat
-  (or compare, units); when they show things changing use tableau. Reach for stamp and callouts last, so the pictures,
-  not cards of text, carry the video: at most ${STAMP_SHARE * 100}% of the scenes are stamps (check "stamp-share").
-- An open-stage scene has no layout: you direct it yourself. Reach for it first whenever something happens in the
-  narration (it boils, dries, falls, breaks, is lifted out, is fought over), and let the action tell the point instead of
-  a label. Think as an animator: one thing leads the eye at a time; a thing gathers itself before it goes (a small
-  squash, k 0.85) and gives when it lands; heavy things fall, light ones float; the camera goes in for a detail and comes
-  out for the result; a scene can begin exactly where the one before it ended (same place, same size, transition "cut"),
-  so the story reads as one take. Never let a scene be things fading in where they stand. A cue is the first time its words
-  are said in the scene: when a word comes twice, quote enough of the phrase to name the one you mean. A thing grows from
-  its centre, so what stands on something (a flame, a plant) also needs a y that keeps its foot in place. Every open
-  stage has its place ("places"): where the story happens at that moment, named or clearly meant by the narration (the
-  hearth where the pan stands, the yard by the creek where the crackers dry), never a plain coloured field. Ask for each
-  in newArt with a name starting "${PLACE_PREFIX}" ("${PLACE_PREFIX}kitchen-day") and describe the whole tall frame, 1080 by 1920: what is far, what
-  is near, the ground or table the things stand on (its back edge at about y 960, so they stand between there and y 1190),
-  what lies in front of it down to the bottom, the light, and at least eight things that belong to that place and that
-  work. A place stays still: never turn, spin or slide it, and keep the camera's moves few and slow. Time passes in the light:
-  the same place again, drawn at night. What the scene is about stands in front of it, large (400 px wide is small; aim for
-  600 to 900), on that ground, in colours the place does not have. Things leave the stage by its sides. Ask in newArt for the layers
-  you will move apart (the pot, its lid, the water, the rice), say in each description that they share one 400-unit box,
-  the pot's, so that laid over each other they make one picture, and put them on the pot with x 0 and y 0 (check
-  "open-stage").
-- A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
-  two groups, one is picked out): use it for a process or a change in what is held, never for one picture. A process of
-  three or more steps done in one place (crack the eggs → beat them → pour them into the pan) is a tableau: the things
-  stay on screen and change from one step to the next. A lineup is only for 2 to 4 separate things side by side
-  (variants, a before/after), never for the steps of a process. Each step starts on a phrase of the narration and
-  says which things stand in which layout and arrive how, and each step shows something new (a thing arrives, leaves,
-  changes layout, pose or place, or is marked): an ingredient poured into the pan is a thing of its own, so the step
-  that names it brings it in (check "tableau"). Steps start at least ${STEP_WORDS_APART} words apart in the narration, so a
-  list read quickly ("A, B, C, D") cannot be one step each: bring those things in together in one step, or give the
-  list its own scene. A layout holds only as many things as its range says (hero 5, row 14): count the "who" of every
-  step before you write it, and use rows, grid or pile for more ("hero" holds 5, so a sixth thing means "row"). Every step must show something new, so
-  a step that only names what is already on screen gets merged into the step before it. A thing marked container: true
-  is two pictures: ask for "<art>-back" and "<art>-front" in newArt, never one. Set the scene's motion to "none" and give it no focus. Layouts: ${JSON.stringify(catalog.tableauLayouts)}. Moves: ${JSON.stringify(catalog.tableauMoves)}.
-  Its things are code-drawn tokens or vector illustrations, asked for in newArt like any picture.
+  chapter starts: never on ${undrawn.slice(0, -1).join(", ")} or ${undrawn.at(-1)}, which come after the picture (check "chapter-opens-drawn").
+- An open-stage scene has no layout: you direct it yourself, the way a layout artist and an animator would.
+  One frame, one idea. One subject carries the scene and a viewer knows it within a second with the sound off: it is
+  60 to 85% of the frame's width at the usual distance (never under ${SUBJECT} px at its largest, s ${SUBJECT / 400}) and may
+  run out of the frame in a close-up. Whatever does not serve that idea is not drawn.
+  Change the shot size with the idea. A wide shot says where we are, a medium shot shows the action, a close-up shows the
+  detail that explains it (camera zoom 1.6 to 2). Choose one for each scene and never keep the same one for more than two
+  scenes in a row. While the subject acts, the place and the camera stay still; move the camera only to change the shot.
+  Animate the subject. A process done in one place (crack the eggs, beat them, pour them into the pan) is one stage on
+  which the things stay and change from one step to the next, never a card for each step. A thing gathers itself before
+  it goes (a small squash, k 0.85) and gives when it lands; heavy things fall, light ones float. A scene can begin
+  exactly where the one before it ended (same place, same size, transition "cut"), so the story reads as one take. Never
+  let a scene be things fading in where they stand. A cue is the first time its words are said in the scene: when a word
+  comes twice, quote enough of the phrase to name the one you mean. A thing grows from its centre, so what stands on
+  something (a flame, a plant) also needs a y that keeps its foot in place. Things leave the stage by its sides.
+  Write almost nothing. The captions already say the words: never put on screen a label that repeats the narration. The
+  opening may carry the video's title, and a name or figure the eye needs may stand on its own ("words", at most one a
+  scene, clear of the subject, above y ${SHADE_TOP}, where the captions begin).
+- Every open stage has its place ("places"): where the story happens at that moment, named or clearly meant by the
+  narration (the hearth where the pan stands, the yard by the creek where the crackers dry), never a plain coloured
+  field and never busy. Ask for each in newArt with a name starting "${PLACE_PREFIX}" ("${PLACE_PREFIX}kitchen-day") and describe the whole tall
+  frame, 1080 by 1920, as a few flat planes of one hue, in at most three values, at most ${PLACE_SHAPES} shapes: the wall or the sky,
+  the ground or table the subject stands on (its back edge at about y 1190, the subject's foot at about y 1300), one
+  thing that tells the place or the hour (a window with the sun in it), away from the subject, and a dark calm
+  foreground from y ${SHADE_TOP} to the bottom, where the captions stand, with one or two large tone-on-tone shapes at its lower edge.
+  Its colours stay cool or neutral: warm, bright colours belong to the subject and the light alone. A place never turns,
+  spins or slides. Time passes in the light: the same place again, drawn at night. Two to five places are enough for a
+  video, each used again and again.
+- Ask in newArt for the layers you will move apart (the pot, its lid, the water, the rice), say in each description that
+  they share one 400-unit box, the pot's, so that laid over each other they make one picture, and put them on the pot with
+  x 0 and y 0 (check "open-stage").
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
   picture of each thing that is named. Show one illustration in at most ${ART_SCENES} scenes, and never in two scenes
-  one after the other: when the scene changes, the picture changes.
+  one after the other (stages that follow each other are one set, and count once).
 - propsJson is the scene's props as a JSON string that satisfies that type's schema. Respect every maxLength:
   on-screen labels are a few words. Labels are in ${channel.editorial.language}.
 - Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.
-  Something new appears at least every ${CUE_GAP_SEC} seconds of a scene, about every
+  Something new happens at least every ${CUE_GAP_SEC} seconds of a scene, about every
   ${Math.round(CUE_GAP_SEC * channel.speech.wordsPerSec * 0.85)} words of its narration (pauses at punctuation slow the
-  voice down). Prefer an element on its cue: a chip, a label, an item. Marks are few (${MARKS_PER_VIDEO} in the whole
-  video) and effects rarer still, so they cannot carry the rhythm. A new element needs room of its own, clear of the
+  voice down). Prefer the subject doing something on its cue. Marks are few (${MARKS_PER_VIDEO} in the whole
+  video), so they cannot carry the rhythm. A new element needs room of its own, clear of the
   other texts and pictures (law L-005), and a figure on it is one the narration says (law L-002). A long beat with
   nothing new to show is split into a second or third scene (check "cue-gap").
   A cue is a phrase copied word for word from the text of that same scene's beats.
 - Sound: routine effects are added automatically (a soft pop for each element that appears on a cue, a whoosh at
   chapter changes), so leave "sfx" empty for most scenes. For the two or three moments of the whole video that
   deserve a marked sound, add one: ${JSON.stringify(catalog.sounds)}. Each has a sound name and an "at" cue.
-- Picture finish: every scene already gets a transition (cross-fade inside a chapter, a slide at a chapter change)
-  and a slow camera move, so leave "transition" and "motion" as empty strings unless a moment calls for a
-  particular one. Transitions: ${JSON.stringify(catalog.transitions)}. The special ones (${catalog.specialTransitions.join(", ")})
-  may be set on one scene of the whole video at most, at its sharpest turn; most videos need none. Motions:
-  ${JSON.stringify(catalog.motions)}.
-- Effects are for the few moments that earn them, at most four or five in the video; an effect on every scene is
-  noise. Each has a type, a target and an "at" cue. Types: ${JSON.stringify(catalog.effects)}.
-  Targets: ${JSON.stringify(catalog.effectTargets)}. Leave "effects" empty otherwise.
-- Focus: ${catalog.focus}. Give a scene "focus" as one item (target from ${JSON.stringify(Object.keys(catalog.effectTargets))},
-  zoom, and an "at" cue spoken in that scene), or leave it empty; most scenes have none.
+- Transitions: ${JSON.stringify(catalog.transitions)}. Leave "transition" empty for the video's own; set "cut" when a scene
+  goes on where the one before it ended. An open stage sets "motion" to "none"; the other scenes leave it empty.
+- Leave "effects" and "focus" empty${Object.keys(catalog.effects).length ? `, except in a kept scene that already has them (effects: ${JSON.stringify(catalog.effects)}; targets: ${JSON.stringify(catalog.effectTargets)})` : ""}: the stage has its own matter (emit) and its own camera.
 - Marks are hand-drawn strokes on an on-screen text, drawn as a phrase is spoken: for the few words the viewer
   must take away, at most ${MARKS_PER_VIDEO} in the video and ${MARKS_PER_SCENE} in a scene; most scenes have none. The style
   carries meaning: ${JSON.stringify(catalog.marks)}. Each scene type lists, under "marks", the texts it can mark
@@ -712,17 +697,9 @@ How to build it:
 - Ask for the illustrations this video needs. List each in newArt with an English kebab-case name ("egg-coffee-cup",
   never unaccented Vietnamese such as "nha-go"; a proper name keeps its own spelling) and a description an
   illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
-  recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
-  For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
-  textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
-  available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
-  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene, each a thing
-  the picture can clearly show on its own (law L-009). Give each label a "part" in its props: an English kebab-case
-  name of the element it points at ("pin", "rattan-hoop"), different for every label, and list those names as the
-  picture's "parts" (instead of the label texts); the illustrator tags that element with its name and Vedee places the
-  label beside it with a line to it, so name the part, never the position. Something the
-  picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
-  the same thing; ask for at most ${NEW_ART} (${STAGE_ART} when the video has open-stage scenes, whose layers count one by one). Every name you reference must either be a shared illustration listed above
+  recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" and leave "parts" empty: the
+  stage takes vector illustrations only. Reuse one illustration across scenes where it is the same thing; ask for at most
+  ${STAGE_ART}, layers and places counted one by one. Every name you reference must either be a shared illustration listed above
   or be in newArt.`;
 
   const previousArt = () => (fs.existsSync(path.join(dir, "6-art-brief.json")) ? read(path.join(dir, "6-art-brief.json")).art : []);

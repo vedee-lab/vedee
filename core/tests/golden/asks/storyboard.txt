@@ -278,436 +278,6 @@ The art director's concept for this video, which your staging and your illustrat
 
 Scene types you can use, with what each is for and the JSON Schema of its props:
 {
-  "versus": {
-    "use": "Opening comparison of two things side by side with a big title. Best as the hook.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "title",
-        "subtitle",
-        "tagline",
-        "left",
-        "right"
-      ],
-      "properties": {
-        "title": {
-          "type": "string",
-          "maxLength": 14
-        },
-        "subtitle": {
-          "type": "string",
-          "maxLength": 26
-        },
-        "tagline": {
-          "type": "string",
-          "maxLength": 30
-        },
-        "left": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "tag",
-            "note"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "at": {
-              "type": "string"
-            },
-            "tag": {
-              "type": "string",
-              "maxLength": 12
-            },
-            "note": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "right": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "tag",
-            "note"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "at": {
-              "type": "string"
-            },
-            "tag": {
-              "type": "string",
-              "maxLength": 12
-            },
-            "note": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "title": "title",
-      "subtitle": "title",
-      "tagline": "title",
-      "left.tag": "label",
-      "right.tag": "label",
-      "left.note": "tag@left.at",
-      "right.note": "tag@right.at"
-    }
-  },
-  "stamp": {
-    "use": "A paper card with one key word or year stamped in red, then up to 3 short chips that define or qualify it. For a term, a date, a name.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "word",
-        "chips"
-      ],
-      "properties": {
-        "word": {
-          "type": "string",
-          "maxLength": 10
-        },
-        "at": {
-          "type": "string"
-        },
-        "chips": {
-          "type": "array",
-          "maxItems": 3,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "text"
-            ],
-            "properties": {
-              "text": {
-                "type": "string",
-                "maxLength": 24
-              },
-              "at": {
-                "type": "string"
-              },
-              "claim": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "word": "stamp@at",
-      "chips[].text": "label@chips[].at"
-    }
-  },
-  "spot": {
-    "use": "One illustration in the middle and one big red word above it. For a single image that carries one idea.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "art",
-        "word"
-      ],
-      "properties": {
-        "art": {
-          "type": "string"
-        },
-        "word": {
-          "type": "string",
-          "maxLength": 14
-        },
-        "at": {
-          "type": "string"
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "word": "title@at"
-    }
-  },
-  "callouts": {
-    "use": "One large illustration with up to 6 short labels popping up around it as they are spoken. For listing parts, ingredients, features of one thing.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "art",
-        "callouts"
-      ],
-      "properties": {
-        "art": {
-          "type": "string"
-        },
-        "callouts": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 6,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "text"
-            ],
-            "properties": {
-              "text": {
-                "type": "string",
-                "maxLength": 16
-              },
-              "at": {
-                "type": "string"
-              },
-              "claim": {
-                "type": "string"
-              },
-              "part": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]*$",
-                "description": "The part of the picture this label points at, as its illustrator tagged it (data-part). The label is placed next to that part with a line to it. English kebab-case, one per label."
-              }
-            }
-          }
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "callouts[].text": "label@callouts[].at"
-    }
-  },
-  "lineup": {
-    "use": "2 to 4 separate things side by side, each an illustration with a label, appearing in order: variants, a before/after, a short timeline (set arrows true for one that leads to the next). Never for a process done step by step in one place (crack the eggs, beat them, pour them into the pan): that is a tableau.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "items"
-      ],
-      "properties": {
-        "title": {
-          "type": "string",
-          "maxLength": 20
-        },
-        "arrows": {
-          "type": "boolean"
-        },
-        "items": {
-          "type": "array",
-          "minItems": 2,
-          "maxItems": 4,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "art",
-              "label"
-            ],
-            "properties": {
-              "art": {
-                "type": "string"
-              },
-              "label": {
-                "type": "string",
-                "maxLength": 16
-              },
-              "at": {
-                "type": "string"
-              },
-              "claim": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "title": "title",
-      "items[].label": "label@items[].at"
-    }
-  },
-  "balance": {
-    "use": "A scale weighing two things that turn out equal, with a title. For 'neither is better, they are different'.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "title",
-        "left",
-        "right"
-      ],
-      "properties": {
-        "title": {
-          "type": "string",
-          "maxLength": 18
-        },
-        "titleAt": {
-          "type": "string"
-        },
-        "left": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "note"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "at": {
-              "type": "string"
-            },
-            "note": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "right": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "note"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "at": {
-              "type": "string"
-            },
-            "note": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "title": "title@titleAt",
-      "left.note": "tag@left.at",
-      "right.note": "tag@right.at"
-    }
-  },
-  "poll": {
-    "use": "Closing question with two choices as buttons. Best as the outro. An optional emblem (a small illustration) is shown in its own band under the title, never behind the choices.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "title",
-        "left",
-        "right"
-      ],
-      "properties": {
-        "title": {
-          "type": "string",
-          "maxLength": 20
-        },
-        "left": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "label"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "at": {
-              "type": "string"
-            },
-            "label": {
-              "type": "string",
-              "maxLength": 14
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "right": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "label"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "at": {
-              "type": "string"
-            },
-            "label": {
-              "type": "string",
-              "maxLength": 14
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "emblem": {
-          "type": "string"
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "title": "title",
-      "left.label": "tag",
-      "right.label": "tag"
-    }
-  },
   "stat": {
     "use": "One figure, large, its digits rolling into place like an odometer's as it is said, with a short label under it. For the one number a chapter turns on: a price, a count, a share, a year. The figure must be a fact the narration of this scene states (see figures).",
     "props": {
@@ -842,88 +412,6 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
       "bars[].change"
     ]
   },
-  "journey": {
-    "use": "One illustration travels along a drawn path from a start to an end, the path tracing itself behind it. For a change of state told as a road: from street cart to shop, from the village to the city, from one era to the next. Not for real places in Vietnam: those go on the map scene. path: arc rises and comes back down: a trip out and over; wave an S-curve: a road with turns; climb rises from bottom left to top right: growth, success; descend falls from top left to bottom right: decline. Set at to the words where it sets off and until to where it arrives.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "art",
-        "path",
-        "from",
-        "to"
-      ],
-      "properties": {
-        "art": {
-          "type": "string"
-        },
-        "path": {
-          "enum": [
-            "arc",
-            "wave",
-            "climb",
-            "descend"
-          ]
-        },
-        "title": {
-          "type": "string",
-          "maxLength": 20
-        },
-        "at": {
-          "type": "string"
-        },
-        "until": {
-          "type": "string"
-        },
-        "from": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "label"
-          ],
-          "properties": {
-            "label": {
-              "type": "string",
-              "maxLength": 14
-            },
-            "at": {
-              "type": "string"
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "to": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "label"
-          ],
-          "properties": {
-            "label": {
-              "type": "string",
-              "maxLength": 14
-            },
-            "at": {
-              "type": "string"
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "title": "title",
-      "from.label": "label@from.at",
-      "to.label": "label@to.at"
-    }
-  },
   "units": {
     "use": "A unit chart: one mark per unit (dots, squares or plain figures), coming in from the centre, then the counted ones turning to the accent, with the figure as value/total and a label. For a share of a whole told as a count: 13 of 40 shops, 3 in 10 people. Both figures must be facts the narration of this scene states (see figures).",
     "props": {
@@ -975,80 +463,6 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
     "figures": {
       "value": "claim",
       "total": "claim"
-    }
-  },
-  "morph": {
-    "use": "One silhouette becomes another as the narration says so: the street cart became a shop, the village became a town. Both illustrations are new, drawn as plain silhouettes (one shape each, one colour); ask for them in newArt with \"morph silhouette\" in the description. A striking effect: at most one morph scene in the video.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "from",
-        "to"
-      ],
-      "properties": {
-        "title": {
-          "type": "string",
-          "maxLength": 20
-        },
-        "at": {
-          "type": "string"
-        },
-        "from": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "label"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "label": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "at": {
-              "type": "string"
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "to": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "art",
-            "label"
-          ],
-          "properties": {
-            "art": {
-              "type": "string"
-            },
-            "label": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "at": {
-              "type": "string"
-            },
-            "claim": {
-              "type": "string"
-            }
-          }
-        },
-        "claim": {
-          "type": "string"
-        }
-      }
-    },
-    "marks": {
-      "title": "title",
-      "from.label": "label@from.at",
-      "to.label": "tag"
     }
   },
   "map": {
@@ -1174,244 +588,8 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
       }
     }
   },
-  "tableau": {
-    "use": "Things that live through several steps of one scene: a plate gets its pieces from a heap, they slide apart, one vanishes and leaves a dashed slot, a single piece comes in as the rest leave. Each step starts on a phrase of the narration (at) and says which things (who) stand in which layout and arrive how (move). Show a count as that many things; a counted number needs its claim (tally and claim). Every thing is drawn by code (token) or is a vector illustration (art), never a painting. Set motion to none: the things move, not the camera. No focus move.",
-    "props": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "cast",
-        "steps"
-      ],
-      "properties": {
-        "title": {
-          "type": "string",
-          "maxLength": 14
-        },
-        "anchor": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "heroY": {
-              "type": "number"
-            },
-            "labelY": {
-              "type": "number"
-            },
-            "scale": {
-              "type": "number"
-            },
-            "gap": {
-              "type": "number"
-            },
-            "closeGap": {
-              "type": "number"
-            },
-            "heap": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "y",
-                "s"
-              ],
-              "properties": {
-                "y": {
-                  "type": "number"
-                },
-                "s": {
-                  "type": "number"
-                }
-              }
-            }
-          }
-        },
-        "cast": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 12,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "name"
-            ],
-            "properties": {
-              "name": {
-                "type": "string",
-                "maxLength": 24
-              },
-              "art": {
-                "type": "string"
-              },
-              "token": {
-                "enum": [
-                  "pellet",
-                  "coin",
-                  "block",
-                  "person",
-                  "dot"
-                ]
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 40
-              },
-              "tally": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 40
-              },
-              "claim": {
-                "type": "string"
-              },
-              "container": {
-                "type": "boolean"
-              },
-              "ground": {
-                "type": "boolean"
-              },
-              "size": {
-                "type": "number",
-                "minimum": 20,
-                "maximum": 400
-              }
-            }
-          }
-        },
-        "steps": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 8,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "at",
-              "who"
-            ],
-            "properties": {
-              "at": {
-                "type": "string"
-              },
-              "who": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "type": "string"
-                }
-              },
-              "layout": {
-                "enum": [
-                  "hero",
-                  "row",
-                  "rows",
-                  "grid",
-                  "pile",
-                  "stack"
-                ]
-              },
-              "move": {
-                "enum": [
-                  "pop",
-                  "slide",
-                  "drop",
-                  "fade",
-                  "recolor",
-                  "vanish"
-                ]
-              },
-              "in": {
-                "type": "string"
-              },
-              "split": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 14
-              },
-              "scale": {
-                "type": "number",
-                "minimum": 0.1,
-                "maximum": 4
-              },
-              "pose": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "x",
-                  "y",
-                  "s"
-                ],
-                "properties": {
-                  "x": {
-                    "type": "number"
-                  },
-                  "y": {
-                    "type": "number"
-                  },
-                  "s": {
-                    "type": "number"
-                  }
-                }
-              },
-              "frames": {
-                "type": "integer",
-                "minimum": 2,
-                "maximum": 60
-              },
-              "delay": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 60
-              },
-              "stagger": {
-                "type": "boolean"
-              },
-              "out": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "accent": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "count"
-                ],
-                "properties": {
-                  "count": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 40
-                  },
-                  "claim": {
-                    "type": "string"
-                  }
-                }
-              },
-              "labels": {
-                "type": "array",
-                "maxItems": 2,
-                "items": {
-                  "type": "string",
-                  "maxLength": 20
-                }
-              },
-              "note": {
-                "type": "string"
-              }
-            }
-          }
-        }
-      }
-    },
-    "figures": {
-      "cast[].tally": "cast[].claim"
-    }
-  },
   "open-stage": {
-    "use": "A stage with no layout of its own: you place every thing, move it along its own way, turn it, stretch it, reveal it, move the camera in and out, and add small matter (steam, bubbles, grains, crumbs, sparks). The first choice whenever something happens: it boils, falls, breaks, fills, is lifted out, is fought over. places is where it happens: a picture of the whole frame, top to bottom, named place-…, that stands still behind everything; the first is there from the start, a later one takes its place on a cue over some frames (the same yard at night, the next room). The captions stand on a plate at y 1236 to 1434, so keep what matters above y 1190. actors are drawn in the order listed, each an illustration's 400-unit box placed by its centre (s 1 = 400 px): x, y, s scale, r degrees, k stretch (above 1 taller and thinner, under 1 squashed), o opacity, show 0 to 1 how much of it is revealed, from the side wipe names (up = from the bottom, a rising level). An actor on another one is placed in that one's box from its centre (-200 to 200) and goes with it: a lid, the water and the rice on a pot. moves change any of these on a cue (at, plus delay in frames), over frames, with an ease (soft, glide, fall gathers speed, snap, settle, linear); bend bows the way (px). camera looks at a point x, y with a zoom. life is what a thing keeps doing: tremble, float, sway (degrees), breathe (share), hop. emit sends out count pieces from x, y (w, h wide) towards dx, dy, with spread and gravity, all at once or until a cue; on puts it in an actor's box, under draws it behind that actor. words are few: a label or one title. Something is on stage from the first frame. Set motion to none and give no focus: the scene has its own camera. Its sounds are yours to add with sfx.",
+    "use": "A stage with no layout of its own: you place every thing, move it along its own way, turn it, stretch it, reveal it, move the camera in and out, and add small matter (steam, bubbles, grains, crumbs, sparks). What a video is told with. places is where it happens: a picture of the whole frame, top to bottom, named place-…, that stands still behind everything; the first is there from the start, a later one takes its place on a cue over some frames (the same yard at night, the next room). The captions stand from y 1330, where the picture darkens, so keep what matters above it; an actor given no place stands at x 540, y 830. actors are drawn in the order listed, each an illustration's 400-unit box placed by its centre (s 1 = 400 px): x, y, s scale, r degrees, k stretch (above 1 taller and thinner, under 1 squashed), o opacity, show 0 to 1 how much of it is revealed, from the side wipe names (up = from the bottom, a rising level). An actor on another one is placed in that one's box from its centre (-200 to 200) and goes with it: a lid, the water and the rice on a pot. moves change any of these on a cue (at, plus delay in frames), over frames, with an ease (soft, glide, fall gathers speed, snap, settle, linear); bend bows the way (px). camera looks at a point x, y with a zoom. life is what a thing keeps doing: tremble, float, sway (degrees), breathe (share), hop. emit sends out count pieces from x, y (w, h wide) towards dx, dy, with spread and gravity, all at once or until a cue; on puts it in an actor's box, under draws it behind that actor. words are rare: the opening's title, or one name or figure the narration does not already put in the captions. Something is on stage from the first frame. Set motion to none and give no focus: the scene has its own camera. Its sounds are yours to add with sfx.",
     "props": {
       "type": "object",
       "additionalProperties": false,
@@ -1819,7 +997,7 @@ Scene types you can use, with what each is for and the JSON Schema of its props:
         "words": {
           "type": "array",
           "minItems": 0,
-          "maxItems": 4,
+          "maxItems": 1,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1896,81 +1074,64 @@ How to build it:
   scene across the beats that make one point, and cut only when the picture has to change. Chapter labels,
   questions and the narration itself come from the script and are not repeated here.
   Scene ids: <chapterId>-s1, <chapterId>-s2, <chapterId>-s3.
-- Pick the scene type that makes the point of those beats visible. Vary the types across the video: the same type
-  three times in a row feels like a slideshow, and no one type is more than 40% of the scenes (check "scene-share").
-  This video is told as "Hỏi đáp theo chương": it suits tableau, stat, journey, lineup, callouts; let that lead the staging so it does not look like the videos before it. A spot scene (one picture, one word) is a pause, not a way to tell:
-  at most a quarter of the video's scenes are spot scenes, never the opening scene, and never for a number (a year
-  or a term goes on a stamp, a figure on a stat). The opening scene shows the hook's tension (versus, lineup,
-  tableau…); a figure there comes only from a claim the editor confirmed in full, never a "partly" or "unverified"
-  one (law L-002).
+- Tell the video on the open stage. A figure the narration says may take a stat, compare or units scene, and a story
+  that crosses the country a map; nothing else interrupts the drawing, and no one of those types is more than
+  40% of the scenes (check "scene-share"). This video is told as "Hỏi đáp theo chương": it suits open-stage, stat.
+  The opening scene shows the hook's tension in one picture; a figure there comes only from a claim the editor
+  confirmed in full, never a "partly" or "unverified" one (law L-002).
 - A title (the "title" prop) is written in words the narration of its scene says, so the viewer reads what they
   hear; only the closing call to comment may say it its own way.
 - Every chapter, the hook and the outro included, opens on an illustration of what it is about, on screen as the
-  chapter starts: never on stamp, stat, compare or units, which come after the picture (check "chapter-opens-drawn"). When
-  a lineup or a tableau opens a chapter, cue its first thing on the first words.
-- A stamp is a card that holds a word: use it when the point is the word itself (a name, a term, a year), not as the
-  default for a chapter. When the beats move along a path or through time use journey; when they show a figure use stat
-  (or compare, units); when they show things changing use tableau. Reach for stamp and callouts last, so the pictures,
-  not cards of text, carry the video: at most 20% of the scenes are stamps (check "stamp-share").
-- An open-stage scene has no layout: you direct it yourself. Reach for it first whenever something happens in the
-  narration (it boils, dries, falls, breaks, is lifted out, is fought over), and let the action tell the point instead of
-  a label. Think as an animator: one thing leads the eye at a time; a thing gathers itself before it goes (a small
-  squash, k 0.85) and gives when it lands; heavy things fall, light ones float; the camera goes in for a detail and comes
-  out for the result; a scene can begin exactly where the one before it ended (same place, same size, transition "cut"),
-  so the story reads as one take. Never let a scene be things fading in where they stand. A cue is the first time its words
-  are said in the scene: when a word comes twice, quote enough of the phrase to name the one you mean. A thing grows from
-  its centre, so what stands on something (a flame, a plant) also needs a y that keeps its foot in place. Every open
-  stage has its place ("places"): where the story happens at that moment, named or clearly meant by the narration (the
-  hearth where the pan stands, the yard by the creek where the crackers dry), never a plain coloured field. Ask for each
-  in newArt with a name starting "place-" ("place-kitchen-day") and describe the whole tall frame, 1080 by 1920: what is far, what
-  is near, the ground or table the things stand on (its back edge at about y 960, so they stand between there and y 1190),
-  what lies in front of it down to the bottom, the light, and at least eight things that belong to that place and that
-  work. A place stays still: never turn, spin or slide it, and keep the camera's moves few and slow. Time passes in the light:
-  the same place again, drawn at night. What the scene is about stands in front of it, large (400 px wide is small; aim for
-  600 to 900), on that ground, in colours the place does not have. Things leave the stage by its sides. Ask in newArt for the layers
-  you will move apart (the pot, its lid, the water, the rice), say in each description that they share one 400-unit box,
-  the pot's, so that laid over each other they make one picture, and put them on the pot with x 0 and y 0 (check
-  "open-stage").
-- A tableau scene stages things that live through several steps of one scene (a plate gets its pieces, they split into
-  two groups, one is picked out): use it for a process or a change in what is held, never for one picture. A process of
-  three or more steps done in one place (crack the eggs → beat them → pour them into the pan) is a tableau: the things
-  stay on screen and change from one step to the next. A lineup is only for 2 to 4 separate things side by side
-  (variants, a before/after), never for the steps of a process. Each step starts on a phrase of the narration and
-  says which things stand in which layout and arrive how, and each step shows something new (a thing arrives, leaves,
-  changes layout, pose or place, or is marked): an ingredient poured into the pan is a thing of its own, so the step
-  that names it brings it in (check "tableau"). Steps start at least 3 words apart in the narration, so a
-  list read quickly ("A, B, C, D") cannot be one step each: bring those things in together in one step, or give the
-  list its own scene. A layout holds only as many things as its range says (hero 5, row 14): count the "who" of every
-  step before you write it, and use rows, grid or pile for more ("hero" holds 5, so a sixth thing means "row"). Every step must show something new, so
-  a step that only names what is already on screen gets merged into the step before it. A thing marked container: true
-  is two pictures: ask for "<art>-back" and "<art>-front" in newArt, never one. Set the scene's motion to "none" and give it no focus. Layouts: {"hero":"1 to 5 things in a row, large, at the hero line (where the eye lands first)","row":"1 to 14 things in one row, spaced apart","rows":"up to 3 rows of up to 14 (split: things per row); for two groups to compare","grid":"1 to 40 things filling the area; for counts","pile":"1 to 24 things heaped from the bottom, or in a container (in)","stack":"1 to 20 things one above the other"}. Moves: {"pop":"grows in from a small size (the first step: out of a heap)","slide":"moves from where it stood to its place in the new layout, or in from the side","drop":"falls in from above and stops without bouncing","fade":"appears or changes place by fading in; for something that does not move","recolor":"stays in its place and takes the accent colour","vanish":"fades out and leaves a dashed slot (accent.count of them, the last of who); the others close up"}.
-  Its things are code-drawn tokens or vector illustrations, asked for in newArt like any picture.
+  chapter starts: never on stat, compare or units, which come after the picture (check "chapter-opens-drawn").
+- An open-stage scene has no layout: you direct it yourself, the way a layout artist and an animator would.
+  One frame, one idea. One subject carries the scene and a viewer knows it within a second with the sound off: it is
+  60 to 85% of the frame's width at the usual distance (never under 650 px at its largest, s 1.625) and may
+  run out of the frame in a close-up. Whatever does not serve that idea is not drawn.
+  Change the shot size with the idea. A wide shot says where we are, a medium shot shows the action, a close-up shows the
+  detail that explains it (camera zoom 1.6 to 2). Choose one for each scene and never keep the same one for more than two
+  scenes in a row. While the subject acts, the place and the camera stay still; move the camera only to change the shot.
+  Animate the subject. A process done in one place (crack the eggs, beat them, pour them into the pan) is one stage on
+  which the things stay and change from one step to the next, never a card for each step. A thing gathers itself before
+  it goes (a small squash, k 0.85) and gives when it lands; heavy things fall, light ones float. A scene can begin
+  exactly where the one before it ended (same place, same size, transition "cut"), so the story reads as one take. Never
+  let a scene be things fading in where they stand. A cue is the first time its words are said in the scene: when a word
+  comes twice, quote enough of the phrase to name the one you mean. A thing grows from its centre, so what stands on
+  something (a flame, a plant) also needs a y that keeps its foot in place. Things leave the stage by its sides.
+  Write almost nothing. The captions already say the words: never put on screen a label that repeats the narration. The
+  opening may carry the video's title, and a name or figure the eye needs may stand on its own ("words", at most one a
+  scene, clear of the subject, above y 1330, where the captions begin).
+- Every open stage has its place ("places"): where the story happens at that moment, named or clearly meant by the
+  narration (the hearth where the pan stands, the yard by the creek where the crackers dry), never a plain coloured
+  field and never busy. Ask for each in newArt with a name starting "place-" ("place-kitchen-day") and describe the whole tall
+  frame, 1080 by 1920, as a few flat planes of one hue, in at most three values, at most 40 shapes: the wall or the sky,
+  the ground or table the subject stands on (its back edge at about y 1190, the subject's foot at about y 1300), one
+  thing that tells the place or the hour (a window with the sun in it), away from the subject, and a dark calm
+  foreground from y 1330 to the bottom, where the captions stand, with one or two large tone-on-tone shapes at its lower edge.
+  Its colours stay cool or neutral: warm, bright colours belong to the subject and the light alone. A place never turns,
+  spins or slides. Time passes in the light: the same place again, drawn at night. Two to five places are enough for a
+  video, each used again and again.
+- Ask in newArt for the layers you will move apart (the pot, its lid, the water, the rice), say in each description that
+  they share one 400-unit box, the pot's, so that laid over each other they make one picture, and put them on the pot with
+  x 0 and y 0 (check "open-stage").
 - Each illustration stands for one thing. Never put one picture under two different words or labels; ask for a
   picture of each thing that is named. Show one illustration in at most 3 scenes, and never in two scenes
-  one after the other: when the scene changes, the picture changes.
+  one after the other (stages that follow each other are one set, and count once).
 - propsJson is the scene's props as a JSON string that satisfies that type's schema. Respect every maxLength:
   on-screen labels are a few words. Labels are in Tiếng Việt.
 - Time things to the voice: give an element the cue of the words that name it, so it appears as it is mentioned.
-  Something new appears at least every 3.5 seconds of a scene, about every
+  Something new happens at least every 3.5 seconds of a scene, about every
   12 words of its narration (pauses at punctuation slow the
-  voice down). Prefer an element on its cue: a chip, a label, an item. Marks are few (6 in the whole
-  video) and effects rarer still, so they cannot carry the rhythm. A new element needs room of its own, clear of the
+  voice down). Prefer the subject doing something on its cue. Marks are few (6 in the whole
+  video), so they cannot carry the rhythm. A new element needs room of its own, clear of the
   other texts and pictures (law L-005), and a figure on it is one the narration says (law L-002). A long beat with
   nothing new to show is split into a second or third scene (check "cue-gap").
   A cue is a phrase copied word for word from the text of that same scene's beats.
 - Sound: routine effects are added automatically (a soft pop for each element that appears on a cue, a whoosh at
   chapter changes), so leave "sfx" empty for most scenes. For the two or three moments of the whole video that
   deserve a marked sound, add one: {"pop":"a label or small element appearing (automatic on every cue)","tick":"a small step or count","whoosh":"movement, a route, a chapter turning (automatic at chapter changes)","stamp":"a stamp or something heavy landing (automatic on the stamp scene)","ding":"a reveal, the point landing, a key year or name","click":"a precise small action: a button pressed, an item picked (CC0, Kenney)","tap":"a soft touch: something settling or being set down lightly (CC0, Kenney)","switch":"a state flipping: on and off, before and after (CC0, Kenney)","latch":"something locking in or closing: a lid, a box, a decision made (CC0, Kenney)"}. Each has a sound name and an "at" cue.
-- Picture finish: every scene already gets a transition (cross-fade inside a chapter, a slide at a chapter change)
-  and a slow camera move, so leave "transition" and "motion" as empty strings unless a moment calls for a
-  particular one. Transitions: {"cut":"instant","fade":"cross-fade; the default inside a chapter","zoom":"fades in while settling from slightly larger; for a reveal","push-left":"slides in from the right over the old scene; the default at a chapter change","push-up":"slides up from below; for a step forward in time","wipe":"revealed left to right; for a before/after","iris":"a circle opens from the middle onto the new scene. A special transition: at most one scene per video, set on that scene only, for a real turn in the story","paper-tear":"the old scene is torn away left to right. A special transition: at most one scene per video, set on that scene only, for a sharp turn in the story"}. The special ones (iris, paper-tear)
-  may be set on one scene of the whole video at most, at its sharpest turn; most videos need none. Motions:
-  {"none":"locked off","push-in":"slow move closer; builds attention","pull-out":"slow move back; gives context","drift-left":"slow sideways drift","drift-right":"slow sideways drift"}.
-- Effects are for the few moments that earn them, at most four or five in the video; an effect on every scene is
-  noise. Each has a type, a target and an "at" cue. Types: {"steam":"steam rising above the target, for hot food or drink. Not in spot scenes: their big word sits where the steam goes","sparkle":"a few stars twinkling around the target, for a reveal or something prized","burst":"confetti bursting from the target, for a celebration or a big moment","spotlight":"the frame darkens around the target for a few seconds, to isolate one thing","shake":"a short camera shake for an impact (automatic when a stamp lands)","glitch":"a short flash of tinted strips for a hard cut or a jolt; only for channels of the viral profile (law L-008)"}.
-  Targets: {"center":"the main illustration of spot, callouts and stamp scenes","left":"the left illustration of versus, balance, poll and two-item lineups","right":"the right one","top":"the title area"}. Leave "effects" empty otherwise.
-- Focus: a focus move: the camera closes in on one point of the scene (target, as for effects) to zoom 1.2–2 as a phrase is spoken, over about a second, then holds; for the one detail the narration is pointing at. At most two in a video; it replaces the scene's slow camera move. Give a scene "focus" as one item (target from ["center","left","right","top"],
-  zoom, and an "at" cue spoken in that scene), or leave it empty; most scenes have none.
+- Transitions: {"cut":"instant","fade":"cross-fade; the default inside a chapter"}. Leave "transition" empty for the video's own; set "cut" when a scene
+  goes on where the one before it ended. An open stage sets "motion" to "none"; the other scenes leave it empty.
+- Leave "effects" and "focus" empty: the stage has its own matter (emit) and its own camera.
 - Marks are hand-drawn strokes on an on-screen text, drawn as a phrase is spoken: for the few words the viewer
   must take away, at most 6 in the video and 2 in a scene; most scenes have none. The style
   carries meaning: {"circle":"a hand-drawn ring around the text: the one point of a scene, the answer, the word to remember","underline":"a hand-drawn line under the text: a lighter stress","highlight":"a marker stroke behind the text: a term being defined, a key phrase","strike":"a line struck through the text: a belief or claim the narration rejects","box":"a hand-drawn box around a title: a name, a date or a figure to keep in mind (labels are boxes already)"}. Each scene type lists, under "marks", the texts it can mark
@@ -1980,15 +1141,7 @@ How to build it:
 - Ask for the illustrations this video needs. List each in newArt with an English kebab-case name ("egg-coffee-cup",
   never unaccented Vietnamese such as "nha-go"; a proper name keeps its own spelling) and a description an
   illustrator can draw from: one simple object or a small composition, seen from the front or three-quarter view,
-  recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" for these.
-  For the one or two subjects whose point is richness that a flat drawing cannot carry (a crowded street, a
-  textured material, a landscape), set "medium" to "raster": it is painted by an image model when one is
-  available and drawn as a vector otherwise, so describe it fully either way. A callouts scene labels parts of ONE
-  picture, so it uses an illustration from newArt (not a shared one) whose "parts" lists every label of that scene, each a thing
-  the picture can clearly show on its own (law L-009). Give each label a "part" in its props: an English kebab-case
-  name of the element it points at ("pin", "rattan-hoop"), different for every label, and list those names as the
-  picture's "parts" (instead of the label texts); the illustrator tags that element with its name and Vedee places the
-  label beside it with a line to it, so name the part, never the position. Something the
-  picture cannot show goes in a title or another scene, not in a label. Reuse one illustration across scenes where it is
-  the same thing; ask for at most 12 (30 when the video has open-stage scenes, whose layers count one by one). Every name you reference must either be a shared illustration listed above
+  recognisable at thumbnail size, no text, no real person's face. Set "medium" to "vector" and leave "parts" empty: the
+  stage takes vector illustrations only. Reuse one illustration across scenes where it is the same thing; ask for at most
+  30, layers and places counted one by one. Every name you reference must either be a shared illustration listed above
   or be in newArt.

@@ -29,8 +29,8 @@ describe("open stage plan", () => {
   });
   test("a bend leaves the straight way and still arrives", () => {
     const p = plan({ moves: [{ who: ["a"], x: 940, bend: 100, frames: 20, ease: "linear" }] });
-    assert.equal(Math.round(at(p, 10).y), 590);
-    assert.deepEqual([at(p, 20).x, Math.round(at(p, 20).y)], [940, 690]);
+    assert.equal(Math.round(at(p, 10).y), 730);
+    assert.deepEqual([at(p, 20).x, Math.round(at(p, 20).y)], [940, 830]);
   });
   test("every ease starts at 0 and ends at 1; settle passes its end by at most 3% (law L-008)", () => {
     for (const [name, e] of Object.entries(EASES)) {
@@ -48,7 +48,7 @@ describe("open stage plan", () => {
     const p = plan({ actors: [{ name: "a", art: "x", x: 300, y: 900 }], camera: [{ at: "two", x: 300, y: 900, zoom: 3, frames: 20 }] });
     assert.equal(cameraAt(p, 90).zoom, 1);
     const b = boxOf(p, 110, "a");
-    assert.deepEqual([(b.left + b.right) / 2, (b.top + b.bottom) / 2], [540, 690]);
+    assert.deepEqual([(b.left + b.right) / 2, (b.top + b.bottom) / 2], [540, 830]);
   });
   test("the place covers the whole frame wherever the camera is asked to look", () => {
     const p = plan({ camera: [{ x: -400, y: 1900, zoom: 0.6, frames: 1 }, { at: "one", x: 1500, y: -300, zoom: 2, frames: 30 }, { at: "two", x: 0, y: 1900, zoom: 1.3, frames: 30 }] });
@@ -56,7 +56,7 @@ describe("open stage plan", () => {
       const c = cameraAt(p, f);
       const on = (v, centre, look) => centre + (v - look) * c.zoom;
       assert.ok(c.zoom >= 1 && on(0, 540, c.x) <= 1e-6 && on(1080, 540, c.x) >= 1080 - 1e-6, `x at ${f}`);
-      assert.ok(on(0, 690, c.y) <= 1e-6 && on(1920, 690, c.y) >= 1920 - 1e-6, `y at ${f}`);
+      assert.ok(on(0, 830, c.y) <= 1e-6 && on(1920, 830, c.y) >= 1920 - 1e-6, `y at ${f}`);
     }
   });
   test("a place turns into the next one on its cue, over the one before it, which is then left out", () => {

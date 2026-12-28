@@ -9,13 +9,13 @@
 import { findCue } from "../schedule.mjs";
 
 /** What can change in an actor, and where it stands when the scene does not say. */
-export const REST = { x: 540, y: 690, s: 1, r: 0, k: 1, o: 1, show: 1 };
+export const REST = { x: 540, y: 830, s: 1, r: 0, k: 1, o: 1, show: 1 };
 const REST_ON = { ...REST, x: 0, y: 0 };
 export const CHANNELS = Object.keys(REST);
 /** Where the camera looks when the scene does not say; that point is drawn at the same place of the frame. */
-export const VIEW = { x: 540, y: 690, zoom: 1 };
+export const VIEW = { x: 540, y: 830, zoom: 1 };
 /** Where the caption band begins: a thing below this row is not what the scene shows. */
-export const FLOOR = 1190;
+export const FLOOR = 1340;
 /** A place's name begins with this: a picture of the whole frame, not of a 400-unit box. */
 export const PLACE_PREFIX = "place-";
 /** How long one place takes to turn into the next (another room, the same yard at night), in frames. */

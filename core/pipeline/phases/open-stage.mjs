@@ -10,17 +10,17 @@ const owned = JSON.parse(fs.readFileSync(corePath("renderer", "vietnam", "owned.
 const TAG = "[check open-stage]";
 /** Frames a word takes, about: 4 words a second at 30 frames a second. */
 const WORD = 7.5;
-/** Where the captions' plate begins (CAPTION_PLATE, core/renderer/chrome.tsx). */
-const PLATE_TOP = 1236;
+/** Where the captions' shade begins (CAPTION_SHADE, core/renderer/chrome.tsx). */
+export const SHADE_TOP = 1330;
 /** What the scene is about is shown at least this wide at some moment (px of the 1080): an actor's box, camera included. */
-const SUBJECT = 500;
-/** A place is drawn with at least this many shapes: fewer is a coloured field, which says nothing about where we are. */
-const PLACE_SHAPES = 60;
+export const SUBJECT = 650;
+/** A place is drawn with at most this many shapes: more, and it competes with what stands in front of it (ADR 0036). */
+export const PLACE_SHAPES = 40;
 /** Whether an illustration is a place: a picture of the whole frame (ADR 0035). */
 export const isPlace = (name) => typeof name === "string" && name.startsWith(PLACE_PREFIX);
 
 /**
- * The problems of a place's drawing: it covers the whole frame, and it is detailed enough to tell where we are.
+ * The problems of a place's drawing: it covers the whole frame, and it is quiet enough to stay behind.
  * @param {string} name @param {string} svg
  */
 export const checkPlace = (name, svg) => {
@@ -30,7 +30,7 @@ export const checkPlace = (name, svg) => {
   if (!first || n("x") > 0 || n("y") > 0 || n("x") + n("width") < 1080 || n("y") + n("height") < 1920 || /\s(opacity|fill-opacity|transform|rx)=/.test(first))
     problems.push(`art "${name}": a place starts with a plain <rect> over its whole box (0 0 1080 1920), so nothing shows through it ${TAG}`);
   const shapes = (svg.match(/<(path|rect|circle|ellipse|line|polygon|polyline)\b/g) ?? []).length;
-  if (shapes < PLACE_SHAPES) problems.push(`art "${name}": a place has ${shapes} shapes; draw at least ${PLACE_SHAPES}, the things that say where we are, down to the bottom of the frame ${TAG}`);
+  if (shapes > PLACE_SHAPES) problems.push(`art "${name}": a place has ${shapes} shapes; draw at most ${PLACE_SHAPES}: flat planes of one hue and one thing that tells the place or the hour ${TAG}`);
   return problems;
 };
 
@@ -73,11 +73,11 @@ export const checkOpenStage = (sc, texts, { rasterNames = null } = {}) => {
   }
   for (const [i, l] of list("life").entries()) for (const n of l.who ?? []) known("life", i, n);
   for (const [i, e] of list("emit").entries()) for (const n of [e.on, e.under].filter(Boolean)) known("emit", i, n);
-  // The captions' plate (chrome.tsx) covers what is under it: a label is placed by its middle, a title by its top.
+  // The captions' shade (chrome.tsx) dims what is under it: a label is placed by its middle, a title by its top.
   for (const w of list("words")) {
     const size = w.size ?? (w.style === "label" ? 46 : 120);
     const bottom = Math.round(w.y + size * (w.style === "label" ? 0.72 : 1.3) + (w.style === "label" ? 14 : 0));
-    if (bottom > PLATE_TOP) say(`the ${w.style} "${w.text}" reaches y ${bottom}, under the captions' plate (from ${PLATE_TOP}); raise it`);
+    if (bottom > SHADE_TOP) say(`the ${w.style} "${w.text}" reaches y ${bottom}, in the captions' shade (from ${SHADE_TOP}); raise it`);
   }
   if (problems.some((p) => /not (one of the actors|an actor)|listed twice/.test(p))) return problems;
 

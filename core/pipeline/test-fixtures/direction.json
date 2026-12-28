@@ -18,8 +18,8 @@
   },
   "artStyle": "(giả lập) nét mảnh",
   "motion": {
-    "sceneTransition": "zoom",
-    "chapterTransition": "wipe",
+    "sceneTransition": "fade",
+    "chapterTransition": "cut",
     "camera": "drift-left",
     "grain": 0.03,
     "markRoughness": 1.2,

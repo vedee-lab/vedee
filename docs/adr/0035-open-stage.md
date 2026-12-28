@@ -1,6 +1,6 @@
 # 0035. Sân khấu mở: AI tự đặt chỗ, tự cho vật chuyển động
 
-Trạng thái: đề xuất (chờ chủ kênh xem video thử)
+Trạng thái: đã duyệt hướng (28/12/2026); phần quy ước bối cảnh thay bởi [ADR 0036](0036-animation-picture-language.md)
 Ngày: 28/12/2026
 
 ## Bối cảnh
@@ -27,7 +27,7 @@ Thêm loại cảnh `open-stage` vào core. Storyboard khai trong `props`:
   khác và đi theo vật đó.
 - `moves`: từ lúc nghe chữ nào, vật nào đổi gì, trong bao nhiêu khung, theo nhịp nào, đường cong ra sao.
 - `camera`: máy quay riêng của cảnh. `life`: rung, nổi, đung đưa, thở, nảy. `emit`: hơi, bọt, hạt, vụn, tia lửa, giọt.
-- `words`: tối đa bốn nhãn hay tựa, vẽ ngoài máy quay.
+- `words`: nhãn hay tựa, vẽ ngoài máy quay (tối đa một từ ADR 0036).
 
 Những thứ core vẫn giữ: phụ đề đứng trên tấm nền đặc riêng (L-004), chữ nằm trên hình và trong khung (L-004, L-005), bản đồ Việt Nam
 không bao giờ là một vật trên sân khấu (L-001), mỗi khung là hàm của số khung. `vedee check` có thêm `open-stage`: tên phải có
@@ -35,23 +35,13 @@ thật, bước nào cũng phải đổi gì đó, sân khấu không lúc nào 
 
 ### Quy ước bối cảnh
 
-Bản đầu cho hình mờ dần từ y 1110 để chừa phụ đề, nên gần 40% khung dọc chỉ là màu nền, và nền phía sau là một mảng màu không nói
-được ta đang ở đâu. Từ nay mọi cảnh `open-stage` theo năm điều:
-
-1. **Có nơi chốn.** `places` là hình tên `place-…`, lời kể nhắc tới hoặc hiểu ngay được (bếp lửa, sân phơi), không phải mảng màu.
-2. **Phủ kín khung.** Vẽ trên cả 1080 x 1920, xuống tận đáy. Máy quay không bao giờ nhìn ra ngoài bối cảnh (`cameraAt` tự giữ).
-3. **Chi tiết.** Ít nhất 60 hình khối, gồm các đồ vật thuộc về nơi đó và việc đó; vật xa nhạt, vật gần đậm.
-4. **Đứng yên.** Không xoay, không trượt. Thời gian trôi bằng ánh sáng: cùng góc nhìn ấy vẽ lúc đêm, hoà sang theo lời.
-5. **Chủ thể to và có chỗ đứng.** Có lúc rộng ít nhất 500 px, đứng trên mặt bàn, bệ bếp hay mặt đất của bối cảnh.
-
-Phụ đề có tấm nền đặc màu giấy của video (y 1236 đến 1434), nên tương phản đúng như chỉ đạo hình ảnh đã được kiểm. Check
-`open-stage` giữ các điều đo được: có `places`, tên và lúc đổi, hình phủ kín khung, số hình khối, cỡ chủ thể, chữ không nằm dưới tấm
-nền phụ đề. Máy không biết bối cảnh có hợp lời kể không; Đạo diễn xem bằng mắt.
+Quy ước đầu (ít nhất 60 hình khối, phụ đề trên tấm nền đặc) làm khung hình quá đầy và đã được thay bởi
+[ADR 0036](0036-animation-picture-language.md). Còn giữ: có `places` với tên `place-…`, vẽ kín cả 1080 x 1920, đứng yên, thời gian trôi bằng ánh sáng.
 
 Hai cảnh `open-stage` liền nhau được xem là một bối cảnh: hình ở lại chỉ tính một lần cho `art-reuse` (bối cảnh thì không tính), và loại cảnh này không
 tính vào `scene-share`.
 
-Các cảnh mẫu cũ **chưa bị gỡ**. Việc gỡ mẫu nào do chủ kênh quyết sau khi so video thử với bản cũ.
+Các cảnh mẫu cũ không bị gỡ khỏi core; video mới không còn được chào các cảnh đó (ADR 0036).
 
 ## Hệ quả
 

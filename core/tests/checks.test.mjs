@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { MAX_MOVING_PARTS, moveOffset, flipIndex, moveProblems, moveTransform, pivotOf } from "../renderer/moves.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs, projectTitleFontFile, titleFontProblems } from "../pipeline/glyphs.mjs";
-import { checkPlace } from "../pipeline/phases/open-stage.mjs";
+import { checkPlace, SHADE_TOP } from "../pipeline/phases/open-stage.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
@@ -909,24 +909,24 @@ describe("open-stage (a scene that stages itself, ADR 0035)", () => {
     assert.match(tagged((p) => (p.actors[0].art = "place-yard")), /is the place "place-yard"/);
   });
   test("what the scene is about is large at some moment, by its size or by the camera", () => {
-    assert.match(tagged((p) => (p.actors[0].s = 0.5)), /ever wider than \d+ px/);
-    assert.equal(tagged((p) => ((p.actors[0].s = 0.9), (p.camera[0] = { zoom: 1.5, frames: 1 }))), "");
+    assert.match(tagged((p) => (p.actors[0].s = 0.5)), /ever wider than \d+ px; make what the scene is about at least 650 px/);
+    assert.equal(tagged((p) => ((p.actors[0].s = 1.1), (p.camera[0] = { zoom: 1.5, frames: 1 }))), "");
   });
-  test("no word of the stage goes under the captions' plate", () => {
-    assert.match(tagged((p) => (p.words[0].y = 1210)), /the label "Một gánh" reaches y 1257, under the captions' plate/);
-    assert.match(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1130, size: 96 })), /the title "Một gánh" reaches y 1255/);
-    assert.equal(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1040, size: 96 })), "");
+  test("no word of the stage goes into the captions' shade", () => {
+    assert.match(tagged((p) => (p.words[0].y = 1300)), /the label "Một gánh" reaches y 1347, in the captions' shade \(from 1330\)/);
+    assert.match(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1230, size: 96 })), /the title "Một gánh" reaches y 1355/);
+    assert.equal(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1140, size: 96 })), "");
   });
-  test("the plate the check knows is the one the captions stand on", () => {
-    assert.match(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../renderer/chrome.tsx"), "utf8"), /CAPTION_PLATE = \{ left: 60, top: 1236,/);
+  test("the shade the check knows is the one the captions stand on", () => {
+    assert.match(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../renderer/chrome.tsx"), "utf8"), new RegExp(`CAPTION_SHADE = \\{ from: ${SHADE_TOP},`));
   });
-  test("a place's drawing covers the frame and is more than a coloured field", () => {
+  test("a place's drawing covers the frame and is quiet enough to stay behind (ADR 0036)", () => {
     const svg = (first, n) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${first}${'<circle cx="9" cy="9" r="4"/>'.repeat(n)}</svg>`;
     const full = '<rect width="1080" height="1920" fill="#123"/>';
-    assert.deepEqual(checkPlace("place-a", svg(full, 80)), []);
-    assert.match(checkPlace("place-a", svg(full, 10)).join(), /has 11 shapes/);
+    assert.deepEqual(checkPlace("place-a", svg(full, 39)), []);
+    assert.match(checkPlace("place-a", svg(full, 40)).join(), /has 41 shapes; draw at most 40/);
     for (const bad of ["", '<rect width="1080" height="1200"/>', '<rect width="1080" height="1920" opacity="0.5"/>', '<rect y="100" width="1080" height="1920"/>'])
-      assert.match(checkPlace("place-a", svg(bad, 80)).join(), /starts with a plain <rect>/, bad);
+      assert.match(checkPlace("place-a", svg(bad, 20)).join(), /starts with a plain <rect>/, bad);
   });
   test("a move that changes nothing is caught", () => assert.match(tagged((p) => (p.moves[0] = { at: "phở dần", who: ["lid"] })), /changes nothing/));
   test("L-001: the country is never an actor; a raster picture is not one either", () => {

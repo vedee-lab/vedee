@@ -66,7 +66,7 @@ export const OpenStageTest: React.FC = () => (
   <AbsoluteFill style={{ background: "#FBF6E9" }}>
     <SceneContext.Provider value={slot}>
       <OpenStage {...props} />
-      <Caption plate />
+      <Caption low />
     </SceneContext.Provider>
   </AbsoluteFill>
 );

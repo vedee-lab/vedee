@@ -129,7 +129,8 @@ export const Chip: React.FC<{
   return <div style={{ position: "absolute", inset: 0, scale: 1 / k, transformOrigin: `${camera.x}px ${camera.y}px` }}>{chip}</div>;
 };
 
-export const ChapterChip: React.FC<{ label: string }> = ({ label }) => {
+/** The chapter's name. On the open stage it is written on the picture, without a card (ADR 0036). */
+export const ChapterChip: React.FC<{ label: string; bare?: boolean }> = ({ label, bare = false }) => {
   const frame = useCurrentFrame();
   if (!label) return null;
   return (
@@ -140,12 +141,9 @@ export const ChapterChip: React.FC<{ label: string }> = ({ label }) => {
         top: 120,
         opacity: ease(frame, 0, 10),
         translate: `${(1 - ease(frame, 0, 10)) * -30}px 0`,
-        background: C.ink,
-        color: C.paper,
-        borderRadius: 10,
-        padding: "10px 22px",
+        ...(bare ? { color: C.ink } : { background: C.ink, color: C.paper, borderRadius: 10, padding: "10px 22px" }),
         fontFamily,
-        fontSize: 32,
+        fontSize: bare ? 34 : 32,
         fontWeight: 700,
         letterSpacing: 1,
       }}
@@ -221,15 +219,23 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
 };
 
 /**
- * What the captions stand on where a scene's picture fills the frame (open-stage, ADR 0035): the video's own paper,
- * solid, so the words keep the contrast the direction was checked for (law L-004) whatever is drawn behind them. One
- * size for the whole scene, two lines of the largest caption: a plate that changed with every phrase would flicker.
+ * What the captions stand on where a scene's picture fills the frame (open-stage, ADR 0036): no box. The rows they are
+ * in fall into shade, the video's own paper, with soft edges: on the dark ground of a place it cannot be seen, and a
+ * bright thing that reaches down there (a flame, a pan in close-up) is dimmed enough for the words to keep their
+ * contrast (law L-004). It is there for the whole scene, so nothing flickers with the phrases.
  */
-export const CAPTION_PLATE = { left: 60, top: 1236, width: 960, height: 198 };
-const CaptionPlate: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => <div style={{ position: "absolute", ...CAPTION_PLATE, borderRadius: 34, background: C.paper, opacity }} />;
+export const CAPTION_SHADE = { from: 1330, solid: 1378, until: 1530, to: 1590, opacity: 0.88 };
+export const CaptionShade: React.FC = () => {
+  const { from, solid, until, to, opacity } = CAPTION_SHADE;
+  const h = to - from;
+  const mask = `linear-gradient(to bottom, transparent 0px, #000 ${solid - from}px, #000 ${until - from}px, transparent ${h}px)`;
+  return <div style={{ position: "absolute", left: 0, top: from, width: FRAME.width, height: h, background: C.paper, opacity, maskImage: mask, WebkitMaskImage: mask }} />;
+};
+/** Where a caption's two lines stand: on the open stage lower, so that the picture has the frame down to there. */
+const CAPTION_TOP = { band: 1250, stage: 1369 };
 
 /** Karaoke caption: the phrase being spoken, with the current word highlighted. */
-export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; plate?: boolean }> = ({ mode = "karaoke", plate = false }) => {
+export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; low?: boolean }> = ({ mode = "karaoke", low = false }) => {
   const frame = useCurrentFrame();
   const { slot } = useScene();
   const chunks = useMemo(() => captionPhrases(slot.words), [slot.words]);
@@ -238,24 +244,19 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; plate?: bo
     if (frame >= chunks[i][0].start - 2) idx = i;
   }
   if (mode === "off") return null;
-  // Before the first word the plate is there already when the word is near, and comes in just before it after a pause.
-  const first = chunks[0]?.[0].start ?? 0;
-  if (idx < 0) return plate && frame > first - 12 ? <CaptionPlate opacity={first <= 14 ? 1 : ease(frame, first - 12, 8)} /> : null;
+  if (idx < 0) return null;
   const chunk = chunks[idx];
   // In a held silence the last phrase leaves a moment after it is said: what goes on there is not what the voice said.
-  const silent = chunk[chunk.length - 1].end + HELD_CAPTION;
-  if (slot.hold && idx === chunks.length - 1 && frame > silent) return plate && frame < silent + 8 ? <CaptionPlate opacity={1 - ease(frame, silent, 8)} /> : null;
+  if (slot.hold && idx === chunks.length - 1 && frame > chunk[chunk.length - 1].end + HELD_CAPTION) return null;
   // Two lines at most in the 900-wide caption band; a phrase that needs more is set smaller.
   const size = fitLines(chunk.map((w) => w.w).join(" "), 62, 900, 2, 700);
   return (
-    <>
-    {plate ? <CaptionPlate /> : null}
     <div
       style={{
         position: "absolute",
         left: 90,
         right: 90,
-        top: 1250,
+        top: low ? CAPTION_TOP.stage : CAPTION_TOP.band,
         height: 170,
         display: "flex",
         alignItems: "center",
@@ -305,6 +306,5 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; plate?: bo
         })}
       </div>
     </div>
-    </>
   );
 };

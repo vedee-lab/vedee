@@ -39,6 +39,8 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
   never accepts its own work.
 - The video standard (Vedee's `docs/reference/video-standard.md`) groups the criteria by stage: idea, setting,
   pre-production, mid-production, post-production. It is guidance; the laws and machine checks above still decide.
+- Before the first full render of a new video, show the owner three style frames (a wide, a medium and a close-up; `vedee
+  render <project> --draft` is enough to take them from). They are for information: do not wait for an answer.
 - `vedee run <project>` advances a video until it finishes, a check fails, or a gate waits for the owner.
 - Other AI platforms are satellites (Vedee's `docs/plan/providers.md`): `vedee next <project> --json` says what a
   project waits for, and a satellite hands work in only through `vedee submit`, never by writing a project's files

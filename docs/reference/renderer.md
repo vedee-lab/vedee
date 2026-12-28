@@ -37,15 +37,15 @@ pop, tick, whoosh, stamp, ding). Thay bất kỳ file nào bằng file của b�
 ## Hiệu ứng hình
 
 Các lớp trong `core/renderer/vfx.tsx` và `core/renderer/marks.tsx`, được liệt kê trong catalog cảnh để pha storyboard dùng
-được:
+được. Storyboard mới chỉ còn được chào `cut` và `fade`, không hiệu ứng
+([ADR 0036](../adr/0036-animation-picture-language.md)); phần còn lại ở đây cho video cũ:
 
 - **Chuyển cảnh** giữa các cảnh: `cut`, `fade`, `zoom`, `push-left`, `push-up`, `wipe` (10 khung hình, ease-out nhanh;
   cảnh đi mờ dần dưới cảnh đến), và hai kiểu đặc biệt, `iris` và `paper-tear` (18 khung hình, ease vào và ra; cảnh đi còn
   nguyên cho tới khi bị che). Luật L-008 (kiểm tra `calm-motion`): chuyển cảnh nên gần như không bị để ý, nên kiểu đặc
   biệt không bao giờ là mặc định của một định hướng và tối đa một cảnh của video được dùng. Lật trang, nan, quay nhanh và
   xoá kiểu đồng hồ đã được thử rồi bỏ vì làm video khó xem. Số khung hình nằm trong catalog (`transitionFrames`). `vedee
-  check` đòi một cảnh dài ít nhất ba lần chuyển cảnh của nó; định hướng không được dùng lại cặp chuyển cảnh của dự án
-  khác; và review của đạo diễn xem mọi cảnh đến với một chuyển cảnh chuyển động ở nửa chừng. Mặc định trong
+  check` đòi một cảnh dài ít nhất ba lần chuyển cảnh của nó; và review của đạo diễn xem mọi cảnh đến với một chuyển cảnh chuyển động ở nửa chừng. Mặc định trong
   `channel.json` (`vfx.transition.scene` / `.chapter`), định hướng ghi đè; một cảnh có thể đặt `"transition"` riêng.
   Giọng đọc không bao giờ bị động tới: phụ đề và âm thanh là một lớp riêng.
 - **Focus** (tập trung): một cảnh có thể mang `"focus": { "target": "center", "zoom": 1.5, "at": "cái nồi" }`: đến cue,
