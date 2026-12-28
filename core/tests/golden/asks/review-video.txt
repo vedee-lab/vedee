@@ -38,44 +38,42 @@ The images are frames of the finished video, one per scene, each taken at the mo
 [
   {
     "id": "hook-s1",
-    "type": "tableau"
+    "type": "open-stage"
   },
   {
     "id": "c01-s1",
-    "type": "tableau"
+    "type": "open-stage"
   },
   {
     "id": "c02-s1",
-    "type": "tableau"
+    "type": "open-stage"
   },
   {
     "id": "c03-s1",
-    "type": "tableau"
+    "type": "open-stage"
   },
   {
     "id": "c04-s1",
-    "type": "tableau"
+    "type": "open-stage"
   },
   {
     "id": "c05-s1",
-    "type": "tableau"
+    "type": "open-stage"
   },
   {
     "id": "c05-s2",
-    "type": "stamp"
+    "type": "open-stage"
   },
   {
     "id": "c06-s1",
-    "type": "tableau"
+    "type": "open-stage"
   },
   {
     "id": "outro-s1",
-    "type": "callouts"
+    "type": "open-stage"
   }
 ]
 
-
-A tableau scene (hook-s1, c01-s1, c02-s1, c03-s1, c04-s1, c05-s1, c06-s1) plays in steps, each starting on a phrase of its narration; its strip has one frame per step, in order, each taken when that step has settled. Judge it step by step: the things the narration names at that moment are the ones moving, each step has settled before the next begins, labels sit apart and are read in one size, and nothing ends half-way or stacked on another thing. A fault there has fix "storyboard": name the step by its phrase.
 
 Judge every scene against these criteria:
 - All text is readable and nothing overlaps or is cut off, including any hand-drawn mark.
@@ -86,6 +84,8 @@ Judge every scene against these criteria:
 - Every law of the channel holds in every frame.
 
 Look closely for the defects that slip through: text overlapping other text or an illustration, text running off the frame or wrapping into something else, an element hidden behind another, the same illustration standing for two different things, a label that names something the picture does not show, an empty scene, anything unreadable against the background.
+
+On the open-stage scenes judge the picture as a layout artist would (ADR 0036), and return a scene to the storyboard, or to the art when the drawing itself is at fault: one subject that is understood within a second; a place behind it that stays quiet, in one cool or neutral hue, with no warm or bright colour of its own; no label that only repeats the captions; no more than two scenes in a row at the same shot size (wide, medium, close-up).
 
 Return one entry per scene id.
 - severity "blocker": a viewer would see it as a mistake, or a law is broken. "minor": noticeable only on a second look. "none": fine.

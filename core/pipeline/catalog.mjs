@@ -14,7 +14,7 @@ const CORE_OWNED = read(corePath("renderer", "core-owned.json")).scenes;
 
 const pick = (obj, names) => Object.fromEntries(names.filter((n) => n in obj).map((n) => [n, obj[n]]));
 
-const coreCatalog = () => ({ ...read(corePath("pipeline", "scene-catalog.json")), ...read(corePath("renderer", "shared.json")) });
+export const coreCatalog = () => ({ ...read(corePath("pipeline", "scene-catalog.json")), ...read(corePath("renderer", "shared.json")) });
 const channelCatalog = (workspace, channelId) => {
   const chPath = channelPath(workspace, channelId, "catalog.json");
   return fs.existsSync(chPath) ? read(chPath) : { scenes: {}, art: {} };

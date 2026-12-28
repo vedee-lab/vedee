@@ -162,15 +162,14 @@ test("every ask carries a work order that validates, renders the same prompt and
   }
 });
 
-// #173: the storyboard chose a lineup for a step-by-step process. The rule that a process done in one place is a tableau,
-// and a lineup only holds separate things, is held here as well as in the golden file, so removing it from the prompt and
+// #173: the storyboard chose a lineup for a step-by-step process. Since ADR 0036 a new
+// video has no lineup; that a process done in one place is one stage, never a card for each step, is held here as well as in the golden file, so removing it from the prompt and
 // rewriting the golden (UPDATE_GOLDEN=1) still fails.
-test("the storyboard's prompt sends a process of three or more steps in one place to a tableau, not a lineup", () => {
+test("the storyboard's prompt sends a process of three or more steps in one place to one stage, not to separate cards", () => {
   const ask = files.get("storyboard.txt");
   assert.ok(ask, "the storyboard was asked");
-  assert.match(ask, /A process of\s+three or more steps done in one place \(crack the eggs → beat them → pour them into the pan\) is a tableau/);
-  assert.match(ask, /A lineup is only for 2 to 4 separate things side by side/);
-  assert.match(ask, /each step shows something new/);
+  assert.match(ask, /A process done in one place \(crack the eggs, beat them, pour them into the pan\) is one stage on\s+which the things stay and change from one step to the next, never a card for each step/);
+  assert.doesNotMatch(ask, /lineup/, "the old scene types are not offered to a new video");
   const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "core/pipeline/scene-catalog.json"), "utf8"));
   assert.doesNotMatch(catalog.scenes.lineup.use, /steps of a process/, "the lineup does not claim a process's steps");
   assert.match(catalog.scenes.lineup.use, /that is a tableau/);

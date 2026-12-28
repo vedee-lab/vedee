@@ -5,6 +5,7 @@ import { readChannel } from "../channel.mjs";
 import { projectsPath } from "../paths.mjs";
 import { tolerance } from "../tolerance.mjs";
 import { loadCatalog } from "../catalog.mjs";
+import { repertoire } from "../repertoire.mjs";
 import { DIRECTION_FILE, callOf, hasArtifact, need, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { BACKDROP_PREFIX, stripBackdropPrefix } from "./art.mjs";
 import { checkArtBrief } from "./storyboard.mjs";
@@ -129,11 +130,9 @@ export function checkDirection(d, catalog, ledger, script, channel) {
   // A highlight mark is the accent at 35% over a card; label text (ink) must stay readable on it (law L-004).
   const highlight = mix(p.card, p.red, 0x59 / 255);
   if (contrast(p.ink, highlight) < readable.contrastHighlight) problems.push(`palette: ink on a highlight mark (red at 35% over card, ${highlight}) has contrast ${contrast(p.ink, highlight).toFixed(1)}, needs ${readable.contrastHighlight}`);
-  // Not a repeat: background and accent together must be clearly unlike every earlier project's, and so must the
-  // way scenes change (the pair of transitions inside and between chapters).
+  // Not a repeat: background and accent together must be clearly unlike every earlier project's. How scenes change is not
+  // part of it: a new video cuts or fades (ADR 0036).
   for (const old of ledger) {
-    if (old.motion && old.motion.sceneTransition === d.motion.sceneTransition && old.motion.chapterTransition === d.motion.chapterTransition)
-      problems.push(`motion: ${d.motion.sceneTransition} inside chapters and ${d.motion.chapterTransition} between them is what ${old.project} uses; change at least one`);
     if (colourDistance(p.paper, old.palette.paper) + colourDistance(p.red, old.palette.red) < 90)
       problems.push(`palette is too close to ${old.project} (background ${old.palette.paper}, accent ${old.palette.red}); go somewhere else`);
   }
@@ -143,7 +142,7 @@ export function checkDirection(d, catalog, ledger, script, channel) {
 export async function direction({ workspace, dir, project, channel }) {
   const s = need(dir, "script");
   const b = hasArtifact(dir, "brief") ? need(dir, "brief") : null;
-  const catalog = loadCatalog(workspace, channel.id, project.id);
+  const catalog = repertoire(loadCatalog(workspace, channel.id, project.id));
   const ledger = directionLedger(workspace, channel.id, project.id);
   const schema = schemaOf("direction");
 
@@ -169,20 +168,19 @@ Fill in:
   highlights, the stamp); green and blue = second and third colours for buttons and details; tan = a neutral fill
   for large shapes such as land on a map. Light on dark or dark on light are both fine. Text must stay easy to
   read: ink against paper and card needs strong contrast, and card-coloured text sits on red and green buttons.
+  The captions stand straight on paper, with no box. Keep the warm, bright colours for the subject of each scene and the
+  light; what lies behind is one cool or neutral hue in at most three values.
 - background: what the whole video sits on. It has to carry the concept: a flat colour is not a place.
   texture = a repeating tile for an illustrator to draw: its motif (taken from the topic), how dense, how quiet;
   it stays faint. ambience = slow movement in the air that makes the setting alive, one of
   ${JSON.stringify(catalog.ambience)}; ambienceAmount from 0 (barely there) to 1 (rich).
-- backdrops: up to three pieces of scenery that say where we are, each for the chapters it belongs to (chapter
-  ids: ${JSON.stringify(s.chapters.map((c) => c.id))}); a chapter not listed has none. Name each in English
-  kebab-case ("hanoi-old-quarter-night", never unaccented Vietnamese such as "pho-co-dem"), without a "backdrop-" prefix: Vedee adds it. A backdrop is a tall
-  1080×1920 frame described for an illustrator: skylines, rooftops, shop fronts, landscape, sky, hanging things.
-  It sits behind the main illustrations and behind text, so describe silhouettes and large quiet shapes in
-  colours close to the background, with at most a few small points of light; the middle band of the frame is
-  hidden behind captions, so put the interest in the top third and along the bottom edge. Use them to show the
-  story moving from place to place; leave the list empty only if one setting truly covers everything.
+- backdrops: leave the list empty. Where the story happens is drawn as the places of its scenes, asked for by the
+  storyboard; a backdrop (a tall 1080×1920 picture of quiet silhouettes in colours close to the background, for the chapters
+  you name, ids ${JSON.stringify(s.chapters.map((c) => c.id))}, named in English kebab-case ("hanoi-old-quarter-night") without a "backdrop-"
+  prefix, which Vedee adds) is only for chapters told mostly by figures.
 - artStyle: the illustration manner in three or four sentences: line (weight, evenness, colour), how shapes are
-  filled, how much detail, what it should remind the viewer of. Name the palette colours to use.
+  filled, how much detail, what it should remind the viewer of. Name the palette colours to use. Say how the subject
+  stands out from the place behind it: the subject has the outline, the detail and the warm colours; the place is flat.
 - motion: sceneTransition and chapterTransition from ${JSON.stringify(Object.keys(catalog.transitions).filter((t) => !catalog.specialTransitions.includes(t)))}
   (transitions should go almost unnoticed: the story moves, not the frame); camera
   from ${JSON.stringify(["auto", ...Object.keys(catalog.motions)])} ("auto" alternates moving in and out); grain

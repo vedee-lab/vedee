@@ -46,13 +46,21 @@ Style guidance. Aim for it; the director notes what drifts. A machine check that
 [
   {
     "name": "test-box",
-    "description": "a plain box (test). It must clearly show, each as its own distinct and recognisable element: Bạn nghĩ sao?",
-    "medium": "raster",
-    "parts": [
-      "Bạn nghĩ sao?"
-    ],
+    "description": "a plain box (test)",
+    "medium": "vector",
+    "parts": [],
     "usedIn": [
-      "callouts scene, about 600px wide"
+      "open-stage scene, about 800px wide, labelled \"box\""
+    ]
+  },
+  {
+    "name": "place-test-room",
+    "description": "PLACE, not an object: the whole tall frame, viewBox \"0 0 1080 1920\" (not the usual 400×400), seen from the front at eye height. Its first element is a plain <rect> over the whole box, with no opacity. It is the quiet ground a subject stands on, never the subject: at most 40 shapes in all, large flat planes of one cool or neutral hue in at most three values, no outlines, no texture, no gradients that show. One thing tells the place or the hour (a window with the sun in it, a row of drying racks far off), small and to one side. The middle (x 120 to 960, y 380 to 1190) stays empty, plain enough for a large object to stand on. The ground or table the object stands on has its back edge at about y 1190; from y 1330 down to the bottom the picture is its darkest and calmest, because the captions stand there, with one or two large shapes, barely lighter or darker than the ground, along the lower edge so that it is not a bare field. No warm or bright colour except in the light itself. a quiet room (test)",
+    "medium": "vector",
+    "parts": [],
+    "viewBox": "0 0 1080 1920",
+    "usedIn": [
+      "open-stage scene, behind everything, the whole frame"
     ]
   },
   {

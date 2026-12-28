@@ -304,16 +304,18 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {/* Chapter furniture and the narration: one continuous take per chapter; scenes are cut to it. */}
       {chapters.map((ch, i) => {
         // Keep the question pill still when the next chapter asks the same question.
+        const open = ch.scenes.some((sc) => sc.spec.type === "open-stage");
         const sameQuestion = i > 0 && chapters[i - 1].spec.question === ch.spec.question;
         return (
           <Sequence key={ch.spec.id} from={ch.from} durationInFrames={ch.duration} name={ch.spec.label || ch.spec.id}>
-            {still ? null : <ChapterChip label={ch.spec.label} />}
+            {still ? null : <ChapterChip label={ch.spec.label} bare={open} />}
             <Sequence from={ch.audio.from} durationInFrames={ch.audio.duration + 4} layout="none" name="voice">
               <Audio src={staticFile(ch.audio.file)} />
             </Sequence>
             {i > 0 && audio.sfx.onChapter && chapterSounds(scenes, ch.spec.id) ? <Sfx events={[{ frame: 0, sound: audio.sfx.onChapter }]} volume={audio.sfx.volume * 0.7} /> : null}
             <Sequence from={sameQuestion ? -30 : 0} layout="none">
-              {still ? null : <QuestionPill text={ch.spec.question} />}
+              {/* The open stage carries one line of words, the captions (ADR 0036). */}
+              {still || open ? null : <QuestionPill text={ch.spec.question} />}
             </Sequence>
           </Sequence>
         );
@@ -323,7 +325,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {scenes.map(({ slot }) => (
         <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration} name={`${slot.spec.id} captions`}>
           <SceneContext.Provider value={slot}>
-            {still ? null : <Caption mode={channel.captions.mode} />}
+            {still ? null : <Caption mode={channel.captions.mode} low={slot.spec.type === "open-stage"} />}
             <Sfx events={sceneSfxEvents(slot, audio.sfx)} volume={audio.sfx.volume} />
           </SceneContext.Provider>
         </Sequence>

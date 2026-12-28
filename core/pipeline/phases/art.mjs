@@ -9,6 +9,7 @@ import { buildOrder } from "../orders.mjs";
 import { KINDS, ROLES, addUsage, callOf, fillKind, read, readDirection, schemaOf, write } from "./shared.mjs";
 import { MORPH_SILHOUETTE, svgPartsOf, checkSilhouette, checkSvg, cleanSvg, containerParts, containersOf, rasterArt, svgArtNames } from "./storyboard.mjs";
 import { isArtKey } from "./cues.mjs";
+import { checkPlace, isPlace, PLACE_SHAPES, SHADE_TOP } from "./open-stage.mjs";
 import { checkText, lawsFor, loadLaws } from "./laws.mjs";
 import { ORDER_INPUTS, askOrder, criteriaFor, makeChecked, system, workOrder } from "./work.mjs";
 
@@ -38,6 +39,9 @@ const CONTAINER_BACK = "container back: the inside and the rear rim only, drawn 
 const CONTAINER_FRONT = "container front: the body and the front rim only, drawn so that it hides the lower part of what sits inside; it lines up exactly with its back (same 400x400 frame, same position and width)";
 const TABLEAU_OBJECT = "tableau object: one clear block, centred, standing on the bottom edge, no background and no shadow";
 
+/** What the illustrator is told about a place (check "open-stage", ADR 0035). */
+const PLACE = `PLACE, not an object: the whole tall frame, viewBox "0 0 1080 1920" (not the usual 400×400), seen from the front at eye height. Its first element is a plain <rect> over the whole box, with no opacity. It is the quiet ground a subject stands on, never the subject: at most ${PLACE_SHAPES} shapes in all, large flat planes of one cool or neutral hue in at most three values, no outlines, no texture, no gradients that show. One thing tells the place or the hour (a window with the sun in it, a row of drying racks far off), small and to one side. The middle (x 120 to 960, y 380 to 1190) stays empty, plain enough for a large object to stand on. The ground or table the object stands on has its back edge at about y 1190; from y ${SHADE_TOP} down to the bottom the picture is its darkest and calmest, because the captions stand there, with one or two large shapes, barely lighter or darker than the ground, along the lower edge so that it is not a bare field. No warm or bright colour except in the light itself.`;
+
 /** Where each illustration is used, so an illustrator knows the size and the company it keeps. */
 export const artUsage = (dir) => {
   const usage = {};
@@ -59,7 +63,7 @@ export const artUsage = (dir) => {
             continue;
           }
           const said = node.label ?? node.note ?? node.tag ?? node.name ?? "";
-          (usage[v] ??= []).push(`${sc.type} scene, about ${USED_SIZE[sc.type] ?? 400}px wide${said ? `, labelled "${said}"` : ""}`);
+          (usage[v] ??= []).push(`${sc.type} scene, ${isPlace(v) ? "behind everything, the whole frame" : `about ${USED_SIZE[sc.type] ?? 400}px wide`}${said ? `, labelled "${said}"` : ""}`);
           if (sc.type === "morph") usage[v].push(MORPH_SILHOUETTE);
           if (sc.type === "tableau") usage[v].push(TABLEAU_OBJECT);
           // Check "callout-part": the elements the labels point at carry their names, so the label can be placed beside them.
@@ -226,6 +230,12 @@ export const submitCommand = (project, item) => `vedee submit ${project} ${item}
 export const orderedArt = (dir) => {
   const d = readDirection(dir);
   const wanted = [...read(path.join(dir, "6-art-brief.json")).art];
+  // A place of an open stage (ADR 0035) is drawn on the whole frame.
+  for (const a of wanted)
+    if (isPlace(a.name)) {
+      a.viewBox = BACKDROP_VIEWBOX;
+      a.description = `${PLACE} ${a.description}`;
+    }
   if (d)
     for (const b of d.backdrops)
       wanted.push({
@@ -372,7 +382,7 @@ no XML declaration, comment or anything else before or after it.
           // Check "callout-part": every part the labels point at is tagged in the drawing (it is what places the label).
           const tagged = svgPartsOf(a.svg);
           const missing = (want.usedIn ?? []).flatMap((u) => (u.startsWith(CALLOUT_PART_TAG) ? [u.slice(CALLOUT_PART_TAG.length).match(/^"([^"]+)"/)?.[1]] : [])).filter((n) => n && !tagged.has(n));
-          const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...missing.map((n) => `art "${a.name}": the part "${n}" is not tagged data-part="${n}" [check callout-part]`), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
+          const bad = [...checkSvg(a.name, a.svg, want.viewBox ?? "0 0 400 400"), ...missing.map((n) => `art "${a.name}": the part "${n}" is not tagged data-part="${n}" [check callout-part]`), ...(isPlace(a.name) ? checkPlace(a.name, a.svg) : []), ...(want.usedIn?.includes(MORPH_SILHOUETTE) ? checkSilhouette(a.name, a.svg) : [])];
           if (bad.length) {
             problems.push(...bad);
             fs.mkdirSync(path.join(dir, "work", "rejected-art"), { recursive: true });

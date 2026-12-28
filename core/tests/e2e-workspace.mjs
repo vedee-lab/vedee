@@ -78,7 +78,12 @@ if (!fs.existsSync(video) || fs.statSync(video).size < 100_000) fail(`no video a
 const layout = path.join(ws, "projects", id, "work", "layout.json");
 if (!fs.existsSync(layout)) fail("no layout measured before the render");
 const measured = JSON.parse(fs.readFileSync(layout, "utf8")).scenes;
-if (!measured.length || measured.some((sc) => !sc.checkpoints.length || !sc.checkpoints.at(-1).boxes.some((b) => b.kind === "text"))) fail("the layout probe measured a scene with no checkpoint or no text");
+// Every scene is measured with what it shows: its pictures, and its words when it has any (an open stage may have none, ADR 0036).
+const staged = JSON.parse(fs.readFileSync(path.join(ws, "projects", id, "6-storyboard.json"), "utf8")).scenes;
+const worded = new Set(staged.filter((sc) => sc.type !== "open-stage" || sc.props.words?.length).map((sc) => sc.id));
+if (!worded.size) fail("the fixture storyboard has no scene with words, so nothing proves that the probe measures text");
+const shows = (sc, kind) => sc.checkpoints.at(-1).boxes.some((b) => b.kind === kind);
+if (measured.length !== staged.length || measured.some((sc) => !sc.checkpoints.length || !shows(sc, worded.has(sc.id) ? "text" : "art"))) fail("the layout probe measured a scene with no checkpoint, or missed its text or its picture");
 // Q+2: the director saw a strip of steps for the scenes that change as they play.
 const framesDir = path.join(ws, ".vedee", `${id}-frames`);
 if (!fs.existsSync(framesDir) || !fs.readdirSync(framesDir).some((f) => f.startsWith("strip_"))) fail("the director's frames have no step strip");

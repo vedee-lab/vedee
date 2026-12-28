@@ -151,6 +151,8 @@ ${criteriaFor(dir, "video").map((c) => `- ${c}`).join("\n")}
 
 Look closely for the defects that slip through: text overlapping other text or an illustration, text running off the frame or wrapping into something else, an element hidden behind another, the same illustration standing for two different things, a label that names something the picture does not show, an empty scene, anything unreadable against the background.
 
+On the open-stage scenes judge the picture as a layout artist would (ADR 0036), and return a scene to the storyboard, or to the art when the drawing itself is at fault: one subject that is understood within a second; a place behind it that stays quiet, in one cool or neutral hue, with no warm or bright colour of its own; no label that only repeats the captions; no more than two scenes in a row at the same shot size (wide, medium, close-up).
+
 Return one entry per scene id.
 - severity "blocker": a viewer would see it as a mistake, or a law is broken. "minor": noticeable only on a second look. "none": fine.
 - fix: who has to act on it. "storyboard" when the staging is wrong (which scene type, what is placed where, a label's wording or length, too many elements). "art" when one illustration itself is wrong; name it in the note. "code" when no maker can fix it because the renderer itself draws it wrong (a layer over text, a clipped
