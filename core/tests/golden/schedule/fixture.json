@@ -1089,7 +1089,7 @@
     {
      "id": "c05-s1",
      "from": 1518,
-     "duration": 324,
+     "duration": 189,
      "words": [
       {
        "w": "Đây",
@@ -1223,82 +1223,89 @@
        "start": 174,
        "end": 182,
        "highlight": false
-      },
+      }
+     ]
+    },
+    {
+     "id": "c05-s2",
+     "from": 1707,
+     "duration": 135,
+     "words": [
       {
        "w": "Chuyện",
        "norm": "chuyện",
-       "start": 195,
-       "end": 203,
+       "start": 6,
+       "end": 14,
        "highlight": false
       },
       {
        "w": "xảy",
        "norm": "xảy",
-       "start": 204,
-       "end": 212,
+       "start": 15,
+       "end": 23,
        "highlight": false
       },
       {
        "w": "ra",
        "norm": "ra",
-       "start": 213,
-       "end": 221,
+       "start": 24,
+       "end": 32,
        "highlight": false
       },
       {
        "w": "vào",
        "norm": "vào",
-       "start": 222,
-       "end": 230,
+       "start": 33,
+       "end": 41,
        "highlight": false
       },
       {
        "w": "năm",
        "norm": "năm",
-       "start": 231,
-       "end": 239,
+       "start": 42,
+       "end": 50,
        "highlight": false
       },
       {
        "w": "1915,",
        "norm": "1915",
-       "start": 240,
-       "end": 248,
+       "start": 51,
+       "end": 59,
        "highlight": false
       },
       {
        "w": "theo",
        "norm": "theo",
-       "start": 249,
-       "end": 257,
+       "start": 60,
+       "end": 68,
        "highlight": false
       },
       {
        "w": "dữ",
        "norm": "dữ",
-       "start": 258,
-       "end": 266,
+       "start": 69,
+       "end": 77,
        "highlight": false
       },
       {
        "w": "liệu",
        "norm": "liệu",
-       "start": 267,
-       "end": 275,
+       "start": 78,
+       "end": 86,
        "highlight": false
       },
       {
        "w": "giả",
        "norm": "giả",
-       "start": 276,
-       "end": 284,
+       "start": 87,
+       "end": 95,
        "highlight": true
       },
       {
        "w": "lập.",
        "norm": "lập",
-       "start": 285,
-       "end": 293,
+       "start": 96,
+       "end": 104,
        "highlight": true
       }
      ]

@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { describe, test } from "node:test";
-import { buildSchedule, findCue, norm, waitFrames } from "../renderer/schedule.mjs";
+import { buildSchedule, findCue, norm, OPEN_BY, waitFrames } from "../renderer/schedule.mjs";
 
 const read = (f) => JSON.parse(readFileSync(f, "utf8"));
 const fixtures = join(import.meta.dirname, "..", "pipeline", "test-fixtures");
@@ -123,5 +123,42 @@ describe("a scene waits for its first picture", () => {
   });
   test("never past the point where the picture could settle before the cut", () => {
     assert.equal(waitFrames({ ...slot, duration: 80 }, [{ at: "xương", fallback: 8 }], [], 0), 40);
+  });
+});
+
+// A chapter's first scene has no scene of its chapter before it to wait on, so its first picture comes forward instead
+// (a chapter opened on two seconds of empty paper, 28/12/2026).
+describe("a chapter opens on its first picture", () => {
+  const said = "người ta hay kể rằng tô phở này có xương và quế rồi thêm chanh".split(" ");
+  const scheduleOf = (...props) => {
+    const beats = props.map((_, i) => ({ id: `b${i}`, text: said.join(" "), highlights: [] }));
+    const len = said.length * 0.4;
+    const words = (i) => said.map((w, k) => ({ w, start: i * len + k * 0.4, end: i * len + k * 0.4 + 0.3 }));
+    const tl = { clips: { c: { file: "c.wav", duration: len * props.length } }, beats: Object.fromEntries(beats.map((b, i) => [b.id, { chapter: "c", start: i * len, end: (i + 1) * len - 0.1, words: words(i) }])) };
+    const scenes = props.map(([type, p], i) => ({ id: `s${i}`, type, beats: [`b${i}`], props: p }));
+    return buildSchedule({ chapters: [{ id: "c", beats }] }, { scenes }, tl, 30, pacing).chapters[0].scenes;
+  };
+  const late = ["lineup", { title: "Tô phở", items: [{ at: "xương" }, { at: "quế" }] }];
+  test("the late first item comes forward, the next stays on its word", () => {
+    const [slot] = scheduleOf(late);
+    assert.equal(findCue(slot, "xương"), OPEN_BY);
+    assert.equal(findCue(slot, "quế"), slot.words[said.indexOf("quế")].start);
+  });
+  test("so do a tableau's first step and a stamp's first card, whichever of its word and chips is first", () => {
+    assert.equal(findCue(scheduleOf(["tableau", { steps: [{ at: "tô phở" }, { at: "quế" }] }])[0], "tô phở"), OPEN_BY);
+    const [slot] = scheduleOf(["stamp", { word: "Phở", at: "chanh", chips: [{ at: "xương" }] }]);
+    assert.equal(findCue(slot, "xương"), OPEN_BY);
+    assert.ok(findCue(slot, "chanh") > OPEN_BY);
+  });
+  test("a later scene of the chapter, a scene with its picture up already, and an uncued first item are left alone", () => {
+    const [, second] = scheduleOf(late, late);
+    assert.equal(second.opener, undefined);
+    assert.ok(findCue(second, "xương") > OPEN_BY);
+    assert.equal(scheduleOf(["spot", { art: "a", word: "Phở", at: "xương" }])[0].opener, undefined);
+    assert.equal(scheduleOf(["lineup", { items: [{}, { at: "quế" }] }])[0].opener, undefined);
+  });
+  test("a cue that is not in the captions is still the error that names it", () => {
+    const [slot] = scheduleOf(["lineup", { items: [{ at: "cơm" }, { at: "quế" }] }]);
+    assert.throws(() => findCue(slot, "cơm"), /cue "cơm" is not in its captions/);
   });
 });
