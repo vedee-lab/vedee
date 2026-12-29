@@ -154,6 +154,7 @@
       "type": "object",
       "required": [
         "angle",
+        "voice",
         "video"
       ],
       "additionalProperties": {

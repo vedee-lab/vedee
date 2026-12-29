@@ -272,7 +272,14 @@ Object.assign(commands, {
         return true;
       }
       const approval = gate ? approvalOf(id, gate) : null;
-      if (changed.length && approval) {
+      if (phase === "voice" && changed.length && changed.join() === "channel.voice" && approvalOf(id, "video")) {
+        // A word respelled in the channel's dictionary for a newer video never re-records a video the owner approved.
+        console.log(`${id}: note: the voice predates a change in channel.voice; the approved video keeps its recording (read it again with: vedee redo ${id} voice)`);
+        return true;
+      }
+      // The voice may be read again without asking: chapters that did not change are kept, and a recording that comes
+      // out different goes back to the owner's gate (commands.voice).
+      if (changed.length && approval && phase !== "voice") {
         // Never silently replace something a person approved.
         console.log(`${id}: "${gate}" was approved, but what it was built from has changed since (${changed.join(", ")}).`);
         // A video the director has not watched cannot simply be kept (D6): it has to be watched again.
@@ -338,10 +345,7 @@ Object.assign(commands, {
       if (saved.length) return runPhase(id, "storyboard", { notes: saved });
     }
     if (PHASE_FN[phase]) return runPhase(id, phase);
-    if (phase === "voice") {
-      await commands.voice(id);
-      return true;
-    }
+    if (phase === "voice") return commands.voice(id);
     if (phase === "render") {
       commands.render(id);
       return true;

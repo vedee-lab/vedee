@@ -10,9 +10,10 @@ import { gainToTarget, limiterArgs, limitToCeiling, mixLevels, needsLimiter, PEA
 import { artifactPath, hasArtifact, rasterArt, readDirection, usableClaimsOf, svgArtNames } from "../../pipeline/phases.mjs";
 import { read, write, fail, load, setPhase, concurrencyFlag, run, runAsync, python, binOf } from "../context.mjs";
 import { settledFrames } from "../frames.mjs";
-import { record } from "../lock.mjs";
+import { approvalOf, outputHash, record } from "../lock.mjs";
+import { addPronunciations, writeVoiceSheet } from "../voice-sheet.mjs";
 import { commands } from "../commands.mjs";
-import { paperOf, check } from "../shared.mjs";
+import { paperOf, check, closePhase } from "../shared.mjs";
 
 /**
  * One `remotion still`, tried a second time when it fails. Every bundle of the Remotion CLI that finds another
@@ -28,12 +29,35 @@ const renderVideo = (id, dir, out, { draft, flags }) => {
 };
 
 Object.assign(commands, {
+  /**
+   * `vedee voice <project> [--say "<written>=<spoken>"]... [--force [<chapter>...]]`: records the voice and stops at the
+   * owner's gate (ADR 0037). --say corrects how a word is read, in the channel's dictionary, so every later video reads
+   * it right; only the chapters that say it are read again. --force reads chapters again as they are written.
+   */
   async voice(id, ...flags) {
-    const { dir } = load(id);
-    const ok = await runAsync(python(), ["core/pipeline/voice.py", id, ...flags]);
-    setPhase(dir, "voice", ok ? "done" : "failed");
-    if (!ok) fail("voice failed");
+    const { dir, project } = load(id);
+    const says = flags.flatMap((a, i) => (flags[i - 1] === "--say" ? [a] : []));
+    const rest = flags.filter((a, i) => a !== "--say" && flags[i - 1] !== "--say");
+    if (flags.includes("--say")) addPronunciations(id, project.channel, says);
+    const chapters = rest.filter((a) => a !== "--force");
+    if (chapters.length) {
+      const known = read(path.join(dir, "4-script.json")).chapters.map((c) => c.id);
+      const wrong = chapters.filter((c) => !known.includes(c));
+      if (rest[0] !== "--force" || wrong.length) fail(`usage: vedee voice ${id} [--say "<written>=<spoken>"] [--force [${known.join("|")}]]`);
+    }
+    const ok = await runAsync(python(), ["core/pipeline/voice.py", id, ...rest]);
+    if (!ok) {
+      setPhase(dir, "voice", "failed");
+      fail("voice failed");
+    }
     record(id, "voice");
+    // The very recording the owner approved is not asked about twice.
+    if (approvalOf(id, "voice")?.output === outputHash(id, "voice")) {
+      setPhase(dir, "voice", "done");
+      return true;
+    }
+    const sheet = writeVoiceSheet(id);
+    return closePhase(id, "voice", undefined, `  listen:             ${path.relative(WORKSPACE, sheet)}\n  a word read wrong:  vedee voice ${id} --say "<written>=<how it is said>"\n  a chapter read badly: vedee voice ${id} --force <chapter>`);
   },
 
   /** Writes the entry file that wires one project + its channel into the core renderer. */

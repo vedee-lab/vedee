@@ -3,7 +3,8 @@
 One take per chapter: its sentences are read straight through, so the narration flows. Takes are
 cached by hash(voice + text), so editing a line only re-synthesises that chapter.
 
-Usage: python core/pipeline/voice.py <project-id> [--force]
+Usage: python core/pipeline/voice.py <project-id> [--force [<chapter-id> ...]]
+--force reads every chapter again, or only the chapters named after it.
 """
 import hashlib
 import json
@@ -58,12 +59,36 @@ def to16k(path: Path) -> np.ndarray:
     return np.frombuffer(raw, dtype=np.float32)
 
 
+def heard_back(said: list, shown: list, heard: list) -> list:
+    """For each word given to the voice, whether the recogniser heard it: as it was said, or as the caption writes it.
+
+    A recogniser writes "Obama" where the voice was given "Ô-ba-ma", and "2016" for the year spelled out. So a stretch
+    that is said otherwise than written counts as heard when every caption word it stands for was heard.
+    """
+    pairs = lambda x, y: SequenceMatcher(None, x, y, autojunk=False)
+    ok = [False] * len(said)
+    for blk in pairs(said, heard).get_matching_blocks():
+        for k in range(blk.size):
+            ok[blk.a + k] = True
+    seen = {blk.a + k for blk in pairs(shown, heard).get_matching_blocks() for k in range(blk.size)}
+    for tag, i1, i2, j1, j2 in pairs(said, shown).get_opcodes():
+        if tag == "replace" and all(j in seen for j in range(j1, j2)):
+            ok[i1:i2] = [True] * (i2 - i1)
+    return ok
+
+
+def match_score(said: list, credited: list) -> float:
+    """The share of the words the recogniser heard back, leaving out respelled names ("Ô-ba-ma", joined by hyphens): it
+    has no one way to write those, so a miss there says nothing. They stay on the owner's list to hear (ADR 0037)."""
+    judged = [ok for w, ok in zip(said, credited) if "-" not in w.strip("-")]
+    return sum(judged) / len(judged) if judged else 0.0
+
+
 def align(asr, path: Path, text: str, duration: float, shown: str = ""):
     """Word timings for the *script* words, using ASR word timestamps as anchors.
 
-    The match score is how much of the script the recogniser heard. A recogniser writes numbers as
-    digits ("2024") where the script spells them out, so the score is also taken against the caption
-    text (`shown`), which is written the same way, and the better of the two counts.
+    The match score is how much of the script the recogniser heard (match_score), or how much of the caption
+    text (`shown`), which writes numbers as digits the way a recogniser does; the better of the two counts.
     """
     script = text.split()
     segs, _ = asr.transcribe(to16k(path), language="vi", word_timestamps=True, initial_prompt=text)
@@ -74,8 +99,10 @@ def align(asr, path: Path, text: str, duration: float, shown: str = ""):
         for k in range(blk.size):
             h = heard[blk.b + k]
             times[blk.a + k] = (float(h.start), float(h.end))
-    matched = sum(t is not None for t in times)
-    score = matched / max(len(script), 1)
+    # Words the recogniser did not hear back: where the owner listens twice (core/pipeline/spoken.mjs).
+    credited = heard_back(a, [norm(w) for w in shown.split()], b)
+    doubt = [i for i, ok in enumerate(credited) if not ok]
+    score = match_score(script, credited)
     if shown:
         c = [norm(w) for w in shown.split()]
         hit = sum(blk.size for blk in SequenceMatcher(None, c, b, autojunk=False).get_matching_blocks())
@@ -99,17 +126,22 @@ def align(asr, path: Path, text: str, duration: float, shown: str = ""):
         {"w": w, "start": round(min(s, duration), 3), "end": round(min(e, duration), 3)}
         for w, (s, e) in zip(script, times)
     ]
-    return words, score
+    return words, score, doubt
 
 
 def spoken_text(beat: dict, pron: list) -> str:
-    """What the voice reads for a beat: its `say` if given, else its text with the pronunciation dictionary applied."""
-    if beat.get("say", "").strip():
-        return beat["say"].strip()
-    text = beat["text"]
+    """What the voice reads for a beat: its `say` if given, else its text, with the pronunciation dictionary applied to
+    either. Whole words only, the longest entry first, in one pass (spokenText in core/pipeline/spoken.mjs is the same)."""
+    nfc = lambda s: unicodedata.normalize("NFC", s)
+    text = nfc(beat["say"].strip() if beat.get("say", "").strip() else beat["text"])
+    says = {}
     for p in pron:
-        text = re.sub(re.escape(p["write"]), p["say"], text, flags=re.IGNORECASE)
-    return text
+        if p["write"].strip():
+            says.setdefault(nfc(p["write"]).lower(), p["say"])
+    if not says:
+        return text
+    writes = "|".join(re.escape(w) for w in sorted(says, key=len, reverse=True))
+    return re.sub(rf"(?<!\w)(?:{writes})(?!\w)", lambda m: says[m.group(0).lower()], text, flags=re.IGNORECASE)
 
 
 def caption_times(text: str, spoken: list) -> list:
@@ -184,6 +216,7 @@ def tighten(wav: np.ndarray, sr: int, words: list, caps: dict, breath_after: dic
 def main():
     proj = WORKSPACE / "projects" / sys.argv[1]
     force = "--force" in sys.argv
+    again = sys.argv[sys.argv.index("--force") + 1:] if force else []
     read = lambda p: json.loads(p.read_text(encoding="utf-8"))
     script = read(proj / "4-script.json")
     # Pauses and the shared pronunciation dictionary belong to the channel. The narrator is the art director's
@@ -193,7 +226,8 @@ def main():
     direction = read(proj / "5-direction.json") if (proj / "5-direction.json").exists() else {}
     voice = direction["voice"] if direction.get("voice") in allowed else channel["voice"]
     caps = channel["speech"]["pauses"]
-    pron = script.get("pronunciations", []) + channel.get("pronunciations", [])
+    # The channel's entries come first: they are the owner's corrections, and win over the writer's guess.
+    pron = channel.get("pronunciations", []) + script.get("pronunciations", [])
     out_dir = proj / "media" / "audio"
     out_dir.mkdir(parents=True, exist_ok=True)
     tl_path = proj / "timeline.json"
@@ -211,7 +245,8 @@ def main():
         h = hashlib.sha1(key.encode()).hexdigest()[:12]
         wav_path = out_dir / f"{ch['id']}.wav"
         prev = old_clips.get(ch["id"])
-        if not force and prev and prev.get("hash") == h and prev.get("match", 0) >= 0.9 and wav_path.exists() and "spoken" in prev:
+        forced = force and (not again or ch["id"] in again)
+        if not forced and prev and prev.get("hash") == h and prev.get("match", 0) >= 0.9 and wav_path.exists() and "spoken" in prev:
             clips[ch["id"]] = prev
             print(f"cached  {ch['id']}")
         else:
@@ -225,12 +260,12 @@ def main():
                 wav = trim(np.asarray(tts.infer(text, voice=voice), dtype=np.float32), SR_OUT)
                 sf.write(wav_path, wav, SR_OUT)
                 dur = len(wav) / SR_OUT
-                words, score = align(asr, wav_path, text, dur, " ".join(b["text"] for b in ch["beats"]))
+                words, score, doubt = align(asr, wav_path, text, dur, " ".join(b["text"] for b in ch["beats"]))
                 if best is None or score > best[2]:
-                    best = (wav, words, score, dur)
+                    best = (wav, words, score, dur, doubt)
                 if score >= 0.9:
                     break
-            wav, words, score, dur = best
+            wav, words, score, dur, doubt = best
             # Index of the last spoken word of each beat (except the final one) -> the breath that follows.
             breath_after, k = {}, 0
             for b, t in zip(ch["beats"][:-1], said[:-1]):
@@ -239,7 +274,7 @@ def main():
             wav, words = tighten(wav, SR_OUT, words, caps, breath_after)
             dur = len(wav) / SR_OUT
             sf.write(wav_path, wav, SR_OUT)
-            clips[ch["id"]] = {"file": f"audio/{ch['id']}.wav", "hash": h, "duration": round(dur, 3), "match": round(score, 2), "spoken": words}
+            clips[ch["id"]] = {"file": f"audio/{ch['id']}.wav", "hash": h, "duration": round(dur, 3), "match": round(score, 2), "spoken": words, **({"doubt": doubt} if doubt else {})}
             print(f"voiced  {ch['id']}  {dur:.2f}s  {len(ch['beats'])} beats  match={score:.2f}")
         # Caption timings are recomputed every run: they depend on the caption text, the audio does not.
         spoken, k = clips[ch["id"]]["spoken"], 0

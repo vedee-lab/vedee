@@ -3,6 +3,7 @@ import path from "node:path";
 import { channelCodeFingerprint, stringsIn } from "./channel-code.mjs";
 import { WORKSPACE, channelPath } from "../pipeline/paths.mjs";
 import { loadCatalog, loadLaws, projectVoice } from "../pipeline/phases.mjs";
+import { usedEntries } from "../pipeline/spoken.mjs";
 import { enforceVersioning, readStamp, renderStillCurrent } from "../pipeline/stamp.mjs";
 import { CORE_VERSION, GATE_AFTER, PARALLEL, PHASES, PHASE_OF_GATE, load, projectDir, read, setPhase, sha, shaFile, shaOf, write } from "./context.mjs";
 
@@ -59,6 +60,8 @@ const inputsOf = (id, phase, mask = 0, legacy = false) => {
   }
 };
 
+const scriptOf = (dir) => (fs.existsSync(path.join(dir, "4-script.json")) ? read(path.join(dir, "4-script.json")) : null);
+
 const inputsNow = (id, phase) => {
   const { dir, project, channel } = load(id);
   const f = (name) => ({ [name]: shaFile(path.join(dir, name)) });
@@ -91,8 +94,9 @@ const inputsNow = (id, phase) => {
     case "sound":
       return { ...f("5-direction.json") };
     case "voice":
-      // The narrator, not the whole direction: a new palette must not cost a new reading.
-      return { ...f("4-script.json"), "channel.voice": shaOf([projectVoice(dir, channel), channel.speech.pauses, channel.pronunciations]) };
+      // The narrator, not the whole direction: a new palette must not cost a new reading. Of the channel's dictionary,
+      // only the entries this script uses: a word added for one video must not make every other video out of date.
+      return { ...f("4-script.json"), "channel.voice": shaOf([projectVoice(dir, channel), channel.speech.pauses, usedEntries(scriptOf(dir), channel.pronunciations)]) };
     case "render":
       return {
         ...f("4-script.json"),
@@ -105,8 +109,8 @@ const inputsNow = (id, phase) => {
         "art": dirHash(path.join(dir, "art"), [".svg", ".png", ".jpg", ".jpeg", ".webp"]),
         "project code": shaOf([shaFile(path.join(dir, "index.tsx")), dirHash(path.join(dir, "art"), [".tsx", ".ts"]), dirHash(path.join(dir, "scenes"), [".tsx", ".ts"])]),
         // The list of narrators to choose from does not touch the picture or the mix; the chosen voice reaches the
-        // render through timeline.json and media/audio.
-        "channel.json": shaOf({ ...channel, voices: undefined }),
+        // render through timeline.json and media/audio, and so does the pronunciation dictionary.
+        "channel.json": shaOf({ ...channel, voices: undefined, pronunciations: [], gates: { ...channel.gates, voice: undefined } }),
         "channel audio": shaOf(["music", "sfx"].map((d) => dirHash(channelPath(WORKSPACE, project.channel, "audio", d), [".wav", ".mp3"]))),
         // The channel's own scenes and shared art draw into the videos that use them (the map of Vietnam is core's,
         // covered by the core version). Only the part of the channel this project uses counts, so a scene added to
@@ -191,13 +195,14 @@ const recordApproval = (id, gate, extra = {}) => {
 };
 
 /**
- * The phases a redo of `phase` resets: the phase, those after it, except a parallel line it is not part of (storyboard
+ * The phases a redo of `phase` resets: the phase, those after it, except a line of work it is not part of (storyboard
  * and art, sound, voice do not read each other, so redoing one never touches another), and everything after the
- * parallel lines, which reads them all (render, review). A phase outside the lines resets everything after it.
+ * lines, which reads them all (render, review). A phase outside the lines resets everything after it. The voice is a
+ * line of its own here, though it runs before the others (ADR 0037).
  */
 const phasesToReset = (phase) => {
   const from = PHASES.indexOf(phase);
-  const inLine = PARALLEL.find((line) => line.includes(phase));
+  const inLine = [...PARALLEL, ["voice"]].find((line) => line.includes(phase));
   if (!inLine) return PHASES.slice(from);
   const lastParallel = Math.max(...PARALLEL.flat().map((p) => PHASES.indexOf(p)));
   return PHASES.filter((p, i) => i >= from && (inLine.includes(p) || i > lastParallel));

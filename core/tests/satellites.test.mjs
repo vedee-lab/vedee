@@ -140,7 +140,7 @@ const atArt = ({ waitMinutes = 30, name = "old-street" } = {}) => {
   fs.writeFileSync(path.join(w.ws, "vedee.tools.json"), JSON.stringify({ image: [{ name: "muse", satellite: true, waitMinutes }] }));
   const dir = path.join(w.ws, "projects", w.id);
   write(path.join(dir, "6-art-brief.json"), { art: [{ name, description: "A street of old tube houses in morning mist, watercolour.", medium: "raster" }] });
-  w.setPhases({ brief: "done", angle: "done", research: "done", verify: "done", script: "done", direction: "skipped", storyboard: "done" });
+  w.setPhases({ brief: "done", angle: "done", research: "done", verify: "done", script: "done", direction: "skipped", voice: "done", storyboard: "done" });
   const picture = (file, opts) => subjectOn(path.join(w.ws, file), PAPER, opts);
   return { ...w, dir, name, picture };
 };

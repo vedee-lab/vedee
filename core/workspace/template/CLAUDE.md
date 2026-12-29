@@ -32,7 +32,10 @@ creative freedom and any brief. Two layers, listed together by `vedee law list`:
 
 ## Who checks what
 
-- The owner approves two gates only: angle (`vedee approve <id> angle --pick <a>`) and the finished video (`vedee approve <id> video`). The script has no gate of its own (ADR 0019 in Vedee): the editor and the machine checks answer for it, and the video gate refuses a script that still has problems or cites a claim the editor never checked.
+- The owner approves three gates only: angle (`vedee approve <id> angle --pick <a>`), the voice (`vedee approve <id> voice`) and the finished video (`vedee approve <id> video`). The script has no gate of its own (ADR 0019 in Vedee): the editor and the machine checks answer for it, and the video gate refuses a script that still has problems or cites a claim the editor never checked.
+  At the voice gate, give the owner `projects/<id>/out/voice-sheet.html` to listen from, before anything is drawn. For each
+  word they say is read wrong: `vedee voice <id> --say "<written>=<how it is said>"`, which corrects the channel's
+  dictionary for every later video and reads only the chapters that say it again (ADR 0037 in Vedee).
   The video gate opens only on a render the director watched and accepted; `vedee approve <id> video --force
   --reason "<why>"` overrides that, and only the owner decides to, with the owner's own reason.
 - Two leads assign and accept: the editor for words (sources, script), the director for picture and sound. A maker
@@ -59,7 +62,7 @@ at once.
 ## Shipping
 
 - Videos and content need no pull request and no CI: run `vedee check` on every project and `vedee lint`, then commit
-  to `main` and push (pull first; never force-push). The owner's two gates are not part of this: never approve one in
+  to `main` and push (pull first; never force-push). The owner's gates are not part of this: never approve one in
   their place.
 - `vedee lock` keeps an approved video as it is after a Vedee upgrade. Without the video in `projects/<id>/out/`
   it keeps the approved video's fingerprint, and refuses when more than Vedee changed since the render: then lock

@@ -1,6 +1,6 @@
 # Bản tổng hợp Vedee
 
-Vedee là một pipeline 12 pha với 2 cổng duyệt, nơi 8 vai tác nhân làm việc dưới 2 người giao và duyệt,
+Vedee là một pipeline 12 pha với 3 cổng duyệt, nơi 8 vai tác nhân làm việc dưới 2 người giao và duyệt,
 dựng ra video 10 lớp có cấu trúc chung của kênh và diện mạo riêng của từng đề tài.
 
 Tài liệu này là bản chuẩn về cấu trúc. Chi tiết vận hành ở `README.md`, từ vựng ở `glossary.md`,
@@ -17,7 +17,7 @@ thứ tự làm việc ở [docs/plan/roadmap.md](docs/plan/roadmap.md).
 | Kênh mẫu | 1 | `core/workspace/template/channels/example`; `vedee init` tạo workspace mới từ đây |
 | Lớp dữ liệu | 4 | Hằng số kênh, kịch bản, storyboard, số đo; nối bằng mã beat |
 | Pha | 12 | Xem mục "Luồng" |
-| Cổng duyệt của người | 2 | Góc kể, video cuối (ADR 0019) |
+| Cổng duyệt của người | 3 | Góc kể, giọng đọc, video cuối (ADR 0019, ADR 0037) |
 | Vai tác nhân | 8 | 2 vai giao và duyệt, 6 vai làm |
 | Vòng lặp chất lượng | 1 | Giao → làm → máy kiểm → người giao nghiệm thu; trả lại tối đa 2 lần |
 | Lớp kỹ thuật của video | 10 | 7 lớp hình, 3 track tiếng; cộng 5 phép xử lý |
@@ -30,10 +30,10 @@ từ khoá
   → 1 brief → 2 góc kể → ◆ CỔNG 1 (bạn chọn góc kể)
   → 3 nghiên cứu → 4 đối chiếu nguồn → 5 kịch bản (biên tập trưởng và máy nghiệm thu, không chờ bạn)
   → 6 định hướng
-  → ┌ 7 dựng cảnh → 8 vẽ ┐
-    ├ 9 âm thanh          ├ ba nhánh chạy song song
-    └ 10 giọng đọc        ┘
-  → 11 dựng video → 12 nghiệm thu → ◆ CỔNG 2 (bạn duyệt video)
+  → 7 giọng đọc → ◆ CỔNG 2 (bạn nghe giọng, sửa từ đọc sai, trước khi vẽ gì)
+  → ┌ 8 dựng cảnh → 9 vẽ ┐
+    └ 10 âm thanh         ┘ hai nhánh chạy song song
+  → 11 dựng video → 12 nghiệm thu → ◆ CỔNG 3 (bạn duyệt video)
   → video + bài đăng + phụ đề .srt + ảnh bìa
 ```
 
@@ -48,10 +48,10 @@ từ khoá
 | 4 | `verify` | `3-verification.json` | Biên tập trưởng | máy |
 | 5 | `script` | `4-script.json` | Biên kịch | Biên tập trưởng và máy (không có cổng; cổng video chặn lại bằng máy) |
 | 6 | `direction` | `5-direction.json` | Đạo diễn | máy |
-| 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | Dựng cảnh | Đạo diễn, ở pha 12 |
-| 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
-| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng video |
-| 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
+| 7 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | bạn (cổng 2), sau khi máy đo điểm khớp chữ |
+| 8 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | Dựng cảnh | Đạo diễn, ở pha 12 |
+| 9 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
+| 10 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng video |
 | 11 | `render` | `work/layout.json`, rồi `out/<id>.mp4`, `.publish.txt`, `.srt`; `media/paper-*.png` một lần nếu có giấy | mã (Remotion) | máy: bố cục trước khi render (`vedee layout`, L-005), âm lượng và đỉnh sau |
 | 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn (kể cả chọn cảnh làm bìa) | bạn (cổng video) |
 
@@ -84,7 +84,7 @@ tổng hợp âm thanh, dựng hình, kiểm tra máy, file khoá.
    kèm ghi chú làm được ngay.
 
 Việc bị trả lại tối đa hai lần. Sau đó người giao nhận phần đang có và ghi lại điểm còn mở trong
-`work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt hai cổng (góc kể, video).
+`work/` và `review.json`. Không bước nào trong vòng lặp chờ người; người chỉ duyệt ba cổng (góc kể, giọng đọc, video).
 Còn lỗi chặn thì đạo diễn không chấp nhận video, kể cả lỗi không ai trong vòng sửa được vì nằm trong code dựng
 hình (`fix: "code"`): lỗi đó không bị trả lại nhưng vẫn mở.
 Hết lượt mà còn lỗi chặn thì bước review dừng ở `failed` kèm danh sách lỗi, không tới cổng video (D14). Cổng video
@@ -129,7 +129,7 @@ màu quá gần một dự án đã có.
 
 ## Provider và router
 
-Vedee giữ cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, hai cổng duyệt. Provider
+Vedee giữ cái gì và có đạt không: phiếu giao việc, schema, luật, kiểm tra máy, file khoá, ba cổng duyệt. Provider
 (Anthropic, Antigravity) và model của nó quyết làm thế nào. Provider registry
 (`core/pipeline/providers/`) biết hai provider, tìm từng cách truy cập (subscription: CLI đã cài và đăng nhập; api:
 khoá trong biến môi trường), và chỉ tính một capability khi capability-probe đã xác minh trên máy đó
@@ -162,7 +162,7 @@ Thứ tự xử lý các mục dưới đây nằm ở [docs/plan/roadmap.md](do
   Cảnh `open-stage` ([ADR 0035](docs/adr/0035-open-stage.md)) không có bố cục sẵn: storyboard tự đặt vật, đường đi, nhịp và máy quay,
   trước một bối cảnh `place-…` vẽ kín cả khung dọc. Video mới chỉ được chào `open-stage`, `stat`, `compare`, `units`, `map`, chuyển cảnh
   `cut` và `fade`, không hiệu ứng, theo năm quy ước hình ảnh ([ADR 0036](docs/adr/0036-animation-picture-language.md)); các mẫu khác ở lại cho video cũ.
-- Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng video.
+- Phần tiếng không tác nhân nào nghe được; chỉ có số đo và tai người ở cổng giọng đọc và cổng video.
 - Chuyển động không tác nhân nào xem được liền mạch; Đạo diễn chỉ thấy ảnh tĩnh, kể cả khung giữa chuyển cảnh
   (P0b đã thêm khung dọc mỗi lần di chuyển và ảnh chồng mờ; vẫn chưa xem liền mạch).
 - Chưa hỗ trợ khổ hình khác 9:16.

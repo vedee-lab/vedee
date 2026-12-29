@@ -117,8 +117,8 @@ projects/2026-11-che-dau/   one video that went through all 12 phases (id: date 
   6-art-brief.json      phase 7 art to draw      (scene designer)
   art/                  phase 8 illustrations, English kebab-case names, manifest.json (illustrators)
   music.json, sfx.json  phase 9 sound            (sound designer; synthesised into media/kit/)
-  timeline.json         phase 10 voice durations + word timestamps (generated; never hand-edit)
-  media/                phase 9-10 voice takes and sound kit: kept in git, the voice cannot be re-synthesised identically
+  timeline.json         phase 7 voice durations + word timestamps (generated; never hand-edit)
+  media/                phase 7 and 10: voice takes and sound kit: kept in git, the voice cannot be re-synthesised identically
   out/                  phase 11 video, post text, captions, cover: not in git, download after approval
   review.json           phase 12 director's review (gate 2: you approve the video)
   work/                 work orders and the leads' reviews, kept as the video's record
@@ -139,18 +139,18 @@ records: [docs/guide/project-anatomy.md](docs/guide/project-anatomy.md) (Vietnam
 | 4 | `verify` | `3-verification.json` | **Editor**: opens every source and gives each claim a verdict (supported, partly, unsupported, unverified) |
 | 5 | `script` | `4-script.json` | **Writer**, then the editor reads the draft against the confirmed claims and returns beats (at most twice). No owner gate (ADR 0019); to make the video also answer something, `vedee research <id> --note "<topic>"` (kept in `owner-notes.json`, read on every research round), then `vedee run` |
 | 6 | `direction` | `5-direction.json` | **Director**: this video's own concept, palette, stage, drawing style, motion, music and sound briefs, and the criteria it will accept work on |
-| 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | **Scene designer**: which scene shows each beat; lists illustrations to make |
-| 8 | `art` | `art/*.svg`, `art/*.png` | **Illustrators**, in parallel batches; then the director looks at a sheet of the results and returns what is not right (at most twice) |
-| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | **Sound**: one agent writes the music bed's notes and the effects' settings; a synthesiser plays them |
-| 10 | `voice` | `timeline.json`, `media/audio/` | VieNeu TTS, one take per chapter, + caption word timings |
+| 7 | `voice` | `timeline.json`, `media/audio/` | VieNeu TTS, one take per chapter, + caption word timings. **Gate: you hear the voice** (`out/voice-sheet.html`) before anything is drawn; `vedee voice <id> --say "Oxford=Óc-phợt"` corrects a word in the channel's dictionary |
+| 8 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | **Scene designer**: which scene shows each beat; lists illustrations to make |
+| 9 | `art` | `art/*.svg`, `art/*.png` | **Illustrators**, in parallel batches; then the director looks at a sheet of the results and returns what is not right (at most twice) |
+| 10 | `sound` | `music.json`, `sfx.json`, `media/kit/` | **Sound**: one agent writes the music bed's notes and the effects' settings; a synthesiser plays them |
 | 11 | `render` | `out/<id>.mp4`, `out/<id>.publish.txt`, `out/<id>.srt` | Video, post text, and a caption file with the phrases the video shows |
 | 12 | `review` | `review.json`, `out/<id>.cover.png` | The director watches one frame per scene, returns blockers to the scene designer or illustrators, re-renders and watches once more, and picks the scene for the cover (rendered without captions; `vedee cover <id> [scene]` renders another). Blockers still open after that stop the phase at `failed`. **Gate: you approve the video**, which opens only on a render the director watched and accepted |
 
 The one-page structural summary is [blueprint.md](blueprint.md).
 
-After `direction`, three lines of work run at the same time: `storyboard → art`, `sound`, and `voice`.
+After `direction` the voice is recorded and waits for you (ADR 0037). Then two lines of work run at the same time: `storyboard → art` and `sound`.
 
-Two leads (editor and director) and one loop (assign, make, machine check, lead's review) run every creative item; nothing in the loop waits for a person, and you approve two gates: the angle and the finished video (the script has no gate of its own: the editor and the machine checks answer for it, and the video gate refuses a script that still has problems, ADR 0019). Details, how a channel and a project share decisions, and the four data layers: [docs/reference/pipeline.md](docs/reference/pipeline.md).
+Two leads (editor and director) and one loop (assign, make, machine check, lead's review) run every creative item; nothing in the loop waits for a person, and you approve three gates: the angle, the voice and the finished video (the script has no gate of its own: the editor and the machine checks answer for it, and the video gate refuses a script that still has problems, ADR 0019). Details, how a channel and a project share decisions, and the four data layers: [docs/reference/pipeline.md](docs/reference/pipeline.md).
 
 ## Laws
 
@@ -216,7 +216,7 @@ npm run vedee -- lint                            # ESLint + TypeScript over the 
 npm run vedee -- plan tick                       # scheduler entry point: create due projects, advance all
 ```
 
-Single phases: `brief [--ask]`, `angle`, `research [--note]`, `verify`, `script`, `direction`, `storyboard [--note]`, `art`, `sound`, `review`, `voice [--force]`, `check`, `render`, `studio`.
+Single phases: `brief [--ask]`, `angle`, `research [--note]`, `verify`, `script`, `direction`, `storyboard [--note]`, `art`, `sound`, `review`, `voice [--say] [--force [<chapter>]]`, `check`, `render`, `studio`.
 
 Test the flow without the API: `VEDEE_LLM_FIXTURES=core/pipeline/test-fixtures npm run vedee -- run <project>`.
 

@@ -26,7 +26,7 @@ Mọi hạng mục sáng tạo đi qua cùng một vòng:
    không.
 
 Việc bị trả tối đa hai lần; sau đó người dẫn nhận bản đang có và các ghi chú còn mở được giữ lại (`work/*.json`,
-`review.json`). **Không có gì trong vòng này chờ một người.** Bạn duyệt hai cổng: góc kể và video cuối ([ADR 0019](../adr/0019-two-gates.md)); kịch bản không còn cổng, biên tập trưởng và máy giữ, và cổng video từ chối một kịch bản còn lỗi hay còn dựa vào khẳng định chưa kiểm chứng. Ở cổng video,
+`review.json`). **Không có gì trong vòng này chờ một người.** Bạn duyệt ba cổng: góc kể, giọng đọc ([ADR 0037](../adr/0037-voice-gate.md)) và video cuối ([ADR 0019](../adr/0019-two-gates.md)); kịch bản không còn cổng, biên tập trưởng và máy giữ, và cổng video từ chối một kịch bản còn lỗi hay còn dựa vào khẳng định chưa kiểm chứng. Ở cổng video,
 `vedee show <project> review` in ghi chú của đạo diễn.
 
 Đạo diễn không nhận một video còn lỗi chặn, dù ai phải sửa. Lỗi chặn mà không người làm nào với tới (mã của bộ dựng tự
@@ -92,6 +92,6 @@ chữ.
   chương; mỗi beat được phủ đúng một lần.
 - Bất kỳ thứ gì trong `props` của cảnh có `"at": "some words"` sẽ hiện khi những từ đó của chữ phụ đề được đọc
   (`"tô#2"` = lần xuất hiện thứ hai). Một cue không nằm trong các beat của cảnh thì kiểm tra thất bại.
-- Giọng đọc đọc `say` (hoặc `text` đã áp từ điển phát âm); phụ đề hiện `text`. Vì thế "năm 1913" hiện trên màn hình
+- Giọng đọc đọc `say` (hoặc `text`), đã áp từ điển phát âm của kênh rồi của kịch bản; phụ đề hiện `text`. Vì thế "năm 1913" hiện trên màn hình
   trong khi "năm một chín một ba" được đọc, và "1913" sáng suốt khoảng đó.
 - Độ dài video là tổng các lần đọc cộng lại; không có gì căn thời gian bằng tay.

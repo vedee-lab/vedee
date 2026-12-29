@@ -57,6 +57,7 @@
   },
   "gates": {
     "angle": "manual",
+    "voice": "manual",
     "video": "manual"
   },
   "captions": {

@@ -10,6 +10,7 @@ import { dropStoryboardNotes, savedStoryboardNotes } from "../returns.mjs";
 import { record, recordApproval, resetFrom, phasesToReset, staleInputs, videoGateProblems } from "../lock.mjs";
 import { commands } from "../commands.mjs";
 import { check, runPhase } from "../shared.mjs";
+import { writeVoiceSheet } from "../voice-sheet.mjs";
 
 Object.assign(commands, {
   check(id) {
@@ -93,7 +94,7 @@ Object.assign(commands, {
     console.log(`${id}: ${kept.join(" and ")} kept for the script as it stands; continue with: vedee run ${id}`);
   },
 
-  /** Pass a gate: `approve <project> angle --pick a2`, `approve <project> video`. */
+  /** Pass a gate: `approve <project> angle --pick a2`, `approve <project> voice`, `approve <project> video`. */
   approve(id, gate, ...flags) {
     const { dir, channel } = load(id);
     const force = flags.includes("--force");
@@ -108,6 +109,13 @@ Object.assign(commands, {
       recordApproval(id, "angle", { pick });
     } else if (gate === "script") {
       fail(`there is no script gate since ADR 0019: the editor and the machine checks answer for the script, and the video gate refuses a script that still has problems. Go on with: vedee run ${id}`);
+    } else if (gate === "voice") {
+      if (!fs.existsSync(path.join(dir, "timeline.json"))) fail("no voice yet: vedee voice " + id);
+      // The owner approves the reading of the words as they now stand, never an older one.
+      const changed = staleInputs(id, "voice");
+      if (changed.length) fail(`${id}: the recording is older than ${changed.join(", ")}; read it again, then listen: vedee voice ${id}`);
+      setPhase(dir, "voice", "done");
+      recordApproval(id, "voice");
     } else if (gate === "video") {
       if (!fs.existsSync(path.join(dir, "out", `${id}.mp4`))) fail("no video yet: vedee render " + id);
       // D6: the gate opens only on a video the director accepted. Overriding it needs a reason, kept in the lock.
@@ -120,7 +128,7 @@ Object.assign(commands, {
         );
       setPhase(dir, "review", "done", problems.length ? `duyệt khi đạo diễn chưa chấp nhận: ${reason}` : undefined);
       recordApproval(id, "video", problems.length ? { forced: { reason, problems } } : {});
-    } else fail("usage: vedee approve <project> angle --pick <id> | video");
+    } else fail("usage: vedee approve <project> angle --pick <id> | voice | video");
     console.log(`${id}: ${gate} approved (this exact content). Continue with: vedee run ${id}`);
   },
 
@@ -136,6 +144,7 @@ Object.assign(commands, {
   show(id, what) {
     const { dir, channel } = load(id);
     if (what === "script") return console.log(scriptAsText(dir));
+    if (what === "voice") return console.log(path.relative(WORKSPACE, writeVoiceSheet(id)));
     if (what === "direction") {
       const d = readDirection(dir);
       if (!d) fail("no creative direction yet: vedee direction " + id);
@@ -169,6 +178,6 @@ Object.assign(commands, {
         console.log(`${x.id}${x.id === a.recommended ? " (recommended)" : ""}  ${x.title}\n   hook: ${x.hook}\n   question: ${x.coreQuestion}\n   evidence: ${x.evidence}   risk: ${x.risk}\n`);
       return;
     }
-    fail("usage: vedee show <project> angle|script|direction|art|review");
+    fail("usage: vedee show <project> angle|script|direction|voice|art|review");
   },
 });
