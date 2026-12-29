@@ -3,7 +3,7 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption, ChapterChip, QuestionPill } from "./chrome";
 import { boundView, type View } from "./camera";
-import { DrawContext, FinishContext, getScene, getSceneBoxes, getSceneOpens, getSceneVfx } from "./registry";
+import { DrawContext, FinishContext, getScene, getSceneBoxes, getSceneFill, getSceneOpens, getSceneVfx } from "./registry";
 import { focusScale } from "./gsap/focus";
 import { TitleStyleContext } from "./gsap/titles";
 import { MarkContext } from "./marks";
@@ -228,7 +228,7 @@ export const playOrder = (chapters: ChapterSlot[], vfx: VideoProps["channel"]["v
   const scenes = chapters.flatMap((ch, ci) =>
     ch.scenes.map((slot, si) => {
       const first = ci === 0 && si === 0;
-      const name = first ? "fade" : (slot.spec.transition ?? (si === 0 ? vfx.transition.chapter : vfx.transition.scene));
+      const name = first ? (getSceneFill(slot.spec.type) === "take" ? "cut" : "fade") : (slot.spec.transition ?? (si === 0 ? vfx.transition.chapter : vfx.transition.scene));
       return { slot, chapterId: ch.spec.id, arrival: oneOf(TRANSITIONS, name, "transition", slot.spec.id) };
     }),
   );
@@ -241,7 +241,7 @@ export const playOrder = (chapters: ChapterSlot[], vfx: VideoProps["channel"]["v
   return scenes.map((sc, n) => {
     const motion = sc.slot.spec.motion ?? (vfx.motion === "auto" ? (n % 2 ? "pull-out" : "push-in") : vfx.motion);
     const next = scenes[n + 1]?.arrival ?? "fade";
-    return { ...sc, opening: n === 0, motion: oneOf(MOTIONS, motion, "motion", sc.slot.spec.id), wait: waits[n], leave: { frames: transitionFrames(next), holds: transitionHolds(next), after: waits[n + 1] ?? 0 } };
+    return { ...sc, opening: n === 0 && getSceneFill(sc.slot.spec.type) !== "take", motion: oneOf(MOTIONS, motion, "motion", sc.slot.spec.id), wait: waits[n], leave: { frames: transitionFrames(next), holds: transitionHolds(next), after: waits[n + 1] ?? 0 } };
   });
 };
 
@@ -304,7 +304,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {/* Chapter furniture and the narration: one continuous take per chapter; scenes are cut to it. */}
       {chapters.map((ch, i) => {
         // Keep the question pill still when the next chapter asks the same question.
-        const open = ch.scenes.some((sc) => sc.spec.type === "open-stage");
+        const open = ch.scenes.some((sc) => getSceneFill(sc.spec.type));
         const sameQuestion = i > 0 && chapters[i - 1].spec.question === ch.spec.question;
         return (
           <Sequence key={ch.spec.id} from={ch.from} durationInFrames={ch.duration} name={ch.spec.label || ch.spec.id}>
@@ -325,7 +325,7 @@ export const VedeeVideo: React.FC<VideoProps> = ({ script, storyboard, timeline,
       {scenes.map(({ slot }) => (
         <Sequence key={slot.spec.id} from={slot.from} durationInFrames={slot.duration} name={`${slot.spec.id} captions`}>
           <SceneContext.Provider value={slot}>
-            {still ? null : <Caption mode={channel.captions.mode} low={slot.spec.type === "open-stage"} />}
+            {still ? null : <Caption mode={channel.captions.mode} low={Boolean(getSceneFill(slot.spec.type))} />}
             <Sfx events={sceneSfxEvents(slot, audio.sfx)} volume={audio.sfx.volume} />
           </SceneContext.Provider>
         </Sequence>

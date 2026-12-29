@@ -56,6 +56,8 @@ const channel = { ...defaults, id: "test", name: "Thử", vfx: { ...(defaults as
 
 // The channel font, loaded as a real video loads it (register.tsx).
 applyTheme(channel.theme, fontUrl);
+/** The same channel for another whole-video case (take.tsx). */
+export const testChannel = channel;
 
 export const fullVideoFrames = buildSchedule(script, storyboard, timeline, 30, channel.pacing).durationInFrames;
 

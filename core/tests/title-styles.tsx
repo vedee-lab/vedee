@@ -17,6 +17,7 @@ import { FullVideoTest, fullVideoFrames } from "./full-video";
 import { JourneyTest } from "./journey";
 import { OutroTest, PillTest } from "./outro";
 import { OpenStageTest } from "./open-stage";
+import { takeFrames, TakeTest } from "./take";
 import { TableauCrowdTest, TableauPanTest, TableauTest } from "./tableau";
 import { FocusTest, GhostTest, MorphEarlyTest, MorphTest, OdometerTest, UnitsTest } from "./scenes";
 
@@ -98,6 +99,7 @@ registerRoot(() => (
     <Composition id="TitleFont" component={TitleFontTest} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Moves" component={gate(MovesTest)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Misprint" component={gate(MisprintTest)} durationInFrames={FX_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="Take" component={gate(TakeTest)} durationInFrames={takeFrames} fps={30} width={1080} height={1920} />
     <Composition id="FullVideo" component={gate(FullVideoTest)} durationInFrames={fullVideoFrames} fps={30} width={1080} height={1920} />
   </>
 ));

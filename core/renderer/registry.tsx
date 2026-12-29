@@ -40,6 +40,15 @@ export const getSceneBoxes = (type: string, props: object): Box[] | undefined =>
 /** The cues of what a scene draws first (schedule.mjs `waitFrames`): the scene component's `opens`, if it has one. */
 export type Opening = { at?: string; fallback: number };
 export const getSceneOpens = (type: string, props: object): Opening[] | null => (scenes[type] as { opens?: (p: object) => Opening[] | null } | undefined)?.opens?.(props) ?? null;
+/**
+ * How much of the frame a scene takes over (the scene component's `fills`, if it has one):
+ * - "stage": its picture runs to the bottom of the frame, so the captions are one line straight on it and there is no
+ *   question pill (the open stage, ADR 0036);
+ * - "take": that, and the scene moves its own camera from the first frame to the last, so the video opens on it whole:
+ *   no fade from paper and no settling zoom, which would show a seam in a take that loops.
+ */
+export type SceneFill = "stage" | "take";
+export const getSceneFill = (type: string): SceneFill | undefined => (scenes[type] as { fills?: SceneFill } | undefined)?.fills;
 export const getSceneVfx = (type: string) => sceneVfx[type] ?? {};
 
 export const getScene = (type: string, sceneId: string) => {

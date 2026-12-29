@@ -396,6 +396,9 @@ const opening = <P,>(scene: React.FC<any>, opens: (props: P) => Opening[] | null
 opening<{ at?: string; chips: { at?: string }[] }>(StampScene, (p) => [{ at: p.at, fallback: 8 }, ...p.chips.map((c) => ({ at: c.at, fallback: 4 }))]);
 opening<{ title?: string; items: { at?: string }[] }>(Lineup, (p) => (p.title ? null : p.items.slice(0, 4).map((it, i) => ({ at: it.at, fallback: 8 + i * 8 }))));
 
+// The open stage draws the whole frame: the captions stand on it (registry.tsx `getSceneFill`).
+Object.assign(OpenStage, { fills: "stage" });
+
 export const coreScenes = {
   versus: Versus,
   stamp: StampScene,

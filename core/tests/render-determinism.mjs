@@ -165,6 +165,8 @@ const CASES = [
   { id: "Moves", frames: [5, 25, 50, 80], moving: [5, 25, 50], what: "illustration parts that bob and drift" },
   // The misprint finish (core/renderer/misprint.ts): fills and outlines are two 2D layers, drawn on, one compositor layer.
   { id: "Misprint", frames: [3, 12, 30], moving: [3, 12], what: "an illustration printed with its fills off the outlines" },
+  // A scene that is one take (registry.tsx getSceneFill): the video opens on it whole, and it runs on across a chapter.
+  { id: "Take", frames: [0, 20, 60, 63, 90], moving: [0, 60, 63], what: "a picture that goes on from one chapter to the next", take: true },
   // Q+4: a whole video. Scene s2 arrives by push-left over s1 at frame 58 (58–68), the camera closes in on s2 from
   // frame 73 to 109, and chapter b's scene arrives by wipe at frame 130 (130–140).
   { id: "FullVideo", frames: [20, 61, 66, 90, 133, 138, 200], moving: [61, 90, 133], what: "a whole video: two scenes overlapping in a transition, the camera moving", cost: 2 },
@@ -518,6 +520,17 @@ for (const c of mine) {
     await shot(composition, 3);
     const early = await evaluate(`(() => { const e = document.querySelector('[data-card="stamp"]'); return e ? Number(getComputedStyle(e).opacity) : null; })()`);
     if (early !== null && early > 0.02) problems.push(`${c.id}: the stamp's card is drawn (opacity ${early}) at frame 3, before its word (frame 8): a card with nothing on it`);
+  }
+  if (c.take) {
+    const seen = `(() => { const e = document.querySelector('[data-take="picture"]'); const r = e.getBoundingClientRect(); let o = 1; for (let n = e; n instanceof Element; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return { box: [r.left, r.top, r.right, r.bottom].map(Math.round), o }; })()`;
+    await shot(composition, 0);
+    const open = await evaluate(seen);
+    if (open.o < 0.999) problems.push(`${c.id}: the video opens on its take at opacity ${open.o.toFixed(2)}, not whole`);
+    if (open.box.join() !== "0,0,1080,1920") problems.push(`${c.id}: the take fills ${open.box.join(" ")} on the first frame, not the frame itself: the opening zoom is still on it`);
+    await shot(composition, 30);
+    const laid = await evaluate(`(() => { const word = [...document.querySelectorAll("span")].find((e) => e.textContent.trim() === "Một"); return { pill: Boolean(document.querySelector('[data-pill="question"]')), caption: word ? word.getBoundingClientRect().top : null }; })()`);
+    if (laid.pill) problems.push(`${c.id}: a question pill lies on a picture that fills the frame`);
+    if (laid.caption === null || laid.caption < 1475) problems.push(`${c.id}: the caption stands at ${laid.caption}, not low on the picture`);
   }
   if (c.balanceRing) {
     await shot(composition, c.frames.at(-1));
