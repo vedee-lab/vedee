@@ -26,11 +26,13 @@ Chọn phương án thứ ba. Phần "Quy ước bối cảnh" của ADR 0035 đ
 | Một khung một ý | Một chủ thể, rộng 60 đến 85% khung; cận cảnh được tràn khung | Check `open-stage`: có lúc rộng ít nhất 650 px. Phần còn lại Đạo diễn xem |
 | Bối cảnh ít nét | Mảng phẳng một tông, không viền, tối đa 40 hình khối, một đồ vật nói lên nơi chốn hay giờ giấc | Check `open-stage`: số hình khối, phủ kín khung. Tông và đồ vật: Đạo diễn xem |
 | Màu ấm cho chủ thể | Nền lạnh hoặc trung tính, tối đa ba độ đậm nhạt; màu ấm, sáng chỉ ở chủ thể và ánh sáng | Đạo diễn xem |
-| Chữ nằm trong cảnh | Phụ đề đứng thẳng trên vùng tối phía dưới, không hộp, không thanh câu hỏi; không nhãn nhắc lại lời đọc | Bộ dựng (vùng tối, bỏ hộp), schema (tối đa một chữ mỗi cảnh), check `open-stage` (chữ không vào vùng phụ đề). Nhãn trùng lời: Đạo diễn xem |
+| Chữ nằm trong cảnh | Phụ đề một dòng gọn, đứng thẳng trên hình ở phía dưới, không hộp, không dải nền, không thanh câu hỏi; không nhãn nhắc lại lời đọc | Bộ dựng (một dòng, viền chữ), schema (tối đa một chữ mỗi cảnh), check `open-stage` (chữ không vào vùng phụ đề). Nhãn trùng lời: Đạo diễn xem |
 | Đổi cỡ cảnh theo ý | Toàn, vừa, cận; không quá hai cảnh liền cùng cỡ; bối cảnh và máy quay đứng yên khi chủ thể diễn | Đạo diễn xem |
 
-Vùng phụ đề: bộ dựng phủ màu giấy của video từ y 1330 (`CAPTION_SHADE`, `core/renderer/chrome.tsx`) và làm chìm vật nào chạm tới đó, nên
-tương phản đúng bằng cặp mực trên giấy mà chỉ đạo hình ảnh đã được kiểm.
+Phụ đề (sửa 29/12/2026): bản đầu phủ một dải màu giấy dưới phụ đề và làm chìm vật nào chạm tới đó. Ở cận cảnh dải này cắt ngang chủ
+thể, chủ kênh yêu cầu bỏ. Nay không có gì nằm dưới chữ: mỗi chữ có viền màu giấy của video (`edged`, `core/renderer/chrome.tsx`), nên mực luôn
+đứng cạnh đúng màu giấy mà chỉ đạo hình ảnh đã được kiểm tương phản (L-004). Phụ đề là một dòng, cả cụm sáng ngay từ đầu, chỉ chữ đang đọc
+đổi màu, ở y khoảng 1560. Storyboard đặt máy quay để đáy chủ thể ở cận cảnh dừng trên dòng chữ, khoảng y 1520 (máy không kiểm).
 
 Video mới dùng bộ công cụ gọn (`core/pipeline/repertoire.mjs`): năm loại cảnh `open-stage`, `stat`, `compare`, `units`, `map`; hai chuyển
 cảnh `cut`, `fade`; không hiệu ứng phủ. Cảnh riêng của kênh hay dự án vẫn dùng được. Catalog của core còn nguyên: video cũ vẫn kiểm

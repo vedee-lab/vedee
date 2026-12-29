@@ -9,7 +9,7 @@ import { loadCatalog } from "../catalog.mjs";
 import { repertoire } from "../repertoire.mjs";
 import { cueIndex, hasCue, isArtKey, isCueKey, normWord, walk } from "./cues.mjs";
 import { PLACE_PREFIX } from "../../renderer/actors/open.mjs";
-import { checkOpenStage, isPlace, PLACE_SHAPES, SHADE_TOP, SUBJECT } from "./open-stage.mjs";
+import { checkOpenStage, isPlace, PLACE_SHAPES, CAPTIONS_FROM, SUBJECT } from "./open-stage.mjs";
 import { checkTableau } from "./tableau.mjs";
 import { captionSplits, checkCaptionSplit, countWords, usableClaimsOf } from "./words.mjs";
 import { checkBrandNames } from "../brands.mjs";
@@ -644,7 +644,9 @@ How to build it:
   60 to 85% of the frame's width at the usual distance (never under ${SUBJECT} px at its largest, s ${SUBJECT / 400}) and may
   run out of the frame in a close-up. Whatever does not serve that idea is not drawn.
   Change the shot size with the idea. A wide shot says where we are, a medium shot shows the action, a close-up shows the
-  detail that explains it (camera zoom 1.6 to 2). Choose one for each scene and never keep the same one for more than two
+  detail that explains it (camera zoom 1.6 to 2, its point set lower than the subject's middle, so that what the subject
+  stands on, a rim or a flame, ends above y 1520: the captions run in one line at about y 1560 with nothing laid under
+  them). Choose one for each scene and never keep the same one for more than two
   scenes in a row. While the subject acts, the place and the camera stay still; move the camera only to change the shot.
   Animate the subject. A process done in one place (crack the eggs, beat them, pour them into the pan) is one stage on
   which the things stay and change from one step to the next, never a card for each step. A thing gathers itself before
@@ -655,14 +657,14 @@ How to build it:
   something (a flame, a plant) also needs a y that keeps its foot in place. Things leave the stage by its sides.
   Write almost nothing. The captions already say the words: never put on screen a label that repeats the narration. The
   opening may carry the video's title, and a name or figure the eye needs may stand on its own ("words", at most one a
-  scene, clear of the subject, above y ${SHADE_TOP}, where the captions begin).
+  scene, clear of the subject, above y ${CAPTIONS_FROM}, where the captions begin).
 - Every open stage has its place ("places"): where the story happens at that moment, named or clearly meant by the
   narration (the hearth where the pan stands, the yard by the creek where the crackers dry), never a plain coloured
   field and never busy. Ask for each in newArt with a name starting "${PLACE_PREFIX}" ("${PLACE_PREFIX}kitchen-day") and describe the whole tall
   frame, 1080 by 1920, as a few flat planes of one hue, in at most three values, at most ${PLACE_SHAPES} shapes: the wall or the sky,
   the ground or table the subject stands on (its back edge at about y 1190, the subject's foot at about y 1300), one
   thing that tells the place or the hour (a window with the sun in it), away from the subject, and a dark calm
-  foreground from y ${SHADE_TOP} to the bottom, where the captions stand, with one or two large tone-on-tone shapes at its lower edge.
+  foreground from y ${CAPTIONS_FROM} to the bottom, where the captions stand, with one or two large tone-on-tone shapes at its lower edge.
   Its colours stay cool or neutral: warm, bright colours belong to the subject and the light alone. A place never turns,
   spins or slides. Time passes in the light: the same place again, drawn at night. Two to five places are enough for a
   video, each used again and again.

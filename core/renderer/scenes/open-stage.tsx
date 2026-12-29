@@ -1,7 +1,7 @@
 import React, { useId } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { cameraAt, cameraTransform, openPlanOf, piecesAt, placeOf, placesAt, posesAt, type Matter, type OpenProps, type Wipe } from "../actors/open.mjs";
-import { CAPTION_SHADE, CaptionShade, Chip } from "../chrome";
+import { Chip } from "../chrome";
 import { applyMoves } from "../moving";
 import { Art, getSvgArt } from "../registry";
 import { C } from "../theme";
@@ -10,8 +10,8 @@ import { ArtClipContext } from "../zones";
 import { Svg, Title } from "./parts";
 
 // The open stage (ADR 0035): the storyboard places and moves everything itself. What stays fixed is what the laws ask:
-// the rows of the captions are shaded (CaptionShade, chrome.tsx, law L-004), so the picture can fill the whole frame; the words
-// are drawn over the picture and outside the camera (law L-005), and every frame is a function of its number
+// the captions carry their own contrast (chrome.tsx, law L-004), so the picture fills the whole frame with nothing laid over
+// it; the words are drawn over the picture and outside the camera (law L-005), and every frame is a function of its number
 // (actors/open.mjs). Behind everything is the place where the story happens, always covering the frame.
 
 /** A place: a drawing of the whole frame that stands still. Only what its illustrator marked data-move moves in it. */
@@ -27,9 +27,6 @@ const Place: React.FC<{ name: string; o: number; camera: string }> = ({ name, o,
     </Svg>
   );
 };
-
-/** What stands on the stage sinks into the dark where the captions begin, down to the bottom: a flame or a pan in close-up never comes back under them. */
-const SINK = `linear-gradient(to bottom, #000 ${CAPTION_SHADE.from}px, rgba(0,0,0,${(1 - CAPTION_SHADE.opacity).toFixed(2)}) ${CAPTION_SHADE.solid}px)`;
 
 /** What of an actor's 400-unit box is shown: from one side, or from its centre. */
 const Reveal: React.FC<{ id: string; wipe: Wipe; show: number }> = ({ id, wipe, show }) => {
@@ -99,8 +96,8 @@ export const OpenStage: React.FC<OpenProps> = () => {
       {placesAt(plan, frame).map((p) => (
         <Place key={`place-${p.i}`} name={p.art} o={p.o} camera={camera} />
       ))}
-      <AbsoluteFill style={{ maskImage: SINK, WebkitMaskImage: SINK }}>
-        {/* The words are drawn over the stage and the captions in their shade: no hole is cut for them. */}
+      <AbsoluteFill>
+        {/* The words and the captions are drawn over the stage: no hole is cut for them. */}
         <ArtClipContext.Provider value={null}>
           {plan.actors.map((a) => {
             const { transform, o } = placeOf(plan, poses, a.name);
@@ -130,7 +127,6 @@ export const OpenStage: React.FC<OpenProps> = () => {
           {matter(undefined)}
         </ArtClipContext.Provider>
       </AbsoluteFill>
-      <CaptionShade />
       {plan.words.map((w, i) => {
         const at = w.at ? cue(w.at) : 0;
         const gone = w.end === null ? 0 : ease(frame, w.end, 8);
