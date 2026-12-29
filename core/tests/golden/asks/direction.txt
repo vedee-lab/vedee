@@ -88,7 +88,7 @@ Fill in:
   highlights, the stamp); green and blue = second and third colours for buttons and details; tan = a neutral fill
   for large shapes such as land on a map. Light on dark or dark on light are both fine. Text must stay easy to
   read: ink against paper and card needs strong contrast, and card-coloured text sits on red and green buttons.
-  The captions stand straight on paper, with no box. Keep the warm, bright colours for the subject of each scene and the
+  The captions are ink with an edge of paper round each letter, straight on the picture, with no box. Keep the warm, bright colours for the subject of each scene and the
   light; what lies behind is one cool or neutral hue in at most three values.
 - background: what the whole video sits on. It has to carry the concept: a flat colour is not a place.
   texture = a repeating tile for an illustrator to draw: its motif (taken from the topic), how dense, how quiet;

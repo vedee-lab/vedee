@@ -141,7 +141,7 @@ export const ChapterChip: React.FC<{ label: string; bare?: boolean }> = ({ label
         top: 120,
         opacity: ease(frame, 0, 10),
         translate: `${(1 - ease(frame, 0, 10)) * -30}px 0`,
-        ...(bare ? { color: C.ink } : { background: C.ink, color: C.paper, borderRadius: 10, padding: "10px 22px" }),
+        ...(bare ? { color: C.ink, ...edged(8) } : { background: C.ink, color: C.paper, borderRadius: 10, padding: "10px 22px" }),
         fontFamily,
         fontSize: bare ? 34 : 32,
         fontWeight: 700,
@@ -218,23 +218,21 @@ export const QuestionPill: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
+/** The rows the captions stand in on the open stage: a word of the stage stays above them (check "open-stage"). */
+export const CAPTION_ROWS = { from: 1330, to: 1600 };
+/** Where a caption stands: on the open stage lower, so that the picture has the frame down to there. */
+const CAPTION_TOP = { band: 1250, stage: 1475 };
 /**
- * What the captions stand on where a scene's picture fills the frame (open-stage, ADR 0036): no box. The rows they are
- * in fall into shade, the video's own paper, with soft edges: on the dark ground of a place it cannot be seen, and a
- * bright thing that reaches down there (a flame, a pan in close-up) is dimmed enough for the words to keep their
- * contrast (law L-004). It is there for the whole scene, so nothing flickers with the phrases.
+ * Words straight on a picture that fills the frame (open-stage, ADR 0036): nothing is laid under them. Each letter carries
+ * an edge of the video's own paper, so whatever is behind, the ink always stands against the paper it was checked on
+ * (law L-004); on the dark ground of a place the edge cannot be seen.
  */
-export const CAPTION_SHADE = { from: 1330, solid: 1378, until: 1530, to: 1590, opacity: 0.88 };
-export const CaptionShade: React.FC = () => {
-  const { from, solid, until, to, opacity } = CAPTION_SHADE;
-  const h = to - from;
-  const mask = `linear-gradient(to bottom, transparent 0px, #000 ${solid - from}px, #000 ${until - from}px, transparent ${h}px)`;
-  return <div style={{ position: "absolute", left: 0, top: from, width: FRAME.width, height: h, background: C.paper, opacity, maskImage: mask, WebkitMaskImage: mask }} />;
-};
-/** Where a caption's two lines stand: on the open stage lower, so that the picture has the frame down to there. */
-const CAPTION_TOP = { band: 1250, stage: 1369 };
+const edged = (width: number): React.CSSProperties => ({ WebkitTextStroke: `${width}px ${C.paper}`, paintOrder: "stroke fill", strokeLinejoin: "round" });
 
-/** Karaoke caption: the phrase being spoken, with the current word highlighted. */
+/**
+ * Karaoke caption: the phrase being spoken, with the current word highlighted. On the open stage (`low`) it is one short
+ * line, all of it bright from the start, and only the word being said is coloured.
+ */
 export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; low?: boolean }> = ({ mode = "karaoke", low = false }) => {
   const frame = useCurrentFrame();
   const { slot } = useScene();
@@ -248,8 +246,8 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; low?: bool
   const chunk = chunks[idx];
   // In a held silence the last phrase leaves a moment after it is said: what goes on there is not what the voice said.
   if (slot.hold && idx === chunks.length - 1 && frame > chunk[chunk.length - 1].end + HELD_CAPTION) return null;
-  // Two lines at most in the 900-wide caption band; a phrase that needs more is set smaller.
-  const size = fitLines(chunk.map((w) => w.w).join(" "), 62, 900, 2, 700);
+  // Two lines at most in the 900-wide caption band, one on the open stage; a phrase that needs more is set smaller.
+  const size = fitLines(chunk.map((w) => w.w).join(" "), low ? 52 : 62, 900, low ? 1 : 2, 700);
   return (
     <div
       style={{
@@ -272,6 +270,7 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; low?: bool
           textAlign: "center",
           textWrap: "balance",
           color: C.ink,
+          ...(low ? { ...edged(12), whiteSpace: "nowrap" } : {}),
           translate: `0 ${(1 - ease(frame, chunk[0].start - 2, 6)) * 14}px`,
         }}
       >
@@ -285,9 +284,9 @@ export const Caption: React.FC<{ mode?: "karaoke" | "phrase" | "off"; low?: bool
             const active = frame >= x.start && frame < (chunk[j + 1]?.start ?? x.end + 6);
             const spoken = mode === "phrase" || frame >= x.start;
             // Karaoke marks the word being spoken; highlighted words stay marked once said.
-            const marked = (mode === "karaoke" && active) || (x.highlight && spoken);
+            const marked = (mode === "karaoke" && active) || (x.highlight && spoken && !low);
             return (
-              <span key={j} style={{ color: marked ? C.red : C.ink, opacity: spoken ? 1 : 0.28 }}>
+              <span key={j} style={{ color: marked ? C.red : C.ink, opacity: spoken || low ? 1 : 0.28 }}>
                 {x.w}
                 {j < end ? " " : ""}
               </span>

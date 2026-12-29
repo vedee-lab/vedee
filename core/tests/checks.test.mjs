@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { resolveChannel } from "../pipeline/channel.mjs";
 import { MAX_MOVING_PARTS, moveOffset, flipIndex, moveProblems, moveTransform, pivotOf } from "../renderer/moves.mjs";
 import { channelFontFile, channelGlyphs, fontRanges, missingGlyphs, projectTitleFontFile, titleFontProblems } from "../pipeline/glyphs.mjs";
-import { checkPlace, SHADE_TOP } from "../pipeline/phases/open-stage.mjs";
+import { checkPlace, CAPTIONS_FROM } from "../pipeline/phases/open-stage.mjs";
 import { checkRasterImage, checkRasterPixels, decodeRgbPng, RASTER_RULES, SAMPLE } from "../pipeline/raster.mjs";
 import { svgPartsOf } from "../pipeline/phases/storyboard.mjs";
 import { makePng, subjectOn } from "./make-png.mjs";
@@ -912,13 +912,13 @@ describe("open-stage (a scene that stages itself, ADR 0035)", () => {
     assert.match(tagged((p) => (p.actors[0].s = 0.5)), /ever wider than \d+ px; make what the scene is about at least 650 px/);
     assert.equal(tagged((p) => ((p.actors[0].s = 1.1), (p.camera[0] = { zoom: 1.5, frames: 1 }))), "");
   });
-  test("no word of the stage goes into the captions' shade", () => {
-    assert.match(tagged((p) => (p.words[0].y = 1300)), /the label "Một gánh" reaches y 1347, in the captions' shade \(from 1330\)/);
+  test("no word of the stage goes into the captions' rows", () => {
+    assert.match(tagged((p) => (p.words[0].y = 1300)), /the label "Một gánh" reaches y 1347, in the captions' rows \(from 1330\)/);
     assert.match(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1230, size: 96 })), /the title "Một gánh" reaches y 1355/);
     assert.equal(tagged((p) => (p.words[0] = { ...p.words[0], style: "title", y: 1140, size: 96 })), "");
   });
-  test("the shade the check knows is the one the captions stand on", () => {
-    assert.match(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../renderer/chrome.tsx"), "utf8"), new RegExp(`CAPTION_SHADE = \\{ from: ${SHADE_TOP},`));
+  test("the rows the check knows are the ones the captions stand in", () => {
+    assert.match(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../renderer/chrome.tsx"), "utf8"), new RegExp(`CAPTION_ROWS = \\{ from: ${CAPTIONS_FROM},`));
   });
   test("a place's drawing covers the frame and is quiet enough to stay behind (ADR 0036)", () => {
     const svg = (first, n) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${first}${'<circle cx="9" cy="9" r="4"/>'.repeat(n)}</svg>`;

@@ -10,8 +10,8 @@ const owned = JSON.parse(fs.readFileSync(corePath("renderer", "vietnam", "owned.
 const TAG = "[check open-stage]";
 /** Frames a word takes, about: 4 words a second at 30 frames a second. */
 const WORD = 7.5;
-/** Where the captions' shade begins (CAPTION_SHADE, core/renderer/chrome.tsx). */
-export const SHADE_TOP = 1330;
+/** Where the captions' rows begin (CAPTION_ROWS, core/renderer/chrome.tsx). */
+export const CAPTIONS_FROM = 1330;
 /** What the scene is about is shown at least this wide at some moment (px of the 1080): an actor's box, camera included. */
 export const SUBJECT = 650;
 /** A place is drawn with at most this many shapes: more, and it competes with what stands in front of it (ADR 0036). */
@@ -73,11 +73,11 @@ export const checkOpenStage = (sc, texts, { rasterNames = null } = {}) => {
   }
   for (const [i, l] of list("life").entries()) for (const n of l.who ?? []) known("life", i, n);
   for (const [i, e] of list("emit").entries()) for (const n of [e.on, e.under].filter(Boolean)) known("emit", i, n);
-  // The captions' shade (chrome.tsx) dims what is under it: a label is placed by its middle, a title by its top.
+  // The captions have their rows to themselves (chrome.tsx): a label is placed by its middle, a title by its top.
   for (const w of list("words")) {
     const size = w.size ?? (w.style === "label" ? 46 : 120);
     const bottom = Math.round(w.y + size * (w.style === "label" ? 0.72 : 1.3) + (w.style === "label" ? 14 : 0));
-    if (bottom > SHADE_TOP) say(`the ${w.style} "${w.text}" reaches y ${bottom}, in the captions' shade (from ${SHADE_TOP}); raise it`);
+    if (bottom > CAPTIONS_FROM) say(`the ${w.style} "${w.text}" reaches y ${bottom}, in the captions' rows (from ${CAPTIONS_FROM}); raise it`);
   }
   if (problems.some((p) => /not (one of the actors|an actor)|listed twice/.test(p))) return problems;
 
