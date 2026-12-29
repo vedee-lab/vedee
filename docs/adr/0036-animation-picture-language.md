@@ -49,3 +49,7 @@ dựng cả phim; đây là bước báo trước, không phải cổng chờ du
 - Máy không nhận ra hai cảnh cùng cỡ, màu ấm lạc vào nền, hay nhãn lặp lời. Khi một lỗi như vậy lọt qua, cân nhắc thêm check.
 - Tranh raster không còn được xin trong storyboard mới, vì sân khấu chỉ nhận hình vector.
 - Xem lại sau ba video do agent tự viết storyboard theo quy ước này.
+- Cảnh riêng của dự án vẽ kín khung (thêm 29/12/2026) khai `fills` trên component: `Object.assign(Canh, { fills: "stage" })` thì phụ đề
+  nằm thẳng trên hình như `open-stage`; `"take"` dành cho phim một cú máy liền, khung đầu hiện trọn, không mờ vào và không thu phóng mở
+  đầu. Hình vẽ bằng code thì đi qua `Painting` của `@vedee/core`: canvas đặt thẳng lên trang có lớp ghép riêng trong Chrome, chữ nằm trên nó ra
+  khác nhau giữa các lần dựng.

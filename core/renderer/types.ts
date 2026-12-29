@@ -127,8 +127,12 @@ export type ArtComponent = React.FC<{ x: number; y: number; scale?: number; draw
 
 /** What a channel or a project may plug into the renderer. */
 export type Extension = {
+  /**
+   * Scene components by type. One that draws the whole frame says so with a static: `Object.assign(Scene, { fills: "stage" })`
+   * puts the captions straight on its picture; "take" also opens the video on it whole (registry.tsx `getSceneFill`).
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scenes?: Record<string, React.FC<any>>;
+  scenes?: Record<string, React.FC<any> & { fills?: "stage" | "take" }>;
   art?: Record<string, ArtComponent>;
   fontUrl?: string;
   /** A font for the large titles and stamp words only (a project's own, from its own file); the channel font stays for everything else. */

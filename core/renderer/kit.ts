@@ -8,6 +8,7 @@ export { fitLines, fitOneLine } from "./fit";
 export { FRAME, SAFE_AREA, TEXT_EDGE } from "./frame";
 export { seedOf } from "./marks";
 export { Chip } from "./chrome";
+export { Painting } from "./painting";
 export { Art } from "./registry";
 export { Stamp, Svg, Title, textHalo } from "./scenes/parts";
 export type { LayoutBox } from "./layout";
