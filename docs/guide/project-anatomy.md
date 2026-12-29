@@ -69,14 +69,16 @@ Từ đây `vedee run <id>` chạy từng pha cho tới khi xong, một kiểm t
 | # | Pha | File | Ai làm | Ai nghiệm thu |
 |---|---|---|---|---|
 | 6 | `direction` | `5-direction.json` | Đạo diễn | máy (`checkDirection`) |
-| 7 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | Dựng cảnh | Đạo diễn, ở pha 12 |
-| 8 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
-| 9 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng video |
-| 10 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ) |
+| 7 | `voice` | `timeline.json`, `media/audio/` | mã (VieNeu, căn chỉnh) | máy (điểm khớp chữ), rồi **bạn, cổng giọng đọc** |
+| 8 | `storyboard` | `6-storyboard.json`, `6-art-brief.json` | Dựng cảnh | Đạo diễn, ở pha 12 |
+| 9 | `art` | `art/` | Hoạ sĩ | Đạo diễn, xem bảng minh hoạ |
+| 10 | `sound` | `music.json`, `sfx.json`, `media/kit/` | Âm thanh, rồi máy tổng hợp | số đo, và tai bạn ở cổng video |
 | 11 | `render` | `out/`, `media/paper-*.png` | mã (Remotion) | máy (âm lượng, đỉnh) |
 | 12 | `review` | `review.json`, `out/<id>.cover.png` | Đạo diễn | **bạn, cổng video** |
 
-Sau `direction`, ba nhánh chạy cùng lúc: `storyboard → art`, `sound`, `voice`.
+Sau `direction`, giọng đọc được thu trước và dừng ở **cổng giọng đọc**: nghe `out/voice-sheet.html`, sửa từ đọc sai bằng
+`vedee voice <id> --say "<chữ viết>=<cách đọc>"`, rồi `vedee approve <id> voice` ([ADR 0037](../adr/0037-voice-gate.md)).
+Sau đó hai nhánh chạy cùng lúc: `storyboard → art` và `sound`.
 
 - **`5-direction.json`**: ý tưởng riêng của video (`concept`) và nó khác các video trước ra sao (`differs`); bảng
   tám màu; nền, không khí, tối đa ba phông cảnh gắn với chương; nét vẽ; chuyển động (`motion`: chuyển cảnh, máy

@@ -34,7 +34,8 @@ Phụ thuộc một chiều: dự án → kênh → core.
 | **Pipeline** | luồng | Chuỗi 12 stage biến từ khoá thành video. |
 | **Stage** | pha | Một bước của pipeline; đọc artifact của stage trước, ghi artifact của mình. |
 | **Artifact** | file kết quả | File một stage ghi ra, ví dụ `4-script.json`. |
-| **Approval gate** | cổng duyệt | Chỗ pipeline dừng chờ người duyệt. Có hai: `angle` và `video` (kịch bản hết cổng riêng từ ADR 0019). Người duyệt chỉ duyệt hai cổng này; việc AI tự làm do đạo diễn nghiệm thu. Mỗi cổng đặt `manual` hoặc `auto` trong `channel.json`. |
+| **Approval gate** | cổng duyệt | Chỗ pipeline dừng chờ người duyệt. Có ba: `angle`, `voice` (ADR 0037) và `video` (kịch bản hết cổng riêng từ ADR 0019). Người duyệt chỉ duyệt ba cổng này; việc AI tự làm do đạo diễn nghiệm thu. Mỗi cổng đặt `manual` hoặc `auto` trong `channel.json`. |
+| **Pronunciation dictionary** | từ điển cách đọc | `pronunciations` trong `channel.json` (chủ kênh sửa, dùng cho mọi video) và trong `4-script.json` (biên kịch, chỉ video đó); của kênh được ưu tiên. |
 | **Human-in-the-loop** | có người duyệt | Cách vận hành mà máy làm, người quyết ở các cổng. |
 | **Machine check** | kiểm tra máy | Các điều kiện tự động phải qua trước cổng hoặc trước khi render. Lệnh `vedee check`. |
 | **Art parts** | phần của hình | Những thứ một minh hoạ phải cho thấy rõ, mỗi thứ một phần riêng (`parts` trong `6-art-brief.json`). Mỗi nhãn của cảnh `callouts` phải là một phần của hình đó (kiểm tra `art-parts-named`, luật L-009). |
@@ -44,7 +45,7 @@ Phụ thuộc một chiều: dự án → kênh → core.
 | **Provenance** | nguồn gốc | Ai làm một sản phẩm: provider, model, access, dấu vân tay prompt. Với ảnh raster nằm trong `art/manifest.json`. Provider không nằm trong dấu vân tay. |
 | **Doctor** | khám máy | Lệnh `vedee doctor`: máy có gì, thiếu gì, mỗi thứ thiếu chặn pha nào và Vedee làm gì thay. |
 
-Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh rồi vẽ, âm thanh, giọng đọc.
+Mười hai stage. Sau stage 6, giọng đọc được thu và chờ duyệt; rồi hai nhánh việc chạy song song: dựng cảnh rồi vẽ, và âm thanh.
 
 | # | Stage | Artifact | Việc làm |
 |---|---|---|---|
@@ -54,10 +55,10 @@ Mười hai stage. Sau stage 6, ba nhánh việc chạy song song: dựng cảnh
 | 4 | **Verify** | `3-verification.json` | Biên tập trưởng mở từng nguồn, cho mỗi dữ kiện một phán quyết. |
 | 5 | **Script** | `4-script.json` | Biên kịch viết, biên tập trưởng nghiệm thu; không có cổng của chủ kênh (ADR 0019). |
 | 6 | **Direction** | `5-direction.json` | Định hướng sáng tạo riêng của video. |
-| 7 | **Storyboard** | `6-storyboard.json`, `6-art-brief.json` | Chọn cảnh cho từng beat, liệt kê hình cần vẽ. |
-| 8 | **Art** | `art/` | Vẽ minh hoạ, chất liệu nền, phông cảnh; đạo diễn nghiệm thu. |
-| 9 | **Sound** | `music.json`, `sfx.json`, `media/kit/` | Viết nhạc nền và chọn chất tiếng động. |
-| 10 | **Voice** | `timeline.json`, `media/audio/` | Đọc lời và đo mốc thời gian. |
+| 7 | **Voice** | `timeline.json`, `media/audio/` | Đọc lời và đo mốc thời gian. Cổng giọng đọc (ADR 0037). |
+| 8 | **Storyboard** | `6-storyboard.json`, `6-art-brief.json` | Chọn cảnh cho từng beat, liệt kê hình cần vẽ. |
+| 9 | **Art** | `art/` | Vẽ minh hoạ, chất liệu nền, phông cảnh; đạo diễn nghiệm thu. |
+| 10 | **Sound** | `music.json`, `sfx.json`, `media/kit/` | Viết nhạc nền và chọn chất tiếng động. |
 | 11 | **Render** | `out/<id>.mp4` | Dựng video và ghi bài đăng. |
 | 12 | **Review** | `review.json` | Đạo diễn xem từng cảnh, trả lại lỗi chặn, dựng lại và xem lần nữa. Cổng video. |
 
@@ -91,7 +92,7 @@ Thuật ngữ theo cách các nhà cung cấp model và agent dùng ([ADR 0008](
 | **Fallback** | phương án dự phòng | Cách đi tiếp khi không có provider phù hợp: ảnh raster thì vẽ vector (`svg-generation`), chữ thì dừng ở `waiting` kèm lý do. |
 | **Maker / reviewer** | người làm / người duyệt | Vai làm một hạng mục và vai nghiệm thu nó. Người làm không tự duyệt; khi có từ hai provider, người duyệt là model của provider khác (D11). |
 | **Review round** | lượt duyệt | Một lần người giao xem và trả lại; tối đa hai lượt cho mỗi hạng mục. |
-| **Gate** | cổng duyệt | Một trong hai cổng của chủ kênh (mục 3, "Approval gate"). |
+| **Gate** | cổng duyệt | Một trong ba cổng của chủ kênh (mục 3, "Approval gate"). |
 
 ## 3b. Sáng tạo theo dự án
 

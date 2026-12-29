@@ -440,7 +440,7 @@ Do `core/cli/returns.mjs` giữ để một việc không lặp mãi:
 | `work/storyboard-rejected.json` | lần sửa storyboard vẫn lỗi, không thay storyboard đã duyệt |
 
 `vedee redo` xoá các file này khi làm lại pha tương ứng (`resetFrom`, `lock.mjs`); phạm vi của một lần `redo` là
-`phasesToReset`: một dòng song song (storyboard và art; sound; voice) không kéo dòng khác. `vedee resolve <dự án>
+`phasesToReset`: một dòng việc (storyboard và art; sound; voice) không kéo dòng khác. `vedee resolve <dự án>
 storyboard` xác nhận một lần sửa tay (kiểm máy, bỏ ghi chú đã lưu, đánh dấu xong); `vedee resolve <dự án> direction`
 giữ direction khi kịch bản chỉ đổi chữ (kiểm `checkDirection` rồi ghi lock).
 

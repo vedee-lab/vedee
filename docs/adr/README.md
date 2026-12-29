@@ -42,6 +42,7 @@ nằm ở [host-mode.md](../plan/host-mode.md) mục 3 (D1–D14); quyết đị
 | [0034](0034-one-drawn-flow.md) | Một luồng dựng hình duy nhất: hình vẽ phẳng theo storyboard; bỏ thế giới 3D và lớp 2.5D | Đã duyệt |
 | [0035](0035-open-stage.md) | Sân khấu mở `open-stage`: storyboard tự đặt chỗ, đường đi, nhịp và máy quay | Đã duyệt hướng; quy ước bối cảnh thay bởi 0036 |
 | [0036](0036-animation-picture-language.md) | Năm quy ước hình ảnh theo cách làm phim hoạt hình; video mới dùng 5 loại cảnh, 2 chuyển cảnh, không hiệu ứng | Đã duyệt hướng |
+| [0037](0037-voice-gate.md) | Cổng giọng đọc: chủ kênh nghe giọng trước khi dựng hình; từ điển cách đọc dùng chung; check `unreadable-word` | Chờ chủ kênh gộp |
 
 ## Mẫu
 

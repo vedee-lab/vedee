@@ -57,6 +57,7 @@ Từ 30/11/2026 (chủ kênh; [ADR 0013](../adr/0013-vedee-lean.md), thay làn t
 | one-drawn-flow | `claude/project-thread-4xjwma` | Gom về một luồng hình vẽ: gỡ `defineWorld`, `form`, three.js và bộ dựng chia đoạn; cảnh không mở ra trên khung trống (`waitFrames`); mỗi chương mở bằng một hình vẽ, bớt thẻ chữ ([ADR 0034](../adr/0034-one-drawn-flow.md)) | Xong (#228); phần mở chương ở pull request riêng |
 | open-stage | `claude/project-thread-28eurm` | Cảnh `open-stage`: storyboard tự đặt vật, đường đi, nhịp, máy quay, trước bối cảnh phủ kín khung; check `open-stage` ([ADR 0035](../adr/0035-open-stage.md)) | Chủ kênh chọn hướng (28/12/2026); quy ước bối cảnh thay bởi ADR 0036 |
 | picture-language | `claude/project-thread-efew2o` | Năm quy ước hình ảnh; video mới dùng 5 loại cảnh, 2 chuyển cảnh, không hiệu ứng ([ADR 0036](../adr/0036-animation-picture-language.md)) | Chờ gộp; xem lại sau ba video agent tự viết |
+| voice-gate | `claude/project-thread-k1eqyb` | Cổng giọng đọc ngay sau định hướng, trước dựng cảnh; từ điển cách đọc của kênh (`vedee voice --say`); check `unreadable-word` ([ADR 0037](../adr/0037-voice-gate.md)) | Chờ chủ kênh gộp |
 
 Việc còn mở từ các làn cũ, chưa giao vào đợt nào (phần thuộc H1, H2–H3 đã dừng 23/12/2026): N3 sổ nộp việc (schema `submission`); K-c `vedee metrics` trước mỗi
 lần đạo diễn xem (nhánh `claude/review-metrics`); H1 trên máy thật; H2–H3 provider ảnh (PR 7, PR 8); P2 nước mắm tới

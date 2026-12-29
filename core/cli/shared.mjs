@@ -333,12 +333,12 @@ export const waitForHost = (id, phase, e) => {
 };
 
 /** Ends a phase that passed: stops at its gate when the owner approves it by hand, otherwise marks it done. */
-export const closePhase = (id, phase, usage) => {
+export const closePhase = (id, phase, usage, how) => {
   const { dir, channel } = load(id);
   const gate = GATE_AFTER[phase];
   if (gate && channel.gates[gate] === "manual") {
     setPhase(dir, phase, "awaiting_approval", undefined, usage);
-    console.log(`\nWaiting for you: vedee approve ${id} angle --pick <id>   (* = recommended)`);
+    console.log(`\nWaiting for you: vedee approve ${id} ${gate}${gate === "angle" ? " --pick <id>   (* = recommended)" : ""}${how ? `\n${how}` : ""}`);
     return false;
   }
   if (gate === "angle") setDecision(dir, "angle", read(artifactPath(dir, "angle")).recommended);

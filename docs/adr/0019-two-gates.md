@@ -3,6 +3,8 @@
 Trạng thái: đã duyệt (09/12/2026, chủ kênh: "tối giản phần duyệt thôi: 1. Góc kể 2. Chốt cuối video")
 Ngày: 09/12/2026
 
+Bổ sung 29/12/2026: [ADR 0037](0037-voice-gate.md) thêm cổng giọng đọc giữa hai cổng này; kịch bản vẫn không có cổng.
+
 ## Bối cảnh
 
 Chủ kênh duyệt ba cổng: góc kể, kịch bản, video. Kịch bản đã qua biên tập trưởng (đọc đối chiếu từng beat với

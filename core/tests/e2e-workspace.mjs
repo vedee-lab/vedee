@@ -1,6 +1,6 @@
 /* global console, process */
 // `npm run test:e2e`: what a new user does, end to end, without Claude. A new workspace from the template
-// (vedee init), a project in it, the whole pipeline with the angle gate approved, a rendered video, and the
+// (vedee init), a project in it, the whole pipeline with the angle and voice gates approved, a rendered video, and the
 // workspace's code passing vedee lint. Every ask goes through provider `host` (VEDEE_LLM=host, docs/plan/host-mode.md
 // 6.4.7): a fake host answers each ticket `vedee next --json` lists with `vedee answer`, from the test fixtures
 // (core/pipeline/test-fixtures), and the runs replay the answers. Needs the Python voice (VieNeu, see README) and
@@ -64,6 +64,11 @@ const host = () => {
 };
 host();
 if (!vedee("approve", id, "angle", "--pick", "a1").ok) fail("approving the angle");
+host();
+// The owner's voice gate (ADR 0037): the recording is there to hear, and nothing has been staged yet.
+if (!fs.existsSync(path.join(ws, "projects", id, "out", "voice-sheet.html"))) fail("no page to hear the voice from");
+if (fs.existsSync(path.join(ws, "projects", id, "6-storyboard.json"))) fail("the storyboard was made before the voice was approved");
+if (!vedee("approve", id, "voice").ok) fail("approving the voice");
 host();
 const unasked = ["brief", "angle", "research", "verification", "script", "review-script", "direction", "storyboard", "art", "review-art", "sound", "review-video"].filter((c) => !asked.includes(c));
 if (unasked.length) fail(`these asks never reached the host: ${unasked.join(", ")}`);

@@ -33,8 +33,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee run <project>                       advance until done, a failed check, or an approval gate
   vedee brief|angle|research|verify|script|direction|storyboard|art|sound <project>   run one phase (brief takes --ask)
   vedee editor <project>                    the editor's reading of the current script, without changing it
-  vedee show <project> angle|script|direction|art|review   print a result (art: an HTML sheet; review: the director's notes)
-  vedee approve <project> angle --pick <id> | video
+  vedee show <project> angle|script|direction|voice|art|review   print a result (voice, art: an HTML sheet; review: the director's notes)
+  vedee approve <project> angle --pick <id> | voice | video
   vedee research <project> --note "<topic>"  return the script: research these topics too, then vedee run
   vedee storyboard <project> --note "<note>"  the owner's note for the storyboard ("c01-s1: dùng tableau"), saved and applied
   vedee redo <project> <phase>              reset a phase and everything after it
@@ -42,7 +42,8 @@ if (!cmd || !commands[cmd] || cmd === "entry" || cmd === "advance") {
   vedee resolve <project> storyboard        after mending by hand the scenes the director returned: check, drop the saved notes, mark done
   vedee check <project>                     run the pre-render machine checks
   vedee migrate <project>                   move a project made for an older core release to this one, once it passes every check
-  vedee voice <project> [--force]           synthesise voice + word timings
+  vedee voice <project> [--force [<chapter>]]  synthesise voice + word timings, then the owner listens
+  vedee voice <project> --say "<written>=<spoken>"  correct how a word is read, for this and every later video
   vedee render <project>                    check, then render the video and write the post text and .srt captions
   vedee render <project> --draft            a quick half-size look (out/<project>.draft.mp4); changes no phase, never the video to approve
   vedee paper <project>                     draw the paper sheet once (render does it when needed)

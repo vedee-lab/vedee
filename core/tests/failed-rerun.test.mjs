@@ -96,7 +96,7 @@ const failedProject = async () => {
   const dir = path.join(ws, "projects", id);
   for (const [file, name] of [["1-brief.json", "brief"], ["2-angles.json", "angle"], ["3-research.json", "research"], ["3-verification.json", "verification"], ["4-script.json", "script"], ["5-direction.json", "direction"]]) fs.copyFileSync(path.join(FIX, `${name}.json`), path.join(dir, file));
   const pj = JSON.parse(fs.readFileSync(path.join(dir, "project.json"), "utf8"));
-  for (const p of ["brief", "angle", "research", "verify", "script", "direction"]) pj.phases[p] = { status: "done" };
+  for (const p of ["brief", "angle", "research", "verify", "script", "direction", "voice"]) pj.phases[p] = { status: "done" };
   pj.phases.storyboard = { status: "failed", note: "the scene designer could not apply the director's notes" };
   pj.decisions = { ...(pj.decisions ?? {}), angle: "a1" };
   fs.writeFileSync(path.join(dir, "project.json"), JSON.stringify(pj, null, 2));

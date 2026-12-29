@@ -9,6 +9,7 @@ import { addUsage, artifactPath, callOf, hasArtifact, need, read, schemaOf, writ
 import { hasCue, normWord } from "./cues.mjs";
 import { lawsFor } from "./laws.mjs";
 import { checkBrandNames } from "../brands.mjs";
+import { dictionaryOf, spokenText, unreadableWords } from "../spoken.mjs";
 import { RECIPES, recentNote, recentVideos, recipeId, recipeMenu, recipeOf } from "../recipes.mjs";
 
 // ------------------------------------------------------------------ 1. brief
@@ -291,6 +292,7 @@ export const HOLD_MAX = 15;
 /** @param {object|null} r research file; null for a script that was written by hand without research */
 export function checkScript(s, r, channel, verification = null) {
   const problems = [];
+  const pron = dictionaryOf(s, channel);
   const claims = new Map((r?.claims ?? []).map((c) => [c.id, c]));
   const verdict = new Map((verification?.claims ?? []).map((v) => [v.id, v]));
   const ids = new Set();
@@ -308,7 +310,10 @@ export function checkScript(s, r, channel, verification = null) {
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.id)) problems.push(`beat id "${b.id}" must be kebab-case ASCII`);
       if (ids.has(b.id)) problems.push(`beat id ${b.id} is used twice`);
       ids.add(b.id);
-      const spoken = spokenOf(b);
+      const spoken = spokenText(b, pron);
+      // Check "unreadable-word" (ADR 0037): a name or a term the voice cannot read as Vietnamese is given its reading.
+      const foreign = unreadableWords(b, pron);
+      if (foreign.length) problems.push(`beat ${b.id}: a Vietnamese voice cannot read ${foreign.map((w) => `"${w}"`).join(", ")} as written; add how each is said, in Vietnamese syllables, to pronunciations [check unreadable-word]`);
       if (countWords(spoken) > 32) problems.push(`beat ${b.id} is ${countWords(spoken)} words: split it (one breath, at most ~30)`);
       if (/\d/.test(spoken)) problems.push(`beat ${b.id}: the voice cannot read digits reliably; keep "${b.text.match(/\S*\d\S*/)?.[0] ?? "the number"}" in text and spell it out in say`);
       problems.push(...checkCaptionSplit(b));
@@ -426,10 +431,12 @@ cuts the pictures to the voice. So write narration first, a storyboard second:
   that leans on the next one when another cut exists: "…vẫn chưa" then "được xác minh." reads as its opposite.
   A long clause made mostly of such words (chưa, không, của, và, là, những, các, một, được, với…) leaves no good
   cut: put a comma where it should break (check "caption-split").
-  Write numbers, years and foreign words the natural written way in text ("năm 1913", "pot-au-feu") and spell out
-  how they are spoken in say ("năm một chín một ba", "pô-tô-phơ"); the whole sentence goes in say, with no digits.
-  Leave say empty when the sentence is read exactly as written. For a word that needs the same respelling
-  everywhere, add it to pronunciations instead.
+  Write numbers, years and foreign words the natural written way in text ("năm 1913", "pot-au-feu"), and spell out
+  how numbers and years are spoken in say ("năm một chín một ba"); the whole sentence goes in say, with no digits.
+  Leave say empty when the sentence is read exactly as written. A foreign word, a place name or a term that is not
+  read as Vietnamese spells it goes in pronunciations instead, once, as Vietnamese syllables joined by hyphens
+  ("Oxford" → "Óc-phợt"); it is applied to every beat, say included (check "unreadable-word").${channel.pronunciations?.length ? `
+  The channel's dictionary already covers these; do not respell them: ${channel.pronunciations.map((p) => p.write).join(", ")}.` : ""}
 - role: "hook" for the opening chapter's beats, "cta" for the beat that asks viewers to comment, "body" otherwise.
 - breath: the pause after the beat. "none" when the next sentence follows straight on, "short" for a normal
   sentence break, "long" only before a turn in the story.

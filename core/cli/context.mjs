@@ -13,17 +13,18 @@ import { fingerprintBytes } from "../pipeline/bytes.mjs";
 import { pythonCandidates } from "../pipeline/satellites.mjs";
 
 const CORE_VERSION = fs.readFileSync(corePath("VERSION"), "utf8").trim();
-const PHASES = ["brief", "angle", "research", "verify", "script", "direction", "storyboard", "art", "sound", "voice", "render", "review"];
-// After the creative direction is set, three lines of work need nothing from each other and run at once:
-// staging then drawing, composing the sound, and recording the voice.
-const PARALLEL = [["storyboard", "art"], ["sound"], ["voice"]];
+const PHASES = ["brief", "angle", "research", "verify", "script", "direction", "voice", "storyboard", "art", "sound", "render", "review"];
+// The voice is recorded as soon as the direction has chosen the narrator, and the owner hears it before anything is
+// drawn (ADR 0037). Then two lines of work need nothing from each other and run at once: staging then drawing, and
+// composing the sound.
+const PARALLEL = [["storyboard", "art"], ["sound"]];
 // The phase tables: PHASES, PARALLEL, GATE_AFTER, PHASE_OF_GATE, RUNS_PHASES and SCHEMA_OF live here and nowhere else;
 // who makes and accepts each phase is in core/pipeline/satellites.mjs (PHASE_INFO), built on core/roles.json.
-// A gate is a human approval that follows a phase. channel.json sets each to "manual" or "auto". Two gates since ADR 0019:
-// the angle and the finished video; the script has none (the editor and the machine checks answer for it).
+// A gate is a human approval that follows a phase. channel.json sets each to "manual" or "auto". The angle and the finished video
+// (ADR 0019; the script has none: the editor and the machine checks answer for it), and the voice between them (ADR 0037).
 // The video gate comes after the director's own review: you see the video once it has passed, or with its open notes.
-const GATE_AFTER = { angle: "angle", review: "video" };
-const PHASE_OF_GATE = { angle: "angle", video: "review" };
+const GATE_AFTER = { angle: "angle", voice: "voice", review: "video" };
+const PHASE_OF_GATE = { angle: "angle", voice: "voice", video: "review" };
 // Commands that run phases, and so may ask the host.
 const RUNS_PHASES = new Set(["run", "step", "review", "editor", "verifyChecked", "scriptReviewed", "artReviewed", ...PHASES]);
 // The schema each phase's file is validated against after the phase runs, from core/roles.json (`validateOnRun: false`
